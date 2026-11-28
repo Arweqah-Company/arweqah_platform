@@ -33,9 +33,10 @@ export class EmployeeBasicEditService {
     const blocked = this.editing.blocked(ctx, employee, Object.keys(changes));
     if (blocked.length) throw new FieldNotEditableError(blocked);
     assertKnownLookups(changes, await this.lookups.all('ar'));
-    await this.tx.run((tx) => this.employees.update(employee.id, changes, tx));
-    // The change is committed: it is audited before the sign-in account's name is brought along, so a failure of that step still leaves its trace (and is still reported).
-    this.audit.record(ctx.userId, EMPLOYEE_AUDIT.updated, employee.id, { fields: Object.keys(changes) });
+    // The sign-in account's name is brought along **first**: if that fails nothing is saved, so the same change can be sent again; the other way round a saved name
+    // would no longer differ from the record on the next try, and the account would keep the old name for good.
     if (changes.fullName) await this.identity.updateAccount(employee.userId, { name: changes.fullName });
+    await this.tx.run((tx) => this.employees.update(employee.id, changes, tx));
+    this.audit.record(ctx.userId, EMPLOYEE_AUDIT.updated, employee.id, { fields: Object.keys(changes) });
   }
 }
