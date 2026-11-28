@@ -5,7 +5,6 @@ import { toast } from 'sonner';
 import { usePermissions } from '@/core/permissions/can';
 import { BasicRequestChanges } from '@/features/employees';
 import { errorMessage } from '@/shared/lib/error-message';
-import { Link } from 'react-router';
 import { Alert, Button, SectionCard } from '@/shared/ui';
 import { useBasicRequest, useCancelBasicRequest } from './api';
 import { BasicRequestDialog } from './basic-request-dialog';
@@ -37,11 +36,21 @@ function RequestStatus({ employee }: { employee: EmployeeDto }) {
   );
 }
 
-/** Which basic details the person changes on the employee page (their grant gives them, and the page opens for them) and which they ask HR for. The page loads the record with «view employees»: without that key it would not open, so everything stays in the request. */
+/** Which basic details the person changes here at once (their grant of «edit employees» gives them, FR-228) and which they ask HR for (FR-162). */
 function useBasicRoutes(employee: EmployeeDto) {
-  const canOpenPage = usePermissions().can(CorePermission.EmployeesView);
-  const direct = canOpenPage ? ownEditable(employee).basicDirect : [];
+  const direct = ownEditable(employee).basicDirect;
   return { direct, asked: BASIC_FIELDS.filter((f) => !direct.includes(f)) };
+}
+
+/** What the person's grant of «edit employees» lets them change is saved from the card at once (the same fields as the employee page, one list, FR-228); only the rest goes to HR as a request (FR-162). */
+function BasicActions({ direct, asks, open }: { direct: boolean; asks: boolean; open: (dialog: 'edit' | 'request') => void }) {
+  const { t } = useTranslation('profile');
+  return (
+    <div className="flex flex-wrap gap-2">
+      {direct && <Button variant="secondary" size="sm" onClick={() => open('edit')}>{t('basic.editDirect')}</Button>}
+      {asks && <Button variant="secondary" size="sm" onClick={() => open('request')}>{t('request.button')}</Button>}
+    </div>
+  );
 }
 
 /** The basic personal data kept in the employee record (name, gender, nationality, birth date, marital status): HR keeps it; the employee asks for a change and HR approves (FR-162). */
@@ -51,7 +60,7 @@ export function BasicSection({ employee }: { employee: EmployeeDto }) {
   const canAsk = usePermissions().can(CorePermission.ProfileUpdateBasic);
   const { direct, asked } = useBasicRoutes(employee);
   const waiting = useBasicRequest(canAsk).data?.status === 'pending';
-  const [asking, setAsking] = useState(false);
+  const [dialog, setDialog] = useState<'edit' | 'request' | null>(null);
   const named = (v: { nameAr: string; nameEn: string } | null) => (v ? (ar ? v.nameAr : v.nameEn) : null);
   const facts: [string, string | null | undefined][] = [
     [t('basic.fullName'), employee.fullName],
@@ -60,16 +69,8 @@ export function BasicSection({ employee }: { employee: EmployeeDto }) {
     [t('basic.birthDate'), employee.birthDate],
     [t('basic.maritalStatus'), named(employee.names.maritalStatus)],
   ];
-  // What the person's grant of «edit employees» lets them change directly is changed on the employee's page (the same fields, one list); only the rest goes to HR as a request.
-  const asks = canAsk && !waiting && asked.length > 0;
-  const action = (
-    <div className="flex flex-wrap gap-2">
-      {direct.length > 0 && <Button asChild variant="secondary" size="sm"><Link to={`/employees/${employee.id}/edit`}>{t('basic.editDirect')}</Link></Button>}
-      {asks && <Button variant="secondary" size="sm" onClick={() => setAsking(true)}>{t('request.button')}</Button>}
-    </div>
-  );
   return (
-    <SectionCard id="basic" title={t('basic.title')} description={t('basic.description')} action={action}>
+    <SectionCard id="basic" title={t('basic.title')} description={t('basic.description')} action={<BasicActions direct={direct.length > 0} asks={canAsk && !waiting && asked.length > 0} open={setDialog} />}>
       <div className="grid gap-4 text-sm sm:col-span-2 sm:grid-cols-2">
         {facts.map(([label, value], i) => (
           <Fragment key={label}>
@@ -82,7 +83,8 @@ export function BasicSection({ employee }: { employee: EmployeeDto }) {
         ))}
       </div>
       {canAsk && <RequestStatus employee={employee} />}
-      {asking && <BasicRequestDialog key="request" employee={employee} open={asking} onOpenChange={setAsking} fields={asked} />}
+      {/* A record that changed on the server resets the window (its draft is a copy of the old values, which would be sent back as changes); a refetch with nothing new keeps what the person typed. */}
+      {dialog && <BasicRequestDialog key={`${dialog}-${employee.updatedAt}`} employee={employee} open mode={dialog} onOpenChange={(o) => !o && setDialog(null)} fields={dialog === 'edit' ? direct : asked} />}
     </SectionCard>
   );
 }

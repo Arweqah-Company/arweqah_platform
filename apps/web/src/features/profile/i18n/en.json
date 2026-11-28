@@ -20,7 +20,7 @@
   },
   "basic": {
     "title": "Basic data",
-    "description": "Kept in your employee record. Ask to change them here and HR approves, or HR updates them.",
+    "description": "Kept in your employee record. Details your permission lets you change are saved at once with Edit; the others you ask HR to change with Request a change.",
     "fullName": "Full name in Arabic",
     "gender": "Gender",
     "male": "Male",
@@ -31,7 +31,7 @@
     "fullNameEn": "Full name in English",
     "nameHint": "English letters and spaces only.",
     "saveNameEn": "Save the name",
-    "editDirect": "Edit on the employee page"
+    "editDirect": "Edit"
   },
   "work": {
     "title_section": "Work details",
@@ -76,5 +76,11 @@
       "birthDate": "The birth date must be in the past and the age between 18 and 70.",
       "birthFormat": "Write the whole date: year-month-day, like 1995-03-12."
     }
+  },
+  "edit": {
+    "title": "Edit my basic data",
+    "description": "Change what you need. It is saved at once.",
+    "save": "Save",
+    "saved": "Your data was saved."
   }
 }
