@@ -109,25 +109,33 @@ describe('Profile page (FR-33)', () => {
       expect(screen.queryByRole('button', { name: 'حفظ التغييرات' })).not.toBeInTheDocument();
     });
 
-    it('sends the person to the employee page for the basic details their grant gives, and asks HR only for the rest', async () => {
-      const asker = [{ key: 'profile.update_basic', scope: 'all' as const }, { key: 'employees.view', scope: 'own' as const }];
-      server.use(http.get('*/api/me', () => HttpResponse.json(me(asker))), http.get('*/api/me/access', () => HttpResponse.json(access(asker))), http.get('*/api/lookups', () => HttpResponse.json({ countries: [], maritalStatuses: [] })), http.get('*/api/me/profile/basic-request', () => new HttpResponse(null, { status: 200 })));
+    it('FR-228: edits at once, in the same window, the basic details their grant gives them, and asks HR only for the rest', async () => {
+      const asker = [{ key: 'profile.update_basic', scope: 'all' as const }];
+      let saved: unknown;
+      server.use(http.get('*/api/me', () => HttpResponse.json(me(asker))), http.get('*/api/me/access', () => HttpResponse.json(access(asker))), http.get('*/api/lookups', () => HttpResponse.json({ countries: [], maritalStatuses: [] })), http.get('*/api/me/profile/basic-request', () => new HttpResponse(null, { status: 200 })), http.put('*/api/employees/e1/basic', async ({ request }) => { saved = await request.json(); return new HttpResponse(null, { status: 204 }); }));
       open(without(['birthDate', 'gender']));
-      expect(await screen.findByRole('link', { name: 'تعديل في صفحة الموظف' })).toHaveAttribute('href', '/employees/e1/edit');
+      fireEvent.click(await screen.findByRole('button', { name: 'تعديل' }));
+      const birth = await screen.findByLabelText('تاريخ الميلاد');
+      expect(screen.getByLabelText('الجنس')).toBeInTheDocument();
+      expect(screen.queryByLabelText('الاسم بالعربية')).not.toBeInTheDocument();
+      expect(screen.queryByText(/يذهب إلى الموارد البشرية/)).not.toBeInTheDocument();
+      fireEvent.change(birth, { target: { value: '1990-05-01' } });
+      fireEvent.click(screen.getByRole('button', { name: 'حفظ' }));
+      await waitFor(() => expect(saved).toEqual({ birthDate: '1990-05-01' }));
       fireEvent.click(await screen.findByRole('button', { name: 'طلب تعديل' }));
       expect(await screen.findByLabelText('الاسم بالعربية')).toBeInTheDocument();
       expect(screen.queryByLabelText('تاريخ الميلاد')).not.toBeInTheDocument();
-      expect(screen.queryByLabelText('الجنس')).not.toBeInTheDocument();
     });
 
-    it('does not send a person who cannot open the employee page there: the basic details stay in the request to HR (review of PR 196)', async () => {
+    it('FR-228: a person with no right to edit any basic detail has only «Request a change», with every detail in it', async () => {
       const asker = [{ key: 'profile.update_basic', scope: 'all' as const }];
       server.use(http.get('*/api/me', () => HttpResponse.json(me(asker))), http.get('*/api/me/access', () => HttpResponse.json(access(asker))), http.get('*/api/lookups', () => HttpResponse.json({ countries: [], maritalStatuses: [] })), http.get('*/api/me/profile/basic-request', () => new HttpResponse(null, { status: 200 })));
-      open(without(['birthDate', 'gender']));
+      open(without([]));
       fireEvent.click(await screen.findByRole('button', { name: 'طلب تعديل' }));
       expect(await screen.findByLabelText('تاريخ الميلاد')).toBeInTheDocument();
       expect(screen.getByLabelText('الجنس')).toBeInTheDocument();
-      expect(screen.queryByRole('link', { name: 'تعديل في صفحة الموظف' })).not.toBeInTheDocument();
+      expect(screen.getByLabelText('الاسم بالعربية')).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'تعديل' })).not.toBeInTheDocument();
     });
 
     it('tells a half-typed birth date to be finished instead of judging its age, and judges the age only of a whole day', async () => {
@@ -148,7 +156,7 @@ describe('Profile page (FR-33)', () => {
       const asker = [{ key: 'profile.update_basic', scope: 'all' as const }, { key: 'employees.view', scope: 'own' as const }];
       server.use(http.get('*/api/me', () => HttpResponse.json(me(asker))), http.get('*/api/me/access', () => HttpResponse.json(access(asker))), http.get('*/api/me/profile/basic-request', () => new HttpResponse(null, { status: 200 })));
       open(without(['fullName', 'gender', 'nationalityId', 'birthDate', 'maritalStatusId']));
-      expect(await screen.findByRole('link', { name: 'تعديل في صفحة الموظف' })).toBeInTheDocument();
+      expect(await screen.findByRole('button', { name: 'تعديل' })).toBeInTheDocument();
       expect(screen.queryByRole('button', { name: 'طلب تعديل' })).not.toBeInTheDocument();
     });
   });

@@ -1,6 +1,7 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { Injectable } from '@nestjs/common';
 import { AI_TIMEOUT_MS, MODELS_TIMEOUT_MS } from '../../application/messages/integrations.messages';
+import { forClaude } from './anthropic-schema';
 import { sortedUnique } from './model-names';
 import { AiStrategy, type AiJsonOutcome, type AiJsonRequest, type AiModelsOutcome, type AiModelsRequest } from '../../domain/contracts/ai-client';
 
@@ -19,7 +20,7 @@ export class AnthropicStrategy extends AiStrategy {
         max_tokens: request.maxTokens,
         system: request.system,
         messages: [{ role: 'user', content: contentOf(request) }],
-        output_config: { format: { type: 'json_schema', schema: request.schema } },
+        output_config: { format: { type: 'json_schema', schema: forClaude(request.schema) as Record<string, unknown> } },
       });
       if (request.onText) stream.on('text', request.onText);
       const message = await stream.finalMessage();

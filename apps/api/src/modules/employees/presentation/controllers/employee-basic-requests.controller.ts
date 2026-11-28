@@ -4,6 +4,7 @@ import { CorePermission, type BasicRequestDto } from '@arweqah-platform/shared';
 import { IdParam } from '../../../../common/presentation/zod-query';
 import type { AccessContext } from '../../../../core/access/domain/access-context';
 import { Access, RequirePermission } from '../../../../core/access/presentation/require-permission.decorator';
+import { EmployeeBasicEditService } from '../../application/services/employee-basic-edit.service';
 import { EmployeeBasicRequestDecisionService } from '../../application/services/employee-basic-request-decision.service';
 import { EmployeeBasicRequestService } from '../../application/services/employee-basic-request.service';
 import { BasicRequestBodyDto, RejectBasicRequestBodyDto } from '../dtos/employee.dtos';
@@ -60,5 +61,19 @@ export class EmployeeBasicRequestsController {
   @RequirePermission(P.EmployeesUpdate)
   reject(@Access() ctx: AccessContext, @Param() { id }: IdParam, @Body() body: RejectBasicRequestBodyDto): Promise<BasicRequestDto> {
     return this.decisions.reject(ctx, id, body);
+  }
+}
+
+/** security: scope and fields of «edit employees» decide (404 out of scope, 403-style refusal for a field the grant does not give). Saves the basic data at once (FR-228). */
+@ApiTags('employees')
+@Controller('employees/:id/basic')
+export class EmployeeBasicEditController {
+  constructor(private readonly edits: EmployeeBasicEditService) {}
+
+  @Put()
+  @HttpCode(204)
+  @RequirePermission(P.EmployeesUpdate)
+  save(@Access() ctx: AccessContext, @Param() { id }: IdParam, @Body() body: BasicRequestBodyDto): Promise<void> {
+    return this.edits.apply(ctx, id, body);
   }
 }
