@@ -1,5 +1,5 @@
 import { basicRequestSchema, type BasicRequestInput, type EmployeeDto } from '@arweqah-platform/shared';
-import { useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { useLookups } from '@/features/employees';
@@ -70,6 +70,12 @@ export function BasicRequestDialog({ employee, open, onOpenChange, fields = BASI
   const { t: tc } = useTranslation();
   const send = useSubmitBasic(employee, mode);
   const text = TEXT[mode];
+  // A save that ends after the window was replaced (the record changed on the server) must not close the replacement: it closes only the window that started it.
+  const alive = useRef(true);
+  useEffect(() => {
+    alive.current = true;
+    return () => { alive.current = false; };
+  }, []);
   const record = draftOf(employee);
   const [draft, setDraft] = useState<Draft>(record);
   const set = (key: keyof Draft) => (value: string) => setDraft((prev) => ({ ...prev, [key]: value }));
@@ -82,7 +88,7 @@ export function BasicRequestDialog({ employee, open, onOpenChange, fields = BASI
     try {
       await send.mutateAsync(parsed.data);
       toast.success(t(text.done));
-      onOpenChange(false);
+      if (alive.current) onOpenChange(false);
     } catch (error) {
       toast.error(errorMessage(tc, error));
     }

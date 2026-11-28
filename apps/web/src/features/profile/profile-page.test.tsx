@@ -140,6 +140,24 @@ describe('Profile page (FR-33)', () => {
       await waitFor(() => expect(screen.getByLabelText('تاريخ الميلاد')).toHaveValue('1991-01-01'));
     });
 
+    it('FR-228: a save that ends after the window was replaced does not close the replacement (review of PR 203)', async () => {
+      const asker = [{ key: 'profile.update_basic', scope: 'all' as const }];
+      let current = without(['birthDate', 'gender']);
+      let release: () => void = () => undefined;
+      const gate = new Promise<void>((resolve) => { release = resolve; });
+      server.use(http.get('*/api/me', () => HttpResponse.json(me(asker))), http.get('*/api/me/access', () => HttpResponse.json(access(asker))), http.get('*/api/lookups', () => HttpResponse.json({ countries: [], maritalStatuses: [] })), http.get('*/api/me/profile/basic-request', () => new HttpResponse(null, { status: 200 })), http.get('*/api/me/profile', () => HttpResponse.json(current)), http.put('*/api/employees/e1/basic', async () => { await gate; return new HttpResponse(null, { status: 204 }); }));
+      renderPage(<ProfilePage />);
+      fireEvent.click(await screen.findByRole('button', { name: 'تعديل' }));
+      fireEvent.change(await screen.findByLabelText('تاريخ الميلاد'), { target: { value: '1990-05-01' } });
+      fireEvent.click(screen.getByRole('button', { name: 'حفظ' }));
+      current = profile({ employee: { ...employee, birthDate: '1991-01-01', updatedAt: '2026-11-29T10:00:00Z', editableFields: ['birthDate', 'gender'] } });
+      await act(async () => { focusManager.setFocused(false); focusManager.setFocused(true); });
+      await waitFor(() => expect(screen.getByLabelText('تاريخ الميلاد')).toHaveValue('1991-01-01'));
+      await act(async () => { release(); await gate; });
+      await act(async () => undefined);
+      expect(screen.getByLabelText('تاريخ الميلاد')).toBeInTheDocument();
+    });
+
     it('FR-228: a person with no right to edit any basic detail has only «Request a change», with every detail in it', async () => {
       const asker = [{ key: 'profile.update_basic', scope: 'all' as const }];
       server.use(http.get('*/api/me', () => HttpResponse.json(me(asker))), http.get('*/api/me/access', () => HttpResponse.json(access(asker))), http.get('*/api/lookups', () => HttpResponse.json({ countries: [], maritalStatuses: [] })), http.get('*/api/me/profile/basic-request', () => new HttpResponse(null, { status: 200 })));

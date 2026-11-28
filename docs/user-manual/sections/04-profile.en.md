@@ -92,7 +92,7 @@ The page has two forms. The appearance choices save the moment you pick them; th
 | Date of birth | Your birth day | No | A whole date such as `1995-03-12` in the past, age between 18 and 70. A half-typed date shows «Type the whole date» |
 | Marital status | Your status as in your record | No | A choice from the list |
 
-Only what differs from your record is sent; when nothing changed, «Save» or «Send the request» stays off. If your record changes on the server while the window is open (for example someone edits it) the window is reset to the new values, so an old value is never sent back.
+Only what differs from your record is sent; when nothing changed, «Save» or «Send the request» stays off. If your record changes on the server while the window is open (for example someone edits it) the window does not update by itself: it keeps the values it was opened with until the page reads your record again (for example when you come back to this tab), and if it finds it changed the window starts over with its values. The server does not stop a save over a change someone else made, so check the values before «Save».
 
 **Work details** (employee number, company, unit, job title, direct manager, work e-mail, start date) are not fields: they are shown for reading only and HR changes them.
 
@@ -105,7 +105,14 @@ Only what differs from your record is sent; when nothing changed, «Save» or «
 5. **The audit log** records «Edited their own profile» (category «Employees»). Nobody else is notified.
 6. **HR** sees the new contact details on your employee record; it changes the work details, and also the basic data your permission does not let you change (by your request or on its own).
 
-There are no statuses: a change is saved at once or refused with a message under the field.
+Contact details, appearance and the basic data you change with «Edit» have no statuses: the change is saved at once or refused with a message under the field. The **request to change basic data** has statuses:
+
+| Status | Meaning | Who moves it | Permission |
+|---|---|---|---|
+| Pending | The request was sent and not decided; one pending request at a time | You, with «Send the request» | `profile.update_basic` |
+| Approved | Your data was updated and you are notified of the decision | Whoever holds «edit employees» over your record and every field in the request (not you) | `employees.update` |
+| Rejected | Your data did not change and you get the reason when one was written | Whoever holds «edit employees» over your record and every field in the request (not you) | `employees.update` |
+| Cancelled | You withdrew the request before it was decided, so you can send another | You, with «Cancel the request» | `profile.update_basic` |
 
 **Automatic things:** the theme and language are applied on every device you sign in on; nothing is sent by e-mail.
 
