@@ -1,7 +1,8 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { focusManager } from '@tanstack/react-query';
 import { http, HttpResponse } from 'msw';
-import { describe, expect, it } from 'vitest';
+import { toast } from 'sonner';
+import { describe, expect, it, vi } from 'vitest';
 import type { EmployeeDto, OwnProfileDto } from '@arweqah-platform/shared';
 import { access, me, server } from '../../../test/msw';
 import { renderPage } from '../../../test/render';
@@ -153,9 +154,11 @@ describe('Profile page (FR-33)', () => {
       current = profile({ employee: { ...employee, birthDate: '1991-01-01', updatedAt: '2026-11-29T10:00:00Z', editableFields: ['birthDate', 'gender'] } });
       await act(async () => { focusManager.setFocused(false); focusManager.setFocused(true); });
       await waitFor(() => expect(screen.getByLabelText('تاريخ الميلاد')).toHaveValue('1991-01-01'));
-      await act(async () => { release(); await gate; });
-      await act(async () => undefined);
+      const saved = vi.spyOn(toast, 'success');
+      release();
+      await waitFor(() => expect(saved).toHaveBeenCalledWith('تم حفظ بياناتك.')); // the old save reached its success path
       expect(screen.getByLabelText('تاريخ الميلاد')).toBeInTheDocument();
+      saved.mockRestore();
     });
 
     it('FR-228: a person with no right to edit any basic detail has only «Request a change», with every detail in it', async () => {
