@@ -34,7 +34,8 @@ export class EmployeeBasicEditService {
     if (blocked.length) throw new FieldNotEditableError(blocked);
     assertKnownLookups(changes, await this.lookups.all('ar'));
     await this.tx.run((tx) => this.employees.update(employee.id, changes, tx));
-    if (changes.fullName) await this.identity.updateAccount(employee.userId, { name: changes.fullName });
+    // The change is committed: it is audited before the sign-in account's name is brought along, so a failure of that step still leaves its trace (and is still reported).
     this.audit.record(ctx.userId, EMPLOYEE_AUDIT.updated, employee.id, { fields: Object.keys(changes) });
+    if (changes.fullName) await this.identity.updateAccount(employee.userId, { name: changes.fullName });
   }
 }

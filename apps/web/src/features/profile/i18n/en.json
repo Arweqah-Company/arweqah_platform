@@ -20,7 +20,7 @@
   },
   "basic": {
     "title": "Basic data",
-    "description": "Kept in your employee record. Ask to change them here and HR approves, or HR updates them.",
+    "description": "Kept in your employee record. Details your permission lets you change are saved at once with Edit; the others you ask HR to change with Request a change.",
     "fullName": "Full name in Arabic",
     "gender": "Gender",
     "male": "Male",
