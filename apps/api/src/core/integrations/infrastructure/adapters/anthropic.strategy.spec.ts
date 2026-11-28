@@ -44,6 +44,17 @@ describe('The Anthropic strategy of the AI service (FR-126)', () => {
     expect(sdk.state.streamed[0]).toMatchObject({ messages: [{ role: 'user', content: [{ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: 'QUJD' } }, { type: 'text', text: 'doc' }] }] });
   });
 
+  it('FR-229: the answer format leaves out what Claude refuses (array and string limits, number ranges) while keeping property names and the rest; the platform still checks the answer', async () => {
+    sdk.state.reply = () => Promise.resolve(message({}));
+    const schema = { type: 'object', properties: { steps: { type: 'array', items: { type: 'string', maxLength: 250 }, maxItems: 6, minItems: 0 }, minimum: { type: 'integer', minimum: 1, maximum: 9 }, kind: { type: 'string', enum: ['a', 'b'] } }, required: ['steps'], additionalProperties: false };
+    await client.json({ ...REQUEST, schema });
+    expect(sdk.state.streamed[0]).toMatchObject({
+      output_config: { format: { schema: { type: 'object', properties: { steps: { type: 'array', items: { type: 'string' } }, minimum: { type: 'integer' }, kind: { type: 'string', enum: ['a', 'b'] } }, required: ['steps'], additionalProperties: false } } },
+    });
+    const sent = JSON.stringify(sdk.state.streamed[0]);
+    for (const word of ['maxItems', 'maxLength', '"maximum"']) expect(sent).not.toContain(word);
+  });
+
   it('FR-181: Claude takes no sound: asked to listen it says so and makes no call', async () => {
     expect(await client.json({ ...REQUEST, audio: { format: 'wav', data: 'UklGRg==' } })).toMatchObject({ kind: 'failed', audioUnsupported: true });
     expect(sdk.state.streamed).toHaveLength(0);

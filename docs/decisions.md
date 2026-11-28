@@ -2,6 +2,13 @@
 
 Short records of choices that are not obvious from the code. Newest first.
 
+## 2026-11-28 — Basic data edited in place; Claude and the report analysis (FR-228, FR-229)
+
+| # | Decision | Why | Revisit when |
+|---|---|---|---|
+| 564 | **The «Basic data» card of the profile has two windows with one component (`BasicRequestDialog`, `mode`):** **Edit** for the details the person's grant of «edit employees» gives them (saved at once with `PUT /employees/:id/basic`) and **Request a change** (FR-162) for the rest. The route reuses `employees.update` (no new key: the button is the same act as editing the record), checks scope (`reach.find`, 404) and every field sent against the grant (`EmployeeEditPolicy.blocked`, 422 `FIELD_NOT_EDITABLE`, nothing saved), the same lookups check and the same write as an approved request, audits as `employee.updated`, and answers 204 with no record: the person may lack «view employees», and the save must not 404 after it happened. The «Edit on the employee page» link and its `employees.view` condition (decision 547) are gone: the window needs no page. | Owner: «with the right to edit let me edit from the same place; without it, a request button». | A person should edit more than these five details from the profile. |
+| 565 | **The AI answer format is cleaned for Claude (`anthropic-schema.ts`):** Claude's structured output answers `400 … 'maxItems' is not supported` to `maxItems`, `maxLength`, `minimum`/`maximum`, `multipleOf`, `uniqueItems`, `minItems` above 1; Gemini and the compatible services take them. The Anthropic strategy removes those keywords (property names are kept, the walk skips the keys of `properties`) and the platform's own zod check still enforces them after the answer. Found by calling Claude with the real schema from the saved key: a plain request worked, the report's schema (`stepsGuess` ≤ 6) failed. | Every caller of the AI service (report analysis, career files, evaluation files, the assistant, voice) shares the one strategy; fixing the schema in one caller would leave the next `.max()` to fail the same way. | Claude accepts these keywords. |
+
 ## 2026-11-28 — Review of the release pull request #201 (CodeRabbit)
 
 | # | Decision | Why | Revisit when |

@@ -19,3 +19,12 @@ export function useCancelBasicRequest() {
   const client = useQueryClient();
   return useMutation({ mutationFn: () => apiClient.request<void>('/me/profile/basic-request', { method: 'DELETE' }), onSuccess: () => client.invalidateQueries({ queryKey: BASIC_KEY }) });
 }
+
+/** Saves the basic data the person's grant of «edit employees» gives them, at once (FR-228); the profile and the employee records are read again. */
+export function useSaveBasicDirect(employeeId: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (input: BasicRequestInput) => apiClient.put<void>(`/employees/${employeeId}/basic`, input),
+    onSuccess: () => Promise.all([client.invalidateQueries({ queryKey: PROFILE_KEY }), client.invalidateQueries({ queryKey: ['employees'] })]),
+  });
+}

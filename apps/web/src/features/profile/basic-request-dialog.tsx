@@ -6,7 +6,7 @@ import { useLookups } from '@/features/employees';
 import { isRealDay } from '@/shared/lib/date-mask';
 import { errorMessage } from '@/shared/lib/error-message';
 import { Alert, Button, Combobox, DateInput, Dialog, DialogFooter, FormField, Input, Select } from '@/shared/ui';
-import { useSendBasicRequest } from './api';
+import { useSaveBasicDirect, useSendBasicRequest } from './api';
 import { BASIC_FIELDS, type BasicField } from './own-editable';
 
 interface Draft { fullName: string; gender: string; nationalityId: string; birthDate: string; maritalStatusId: string }
@@ -29,7 +29,7 @@ export function changesOf(draft: Draft, record: Draft, fields: readonly BasicFie
   return Object.fromEntries(changed.map((k) => [k, SEND[k](draft[k])])) as BasicRequestInput;
 }
 
-/** The fields of the request: only the ones asked for (the person changes the others directly on the employee page). */
+/** The fields of the window: only the ones it is for (the others are changed or asked for in the other window). */
 function RequestFields({ draft, set, fields, birthProblem }: { draft: Draft; set: (key: keyof Draft) => (value: string) => void; fields: readonly BasicField[]; birthProblem: string | undefined }) {
   const { t, i18n } = useTranslation('profile');
   const lookups = useLookups().data;
@@ -50,11 +50,26 @@ function RequestFields({ draft, set, fields, birthProblem }: { draft: Draft; set
   );
 }
 
-/** «Ask to change my basic data»: the five fields, filled with the record's values; sending creates a request for HR (nothing changes until it approves). */
-export function BasicRequestDialog({ employee, open, onOpenChange, fields = BASIC_FIELDS }: { employee: EmployeeDto; open: boolean; onOpenChange: (open: boolean) => void; /** The details asked for: those the person cannot change directly on the employee's page. */ fields?: readonly BasicField[] }) {
+/** The texts of each window. */
+const TEXT = { edit: { title: 'edit.title', description: 'edit.description', done: 'edit.saved', send: 'edit.save' }, request: { title: 'request.title', description: 'request.description', done: 'request.sent', send: 'request.send' } } as const;
+
+/** The saving of the window: a request for HR, or the change itself for whoever may edit these details (FR-228). */
+function useSubmitBasic(employee: EmployeeDto, mode: 'request' | 'edit') {
+  const send = useSendBasicRequest();
+  const save = useSaveBasicDirect(employee.id);
+  const active = mode === 'edit' ? save : send;
+  return { mutateAsync: (input: BasicRequestInput) => active.mutateAsync(input), isPending: active.isPending, isError: active.isError, error: active.error };
+}
+
+/**
+ * «Change my basic data»: the details filled with the record's values. `request` (FR-162) creates a request for HR and nothing changes until it approves;
+ * `edit` (FR-228) is for the details the person's grant of «edit employees» gives them: it saves them at once, in the same window.
+ */
+export function BasicRequestDialog({ employee, open, onOpenChange, fields = BASIC_FIELDS, mode = 'request' }: { employee: EmployeeDto; open: boolean; onOpenChange: (open: boolean) => void; /** The details in the window. */ fields?: readonly BasicField[]; mode?: 'request' | 'edit' }) {
   const { t } = useTranslation('profile');
   const { t: tc } = useTranslation();
-  const send = useSendBasicRequest();
+  const send = useSubmitBasic(employee, mode);
+  const text = TEXT[mode];
   const record = draftOf(employee);
   const [draft, setDraft] = useState<Draft>(record);
   const set = (key: keyof Draft) => (value: string) => setDraft((prev) => ({ ...prev, [key]: value }));
@@ -66,22 +81,22 @@ export function BasicRequestDialog({ employee, open, onOpenChange, fields = BASI
     if (!parsed.success) return;
     try {
       await send.mutateAsync(parsed.data);
-      toast.success(t('request.sent'));
+      toast.success(t(text.done));
       onOpenChange(false);
     } catch (error) {
       toast.error(errorMessage(tc, error));
     }
   };
   return (
-    <Dialog open={open} onOpenChange={onOpenChange} title={t('request.title')} description={t('request.description')} wide>
+    <Dialog open={open} onOpenChange={onOpenChange} title={t(text.title)} description={t(text.description)} wide>
       <form className="grid gap-x-5 gap-y-4 sm:grid-cols-2" onSubmit={(e) => void submit(e)} noValidate>
         <RequestFields draft={draft} set={set} fields={fields} birthProblem={birthProblem} />
         {send.isError && <div className="sm:col-span-2"><Alert>{errorMessage(tc, send.error)}</Alert></div>}
-        <div className="sm:col-span-2"><Alert tone="info">{t('request.note')}</Alert></div>
+        {mode === 'request' && <div className="sm:col-span-2"><Alert tone="info">{t('request.note')}</Alert></div>}
         <div className="sm:col-span-2">
           <DialogFooter>
             <Button type="button" variant="secondary" onClick={() => onOpenChange(false)}>{tc('actions.cancel')}</Button>
-            <Button type="submit" disabled={send.isPending || !parsed.success}>{t('request.send')}</Button>
+            <Button type="submit" disabled={send.isPending || !parsed.success}>{t(text.send)}</Button>
           </DialogFooter>
         </div>
       </form>

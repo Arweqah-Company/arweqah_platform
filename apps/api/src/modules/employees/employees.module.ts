@@ -40,7 +40,8 @@ import { TypeOrmEmployeeBasicRequestRepository } from './infrastructure/reposito
 import { EmployeeBasicRequestService } from './application/services/employee-basic-request.service';
 import { EmployeeBasicRequestDecisionService } from './application/services/employee-basic-request-decision.service';
 import { EmployeeBasicRequestNotifier } from './application/services/employee-basic-request-notifier.service';
-import { EmployeeBasicRequestsController, ProfileBasicRequestController } from './presentation/controllers/employee-basic-requests.controller';
+import { EmployeeBasicEditService } from './application/services/employee-basic-edit.service';
+import { EmployeeBasicEditController, EmployeeBasicRequestsController, ProfileBasicRequestController } from './presentation/controllers/employee-basic-requests.controller';
 import { DIRECTORY_PERMISSIONS, EMPLOYEE_PERMISSIONS } from './domain/permissions/employee.permissions';
 import { EmployeeRepository } from './domain/contracts/employee.repository';
 import { EmployeeCareerAdapter } from './infrastructure/adapters/employee-career.adapter';
@@ -58,12 +59,13 @@ import { ProfileController } from './presentation/controllers/profile.controller
 @Global()
 @Module({
   imports: [TypeOrmModule.forFeature([Employee, EmployeeAssignment, EmployeeBasicRequest]), OrgModule, LookupsModule],
-  controllers: [EmployeesController, EmployeeBulkController, EmployeeAssignmentsController, EmployeeHistoryController, EmployeePhotoController, DirectoryController, ProfileController, ProfileBasicRequestController, EmployeeBasicRequestsController],
+  controllers: [EmployeesController, EmployeeBulkController, EmployeeAssignmentsController, EmployeeHistoryController, EmployeePhotoController, DirectoryController, ProfileController, ProfileBasicRequestController, EmployeeBasicRequestsController, EmployeeBasicEditController],
   providers: [
     EmployeesService,
     EmployeeProfileService,
     EmployeeBasicRequestService,
     EmployeeBasicRequestDecisionService,
+    EmployeeBasicEditService,
     EmployeeBasicRequestNotifier,
     { provide: EmployeeBasicRequestRepository, useClass: TypeOrmEmployeeBasicRequestRepository },
     EmployeeValidationService,
