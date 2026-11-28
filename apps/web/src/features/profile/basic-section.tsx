@@ -83,7 +83,8 @@ export function BasicSection({ employee }: { employee: EmployeeDto }) {
         ))}
       </div>
       {canAsk && <RequestStatus employee={employee} />}
-      {dialog && <BasicRequestDialog key={dialog} employee={employee} open mode={dialog} onOpenChange={(o) => !o && setDialog(null)} fields={dialog === 'edit' ? direct : asked} />}
+      {/* A record that changed on the server resets the window (its draft is a copy of the old values, which would be sent back as changes); a refetch with nothing new keeps what the person typed. */}
+      {dialog && <BasicRequestDialog key={`${dialog}-${employee.updatedAt}`} employee={employee} open mode={dialog} onOpenChange={(o) => !o && setDialog(null)} fields={dialog === 'edit' ? direct : asked} />}
     </SectionCard>
   );
 }

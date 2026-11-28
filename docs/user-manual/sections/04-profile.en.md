@@ -82,6 +82,18 @@ The page has two forms. The appearance choices save the moment you pick them; th
 | Personal e-mail | An e-mail outside the company for contacting you | No (leave it empty to clear it) | A well-formed e-mail up to 255 characters; it must **differ from your work e-mail** |
 | Full name in English | How your name is written in English on documents and screens | No (leave it empty to clear it) | Up to 255 characters; English letters and spaces only (a hyphen or apostrophe inside a name is fine, no doubled separators), starting with a letter |
 
+**Basic data** («Edit» window for what your permission allows, «Request a change» window for the rest; each holds only its own fields and starts with the values of your record)
+
+| Field | What it means / what to type | Required | Allowed values / rules |
+|---|---|---|---|
+| Arabic name | Your full name as it is in your record and your sign-in account | Not sent when unchanged; cannot be empty | Up to 255 characters |
+| Gender | Male or female | No | Sent only when you change it |
+| Nationality | Your country from the platform's list | No | A choice from the list |
+| Date of birth | Your birth day | No | A whole date such as `1995-03-12` in the past, age between 18 and 70. A half-typed date shows «Type the whole date» |
+| Marital status | Your status as in your record | No | A choice from the list |
+
+Only what differs from your record is sent; when nothing changed, «Save» or «Send the request» stays off. If your record changes on the server while the window is open (for example someone edits it) the window is reset to the new values, so an old value is never sent back.
+
 **Work details** (employee number, company, unit, job title, direct manager, work e-mail, start date) are not fields: they are shown for reading only and HR changes them.
 
 ### Workflow
@@ -91,7 +103,7 @@ The page has two forms. The appearance choices save the moment you pick them; th
 3. **You** edit the personal phone or the personal e-mail (and the English name from «Basic data»). The form checks each field as you type or leave it, and «Save changes» stays disabled while a field is wrong.
 4. **You** press «Save changes». The platform checks the same rules again, saves them on your employee record and shows «Changes saved».
 5. **The audit log** records «Edited their own profile» (category «Employees»). Nobody else is notified.
-6. **HR** sees the new contact details on your employee record; HR alone changes the Arabic name and the work details.
+6. **HR** sees the new contact details on your employee record; it changes the work details, and also the basic data your permission does not let you change (by your request or on its own).
 
 There are no statuses: a change is saved at once or refused with a message under the field.
 
@@ -102,7 +114,7 @@ There are no statuses: a change is saved at once or refused with a message under
 ### Business rules
 
 - **Basic data with approval:** one pending request at a time, carrying only the fields that changed. If HR rejects it you see its reason (when written) and may send a new one. The birth date must be in the past and the age between 18 and 70. The request and the decision are audited by field names, never values.
-- You edit directly only three things: the personal phone, the personal e-mail and the English name. **HR updates the rest of the employee record.**
+- **Basic data edited directly:** what your «edit employees» permission over your record allows of the Arabic name, gender, nationality, date of birth and marital status is saved at once with «Edit», with no approval, and the whole change is refused if it holds a field your permission does not allow. You also edit the personal phone, the personal e-mail and the English name yourself. **The rest of the employee record (work details and any field your permission does not allow) is changed by whoever holds that permission; it is not offered here.**
 - The phone must be in international format (such as +966501234567) or «International format, e.g. +966501234567» is shown; the e-mail must be well formed; the English name is English letters and spaces only.
 - The theme and language are saved **in your account**, not in the browser, so they appear as you chose on any device.
 - If your account is not linked to an employee record, only the appearance settings are shown, with a note saying so.
@@ -111,4 +123,4 @@ There are no statuses: a change is saved at once or refused with a message under
 ### Tips
 
 - The «Save changes» button does not show? You do not hold `profile.update`; ask the system administrator.
-- Changing the Arabic name or the work details is asked from HR.
+- Changing the Arabic name or the other basic data: «Edit» if your permission allows it, otherwise «Request a change». Work details are asked from whoever holds that permission.
