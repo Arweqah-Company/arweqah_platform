@@ -42,6 +42,12 @@ Your own page: here you set **the look and language of the platform**, edit your
 
 **The profile follows the employee page (FR-222):** the fields you change here (personal phone, personal e-mail, English name) are the same ones the «edit employees» permission gives you for your own record on the employee page. A field the permission does not give shows locked (lock mark) and is not sent, and when no field is left open «Save changes» disappears. The basic data the permission gives you are changed from the same card with the «Edit» button (FR-228): it opens a window with those fields and saves at once, with no request. «Request a change» stays for the other fields only (all of them for someone with no edit permission) and disappears when all are direct. So each person finds in one place what they change themselves and what they ask for.
 
+**Change your basic data (Arabic name, gender, nationality, date of birth, marital status)**
+
+1. Open «Profile» and look at the «Basic data» card. A button shows only for what you may do: **«Edit»** when your «edit employees» permission over your own record allows at least one of the five details, **«Request a change»** for the details it does not allow.
+2. With «Edit»: change what you need in the window (it holds only the details you may change) and press «Save». The change is saved at once; if the window holds a detail your permission does not allow, the whole change is refused and nothing is saved.
+3. With «Request a change»: change what you need in the window and press «Send the request». Nothing changes until someone who holds «edit employees» over your record approves it, and you are notified of the decision. While a request waits the button is replaced by its details and a «Cancel the request» button.
+
 **Update your contact details**
 
 
