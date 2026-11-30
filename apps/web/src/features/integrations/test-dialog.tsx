@@ -119,7 +119,8 @@ function PlainTest({ kind, providerKey, values, success }: Omit<Props, 'onClose'
 
 const AiTest = (p: Omit<Props, 'onClose' | 'providerName'>) => <PlainTest {...p} success="test.aiWorks" />;
 const GeoipTest = (p: Omit<Props, 'onClose' | 'providerName'>) => <PlainTest {...p} success="test.geoipWorks" />;
-const BODIES = { translation: TranslationTest, email: EmailTest, captcha: CaptchaTest, ai: AiTest, geoip: GeoipTest } as const;
+const GithubTest = (p: Omit<Props, 'onClose' | 'providerName'>) => <PlainTest {...p} success="test.githubWorks" />;
+const BODIES = { translation: TranslationTest, email: EmailTest, captcha: CaptchaTest, ai: AiTest, geoip: GeoipTest, github: GithubTest } as const;
 
 export function TestDialog({ kind, providerKey, providerName, values, onClose }: Props) {
   const { t } = useTranslation('integrations');

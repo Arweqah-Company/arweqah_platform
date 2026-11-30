@@ -38,6 +38,7 @@ export const LIST_CATALOG = {
   'email-providers': { columns: ['provider', 'status', 'tested', 'active'], filters: ['status', 'active'] },
   'captcha-providers': { columns: ['provider', 'status', 'tested', 'active'], filters: ['status', 'active'] },
   'geoip-providers': { columns: ['provider', 'status', 'tested', 'active'], filters: ['status', 'active'] },
+  'github-providers': { columns: ['provider', 'status', 'tested', 'active'], filters: ['status', 'active'] },
   'ai-providers': { columns: ['provider', 'status', 'tested', 'active'], filters: ['status', 'active'] },
   'email-templates': { columns: ['template', 'area', 'status', 'updated'], filters: ['area', 'status'] },
   'notification-templates': { columns: ['template', 'area', 'status', 'updated'], filters: ['area', 'status'] },

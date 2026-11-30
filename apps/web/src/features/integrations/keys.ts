@@ -51,4 +51,12 @@ export const KIND_SETTINGS: Record<IntegrationKind, KindSettings> = {
     exportKey: CorePermission.IntegrationsGeoipExport,
     listKey: 'geoip-providers',
   },
+  github: {
+    view: CorePermission.IntegrationsGithubView,
+    edit: CorePermission.IntegrationsGithubEdit,
+    test: CorePermission.IntegrationsGithubTest,
+    activate: CorePermission.IntegrationsGithubActivate,
+    exportKey: CorePermission.IntegrationsGithubExport,
+    listKey: 'github-providers',
+  },
 };

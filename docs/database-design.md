@@ -800,6 +800,37 @@ erDiagram
     uuid updated_by
     timestamp_with_time_zone updated_at
   }
+  problem_fix_settings {
+    smallint id PK
+    boolean enabled
+    character_varying mode
+    integer max_runs_per_day
+    integer max_files
+    integer max_lines
+    uuid updated_by
+    timestamp_with_time_zone updated_at
+  }
+  problem_fix_runs {
+    uuid id PK
+    uuid ticket_id FK
+    uuid started_by FK
+    character_varying mode
+    character_varying status
+    bigint github_run_id
+    integer dev_pr_number
+    character_varying dev_pr_url
+    integer live_pr_number
+    character_varying live_pr_url
+    character_varying outcome
+    text comment_ar
+    character_varying log_entry
+    text error
+    timestamp_with_time_zone started_at
+    timestamp_with_time_zone expires_at
+    timestamp_with_time_zone finished_at
+    timestamp_with_time_zone created_at
+    timestamp_with_time_zone updated_at
+  }
   org_nodes ||--o{ ticket_desks : "org_node_id"
   users ||--o{ ticket_type_handlers : "user_id"
   ticket_types ||--o{ ticket_type_handlers : "type_id"
@@ -817,6 +848,8 @@ erDiagram
   ticket_events ||--o{ ticket_attachments : "event_id"
   files ||--o{ ticket_attachments : "file_id"
   ticket_types ||--o{ problem_report_settings : "ticket_type_id"
+  tickets ||--o{ problem_fix_runs : "ticket_id"
+  users ||--o{ problem_fix_runs : "started_by"
 ```
 
 ### 7. Tasks
@@ -1611,6 +1644,8 @@ erDiagram
 | `ticket_events` | Timeline of a ticket: answers, status changes, assignment, close and reopen. `edited_at` is set when the author changes the text of their own reply (within 15 minutes). |
 | `ticket_attachments` | Files attached to a ticket (links to `files`). |
 | `problem_report_settings` | One row (`id` = 1): the «report a problem» button's switch, the ticket type reports become (`ticket_type_id`, cleared if the type is deleted), whether the AI analyses a report and sees its screenshot, and the reports one employee may send an hour. |
+| `problem_fix_settings` | One row (`id` = 1): the switch of «Solve with Claude», its mode (`dry_run` stops after the pull request, `dev_only` merges into `dev`, `dev_and_live` also into `main`), the runs allowed a day and the largest fix (files, lines) the workflow may merge on its own. |
+| `problem_fix_runs` | One try of the automatic fix of a problem report (`ticket_id`, who pressed `started_by`, the `mode` and `status` of the run, the GitHub run number, the dev and live pull requests, what the workflow answered, the log entry's path, why it stopped, and `expires_at` after which its token stops working). At most one run per ticket is active (a partial unique index). |
 | `ticket_event_mentions` | The people a reply names with `@` (they may read and answer the ticket). `ticket_events` also holds `parent_event_id` (the first reply an answer sits under) and `reply_to_user_id` (whom it answers). |
 
 ### 7. Tasks

@@ -47,6 +47,7 @@
     "performance-team": "Team evaluation",
     "performance-calibration": "Calibration and approval",
     "geoip-settings": "Address locations",
+    "github-settings": "GitHub connection (automatic fix)",
     "problem-report-settings": "Problem report settings"
   }
 }
