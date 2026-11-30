@@ -10,14 +10,17 @@ import { errorMessage } from '@/shared/lib/error-message';
 import { Button, ConfirmDialog, RowAction } from '@/shared/ui';
 import { useArchiveClosed, useArchiveTicket, useRestoreTicket } from '../api';
 
+/** The tab and filters «Archive closed» takes (the ticked tickets are another way, see ArchiveSelectedBar). */
+export type ArchiveScope = Omit<ArchiveClosedInput, 'ids'>;
+
 /** What the list shows narrows what «Archive the closed ones» takes: its tab, its search and the filters that apply to closed tickets. */
-export function archiveScope(tab: TicketTab, params: Record<string, string | number | boolean | undefined>): ArchiveClosedInput {
+export function archiveScope(tab: TicketTab, params: Record<string, string | number | boolean | undefined>): ArchiveScope {
   const text = (key: string) => (typeof params[key] === 'string' && params[key] ? (params[key] as string) : undefined);
   return { tab, deskId: text('deskId'), typeId: text('typeId'), assigneeId: text('assigneeId'), search: text('search') };
 }
 
 /** «Archive the closed ones»: hides from the person's lists every closed ticket the list shows now, after a confirmation that says how many (FR-233). */
-export function ArchiveClosedButton({ scope }: { scope: ArchiveClosedInput }) {
+export function ArchiveClosedButton({ scope }: { scope: ArchiveScope }) {
   const { t } = useTranslation('tickets');
   const { t: tc } = useTranslation();
   const [open, setOpen] = useState(false);
@@ -69,8 +72,8 @@ function useArchiveActions(ticketId: string) {
 export function TicketRowArchive({ ticket, archived }: { ticket: TicketListItemDto; archived: boolean }) {
   const { t } = useTranslation('tickets');
   const { archive, restore, run } = useArchiveActions(ticket.id);
-  if (archived) return <Can permission={CorePermission.TicketsRestore}><RowAction label={t('archive.restore')} icon={ArchiveRestore} disabled={restore.isPending} onClick={() => void run(restore, t('archive.restored', { number: formatTicketNumber(ticket.number) }))} /></Can>;
-  if (ticket.status !== 'closed') return null;
+  if (archived) return !ticket.canArchive ? null : <Can permission={CorePermission.TicketsRestore}><RowAction label={t('archive.restore')} icon={ArchiveRestore} disabled={restore.isPending} onClick={() => void run(restore, t('archive.restored', { number: formatTicketNumber(ticket.number) }))} /></Can>;
+  if (!ticket.canArchive) return null; // the API says: a closed ticket the person's archive key reaches
   return <Can permission={CorePermission.TicketsArchive}><RowAction label={t('archive.archive')} icon={Archive} disabled={archive.isPending} onClick={() => void run(archive, t('archive.archived', { number: formatTicketNumber(ticket.number) }))} /></Can>;
 }
 
@@ -78,13 +81,13 @@ export function TicketRowArchive({ ticket, archived }: { ticket: TicketListItemD
 export function TicketPageArchive({ ticket }: { ticket: TicketDto }) {
   const { t } = useTranslation('tickets');
   const { archive, restore, run } = useArchiveActions(ticket.id);
+  if (!ticket.canArchive) return null;
   if (ticket.archived) return <Can permission={CorePermission.TicketsRestore}><div><Button variant="secondary" disabled={restore.isPending} onClick={() => void run(restore, t('archive.restoredOne'))}><ArchiveRestore className="size-4" aria-hidden />{t('archive.restore')}</Button></div></Can>;
-  if (ticket.status !== 'closed') return null;
   return <Can permission={CorePermission.TicketsArchive}><div><Button variant="secondary" disabled={archive.isPending} onClick={() => void run(archive, t('archive.archivedOne'))}><Archive className="size-4" aria-hidden />{t('archive.archive')}</Button></div></Can>;
 }
 
 /** The page header's two archive buttons: open / close the person's archive (its own key), and archive the closed ones of the current list (not inside the archive). */
-export function ArchiveHeaderButtons({ archived, onToggle, scope }: { archived: boolean; onToggle: () => void; scope: ArchiveClosedInput }) {
+export function ArchiveHeaderButtons({ archived, onToggle, scope }: { archived: boolean; onToggle: () => void; scope: ArchiveScope }) {
   const { t } = useTranslation('tickets');
   return (
     <>
@@ -93,5 +96,43 @@ export function ArchiveHeaderButtons({ archived, onToggle, scope }: { archived: 
       </Can>
       {!archived && <ArchiveClosedButton scope={scope} />}
     </>
+  );
+}
+
+/** What is ticked in the list or on the board, to archive together (FR-235). Only closed tickets the person's archive key reaches take a box. */
+export function useTicketSelection() {
+  const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
+  const toggle = (id: string) =>
+    setSelected((now) => {
+      const next = new Set(now);
+      if (!next.delete(id)) next.add(id);
+      return next;
+    });
+  return { selected, setSelected, clear: () => setSelected(new Set()), toggle };
+}
+export type TicketSelection = ReturnType<typeof useTicketSelection>;
+
+/** The bar over the list while tickets are ticked: archive all of them at once, or clear the ticks (FR-235). */
+export function ArchiveSelectedBar({ selection, tab }: { selection: TicketSelection; tab: TicketTab }) {
+  const { t } = useTranslation('tickets');
+  const { t: tc } = useTranslation();
+  const archive = useArchiveClosed();
+  const count = selection.selected.size;
+  if (count === 0) return null;
+  const run = async () => {
+    try {
+      const result = await archive.mutateAsync({ tab, ids: [...selection.selected] });
+      toast.success(t('archive.done', { count: result.archived }));
+      selection.clear();
+    } catch (error) {
+      toast.error(errorMessage(tc, error));
+    }
+  };
+  return (
+    <div role="region" aria-label={t('archive.selectedBar')} className="mb-3 flex flex-wrap items-center gap-3 rounded-2xl border border-link/30 bg-petrol-50 px-4 py-2 text-sm">
+      <span role="status">{t('archive.selected', { count })}</span>
+      <Can permission={CorePermission.TicketsArchive}><Button size="sm" disabled={archive.isPending} onClick={() => void run()}><Archive className="size-4" aria-hidden />{t('archive.archiveSelected')}</Button></Can>
+      <Button size="sm" variant="ghost" onClick={selection.clear}>{t('archive.clearSelection')}</Button>
+    </div>
   );
 }

@@ -177,6 +177,12 @@ export interface TicketPatch {
 /** Where a permission reaches (the same shape as the access module's, kept here so the domain imports nothing from outside). */
 export type ViewerScope = { kind: 'none' } | { kind: 'nodes'; ids: readonly string[] } | { kind: 'company'; companyId: string } | { kind: 'all' };
 
+/** One key's reach over tickets: held at all (`own` is the narrowest: the tickets the person sent or handles) and the people it adds. */
+export interface ArchiveReach {
+  held: boolean;
+  people: ViewerScope;
+}
+
 /** Who is looking: the person, how far their view permission reaches, and which departments they may handle. */
 export interface TicketViewer {
   userId: string;
@@ -191,6 +197,9 @@ export interface TicketViewer {
   canExport: boolean;
   /** Whether the person's role has the key to open their archive of tickets. */
   canArchiveView: boolean;
+  /** How far the archive and restore keys reach (FR-236): the person's own tickets, or also those of the people in the scope. */
+  archive: ArchiveReach;
+  restore: ArchiveReach;
   view: ViewerScope;
   handle: ViewerScope;
   /** The departments whose tickets the person may hand to someone else, and (the same scope) the people they may hand them to. */
@@ -213,6 +222,10 @@ export interface TicketListFilters {
   search?: string;
   /** Which part of the person's tickets: the archive or the rest, and the platform's days for a closed ticket to leave the lists (FR-233). */
   archive: { archived: boolean; afterDays: number };
+  /** Only these tickets. */
+  ids?: string[];
+  /** Only the tickets this key reaches (the bulk archive: the person's own, and the people of the key's scope). */
+  reach?: ArchiveReach;
   groupBy?: TicketGrouping;
   sort: TicketSortKey;
   dir: 'asc' | 'desc';

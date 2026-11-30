@@ -2,8 +2,8 @@ import { MigrationInterface, QueryRunner } from "typeorm";
 
 /**
  * Archiving closed tickets for each person (FR-233): `ticket_archives` (a person's own archive / restore mark), `ticket_settings` (one row: the
- * days after which a closed ticket leaves the lists) and the three keys (`tickets.archive`, `tickets.archive_view`, `tickets.restore`, scope `all`:
- * the archive is the person's own view) for the automatic roles «everyone» and «node_head» (standing rule 17), only where a role lacks them.
+ * days after which a closed ticket leaves the lists) and the three keys (`tickets.archive` and `tickets.restore` at `own` for «everyone» and `subtree` for «node_head», `tickets.archive_view` at `all`; FR-236)
+ * for the automatic roles «everyone» and «node_head» (standing rule 17), only where a role lacks them.
  * `tickets.settings_edit` is for the administrator and is not given to a role here.
  */
 
@@ -21,7 +21,8 @@ export class TicketArchive1796500000000 implements MigrationInterface {
         await queryRunner.query(`INSERT INTO "ticket_settings" ("id", "archive_after_days") VALUES (1, 30)`);
         await queryRunner.query(`
             INSERT INTO role_permissions (role_id, permission_key, scope)
-            SELECT r.id, k.key, 'all' FROM roles r CROSS JOIN unnest($1::text[]) AS k(key)
+            SELECT r.id, k.key, CASE WHEN k.key = 'tickets.archive_view' THEN 'all' WHEN r.auto_rule = 'node_head' THEN 'subtree' ELSE 'own' END
+            FROM roles r CROSS JOIN unnest($1::text[]) AS k(key)
             WHERE r.auto_rule IN ('everyone', 'node_head')
             AND NOT EXISTS (SELECT 1 FROM role_permissions p WHERE p.role_id = r.id AND p.permission_key = k.key)`,
             [this.keys]);

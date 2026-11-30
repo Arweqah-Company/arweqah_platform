@@ -333,8 +333,12 @@ const OWN_ACCOUNT_PERMISSIONS: { key: CorePermissionKey; scope: 'all' }[] = [
   { key: CorePermission.PerformanceMilestoneAck, scope: 'all' },
 ];
 
-/** The archive of closed tickets is the person's own view, so every employee and every unit head holds these three at `all` (FR-233). */
-const TICKET_ARCHIVE_DEFAULTS: { key: CorePermissionKey; scope: 'all' }[] = [CorePermission.TicketsArchive, CorePermission.TicketsArchiveView, CorePermission.TicketsRestore].map((key) => ({ key, scope: 'all' as const }));
+/** Archiving and restoring closed tickets reach the employee's own tickets, a unit head's unit and below (the system administrator holds `all`); opening one's own archive needs no scope (FR-233, FR-236). */
+const ticketArchiveDefaults = <S extends 'own' | 'subtree'>(scope: S): { key: CorePermissionKey; scope: S | 'all' }[] => [
+  { key: CorePermission.TicketsArchive, scope },
+  { key: CorePermission.TicketsArchiveView, scope: 'all' },
+  { key: CorePermission.TicketsRestore, scope },
+];
 
 /**
  * What every employee holds from the start (the "Employee" role): own-account pages (seeing their own employee record and editing a few fields of it), sending and following tickets, the drop-down lists the pages read (`lookups.view`: the employee page needs them to name a person's company, relation and the like), the structure page (`org.view`) and their own tasks with their conversations (view, add, edit, move on, comment).
@@ -363,7 +367,7 @@ export const EMPLOYEE_DEFAULT_PERMISSIONS: { key: CorePermissionKey; scope: 'own
   { key: CorePermission.TicketsCommentMention, scope: 'all' },
   { key: CorePermission.TicketsReplyEdit, scope: 'all' },
   { key: CorePermission.TicketsReplyReact, scope: 'all' },
-  ...TICKET_ARCHIVE_DEFAULTS,
+  ...ticketArchiveDefaults('own'),
   { key: CorePermission.LookupsView, scope: 'all' },
   { key: CorePermission.OrgView, scope: 'all' },
   { key: CorePermission.TasksView, scope: 'own' },
@@ -485,7 +489,7 @@ export const LEVEL_HEAD_DEFAULT_PERMISSIONS: { key: CorePermissionKey; scope: 's
   { key: CorePermission.TicketsCommentMention, scope: 'all' },
   { key: CorePermission.TicketsReplyEdit, scope: 'all' },
   { key: CorePermission.TicketsReplyReact, scope: 'all' },
-  ...TICKET_ARCHIVE_DEFAULTS,
+  ...ticketArchiveDefaults('subtree'),
   { key: CorePermission.TasksCommentReact, scope: 'all' },
   { key: CorePermission.TasksNoticeSettings, scope: 'all' },
   { key: CorePermission.TasksFileAdd, scope: 'all' },

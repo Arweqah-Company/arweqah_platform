@@ -21,7 +21,7 @@ function ArchiveSettingsForm({ days, minDays }: { days: number; minDays: number 
         {(p) => <Input {...p} type="number" dir="ltr" min={min} max={TICKET_ARCHIVE_DAYS.max} step={1} value={Number.isNaN(value) ? '' : value} onChange={(e) => setValue(e.target.value === '' ? Number.NaN : Number(e.target.value))} />}
       </FormField>
       {save.isError && <Alert>{errorMessage(tc, save.error)}</Alert>}
-      <div><Button disabled={!valid || save.isPending || value === days} onClick={() => void submit({ archiveAfterDays: value })}>{tc('actions.save')}</Button></div>
+      <div><Button disabled={!valid || save.isPending || value === days} onClick={() => void submit({ archiveAfterDays: value })}>{t('archive.settings.save')}</Button></div>
     </div>
   );
 }

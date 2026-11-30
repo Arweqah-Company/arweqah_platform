@@ -467,7 +467,14 @@
       "days": "Archive after (days since closing)",
       "hint": "Calendar days, between {{min}} and 365. Never less than the longest reopen window of any department, so a ticket that can still be reopened is not hidden.",
       "range": "Enter a whole number between {{min}} and {{max}}.",
-      "saved": "Automatic archive days saved."
-    }
+      "saved": "Automatic archive days saved.",
+      "save": "Save archive days"
+    },
+    "selectedBar": "Archive the selected",
+    "selected_one": "One ticket selected",
+    "selected_other": "{{count}} tickets selected",
+    "archiveSelected": "Archive selected",
+    "clearSelection": "Clear selection",
+    "selectCard": "Select ticket «{{title}}» to archive"
   }
 }

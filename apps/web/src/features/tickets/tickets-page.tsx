@@ -12,7 +12,7 @@ import { useListPage } from '@/shared/lib/use-list-page';
 import { useServerList } from '@/shared/lib/use-server-list';
 import { Alert, Button, DataTable, EmptyState, GroupSelect, ListToolbar, PageHeader, RowAction, SortSelect, ViewSwitch } from '@/shared/ui';
 import { useTicketOptions } from './api';
-import { archiveScope, ArchiveHeaderButtons, TicketRowArchive } from './archive/ticket-archive-buttons';
+import { archiveScope, ArchiveHeaderButtons, ArchiveSelectedBar, TicketRowArchive, useTicketSelection, type TicketSelection } from './archive/ticket-archive-buttons';
 import { TicketBoard } from './board/ticket-board';
 import { NewTicketDialog } from './new-ticket/new-ticket-dialog';
 import { DEFAULT_TICKET_ORDER, GROUPINGS, groupLabel, orderParams, TICKET_ORDERS, toTicketsQuery, useTicketFilterFields } from './tickets-filters';
@@ -47,7 +47,7 @@ const BOARD_SIZE = 100;
 type TicketParams = Record<string, string | number | boolean | undefined>;
 
 /** The board shows one page of the same search and filters (no paging between columns); a note says when there are more. */
-function BoardContent({ params, empty }: { params: TicketParams; empty: ReactNode }) {
+function BoardContent({ params, empty, selection }: { params: TicketParams; empty: ReactNode; selection: TicketSelection }) {
   const { t } = useTranslation('tickets');
   const { t: tc } = useTranslation();
   const query = useQuery({ queryKey: ['tickets', 'board', params], queryFn: () => apiClient.get<TicketsPageDto>('/tickets', { ...params, page: 1, pageSize: BOARD_SIZE }) });
@@ -56,7 +56,7 @@ function BoardContent({ params, empty }: { params: TicketParams; empty: ReactNod
   if (query.data.total === 0) return <>{empty}</>;
   return (
     <>
-      <TicketBoard tickets={query.data.items} />
+      <TicketBoard tickets={query.data.items} ticked={selection} />
       {query.data.total > query.data.items.length && <p className="mt-3 text-xs text-muted">{t('board.truncated', { shown: query.data.items.length, total: query.data.total })}</p>}
     </>
   );
@@ -64,7 +64,7 @@ function BoardContent({ params, empty }: { params: TicketParams; empty: ReactNod
 
 type TicketsTableState = ReturnType<typeof useServerList<TicketListItemDto>>['table'];
 
-function TicketsTable({ mode, tab, archived, groupBy, table, toolbar, empty }: { mode: TicketsMode; tab: TicketTab; archived: boolean; groupBy: TicketGrouping | ''; table: TicketsTableState; toolbar: ReactNode; empty: ReactNode }) {
+function TicketsTable({ mode, tab, archived, groupBy, table, toolbar, empty, selection }: { mode: TicketsMode; tab: TicketTab; archived: boolean; groupBy: TicketGrouping | ''; table: TicketsTableState; toolbar: ReactNode; empty: ReactNode; selection: TicketSelection }) {
   const { t, i18n } = useTranslation('tickets');
   const { t: tc } = useTranslation();
   const navigate = useNavigate();
@@ -77,6 +77,7 @@ function TicketsTable({ mode, tab, archived, groupBy, table, toolbar, empty }: {
       caption={archived ? t('archive.caption', { tab: t(`tabs.${tab}`) }) : t(`tabs.${tab}`)}
       toolbar={toolbar}
       rowKey={(x) => x.id}
+      selection={archived ? undefined : { selected: selection.selected, onChange: selection.setSelected, selectable: (x) => x.canArchive === true }}
       onRowClick={(x) => navigate(`/tickets/${x.id}`)}
       actions={(x) => <><RowAction label={tc('actions.view')} icon={Eye} to={`/tickets/${x.id}`} /><TicketRowArchive ticket={x} archived={archived} />{x.canDelete && <Can permission={CorePermission.TicketsDelete}><TicketRowDelete ticket={x} /></Can>}</>}
       groupOf={groupBy ? (x) => groupLabel(x, groupBy, t, i18n.language === 'ar') : undefined}
@@ -86,14 +87,15 @@ function TicketsTable({ mode, tab, archived, groupBy, table, toolbar, empty }: {
   );
 }
 
-function TicketsBody({ tab, mode, archived, groupBy, params, list, table, toolbar }: { tab: TicketTab; mode: TicketsMode; archived: boolean; groupBy: TicketGrouping | ''; params: TicketParams; list: ReturnType<typeof useListPage>; table: TicketsTableState; toolbar: ReactNode }) {
+function TicketsBody({ tab, mode, archived, groupBy, params, list, table, toolbar, selection }: { tab: TicketTab; mode: TicketsMode; archived: boolean; groupBy: TicketGrouping | ''; params: TicketParams; selection: TicketSelection; list: ReturnType<typeof useListPage>; table: TicketsTableState; toolbar: ReactNode }) {
   const { t } = useTranslation('tickets');
   const empty = <EmptyState icon={LifeBuoy} title={list.narrowed ? t('noMatches') : archived ? t('archive.empty') : t(`empty.${tab}`)} description={list.narrowed ? undefined : archived ? t('archive.emptyHint') : t(`emptyHint.${tab}`)} />;
-  if (mode !== 'board') return <TicketsTable mode={mode} tab={tab} archived={archived} groupBy={groupBy} table={table} toolbar={toolbar} empty={empty} />;
+  if (mode !== 'board') return <><ArchiveSelectedBar selection={selection} tab={tab} /><TicketsTable mode={mode} tab={tab} archived={archived} groupBy={groupBy} table={table} toolbar={toolbar} empty={empty} selection={selection} /></>;
   return (
     <div data-tour="main-list" className="rounded-3xl border border-neutral-200 bg-white p-3 shadow-sm shadow-ink/5 sm:p-5">
       <div className="mb-4 flex flex-wrap items-center justify-end gap-3">{toolbar}</div>
-      <BoardContent params={params} empty={empty} />
+      <ArchiveSelectedBar selection={selection} tab={tab} />
+      <BoardContent params={params} empty={empty} selection={selection} />
     </div>
   );
 }
@@ -114,6 +116,7 @@ export function TicketsPage() {
   const [order, setOrder] = useState<string>(DEFAULT_TICKET_ORDER);
   const [creating, setCreating] = useState(false);
   const [archived, setArchived] = useState(false);
+  const selection = useTicketSelection();
   const [mode, setMode] = useViewMode<TicketsMode>('tickets-mode', { modes: ['table', 'board', 'cards'], phoneDefault: 'cards' });
   const options = useTicketOptions();
   const list = useListPage('tickets');
@@ -123,11 +126,13 @@ export function TicketsPage() {
   const { table, exchange } = useTicketsList(list, params);
   const switchTab = (next: TicketTab) => {
     setTab(next);
+    selection.clear();
     list.setPage(1);
   };
   const views = ticketViews(archived, tc);
   const toggleArchive = () => {
     setArchived((on) => !on);
+    selection.clear();
     list.setPage(1);
   };
   const toolbar = (
@@ -141,7 +146,7 @@ export function TicketsPage() {
     <>
       <PageHeader title={t('title')} description={t('description')} actions={<><ArchiveHeaderButtons archived={archived} onToggle={toggleArchive} scope={archiveScope(tab, params)} /><Can permission={CorePermission.TicketsCreate}><Button data-tour="ticket-new" onClick={() => setCreating(true)}><Plus className="size-4" aria-hidden />{t('newTicket')}</Button></Can></>} />
       <TabBar tab={tab} offered={{ mine: true, inbox: options.data?.hasInbox ?? false, team: options.data?.hasTeam ?? false }} onChange={switchTab} />
-      <TicketsBody tab={tab} mode={shown} archived={archived} groupBy={groupBy} params={params} list={list} table={table} toolbar={toolbar} />
+      <TicketsBody selection={selection} tab={tab} mode={shown} archived={archived} groupBy={groupBy} params={params} list={list} table={table} toolbar={toolbar} />
       <NewTicketDialog open={creating} onOpenChange={setCreating} />
     </>
   );

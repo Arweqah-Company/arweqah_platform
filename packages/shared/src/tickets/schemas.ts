@@ -151,6 +151,8 @@ export const archiveClosedSchema = z.strictObject({
   typeId: z.uuid().optional(),
   assigneeId: z.uuid().optional(),
   search: z.string().trim().max(100).optional(),
+  /** Only these tickets (the ones ticked in the list or on the board); the closed ones among them are archived. */
+  ids: z.array(z.uuid()).min(1).max(100).optional(),
 });
 export type ArchiveClosedInput = z.infer<typeof archiveClosedSchema>;
 export interface ArchiveClosedResultDto {
@@ -288,6 +290,8 @@ export interface TicketListItemDto {
   details?: string;
   /** On the rows of the list: the viewer may delete this ticket (their key reaches its department, or they sent it and hold the key). */
   canDelete?: boolean;
+  /** The viewer's archive key reaches this ticket: it can be archived (when closed) or, in their archive, restored (FR-236). */
+  canArchive?: boolean;
 }
 
 export interface TicketAttachmentDto {

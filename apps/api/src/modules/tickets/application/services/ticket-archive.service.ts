@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import type { ArchiveClosedInput, ArchiveClosedResultDto, TicketArchiveSettingsDto, TicketArchiveSettingsInput } from '@arweqah-platform/shared';
+import { ForbiddenError } from '../../../../common/domain/domain-error';
 import { AUDIT_EVENT, type AuditEvent } from '../../../../core/audit/application/audit.events';
 import { TicketArchiveRepository } from '../../domain/contracts/ticket-archive.repository';
 import { TicketRepository } from '../../domain/contracts/ticket.repository';
@@ -34,6 +35,7 @@ export class TicketArchiveService {
 
   async archive(viewer: TicketViewer, id: string): Promise<void> {
     const ticket = await this.visible(viewer, id);
+    if (!this.policy.withinReach(viewer, viewer.archive, ticket)) throw new ForbiddenError();
     if (ticket.status !== 'closed') throw new TicketNotClosedError();
     await this.archives.mark(id, viewer.userId, 'archive');
     this.audit(viewer.userId, TICKET_AUDIT.archived, id, { number: ticket.number });
@@ -41,6 +43,7 @@ export class TicketArchiveService {
 
   async restore(viewer: TicketViewer, id: string): Promise<void> {
     const ticket = await this.visible(viewer, id);
+    if (!this.policy.withinReach(viewer, viewer.restore, ticket)) throw new ForbiddenError();
     await this.archives.mark(id, viewer.userId, 'restore');
     this.audit(viewer.userId, TICKET_AUDIT.restored, id, { number: ticket.number });
   }
@@ -48,8 +51,8 @@ export class TicketArchiveService {
   /** Every closed ticket the tab and the filters show the person, not archived by them yet. */
   async archiveClosed(viewer: TicketViewer, input: ArchiveClosedInput): Promise<ArchiveClosedResultDto> {
     const afterDays = await this.archives.afterDays();
-    const archived = await this.tickets.archiveClosed({ viewer, tab: input.tab, deskId: input.deskId, typeId: input.typeId, assigneeId: input.assigneeId, search: input.search, archive: { archived: false, afterDays }, sort: 'activity', dir: 'desc', page: 1, pageSize: 1 });
-    this.audit(viewer.userId, TICKET_AUDIT.archivedClosed, 'tickets', { count: archived, tab: input.tab });
+    const archived = await this.tickets.archiveClosed({ viewer, tab: input.tab, deskId: input.deskId, typeId: input.typeId, assigneeId: input.assigneeId, search: input.search, ids: input.ids, archive: { archived: false, afterDays }, sort: 'activity', dir: 'desc', page: 1, pageSize: 1 });
+    this.audit(viewer.userId, TICKET_AUDIT.archivedClosed, 'tickets', { count: archived, tab: input.tab, selected: input.ids?.length ?? null });
     return { archived };
   }
 

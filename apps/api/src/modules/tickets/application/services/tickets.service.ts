@@ -92,7 +92,7 @@ export class TicketsService {
     const page = await this.tickets.list({ viewer, tab: query.tab, deskId: query.deskId, typeId: query.typeId, assigneeId: query.assigneeId, status: query.status, search: query.search, archive: { archived, afterDays }, groupBy: query.groupBy, sort: query.sort, dir: query.dir, page: query.page, pageSize: query.pageSize });
     const names = await this.deskNames(page.items.map((r) => r.deskId));
     const now = this.clock.now();
-    const result: Paginated<ReturnType<TicketTransformer['toListItem']>> = { ...page, items: page.items.map((r) => ({ ...this.transformer.toListItem(r, names.get(r.deskId), now, query.withDetails), canDelete: this.policy.mayDelete(viewer, r) })) };
+    const result: Paginated<ReturnType<TicketTransformer['toListItem']>> = { ...page, items: page.items.map((r) => ({ ...this.transformer.toListItem(r, names.get(r.deskId), now, query.withDetails), canDelete: this.policy.mayDelete(viewer, r), canArchive: this.canArchive(viewer, r, archived) })) };
     return { ...result, groupBy: page.groupBy };
   }
 
@@ -105,7 +105,12 @@ export class TicketsService {
     const [attachments, mentions, names, reactions] = await Promise.all([this.tickets.attachments(ids), this.tickets.mentions(ids), this.deskNames([found.deskId]), this.reactions.summaries('ticket_event', ids, viewer.userId)]);
     const handlers = await this.unclaimedHandlers(found);
     const archived = await this.archive.isArchived(id, viewer.userId, await this.archive.afterDays());
-    return this.transformer.toDetail({ archived, row: found, desk: names.get(found.deskId), relations, events, attachments, mentions, conversation: { userId: viewer.userId, canEditReply: viewer.canEditReply, reactions }, handlers, now: this.clock.now(), canReassign: this.policy.reassignReach(viewer, found) !== null, canDelete: this.policy.mayDelete(viewer, found), canChooseHandler: this.policy.mayChooseHandler(viewer, found) });
+    return this.transformer.toDetail({ archived, canArchive: this.canArchive(viewer, found, archived), row: found, desk: names.get(found.deskId), relations, events, attachments, mentions, conversation: { userId: viewer.userId, canEditReply: viewer.canEditReply, reactions }, handlers, now: this.clock.now(), canReassign: this.policy.reassignReach(viewer, found) !== null, canDelete: this.policy.mayDelete(viewer, found), canChooseHandler: this.policy.mayChooseHandler(viewer, found) });
+  }
+
+  /** In the archive the key to restore decides, outside it the key to archive (and only a closed ticket takes it). */
+  private canArchive(viewer: TicketViewer, row: TicketRow, archived: boolean): boolean {
+    return archived ? this.policy.withinReach(viewer, viewer.restore, row) : row.status === 'closed' && this.policy.withinReach(viewer, viewer.archive, row);
   }
 
   /** Nobody has taken the ticket yet: the people the type names (they all see it, the first to answer takes it). */

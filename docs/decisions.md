@@ -2,6 +2,13 @@
 
 Short records of choices that are not obvious from the code. Newest first.
 
+## 2026-11-30 — Bulk and quick archive; reach of the archive keys (FR-235, FR-236)
+
+| # | Decision | Why | Revisit when |
+|---|---|---|---|
+| 574 | **Archiving several closed tickets is one endpoint with an `ids` filter, not a second route.** `POST /tickets/archive-closed` takes the tab and filters of the list and, optionally, `ids` (1 to 100): the same `INSERT … SELECT … ON CONFLICT` runs over `listWhere` plus `t.id = ANY($n::uuid[])`, so visibility, «closed only» and the key's reach are enforced in SQL for any set of ids. The shared `DataTable` gets `TableSelection.selectable` (rows that take no box, left out of the page box) and the tickets page keeps the ticks in `useTicketSelection`, cleared when the tab or the archive view changes. The board's closed cards carry the box and a quick archive icon. | Owner: a quick button outside the ticket, in the table and on the board, and a multi-archive for closed tickets only. | Selection needs to cross the 100-ticket limit or to restore several at once. |
+| 575 | **`tickets.archive` and `tickets.restore` have a reach; this reverses the `all` of decision 572.** `own` = tickets the person sent, holds (or is a handler of the unassigned) or whose desk they manage; wider scopes add the non-personal tickets whose sender or assignee sits in the scope (`withinReach` in the policy, `reachSql` in the repository, the same rule). Defaults: Employee `own`, unit head `subtree`, the administrator `all`; `tickets.archive_view` is plain (`all`). A visible ticket outside the reach is 403, the bulk archive skips it, and rows carry `canArchive` so the screen shows the icon and the box only where it works. The migration `TicketArchive1796500000000` (applied nowhere yet) inserts the scopes by role. | Owner: «the employee on their own record, the manager on their unit and below, the system administrator on the whole company». | The archive should follow the view scope instead of its own keys. |
+
 ## 2026-11-30 — Archive of closed tickets; Kanban columns scroll inside (FR-233, FR-234)
 
 | # | Decision | Why | Revisit when |

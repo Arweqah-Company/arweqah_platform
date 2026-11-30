@@ -5,12 +5,12 @@ import { DataTable } from './data-table';
 
 const rows = [{ id: 'a', name: 'سارة' }, { id: 'b', name: 'خالد' }];
 
-function Harness({ initial = [] as string[] }) {
+function Harness({ initial = [] as string[], selectable }: { initial?: string[]; selectable?: (row: (typeof rows)[number]) => boolean }) {
   const [selected, setSelected] = useState<Set<string>>(new Set(initial));
   return (
     <>
       <p data-testid="chosen">{[...selected].sort().join(',')}</p>
-      <DataTable caption="people" rows={rows} rowKey={(r) => r.id} view="table" selection={{ selected, onChange: setSelected }} columns={[{ id: 'name', header: 'الاسم', cell: (r) => r.name }]} />
+      <DataTable caption="people" rows={rows} rowKey={(r) => r.id} view="table" selection={{ selected, onChange: setSelected, selectable }} columns={[{ id: 'name', header: 'الاسم', cell: (r) => r.name }]} />
     </>
   );
 }
@@ -32,5 +32,13 @@ describe('Row selection in the shared table', () => {
     render(<Harness initial={['z']} />);
     fireEvent.click(screen.getAllByRole('checkbox')[0] as HTMLElement);
     expect(screen.getByTestId('chosen')).toHaveTextContent('a,b,z');
+  });
+
+  it('FR-235: gives a box only to the rows `selectable` allows, and the page box picks only those', () => {
+    render(<Harness selectable={(r) => r.id === 'b'} />);
+    const boxes = screen.getAllByRole('checkbox');
+    expect(boxes).toHaveLength(2); // the page box and the one allowed row
+    fireEvent.click(boxes[0] as HTMLElement);
+    expect(screen.getByTestId('chosen')).toHaveTextContent('b');
   });
 });

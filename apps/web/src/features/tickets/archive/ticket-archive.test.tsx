@@ -6,8 +6,8 @@ import { renderPage } from '../../../../test/render';
 import { TicketsPage } from '../tickets-page';
 import { SetupPage } from '../setup/setup-page';
 
-const CLOSED = { id: 't1', number: 5, title: 'الطابعة', status: 'closed', closeReason: null, priority: 1, neededBy: '2026-12-01', isPersonal: false, deskId: 'd', deskNameAr: 'الدعم', deskNameEn: 'Support', typeId: 'y', typeNameAr: 'مشكلة', typeNameEn: 'Problem', sender: { id: 'u', name: 'سارة' }, assignee: null, createdAt: '2026-11-20T08:00:00.000Z', lastActivityAt: '2026-11-21T08:00:00.000Z', overdue: false, stale: false, isNew: true };
-const OPEN = { ...CLOSED, id: 't2', number: 6, title: 'الشاشة', status: 'open' };
+const CLOSED = { id: 't1', number: 5, title: 'الطابعة', status: 'closed', canArchive: true, closeReason: null, priority: 1, neededBy: '2026-12-01', isPersonal: false, deskId: 'd', deskNameAr: 'الدعم', deskNameEn: 'Support', typeId: 'y', typeNameAr: 'مشكلة', typeNameEn: 'Problem', sender: { id: 'u', name: 'سارة' }, assignee: null, createdAt: '2026-11-20T08:00:00.000Z', lastActivityAt: '2026-11-21T08:00:00.000Z', overdue: false, stale: false, isNew: true };
+const OPEN = { ...CLOSED, id: 't2', number: 6, title: 'الشاشة', status: 'open', canArchive: false };
 const options = { desks: [], types: [], assignees: [], hasInbox: false, hasTeam: false };
 
 /** Serves the list for someone who holds the keys; the archive (`archived=true`) holds the closed ticket, the rest holds both. */
@@ -77,6 +77,58 @@ describe('FR-233 archiving closed tickets from the list', () => {
   });
 });
 
+describe('FR-235 archiving several closed tickets from outside the ticket', () => {
+  it('puts a box on the closed rows only, shows how many are ticked, and archives exactly those', async () => {
+    const calls = serve(ALL);
+    renderPage(<TicketsPage />);
+    const boxes = await screen.findAllByRole('checkbox', { name: 'تحديد هذا الصف' });
+    expect(boxes).toHaveLength(1); // the open row takes none
+    expect(screen.getByRole('checkbox', { name: 'تحديد صفوف هذه الصفحة' })).toBeInTheDocument();
+    fireEvent.click(boxes[0]!);
+    const bar = await screen.findByRole('region', { name: 'أرشفة المحدد' });
+    expect(within(bar).getByRole('status')).toHaveTextContent('تذكرة واحدة محددة');
+    fireEvent.click(within(bar).getByRole('button', { name: 'أرشفة المحدد' }));
+    await waitFor(() => expect(calls.archiveClosed).toEqual({ tab: 'mine', ids: ['t1'] }));
+    await waitFor(() => expect(screen.queryByRole('region', { name: 'أرشفة المحدد' })).not.toBeInTheDocument());
+  });
+
+  it('clears the ticks without archiving', async () => {
+    const calls = serve(ALL);
+    renderPage(<TicketsPage />);
+    fireEvent.click((await screen.findAllByRole('checkbox', { name: 'تحديد هذا الصف' }))[0]!);
+    fireEvent.click(await screen.findByRole('button', { name: 'إلغاء التحديد' }));
+    expect(screen.queryByRole('region', { name: 'أرشفة المحدد' })).not.toBeInTheDocument();
+    expect(calls.archiveClosed).toBeNull();
+  });
+
+  it('has the same quick archive and tick box on the closed card of the board, and none on an open card', async () => {
+    const calls = serve(ALL);
+    window.localStorage.setItem('view:tickets-mode', 'board');
+    renderPage(<TicketsPage />);
+    const closed = (await screen.findByText('الطابعة')).closest('li') as HTMLElement;
+    const open = screen.getByText('الشاشة').closest('li') as HTMLElement;
+    expect(within(open).queryByRole('button', { name: 'أرشفة' })).not.toBeInTheDocument();
+    expect(within(open).queryByRole('checkbox')).not.toBeInTheDocument();
+    fireEvent.click(await within(closed).findByRole('checkbox'));
+    fireEvent.click(within(await screen.findByRole('region', { name: 'أرشفة المحدد' })).getByRole('button', { name: 'أرشفة المحدد' }));
+    await waitFor(() => expect(calls.archiveClosed).toEqual({ tab: 'mine', ids: ['t1'] }));
+    fireEvent.click(await within(closed).findByRole('button', { name: 'أرشفة' }));
+    await waitFor(() => expect(calls.archived).toEqual(['t1']));
+  });
+});
+
+describe('FR-236 the row icon follows how far the archive key reaches', () => {
+  it('shows no archive icon, and no box, on a closed ticket the key does not reach', async () => {
+    const calls = serve(ALL);
+    server.use(http.get('*/api/tickets', ({ request }) => { calls.asked.push(new URL(request.url).searchParams); return HttpResponse.json({ items: [{ ...CLOSED, canArchive: false }], total: 1, page: 1, pageSize: 20, groupBy: null }); }));
+    renderPage(<TicketsPage />);
+    expect(await screen.findByText('الطابعة')).toBeInTheDocument();
+    await screen.findByRole('button', { name: 'المؤرشفة' }); // the keys are in
+    expect(screen.queryByRole('button', { name: 'أرشفة' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('checkbox', { name: 'تحديد هذا الصف' })).not.toBeInTheDocument();
+  });
+});
+
 const DESK = { orgNodeId: 'd1', parentId: null, nameAr: 'الدعم', nameEn: 'Support', companyNameAr: 'أروقة', companyNameEn: 'Arweqah', pathAr: 'الدعم', pathEn: 'Support', manager: null, settings: { receptionStatus: 'paused', acceptsPersonal: false, descriptionAr: null, descriptionEn: null, defaultDueDays: 3, minLeadDays: 0, autoCloseDays: 4, reopenWindowDays: 7, staleAfterDays: 14 }, types: [] };
 
 describe('FR-233 the days of the automatic archive, on the setup page', () => {
@@ -99,9 +151,9 @@ describe('FR-233 the days of the automatic archive, on the setup page', () => {
     expect(field).toHaveValue(30);
     fireEvent.change(field, { target: { value: '10' } });
     expect(await screen.findByText('اكتب عددًا صحيحًا بين 14 و365.')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'حفظ' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'حفظ مدة الأرشفة' })).toBeDisabled();
     fireEvent.change(field, { target: { value: '45' } });
-    fireEvent.click(screen.getByRole('button', { name: 'حفظ' }));
+    fireEvent.click(screen.getByRole('button', { name: 'حفظ مدة الأرشفة' }));
     await waitFor(() => expect(saved).toEqual([{ archiveAfterDays: 45 }]));
   });
 
