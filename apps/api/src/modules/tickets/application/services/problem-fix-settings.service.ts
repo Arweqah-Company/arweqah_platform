@@ -4,7 +4,7 @@ import type { ProblemFixSettingsDto, ProblemFixSettingsInput, ProblemFixTypeOpti
 import { AppConfig } from '../../../../config/app-config.service';
 import { AUDIT_EVENT, type AuditEvent } from '../../../../core/audit/application/audit.events';
 import { OrgDirectoryService } from '../../../org/application/services/org-directory.service';
-import { ProblemFixSettingsInvalidError } from '../../domain/errors/problem-fix.errors';
+import { ProblemFixLiveForbiddenError, ProblemFixSettingsInvalidError } from '../../domain/errors/problem-fix.errors';
 import { ProblemFixRepository } from '../../domain/contracts/problem-fix.repository';
 import { effectiveMode } from '../../domain/rules/problem-fix.rules';
 import { TICKET_AUDIT } from '../messages/ticket.messages';
@@ -40,7 +40,9 @@ export class ProblemFixSettingsService {
     return rows.map((r) => ({ id: r.id, nameAr: r.nameAr, nameEn: r.nameEn, deskNameAr: desks.get(r.deskId)?.nameAr ?? '', deskNameEn: desks.get(r.deskId)?.nameEn ?? '', isActive: r.isActive }));
   }
 
-  async update(input: ProblemFixSettingsInput, actorId: string): Promise<ProblemFixSettingsDto> {
+  /** `canLive`: whether the person holds `tickets.fix_live`; choosing «dev and live» (a change to it) needs the key, saving other settings does not. */
+  async update(input: ProblemFixSettingsInput, actorId: string, canLive: boolean): Promise<ProblemFixSettingsDto> {
+    if (input.mode === 'dev_and_live' && !canLive && (await this.repo.settings()).mode !== 'dev_and_live') throw new ProblemFixLiveForbiddenError();
     const known = new Set(await this.repo.existingTypeIds(input.ticketTypeIds));
     if (input.ticketTypeIds.some((id) => !known.has(id))) throw new ProblemFixSettingsInvalidError('One of the ticket types does not exist');
     await this.repo.saveSettings(input, actorId);

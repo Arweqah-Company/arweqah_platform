@@ -19,9 +19,13 @@ const Items = ({ items }: { items: Inline[][] }) => (
   <>{items.map((it, k) => <li key={k}><Text nodes={it} /></li>)}</>
 );
 
+/** The words of a cell without its marks (a name for the table's scroll region). */
+const plain = (nodes: Inline[]): string => nodes.map((n) => (typeof n === 'string' ? n : 'code' in n ? n.code : 'bold' in n ? n.bold : 'perm' in n ? n.perm.label : '')).join('');
+
+/** A table wider than the screen scrolls sideways: the box is a named region a keyboard can reach (axe: scrollable-region-focusable). */
 function Table({ head, rows }: { head: Inline[][]; rows: Inline[][][] }) {
   return (
-    <div className="tbl">
+    <div className="tbl" tabIndex={0} role="region" aria-label={head.map(plain).filter(Boolean).join(' / ')}>
       <table>
         <thead><tr>{head.map((c, k) => <th key={k}><Text nodes={c} /></th>)}</tr></thead>
         <tbody>{rows.map((r, a) => <tr key={a}>{r.map((c, k) => <td key={k}><Text nodes={c} /></td>)}</tr>)}</tbody>

@@ -29,6 +29,7 @@ export const TICKET_PERMISSIONS: PermissionDefinition[] = [
   def(CorePermission.TicketsFixWithClaude, 'حلّ بلاغ المشكلة بـ Claude (إصلاح ودمج ونشر تلقائي)', 'Solve a problem report with Claude (fix, merge and deploy automatically)'),
   def(CorePermission.TicketsFixWithClaudeView, 'عرض بطاقة الحل التلقائي وسجل محاولاته', 'View the automatic fix card and its history'),
   def(CorePermission.TicketsFixWithClaudeStop, 'إيقاف تشغيل الحل التلقائي', 'Stop an automatic fix run'),
+  def(CorePermission.TicketsFixLive, 'تشغيل الحل التلقائي بوضع «تطوير وإنتاج» (دمج الإصلاح في main) — للمالك وحده', 'Run the automatic fix in «dev and live» mode (merge the fix into main) — the owner alone'),
   def(CorePermission.TicketsFixSettingsEdit, 'تعديل إعدادات الحل التلقائي للبلاغات', 'Edit the settings of the automatic problem fix'),
   def(CorePermission.TicketsReassign, 'إعادة إسناد التذكرة إلى موظف آخر', 'Reassign a ticket to another employee', ['unit', 'subtree', 'company', 'all']),
   def(CorePermission.TicketsChooseHandler, 'تحديد مسؤول التذكرة من مسؤولي نوعها', 'Choose who answers a ticket among the handlers of its type', ['unit', 'subtree', 'company', 'all']),

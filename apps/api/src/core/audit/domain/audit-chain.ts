@@ -64,24 +64,15 @@ export function purgeBridges(doomed: DoomedRow[]): ChainBridge[] {
   return bridges;
 }
 
-interface Bridges {
-  /** from → the hashes a recorded deletion lets an entry point at instead of the entry before it. */
-  byFrom: Map<string, Set<string>>;
-  /** Hashes named by the first form of the record (a list of hashes with no start): kept so deletions already recorded still verify. */
-  legacy: Set<string>;
-}
-
-/** Everything the deletion records of the chain itself say (a record that was changed no longer hashes right, so it is found on its own row). */
-export function recordedBridges(rows: ChainedEntry[]): Bridges {
+/** Everything the deletion records of the chain itself say, as from → the hashes a recorded deletion lets an entry point at instead of the entry before it (a record that was changed no longer hashes right, so it is found on its own row). Only bridges count: a bare hash names no survivor, so it cannot tie both ends of a gap. */
+export function recordedBridges(rows: ChainedEntry[]): Map<string, Set<string>> {
   const byFrom = new Map<string, Set<string>>();
-  const legacy = new Set<string>();
   for (const r of rows.filter((x) => x.action === PURGE_ACTION)) {
     for (const link of Array.isArray(r.changes?.links) ? (r.changes.links as unknown[]) : []) {
-      if (typeof link === 'string') legacy.add(link);
-      else if (isBridge(link)) byFrom.set(link.from, (byFrom.get(link.from) ?? new Set<string>()).add(link.to));
+      if (isBridge(link)) byFrom.set(link.from, (byFrom.get(link.from) ?? new Set<string>()).add(link.to));
     }
   }
-  return { byFrom, legacy };
+  return byFrom;
 }
 
 function isBridge(value: unknown): value is ChainBridge {
@@ -107,9 +98,9 @@ function reaches(byFrom: Map<string, Set<string>>, start: string, target: string
  */
 export function verifyChain(rows: (ChainedEntry & { seq: string; prevHash: string | null; hash: string })[]): ChainCheck {
   let previous: string | null = null;
-  const { byFrom, legacy } = recordedBridges(rows);
+  const byFrom = recordedBridges(rows);
   for (const [index, row] of rows.entries()) {
-    const bridged = row.prevHash !== null && (legacy.has(row.prevHash) || (previous !== null && reaches(byFrom, previous, row.prevHash)));
+    const bridged = row.prevHash !== null && previous !== null && reaches(byFrom, previous, row.prevHash);
     const linked = index === 0 || row.prevHash === previous || bridged;
     if (!linked || chainHash(row.prevHash, row) !== row.hash) return { checked: index, ok: false, brokenAtSeq: row.seq };
     previous = row.hash;

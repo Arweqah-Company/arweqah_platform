@@ -229,6 +229,7 @@ export const CorePermission = {
   TicketsFixWithClaudeView: 'tickets.fix_with_claude_view',
   TicketsFixWithClaudeStop: 'tickets.fix_with_claude_stop',
   TicketsFixSettingsEdit: 'tickets.fix_settings_edit',
+  TicketsFixLive: 'tickets.fix_live',
   TicketsCommentReply: 'tickets.comment_reply',
   TicketsCommentMention: 'tickets.comment_mention',
   TicketsReplyEdit: 'tickets.reply_edit',

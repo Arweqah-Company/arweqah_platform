@@ -22,7 +22,8 @@ function open(keys: string[], saved: unknown[] = [], current = OFF) {
   renderPage(<ProblemFixSettingsCard />);
 }
 
-const EDIT = [CorePermission.TicketsReportSettingsView, CorePermission.TicketsFixSettingsEdit];
+const EDIT = [CorePermission.TicketsReportSettingsView, CorePermission.TicketsFixSettingsEdit, CorePermission.TicketsFixLive];
+const EDIT_NO_LIVE = [CorePermission.TicketsReportSettingsView, CorePermission.TicketsFixSettingsEdit];
 
 describe('The automatic fix settings (FR-240)', () => {
   it('starts in the trial mode, switched off, and saves every choice', async () => {
@@ -61,7 +62,7 @@ describe('The automatic fix settings (FR-240)', () => {
   it('shows the settings to someone who may only look, with no way to change them', async () => {
     open([CorePermission.TicketsReportSettingsView]);
     expect(await screen.findByRole('checkbox', { name: /تشغيل الحل التلقائي/ })).toBeDisabled();
-    expect(screen.getByRole('radio', { name: /يدمج في dev وفي LIVE/ })).toBeDisabled();
+    expect(screen.getByRole('radio', { name: /يدمج في dev \(بيئة التجربة\)/ })).toBeDisabled();
     expect(screen.queryByRole('button', { name: 'حفظ إعدادات الحل التلقائي' })).not.toBeInTheDocument();
   });
 
@@ -91,5 +92,38 @@ describe('The automatic fix settings (FR-240)', () => {
     open([CorePermission.TicketsReportSettingsView], [], { ...OFF, ticketTypeIds: [TYPES[0]!.id] });
     expect(await screen.findByText('مشاكل المنصة', { selector: 'p' })).toBeInTheDocument();
     expect(screen.getByRole('combobox', { name: 'أنواع التذاكر التي يظهر عليها الزر' })).toBeDisabled();
+  });
+
+});
+
+describe('The automatic fix settings: the live key and the ticket types loading (FR-248, FR-249)', () => {
+  it('does not offer «dev and live» to someone without tickets.fix_live (FR-249), but shows it when it is already the saved mode', async () => {
+    open(EDIT_NO_LIVE);
+    await screen.findByRole('button', { name: 'حفظ إعدادات الحل التلقائي' });
+    expect(screen.queryByRole('radio', { name: /يدمج في dev وفي LIVE/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: /تجريبي/ })).toBeInTheDocument();
+  });
+
+  it('keeps «dev and live» visible but locked when it is the saved mode and the person lacks the key', async () => {
+    open(EDIT_NO_LIVE, [], { ...OFF, mode: 'dev_and_live' });
+    await screen.findByRole('button', { name: 'حفظ إعدادات الحل التلقائي' });
+    expect(screen.getByRole('radio', { name: /يدمج في dev وفي LIVE/ })).toBeDisabled();
+  });
+
+  it('says the ticket types are loading before it claims none is picked', async () => {
+    server.use(http.get('*/api/problem-fix-settings/ticket-types', async () => { await new Promise((resolve) => setTimeout(resolve, 150)); return HttpResponse.json(TYPES); }));
+    open(EDIT, [], { ...OFF, ticketTypeIds: [TYPES[0]?.id as string] });
+    expect(await screen.findByText('جارٍ تحميل أنواع التذاكر…')).toBeInTheDocument();
+    expect(screen.queryByText(/لم يُختر أي نوع/)).not.toBeInTheDocument();
+    expect(await screen.findByText('مشاكل المنصة')).toBeInTheDocument();
+  });
+
+  it('offers a retry when the ticket types fail to load, and keeps what was picked', async () => {
+    let calls = 0;
+    open(EDIT, [], { ...OFF, ticketTypeIds: [TYPES[0]?.id as string] });
+    server.use(http.get('*/api/problem-fix-settings/ticket-types', () => { calls += 1; return calls === 1 ? HttpResponse.json({ message: 'x' }, { status: 500 }) : HttpResponse.json(TYPES); }));
+    fireEvent.click(await screen.findByRole('button', { name: 'إعادة المحاولة' }));
+    expect(await screen.findByText('مشاكل المنصة')).toBeInTheDocument();
+    expect(calls).toBeGreaterThanOrEqual(2);
   });
 });

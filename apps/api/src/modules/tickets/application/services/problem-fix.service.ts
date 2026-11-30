@@ -10,7 +10,7 @@ import { GithubService } from '../../../../core/integrations/application/service
 import { Outbox } from '../../../../core/messaging/application/outbox';
 import { ProblemFixRepository } from '../../domain/contracts/problem-fix.repository';
 import { TicketDirectory } from '../../domain/contracts/ticket-directory.port';
-import { ProblemFixActiveError, ProblemFixDailyLimitError, ProblemFixNotAReportError, ProblemFixOffError, ProblemFixStateError } from '../../domain/errors/problem-fix.errors';
+import { ProblemFixActiveError, ProblemFixDailyLimitError, ProblemFixLiveForbiddenError, ProblemFixNotAReportError, ProblemFixOffError, ProblemFixStateError } from '../../domain/errors/problem-fix.errors';
 import { expiryOf, isActiveStatus, riyadhDayStart, ticketReason } from '../../domain/rules/problem-fix.rules';
 import type { ProblemFixRunRow, ProblemFixTicketFacts } from '../../domain/types/problem-fix.types';
 import { TICKET_AUDIT, TICKET_TOPICS } from '../messages/ticket.messages';
@@ -56,9 +56,11 @@ export class ProblemFixService {
     return new Set(candidates.filter((t) => !busy.has(t.id)).map((t) => t.id));
   }
 
-  async start(ticketId: string, actorId: string): Promise<ProblemFixRunDto> {
+  /** `canLive`: whether the person holds `tickets.fix_live`; a run in «dev and live» mode needs it (checked first: nothing is recorded for a refused press). */
+  async start(ticketId: string, actorId: string, canLive: boolean): Promise<ProblemFixRunDto> {
     const ticket = await this.ticket(ticketId);
     const settings = await this.settings.get();
+    if (settings.mode === 'dev_and_live' && !canLive) throw new ProblemFixLiveForbiddenError();
     const reason = await this.reasonOff(ticket, settings, await this.repo.runsOf(ticketId));
     this.assertCanStart(reason);
     const now = this.clock.now();

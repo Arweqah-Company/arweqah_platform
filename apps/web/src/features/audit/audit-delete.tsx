@@ -27,6 +27,12 @@ export function useAuditSelection() {
 }
 export type AuditSelection = ReturnType<typeof useAuditSelection>;
 
+/** What the table takes: while a new search loads it still shows the old rows, and those get no boxes (an entry the new search hides must not be ticked). */
+export function tableSelection(selection: AuditSelection, loadingNew: boolean) {
+  const table = selection.table;
+  return table && { ...table, selectable: (entry: AuditLogDto) => !loadingNew && table.selectable(entry) };
+}
+
 /** Deleting for good: one entry (DELETE) or the ticked ones (POST); the table refreshes after. */
 function useDeleteEntries() {
   const client = useQueryClient();

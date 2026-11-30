@@ -43,8 +43,11 @@ export class TypeOrmProblemFixRepository extends ProblemFixRepository {
   }
 
   async settings(): Promise<ProblemFixSettingsDto> {
-    const row = await this.ds.getRepository(ProblemFixSettings).findOneBy({ id: ROW });
-    const types = await this.ds.getRepository(ProblemFixTicketType).find({ order: { ticketTypeId: 'ASC' } });
+    // One snapshot: a settings save that commits between the two reads must not mix the old row with the new types.
+    const { row, types } = await this.ds.transaction('REPEATABLE READ', async (manager) => ({
+      row: await manager.getRepository(ProblemFixSettings).findOneBy({ id: ROW }),
+      types: await manager.getRepository(ProblemFixTicketType).find({ order: { ticketTypeId: 'ASC' } }),
+    }));
     const ticketTypeIds = types.map((t) => t.ticketTypeId);
     return row ? { enabled: row.enabled, mode: row.mode, maxRunsPerDay: row.maxRunsPerDay, maxFiles: row.maxFiles, maxLines: row.maxLines, ticketTypeIds } : { ...DEFAULTS, ticketTypeIds };
   }
