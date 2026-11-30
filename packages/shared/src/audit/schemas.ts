@@ -22,12 +22,13 @@ export type AuditQuery = z.infer<typeof auditQuerySchema>;
 export const AUDIT_DELETE_LIMIT = 500;
 export const deleteAuditEntriesSchema = z.strictObject({ ids: z.array(z.uuid()).min(1).max(AUDIT_DELETE_LIMIT) });
 export type DeleteAuditEntriesInput = z.infer<typeof deleteAuditEntriesSchema>;
-export interface DeleteAuditEntriesResultDto {
+export const deleteAuditEntriesResultSchema = z.strictObject({
   /** Entries removed. */
-  deleted: number;
+  deleted: z.number().int().nonnegative(),
   /** Entries among the ticked ones that were kept because they record a deletion or a break of the chain. */
-  kept: number;
-}
+  kept: z.number().int().nonnegative(),
+});
+export type DeleteAuditEntriesResultDto = z.infer<typeof deleteAuditEntriesResultSchema>;
 
 /** What the log table holds for one entry. */
 export interface AuditEntryDto {

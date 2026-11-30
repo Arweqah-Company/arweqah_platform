@@ -52,6 +52,7 @@
     "selected_one": "One entry selected",
     "selected_other": "{{count}} entries selected",
     "selectedButton": "Delete selected for good",
-    "clear": "Clear selection"
+    "clear": "Clear selection",
+    "limit": "You can select up to {{max}} entries at once."
   }
 }
