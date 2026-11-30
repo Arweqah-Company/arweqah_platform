@@ -6,6 +6,7 @@ import { PermissionCatalog } from '../../core/access/application/permission-cata
 import { OrgNodeDependentsPort } from '../org/domain/contracts/org-node-dependents.port';
 import { OrgModule } from '../org/org.module';
 import { ProblemFixMachineService } from './application/services/problem-fix-machine.service';
+import { ProblemFixNotifier } from './application/services/problem-fix-notifier.service';
 import { ProblemFixSettingsService } from './application/services/problem-fix-settings.service';
 import { ProblemFixTicketOutcome } from './application/services/problem-fix-ticket-outcome.service';
 import { ProblemFixService } from './application/services/problem-fix.service';
@@ -72,6 +73,7 @@ import { TicketsController } from './presentation/controllers/tickets.controller
     ProblemFixService,
     ProblemFixSettingsService,
     ProblemFixMachineService,
+    ProblemFixNotifier,
     ProblemFixTicketOutcome,
     ProblemFixJobs,
     { provide: ProblemFixRepository, useClass: TypeOrmProblemFixRepository },

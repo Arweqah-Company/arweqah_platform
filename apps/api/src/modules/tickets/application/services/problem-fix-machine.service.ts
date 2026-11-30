@@ -10,6 +10,7 @@ import { ProblemFixStateError } from '../../domain/errors/problem-fix.errors';
 import { asksToClose, canAdvance, cleanComment, finalStatus, isActiveStatus, stageAllowed, tokenMatches } from '../../domain/rules/problem-fix.rules';
 import type { ProblemFixRunPatch, ProblemFixRunRow } from '../../domain/types/problem-fix.types';
 import { TICKET_AUDIT } from '../messages/ticket.messages';
+import { ProblemFixNotifier } from './problem-fix-notifier.service';
 import { ProblemFixSettingsService } from './problem-fix-settings.service';
 import { ProblemFixTicketOutcome } from './problem-fix-ticket-outcome.service';
 
@@ -23,6 +24,7 @@ export class ProblemFixMachineService {
     private readonly settings: ProblemFixSettingsService,
     private readonly github: GithubService,
     private readonly outcome: ProblemFixTicketOutcome,
+    private readonly notifier: ProblemFixNotifier,
     private readonly clock: Clock,
     private readonly events: EventEmitter2,
   ) {}
@@ -57,6 +59,7 @@ export class ProblemFixMachineService {
     if (!claimed) throw new ProblemFixStateError('This run already has its result');
     const warning = await this.outcome.apply({ run, outcome: input.outcome, comment, asksToClose: asksToClose(status, input.outcome) });
     if (warning) await this.repo.update(runId, { status: 'completed_with_warning', error: warning }, ['completed']);
+    await this.notifier.finished(run, warning ? 'completed_with_warning' : status, input.outcome);
     this.audit(run.startedBy, TICKET_AUDIT.problemFixFinished, runId, { status, outcome: input.outcome, warning: warning !== null });
   }
 

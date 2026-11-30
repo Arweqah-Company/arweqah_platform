@@ -46,6 +46,7 @@ describe('Solve with Claude (FR-235 … FR-241)', () => {
       owner: await t.factories.signIn(ownerUser),
       ownerUser,
       outsider: await t.factories.signIn(await t.factories.user({ unit: org.unitC, grants: keys([CorePermission.TicketsView], 'own') })),
+      deputy: await t.factories.signIn(await t.factories.user({ unit: org.unitA, grants: keys([CorePermission.TicketsFixWithClaudeView, CorePermission.TicketsView]) })),
       admin: await t.factories.signInAdminMode(await t.factories.user({ grants: ADMIN_KEYS })),
     };
     await w.admin.put('/api/problem-report-settings').send({ enabled: true, ticketTypeId: typeId, analyzeWithAi: false, sendImageToAi: false, maxPerHour: 10 }).expect(200);
@@ -327,6 +328,60 @@ describe('Solve with Claude (FR-235 … FR-241)', () => {
       expect(text).not.toContain(SECRET);
       expect(text).not.toContain(fixToken(SECRET, run.id));
       expect(text).not.toContain('نص سري للاختبار');
+    });
+  });
+  describe('the notice to the people who hold the key (FR-243)', () => {
+    interface Notice { titleEn: string; bodyEn: string; titleAr: string; link: string | null }
+    /** The notices about the automatic fix (the ordinary ticket notices are left out). */
+    const fixNotices = async (agent: World['owner']) => ((await agent.get('/api/notifications').expect(200)).body.items as Notice[]).filter((n) => /automatic|by Claude|solved but/i.test(n.titleEn));
+
+    it('tells whoever holds the key and whoever pressed it, once, with a link to the ticket; the sender and others read nothing', async () => {
+      const { w, report } = await ready();
+      const run = await started(w, report.ticketId);
+      await result(w, run, { outcome: 'code_fix', comment: 'تم', devPrNumber: 12, devPrUrl: 'https://github.com/Acme/platform/pull/12' }).expect(204);
+      for (const agent of [w.owner, w.deputy]) {
+        const notices = await fixNotices(agent);
+        expect(notices).toHaveLength(1);
+        expect(notices[0]).toMatchObject({ link: `/tickets/${report.ticketId}`, titleEn: expect.stringContaining('was solved automatically by Claude'), titleAr: expect.stringContaining('تم حل التذكرة') });
+        expect(notices[0]?.bodyEn).toContain('merged into dev');
+        expect(notices[0]?.bodyEn).not.toMatch(/https?:/);
+      }
+      expect(await fixNotices(w.reporter)).toHaveLength(0);
+      expect(await fixNotices(w.outsider)).toHaveLength(0);
+    });
+
+    it('says the problem was not in the code when Claude only explained', async () => {
+      const { w, report } = await ready();
+      const run = await started(w, report.ticketId);
+      await result(w, run, { outcome: 'no_code', comment: 'الصفحة تعمل.' }).expect(204);
+      expect((await fixNotices(w.owner))[0]?.bodyEn).toContain('not in the code');
+    });
+
+    it('warns when the ticket could not take the answer, and says the fix could not finish when the run stopped, failed or ran out', async () => {
+      const first = await ready();
+      const warned = await started(first.w, first.report.ticketId);
+      await t.db.query(`UPDATE tickets SET status = 'closed' WHERE id = $1`, [first.report.ticketId]);
+      await result(first.w, warned, { outcome: 'code_fix', comment: 'تم', devPrNumber: 12, devPrUrl: 'https://github.com/Acme/platform/pull/12' }).expect(204);
+      expect((await fixNotices(first.w.owner))[0]?.titleEn).toContain('solved but needs your look');
+
+      const second = await ready();
+      const stopped = await started(second.w, second.report.ticketId);
+      await result(second.w, stopped, { outcome: 'needs_human', error: 'x' }).expect(204);
+      expect((await fixNotices(second.w.deputy))[0]).toMatchObject({ titleEn: expect.stringContaining('could not finish'), link: `/tickets/${second.report.ticketId}` });
+
+      const third = await ready();
+      const slow = await started(third.w, third.report.ticketId);
+      await t.db.query(`UPDATE problem_fix_runs SET expires_at = now() - interval '1 minute' WHERE id = $1`, [slow.id]);
+      await t.app.get(ProblemFixService).expireStale();
+      expect((await fixNotices(third.w.owner))[0]?.titleEn).toContain('could not finish');
+    });
+
+    it('tells nobody when the button stops the run', async () => {
+      const { w, report } = await ready();
+      const run = await started(w, report.ticketId);
+      await w.owner.post(`/api/tickets/${report.ticketId}/claude-fix/${run.id}/stop`).expect(200);
+      expect(await fixNotices(w.owner)).toHaveLength(0);
+      expect(await fixNotices(w.deputy)).toHaveLength(0);
     });
   });
 });

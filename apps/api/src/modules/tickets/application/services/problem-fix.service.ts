@@ -16,6 +16,7 @@ import { expiryOf, isActiveStatus, riyadhDayStart } from '../../domain/rules/pro
 import type { ProblemFixRunRow, ProblemFixTicketFacts } from '../../domain/types/problem-fix.types';
 import { TICKET_AUDIT, TICKET_TOPICS } from '../messages/ticket.messages';
 import { toRunDto } from '../transformers/problem-fix.transformer';
+import { ProblemFixNotifier } from './problem-fix-notifier.service';
 import { ProblemFixSettingsService } from './problem-fix-settings.service';
 
 type Reason = ProblemFixTicketDto['reason'];
@@ -28,6 +29,7 @@ export class ProblemFixService {
     private readonly reports: ProblemReportRepository,
     private readonly settings: ProblemFixSettingsService,
     private readonly github: GithubService,
+    private readonly notifier: ProblemFixNotifier,
     private readonly directory: TicketDirectory,
     private readonly outbox: Outbox,
     private readonly tx: TransactionRunner,
@@ -92,6 +94,7 @@ export class ProblemFixService {
     for (const run of await this.repo.expired(now)) {
       if (await this.repo.update(run.id, { status: 'failed', finishedAt: now, error: 'The run did not finish in time' }, PROBLEM_FIX_ACTIVE_STATUSES)) {
         closed += 1;
+        await this.notifier.finished(run, 'failed', null);
         this.audit(run.startedBy, TICKET_AUDIT.problemFixExpired, run.id, {});
       }
     }
