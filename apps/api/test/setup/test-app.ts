@@ -20,6 +20,8 @@ import { CaptchaVerifier } from '../../src/core/integrations/domain/contracts/ca
 import { FakeAiClient } from '../fakes/fake-ai-client';
 import { FakeCaptchaVerifier } from '../fakes/fake-captcha-verifier';
 import { FakeGeoipDatabase } from '../fakes/fake-geoip-database';
+import { FakeGithubActionsClient } from '../fakes/fake-github-actions-client';
+import { GithubActionsClient } from '../../src/core/integrations/domain/contracts/github-actions.client';
 import { GeoipDatabase } from '../../src/core/integrations/domain/contracts/geoip-database';
 import { FakeMailSender } from '../fakes/fake-mail-sender';
 import { FakeMailTransportFactory, FakeProviders, FakeTranslatorFactory } from '../fakes/fake-provider-factories';
@@ -47,6 +49,7 @@ export interface TestContext {
   providers: FakeProviders;
   captcha: FakeCaptchaVerifier;
   geoip: FakeGeoipDatabase;
+  github: FakeGithubActionsClient;
   ai: FakeAiClient;
 }
 
@@ -62,6 +65,7 @@ export function useTestApp(): TestContext {
     ctx.providers = new FakeProviders();
     ctx.captcha = new FakeCaptchaVerifier();
     ctx.geoip = new FakeGeoipDatabase();
+    ctx.github = new FakeGithubActionsClient();
     ctx.ai = new FakeAiClient();
     const moduleRef = await Test.createTestingModule({ imports: [AppModule], controllers: [AdminModeProbeController] })
       .overrideProvider(MailSender)
@@ -74,6 +78,8 @@ export function useTestApp(): TestContext {
       .useValue(ctx.captcha)
       .overrideProvider(GeoipDatabase)
       .useValue(ctx.geoip)
+      .overrideProvider(GithubActionsClient)
+      .useValue(ctx.github)
       .overrideProvider(AiClient)
       .useValue(ctx.ai)
       .overrideProvider(MailTransportFactory)

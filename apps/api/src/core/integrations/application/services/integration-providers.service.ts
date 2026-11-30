@@ -133,7 +133,7 @@ export class IntegrationProvidersService {
   }
 
   private serverSettingsExist(kind: IntegrationKind): boolean {
-    if (kind === 'captcha' || kind === 'ai' || kind === 'geoip') return false;
+    if (kind === 'captcha' || kind === 'ai' || kind === 'geoip' || kind === 'github') return false;
     return kind === 'email' || this.config.translate !== null;
   }
 

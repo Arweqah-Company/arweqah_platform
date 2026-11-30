@@ -47,6 +47,7 @@
     "performance-team": "تقييم فريقي",
     "performance-calibration": "المعايرة والاعتماد",
     "geoip-settings": "مواقع العناوين",
+    "github-settings": "ربط GitHub (الحل التلقائي)",
     "problem-report-settings": "بلاغات المشاكل (الإعدادات)"
   }
 }
