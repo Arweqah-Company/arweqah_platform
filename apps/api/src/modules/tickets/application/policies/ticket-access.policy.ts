@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import type { TicketRelation } from '@arweqah-platform/shared';
 import { TicketNotFoundError } from '../../domain/errors/ticket.errors';
-import type { TicketRow, TicketViewer, ViewerScope } from '../../domain/types/ticket.types';
+import type { ArchiveReach, TicketRow, TicketViewer, ViewerScope } from '../../domain/types/ticket.types';
 
 /** Is the place (a desk, or where a person sits) inside the scope? */
 function inScope(scope: ViewerScope, place: { orgNodeId: string | null; companyId: string | null }): boolean {
@@ -64,6 +64,18 @@ export class TicketAccessPolicy {
   mayDelete(viewer: TicketViewer, ticket: TicketRow): boolean {
     if (viewer.deleteOwn && ticket.senderUserId === viewer.userId) return true;
     return inScope(viewer.delete, { orgNodeId: ticket.deskId, companyId: ticket.deskCompanyId });
+  }
+
+  /**
+   * Does the key's reach include this ticket (FR-245)? The person's own tickets (sent, assigned or handled by them, or of the desk they manage) for
+   * whoever holds the key; and, with a wider scope, the tickets whose sender or assignee sits inside it (never a personal ticket of somebody else).
+   */
+  withinReach(viewer: TicketViewer, reach: ArchiveReach, ticket: TicketRow): boolean {
+    if (!reach.held) return false;
+    if (ticket.senderUserId === viewer.userId || isAssignee(viewer, ticket)) return true;
+    if (ticket.isPersonal) return false;
+    if (ticket.deskManagerUserId === viewer.userId) return true;
+    return inScope(reach.people, { orgNodeId: ticket.senderNodeId, companyId: ticket.senderCompanyId }) || (ticket.assigneeUserId !== null && inScope(reach.people, { orgNodeId: ticket.assigneeNodeId, companyId: ticket.assigneeCompanyId }));
   }
 
   /** The people the unit side of a ticket means: its assignee, else the handlers of its type and the desk manager (never for a personal ticket without an assignee). */

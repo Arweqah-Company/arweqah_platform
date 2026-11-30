@@ -167,7 +167,7 @@ describe('Organization page: the details of a unit (FR-96)', () => {
     const details = await select('قسم الموارد البشرية');
     expect(within(details).getByRole('button', { name: 'إدارة الخدمات المشتركة' })).toBeInTheDocument(); // a part of the path
     expect(within(details).getByText(/مشتركة: تُدار مرة واحدة من أروقة/)).toBeInTheDocument();
-    expect(within(details).getByText(/موروثة من الأب/)).toBeInTheDocument();
+    expect(within(details).queryByText(/موروثة من الأب/)).not.toBeInTheDocument(); // FR-232: the mode line says only the mode
     fireEvent.click(within(details).getByRole('button', { name: 'إغلاق' }));
     await waitFor(() => expect(screen.queryByRole('complementary')).not.toBeInTheDocument());
   });
