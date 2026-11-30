@@ -5,6 +5,7 @@ import { Clock } from '../../../../common/application/clock';
 import { TransactionRunner, type TransactionContext } from '../../../../common/application/transaction-runner';
 import { AUDIT_EVENT, type AuditEvent } from '../../../../core/audit/application/audit.events';
 import { JobScheduler } from '../../../../core/messaging/application/outbox';
+import { TicketArchiveRepository } from '../../domain/contracts/ticket-archive.repository';
 import { TicketRepository } from '../../domain/contracts/ticket.repository';
 import { ReopenWindowExpiredError, TicketRevisionConflictError, TicketStateInvalidError } from '../../domain/errors/ticket.errors';
 import { abilitiesFor, nextState, reopenDaysLeft, type TicketAction } from '../../domain/rules/ticket-lifecycle.rules';
@@ -48,6 +49,7 @@ const DAY_MS = 86_400_000;
 export class TicketLifecycleService {
   constructor(
     private readonly tickets: TicketRepository,
+    private readonly archives: TicketArchiveRepository,
     private readonly policy: TicketAccessPolicy,
     private readonly notifier: TicketNotifier,
     private readonly scheduler: JobScheduler,
@@ -111,6 +113,7 @@ export class TicketLifecycleService {
     if (!changed) throw new TicketRevisionConflictError();
     await this.tickets.appendEvent({ ticketId: row.id, type: outcome.event, actorUserId, body: message, fileIds: [] }, tx);
     await this.schedule(row, action, now, tx);
+    if (action === 'reopen') await this.archives.clearFor(row.id, tx); // a reopened ticket is back in everyone's lists (FR-233)
     if (outcome.notice) await this.notifier.send({ kind: outcome.notice.kind, ticket: row, recipients: this.recipients(row, outcome.notice.to), email: outcome.notice.email, actorUserId, tx });
     return () => this.audit(actorUserId, outcome.audit, row.id, { from: row.status, to: next.status });
   }

@@ -139,8 +139,32 @@ export const ticketsQuerySchema = paginationQuerySchema.extend({
   dir: z.enum(['asc', 'desc']).default('desc'),
   /** Adds each ticket's text to the rows (the export asks for it; the table and the board do not). */
   withDetails: z.stringbool().optional(),
+  /** `true` lists the viewer's archive (their archived closed tickets) instead of their active tickets (FR-233). */
+  archived: z.stringbool().optional(),
 });
 export type TicketsQuery = z.infer<typeof ticketsQuerySchema>;
+
+/** «Archive the closed ones»: the same tab and filters the list shows (the closed tickets among them are archived for the person only). */
+export const archiveClosedSchema = z.strictObject({
+  tab: z.enum(TICKET_TABS).default('mine'),
+  deskId: z.uuid().optional(),
+  typeId: z.uuid().optional(),
+  assigneeId: z.uuid().optional(),
+  search: z.string().trim().max(100).optional(),
+});
+export type ArchiveClosedInput = z.infer<typeof archiveClosedSchema>;
+export interface ArchiveClosedResultDto {
+  archived: number;
+}
+
+/** After how many days a closed ticket leaves everyone's lists on its own (FR-233); the platform's one number. */
+export const TICKET_ARCHIVE_DAYS = { min: 1, max: 365, default: 30 } as const;
+export const ticketArchiveSettingsSchema = z.strictObject({ archiveAfterDays: z.int().min(TICKET_ARCHIVE_DAYS.min).max(TICKET_ARCHIVE_DAYS.max) });
+export type TicketArchiveSettingsInput = z.infer<typeof ticketArchiveSettingsSchema>;
+export interface TicketArchiveSettingsDto extends TicketArchiveSettingsInput {
+  /** The longest reopen window of any department: the number cannot be lower, or a ticket that can still be reopened would be hidden. */
+  minDays: number;
+}
 
 export const ticketFiguresQuerySchema = z.strictObject({ deskId: z.uuid().optional() });
 export type TicketFiguresQuery = z.infer<typeof ticketFiguresQuerySchema>;
@@ -323,6 +347,8 @@ export interface TicketDto extends TicketListItemDto {
   reopenDaysLeft: number | null;
   closeRequestedAt: string | null;
   closedAt: string | null;
+  /** The ticket is in this viewer's archive now (FR-233). */
+  archived: boolean;
 }
 
 export interface TicketsPageDto extends Paginated<TicketListItemDto> {

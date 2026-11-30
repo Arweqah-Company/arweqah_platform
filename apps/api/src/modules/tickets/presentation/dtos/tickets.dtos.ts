@@ -1,6 +1,8 @@
 import { createZodDto } from 'nestjs-zod';
 import { z } from 'zod';
 import {
+  archiveClosedSchema,
+  ticketArchiveSettingsSchema,
   createTicketSchema,
   reassignTicketSchema,
   chooseHandlerSchema,
@@ -22,6 +24,8 @@ export class ReactionBody extends createZodDto(reactionInputSchema) {}
 export class MentionablesQueryDto extends createZodDto(ticketMentionablesQuerySchema) {}
 export class TicketActionBody extends createZodDto(ticketActionSchema) {}
 export class TicketsQueryDto extends createZodDto(ticketsQuerySchema) {}
+export class ArchiveClosedBody extends createZodDto(archiveClosedSchema) {}
+export class TicketArchiveSettingsBody extends createZodDto(ticketArchiveSettingsSchema) {}
 export class DeskSettingsBody extends createZodDto(ticketDeskSettingsSchema) {}
 export class TicketTypeBody extends createZodDto(ticketTypeInputSchema) {}
 export class FiguresQueryDto extends createZodDto(ticketFiguresQuerySchema) {}

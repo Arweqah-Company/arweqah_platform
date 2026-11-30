@@ -35,6 +35,7 @@ import { TICKET_AUDIT } from '../messages/ticket.messages';
 import { TicketAccessPolicy } from '../policies/ticket-access.policy';
 import { TicketReplyPolicy } from '../policies/ticket-reply.policy';
 import { TicketTransformer, type DeskNames } from '../transformers/ticket.transformer';
+import { TicketArchiveService } from './ticket-archive.service';
 import { TicketLifecycleService } from './ticket-lifecycle.service';
 import { TicketNotifier } from './ticket-notifier.service';
 import { TicketReplyNotices } from './ticket-reply-notices.service';
@@ -56,6 +57,7 @@ export class TicketsService {
     private readonly replyPolicy: TicketReplyPolicy,
     private readonly replyNotices: TicketReplyNotices,
     private readonly lifecycle: TicketLifecycleService,
+    private readonly archive: TicketArchiveService,
     private readonly reactions: ReactionsService,
     private readonly tx: TransactionRunner,
     private readonly clock: Clock,
@@ -84,7 +86,10 @@ export class TicketsService {
 
   async list(viewer: TicketViewer, query: TicketsQuery): Promise<TicketsPageDto> {
     if (query.withDetails && !viewer.canExport) throw new ForbiddenError(); // the text of many tickets at once is the export's: its key opens it
-    const page = await this.tickets.list({ viewer, tab: query.tab, deskId: query.deskId, typeId: query.typeId, assigneeId: query.assigneeId, status: query.status, search: query.search, groupBy: query.groupBy, sort: query.sort, dir: query.dir, page: query.page, pageSize: query.pageSize });
+    const archived = query.archived === true;
+    if (archived && !viewer.canArchiveView) throw new ForbiddenError(); // the archive is opened by its own key
+    const afterDays = await this.archive.afterDays();
+    const page = await this.tickets.list({ viewer, tab: query.tab, deskId: query.deskId, typeId: query.typeId, assigneeId: query.assigneeId, status: query.status, search: query.search, archive: { archived, afterDays }, groupBy: query.groupBy, sort: query.sort, dir: query.dir, page: query.page, pageSize: query.pageSize });
     const names = await this.deskNames(page.items.map((r) => r.deskId));
     const now = this.clock.now();
     const result: Paginated<ReturnType<TicketTransformer['toListItem']>> = { ...page, items: page.items.map((r) => ({ ...this.transformer.toListItem(r, names.get(r.deskId), now, query.withDetails), canDelete: this.policy.mayDelete(viewer, r) })) };
@@ -99,7 +104,8 @@ export class TicketsService {
     const ids = events.map((e) => e.id);
     const [attachments, mentions, names, reactions] = await Promise.all([this.tickets.attachments(ids), this.tickets.mentions(ids), this.deskNames([found.deskId]), this.reactions.summaries('ticket_event', ids, viewer.userId)]);
     const handlers = await this.unclaimedHandlers(found);
-    return this.transformer.toDetail({ row: found, desk: names.get(found.deskId), relations, events, attachments, mentions, conversation: { userId: viewer.userId, canEditReply: viewer.canEditReply, reactions }, handlers, now: this.clock.now(), canReassign: this.policy.reassignReach(viewer, found) !== null, canDelete: this.policy.mayDelete(viewer, found), canChooseHandler: this.policy.mayChooseHandler(viewer, found) });
+    const archived = await this.archive.isArchived(id, viewer.userId, await this.archive.afterDays());
+    return this.transformer.toDetail({ archived, row: found, desk: names.get(found.deskId), relations, events, attachments, mentions, conversation: { userId: viewer.userId, canEditReply: viewer.canEditReply, reactions }, handlers, now: this.clock.now(), canReassign: this.policy.reassignReach(viewer, found) !== null, canDelete: this.policy.mayDelete(viewer, found), canChooseHandler: this.policy.mayChooseHandler(viewer, found) });
   }
 
   /** Nobody has taken the ticket yet: the people the type names (they all see it, the first to answer takes it). */

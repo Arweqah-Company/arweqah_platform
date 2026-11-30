@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { errorMessage } from '@/shared/lib/error-message';
 import { Alert, EmptyState, FormField, PageHeader, Tabs, TreeSelect } from '@/shared/ui';
 import { useSetupDesks } from '../api';
+import { ArchiveSettingsCard } from '../archive/archive-settings-card';
 import { DeskSettingsForm } from './desk-settings-form';
 import { TypesSection } from './types-section';
 
@@ -19,6 +20,7 @@ function DeskSetup({ desk, picker }: { desk: TicketDeskDto; picker: ReactNode })
     <>
       <PageHeader title={t('setup.title')} description={t('setup.description')} />
       <div className="flex flex-col gap-6">
+        <ArchiveSettingsCard />
         {picker}
         <div>
           <Tabs tabs={TABS.map((id) => ({ id, label: t(`setup.tabs.${id}`) }))} value={tab} label={t('setup.tabsLabel')} onChange={setTab} />

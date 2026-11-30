@@ -1042,4 +1042,118 @@ describe('Tickets (FR-36 … FR-41)', () => {
       await w.agents.sender.get('/api/tickets?sort=created&dir=sideways').expect(400);
     });
   });
+  describe('Archiving closed tickets, for each person (FR-233)', () => {
+    const ids = async (agent: TestAgent, q = '') => ((await agent.get(`/api/tickets?tab=mine${q}`).expect(200)).body.items as { id: string }[]).map((i) => i.id);
+    const closed = async (w: Awaited<ReturnType<typeof world>>, typeId: string, overrides: Record<string, unknown> = {}): Promise<TicketDto> => {
+      const ticket = await sendOne(w, typeId, overrides);
+      await w.agents.manager.post(`/api/tickets/${ticket.id}/close-without-execution`).send({}).expect(200);
+      return ticket;
+    };
+
+    it('archives a closed ticket for the person only: the sender no longer lists it, the unit still does, and the archive lists it (FR-233)', async () => {
+      const w = await world();
+      const typeId = await openDesk(w);
+      const ticket = await closed(w, typeId);
+      await w.agents.sender.post(`/api/tickets/${ticket.id}/archive`).expect(204);
+      expect(await ids(w.agents.sender)).not.toContain(ticket.id);
+      expect(await ids(w.agents.sender, '&archived=true')).toEqual([ticket.id]);
+      expect(((await w.agents.manager.get('/api/tickets?tab=inbox').expect(200)).body.items as { id: string }[]).map((i) => i.id)).toContain(ticket.id);
+      expect(((await w.agents.sender.get(`/api/tickets/${ticket.id}`).expect(200)).body as TicketDto).archived).toBe(true);
+      expect(((await w.agents.manager.get(`/api/tickets/${ticket.id}`).expect(200)).body as TicketDto).archived).toBe(false);
+      expect((await w.agents.sender.get('/api/tickets?tab=mine&archived=true').expect(200)).body.total).toBe(1);
+    });
+
+    it('refuses an open ticket (422), a ticket out of reach (404) and a person without the key (403) (FR-233)', async () => {
+      const w = await world();
+      const typeId = await openDesk(w);
+      const open = await sendOne(w, typeId);
+      expect((await w.agents.sender.post(`/api/tickets/${open.id}/archive`).expect(422)).body.code).toBe('TICKET_NOT_CLOSED');
+      const done = await closed(w, typeId);
+      await w.agents.stranger.post(`/api/tickets/${done.id}/archive`).expect(404);
+      await w.agents.stranger.post(`/api/tickets/${done.id}/restore`).expect(404);
+      const plain = await t.factories.user({ unit: w.org.unitB, without: ['tickets.archive', 'tickets.restore'] });
+      const plainAgent = await t.factories.signIn(plain);
+      await plainAgent.post(`/api/tickets/${done.id}/archive`).expect(403);
+      await plainAgent.post(`/api/tickets/${done.id}/restore`).expect(403);
+      await plainAgent.post('/api/tickets/archive-closed').send({}).expect(403);
+      await plainAgent.get('/api/tickets?tab=mine&archived=true').expect(403);
+    });
+
+    it('archives every closed ticket the tab and the filters show, only for the person, and says how many (FR-233)', async () => {
+      const w = await world();
+      const typeId = await openDesk(w);
+      const a = await closed(w, typeId);
+      const b = await closed(w, typeId, { title: 'تذكرة أخرى' });
+      const open = await sendOne(w, typeId, { title: 'مفتوحة' });
+      const some = await w.agents.sender.post('/api/tickets/archive-closed').send({ tab: 'mine', search: 'أخرى' }).expect(200);
+      expect(some.body).toEqual({ archived: 1 });
+      expect(await ids(w.agents.sender, '&archived=true')).toEqual([b.id]);
+      expect((await w.agents.sender.post('/api/tickets/archive-closed').send({ tab: 'mine' }).expect(200)).body).toEqual({ archived: 1 });
+      expect((await w.agents.sender.post('/api/tickets/archive-closed').send({ tab: 'mine' }).expect(200)).body).toEqual({ archived: 0 });
+      expect(await ids(w.agents.sender)).toEqual([open.id]);
+      expect((await ids(w.agents.sender, '&archived=true')).sort()).toEqual([a.id, b.id].sort());
+      expect(await ids(w.agents.manager, '&archived=true')).toEqual([]);
+      await w.agents.sender.post('/api/tickets/archive-closed').send({ tab: 'mine', status: 'open' }).expect(400);
+    });
+
+    it('restores a ticket for the person only, and archives it again by itself after the platform days from the restore (FR-233)', async () => {
+      const w = await world();
+      const ticket = await closed(w, await openDesk(w));
+      await w.agents.sender.post(`/api/tickets/${ticket.id}/archive`).expect(204);
+      await w.agents.sender.post(`/api/tickets/${ticket.id}/restore`).expect(204);
+      expect(await ids(w.agents.sender)).toEqual([ticket.id]);
+      expect(await ids(w.agents.sender, '&archived=true')).toEqual([]);
+      await t.db.query(`UPDATE ticket_archives SET restored_at = now() - interval '31 days' WHERE ticket_id = $1`, [ticket.id]);
+      expect(await ids(w.agents.sender)).toEqual([]);
+      expect(await ids(w.agents.sender, '&archived=true')).toEqual([ticket.id]);
+      await w.agents.sender.post(`/api/tickets/${ticket.id}/archive`).expect(204); // archiving again after a restore
+      await w.agents.sender.post(`/api/tickets/${ticket.id}/restore`).expect(204);
+      expect(await ids(w.agents.sender)).toEqual([ticket.id]);
+    });
+
+    it('takes a closed ticket out of everyone\'s lists after the platform days, and the setting changes it (FR-233)', async () => {
+      const w = await world();
+      const typeId = await openDesk(w, {}, { reopenWindowDays: 3 });
+      const old = await closed(w, typeId);
+      const recent = await closed(w, typeId, { title: 'قريبة' });
+      await t.db.query(`UPDATE tickets SET closed_at = now() - interval '31 days' WHERE id = $1`, [old.id]);
+      await t.db.query(`UPDATE tickets SET closed_at = now() - interval '29 days' WHERE id = $1`, [recent.id]);
+      expect(await ids(w.agents.sender)).toEqual([recent.id]);
+      expect(await ids(w.agents.sender, '&archived=true')).toEqual([old.id]);
+      expect(((await w.agents.manager.get('/api/tickets?tab=inbox').expect(200)).body.items as { id: string }[]).map((i) => i.id)).toEqual([recent.id]); // the unit too
+      const admin = await t.factories.user({ grants: [{ key: CorePermission.TicketsSettingsEdit, scope: 'all' }] });
+      const adminAgent = await t.factories.signIn(admin);
+      expect((await adminAgent.put('/api/tickets/setup/archive').send({ archiveAfterDays: 60 }).expect(200)).body.archiveAfterDays).toBe(60);
+      expect((await ids(w.agents.sender)).sort()).toEqual([old.id, recent.id].sort());
+      await w.agents.sender.post(`/api/tickets/${old.id}/archive`).expect(204); // a mark of the person's own beats the number
+      expect(await ids(w.agents.sender)).toEqual([recent.id]);
+    });
+
+    it('brings a reopened ticket back to everyone\'s lists, with every mark dropped (FR-233)', async () => {
+      const w = await world();
+      const ticket = await closed(w, await openDesk(w));
+      await w.agents.sender.post(`/api/tickets/${ticket.id}/archive`).expect(204);
+      await w.agents.sender.post(`/api/tickets/${ticket.id}/reopen`).send({}).expect(200);
+      expect(await ids(w.agents.sender)).toEqual([ticket.id]);
+      expect((await t.db.query('SELECT count(*)::int AS n FROM ticket_archives WHERE ticket_id = $1', [ticket.id]))[0]?.n).toBe(0);
+      expect(((await w.agents.sender.get(`/api/tickets/${ticket.id}`).expect(200)).body as TicketDto).archived).toBe(false);
+    });
+
+    it('keeps the number of days in the settings: only whoever holds the key, within the range, and never below the longest reopen window (FR-233)', async () => {
+      const w = await world();
+      await openDesk(w, {}, { reopenWindowDays: 14 });
+      const admin = await t.factories.user({ grants: [{ key: CorePermission.TicketsSettingsEdit, scope: 'all' }] });
+      const agent = await t.factories.signIn(admin);
+      const first = (await agent.get('/api/tickets/setup/archive').expect(200)).body as { archiveAfterDays: number; minDays: number };
+      expect(first).toMatchObject({ archiveAfterDays: 30 });
+      expect(first.minDays).toBeGreaterThanOrEqual(14);
+      expect((await agent.put('/api/tickets/setup/archive').send({ archiveAfterDays: first.minDays - 1 }).expect(422)).body.code).toBe('ARCHIVE_DAYS_TOO_LOW');
+      for (const bad of [0, 366, 1.5, 'x']) await agent.put('/api/tickets/setup/archive').send({ archiveAfterDays: bad }).expect(400);
+      await agent.put('/api/tickets/setup/archive').send({ archiveAfterDays: 90, extra: 1 }).expect(400);
+      expect((await agent.put('/api/tickets/setup/archive').send({ archiveAfterDays: 90 }).expect(200)).body).toMatchObject({ archiveAfterDays: 90 });
+      await vi.waitFor(async () => expect((await t.db.query(`SELECT count(*)::int AS n FROM audit_logs WHERE action = 'ticket.archive_settings_updated'`))[0]?.n).toBe(1));
+      await w.agents.sender.get('/api/tickets/setup/archive').expect(403);
+      await w.agents.sender.put('/api/tickets/setup/archive').send({ archiveAfterDays: 90 }).expect(403);
+    });
+  });
 });

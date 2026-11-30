@@ -45,6 +45,10 @@ import { TicketFiguresController } from './presentation/controllers/ticket-figur
 import { TicketSetupController } from './presentation/controllers/ticket-setup.controller';
 import { TicketSummaryController } from './presentation/controllers/ticket-summary.controller';
 import { TicketsController } from './presentation/controllers/tickets.controller';
+import { TicketArchiveController, TicketArchiveSettingsController } from './presentation/controllers/ticket-archive.controller';
+import { TicketArchiveService } from './application/services/ticket-archive.service';
+import { TicketArchiveRepository } from './domain/contracts/ticket-archive.repository';
+import { TypeOrmTicketArchiveRepository } from './infrastructure/repositories/typeorm-ticket-archive.repository';
 
 /**
  * Tickets: employees send requests to departments; the department's assignee and manager answer and close them.
@@ -54,9 +58,11 @@ import { TicketsController } from './presentation/controllers/tickets.controller
 @Module({
   imports: [OrgModule],
   // The fixed paths (setup, figures, my summary) are registered before `tickets/:id`.
-  controllers: [ProblemReportsController, ProblemReportSettingsController, TicketSetupController, TicketFiguresController, TicketSummaryController, TicketsController],
+  controllers: [ProblemReportsController, ProblemReportSettingsController, TicketSetupController, TicketFiguresController, TicketSummaryController, TicketArchiveSettingsController, TicketArchiveController, TicketsController],
   providers: [
     TicketsService,
+    TicketArchiveService,
+    { provide: TicketArchiveRepository, useClass: TypeOrmTicketArchiveRepository },
     ProblemReportService,
     ProblemReportSettingsService,
     ProblemReportAnalyzer,

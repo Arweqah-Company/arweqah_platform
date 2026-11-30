@@ -96,7 +96,7 @@ export function ChooseStep({ catalog, onChoose }: Props) {
       </div>
       <p role="status" className="text-xs text-muted">{t('choose.typesCount', { count: entries.length })}</p>
       {entries.length === 0 && <EmptyState icon={Search} title={t('choose.noMatches')} />}
-      {entries.length > 0 && view === 'list' && <TypeList entries={entries} onChoose={onChoose} />}
+      {entries.length > 0 && view === 'list' && <TypeList entries={entries} showDesk={!deskId} onChoose={onChoose} />}
       {entries.length > 0 && view === 'groups' && byDesk(entries).map((g) => <DeskGroup key={g.desk.deskId} desk={g.desk} types={g.types} onChoose={onChoose} />)}
     </div>
   );

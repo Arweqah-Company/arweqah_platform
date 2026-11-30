@@ -189,6 +189,8 @@ export interface TicketViewer {
   canConfirmClose: boolean;
   /** Whether the person's role has the key to export the ticket list (it lets the list carry each ticket's text). */
   canExport: boolean;
+  /** Whether the person's role has the key to open their archive of tickets. */
+  canArchiveView: boolean;
   view: ViewerScope;
   handle: ViewerScope;
   /** The departments whose tickets the person may hand to someone else, and (the same scope) the people they may hand them to. */
@@ -209,6 +211,8 @@ export interface TicketListFilters {
   assigneeId?: string;
   status?: TicketStatus;
   search?: string;
+  /** Which part of the person's tickets: the archive or the rest, and the platform's days for a closed ticket to leave the lists (FR-233). */
+  archive: { archived: boolean; afterDays: number };
   groupBy?: TicketGrouping;
   sort: TicketSortKey;
   dir: 'asc' | 'desc';

@@ -800,6 +800,18 @@ erDiagram
     uuid updated_by
     timestamp_with_time_zone updated_at
   }
+  ticket_archives {
+    uuid ticket_id PK,FK
+    uuid user_id PK,FK
+    timestamp_with_time_zone archived_at
+    timestamp_with_time_zone restored_at
+  }
+  ticket_settings {
+    smallint id PK
+    integer archive_after_days
+    uuid updated_by
+    timestamp_with_time_zone updated_at
+  }
   org_nodes ||--o{ ticket_desks : "org_node_id"
   users ||--o{ ticket_type_handlers : "user_id"
   ticket_types ||--o{ ticket_type_handlers : "type_id"
@@ -817,6 +829,8 @@ erDiagram
   ticket_events ||--o{ ticket_attachments : "event_id"
   files ||--o{ ticket_attachments : "file_id"
   ticket_types ||--o{ problem_report_settings : "ticket_type_id"
+  tickets ||--o{ ticket_archives : "ticket_id"
+  users ||--o{ ticket_archives : "user_id"
 ```
 
 ### 7. Tasks
@@ -1610,6 +1624,8 @@ erDiagram
 | `tickets` | The ticket: sender, desk, type, title, details, priority, needed-by date, assignee, status, close reason, response and activity timestamps, reopen count, `deleted_at` (the delete button hides the ticket, never erases it). |
 | `ticket_events` | Timeline of a ticket: answers, status changes, assignment, close and reopen. `edited_at` is set when the author changes the text of their own reply (within 15 minutes). |
 | `ticket_attachments` | Files attached to a ticket (links to `files`). |
+| `ticket_archives` | A person's own archive mark on a closed ticket (FR-233): `archived_at` when they archived it, `restored_at` when they took it back (the platform's days start again from a restore); no row = the automatic rule (closed longer ago than `ticket_settings.archive_after_days`). One row per ticket and person (`PK` both), removed with the ticket or the user and dropped for every person when the ticket is reopened. |
+| `ticket_settings` | One row (`id` = 1) for the tickets module: `archive_after_days`, after how many days a closed ticket leaves every list (30 at first, never below the longest reopen window of a department). |
 | `problem_report_settings` | One row (`id` = 1): the «report a problem» button's switch, the ticket type reports become (`ticket_type_id`, cleared if the type is deleted), whether the AI analyses a report and sees its screenshot, and the reports one employee may send an hour. |
 | `ticket_event_mentions` | The people a reply names with `@` (they may read and answer the ticket). `ticket_events` also holds `parent_event_id` (the first reply an answer sits under) and `reply_to_user_id` (whom it answers). |
 
