@@ -4,22 +4,30 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { usePermissions } from '@/core/permissions/can';
-import { RowAction } from '@/shared/ui';
+import { Dialog, RowAction } from '@/shared/ui';
 import { useProblemFixState } from './api';
 import { PROBLEM_FIX_KEYS } from './keys';
 import { ProblemFixStartDialog } from './problem-fix-start-dialog';
 
-/** The dialog behind the icon: asks for the run's mode only now (one call, when someone opens it), then shows the same confirmation as the ticket's page. */
+/** The dialog behind the icon: asks for the run's mode only now (one call, when someone opens it), shows a loading state meanwhile, then the same confirmation as the ticket's page. */
 function RowFixDialog({ ticket, onClose }: { ticket: TicketListItemDto; onClose: () => void }) {
   const { t } = useTranslation('tickets');
   const { data, isError } = useProblemFixState(ticket.id, true);
-  const gone = isError || (data !== undefined && !data.available);
+  // The refetch that follows this dialog's own start shows the new run as «not available»: that is not a reason to refuse or close.
+  const [starting, setStarting] = useState(false);
+  const gone = !starting && (isError || (data !== undefined && !data.available));
   useEffect(() => {
     if (!gone) return;
     toast.error(t('fix.row.unavailable'));
     onClose();
   }, [gone, onClose, t]);
-  return data?.available ? <ProblemFixStartDialog ticket={ticket} mode={data.mode} onClose={onClose} /> : null;
+  if (data && (data.available || starting)) return <ProblemFixStartDialog ticket={ticket} mode={data.mode} onClose={onClose} onStarting={setStarting} />;
+  if (data || isError) return null;
+  return (
+    <Dialog open onOpenChange={(open) => !open && onClose()} title={t('fix.start.button')} description={ticket.title}>
+      <p role="status" className="text-sm text-muted">{t('fix.row.loading')}</p>
+    </Dialog>
+  );
 }
 
 /** «Solve with Claude» as an icon on the ticket's row: shown only when the API marks the row `canFix` (the key, the fix on, an open report, no run active) and the person holds the key. */

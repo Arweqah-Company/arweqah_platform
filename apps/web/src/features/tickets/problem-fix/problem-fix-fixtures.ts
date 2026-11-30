@@ -4,7 +4,7 @@ import { CorePermission, type ProblemFixRunDto, type ProblemFixTicketDto, type T
 
 export const FIX_TICKET = { id: 't1', number: 42, title: 'The list does not load' } as TicketDto;
 
-export const FIX_KEYS = [CorePermission.TicketsFixWithClaude, CorePermission.TicketsFixWithClaudeView, CorePermission.TicketsFixWithClaudeStop];
+export const FIX_KEYS = [CorePermission.TicketsFixWithClaude, CorePermission.TicketsFixWithClaudeView, CorePermission.TicketsFixWithClaudeStop, CorePermission.TicketsFixLive];
 
 /** A run as the API sends it; the starter is the owner. */
 export const fixRun = (over: Partial<ProblemFixRunDto> = {}): ProblemFixRunDto => ({

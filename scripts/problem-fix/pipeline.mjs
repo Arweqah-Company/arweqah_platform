@@ -81,7 +81,7 @@ export async function brief(ctx) {
     maxFiles: data.maxFiles,
     maxLines: data.maxLines,
     startedAt: ctx.now().toISOString(),
-    sensitive: sensitiveOf(data),
+    sensitive: sensitiveOf({ ...data, isReport: data.isReport !== false }),
     halted: null,
     path: null,
     gate: 'pending',
