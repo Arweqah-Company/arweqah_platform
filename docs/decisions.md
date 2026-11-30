@@ -2,6 +2,12 @@
 
 Short records of choices that are not obvious from the code. Newest first.
 
+## 2026-11-30 — GitHub Actions minutes (CI gate, `needs: quality`, weekly ZAP)
+
+| # | Decision | Why | Revisit when |
+|---|---|---|---|
+| 587 | **The release does not run the whole CI again, the suites wait for `quality`, and the ZAP scan is weekly.** (1) Job `gate` of `ci.yml` runs `scripts/ci-already-tested.sh`: a pull request into `main` is "tested" when its head commit passed CI as a push to `dev`; a push to `main` is "tested" when a parent of the merge commit has the same tree and passed CI as a push to `dev`. Tested: `quality`, `e2e-api` and `e2e-web` are skipped; the light security scans still run (advisories can land between dev and main) and the Deploy still waits for the CI result. Any doubt (squash or rebase merge, API error, hotfix straight to `main`) answers "false" and runs everything. (2) `e2e-api` and `e2e-web` `needs: [gate, quality]` (this reverses the "no `needs: quality`" of decision 379: wall time grows by the length of `quality`, 5 to 8 minutes, and a failing lint or type check no longer pays for seven runners). (3) ZAP (`dast-scan`, four shards) runs on the weekly schedule of `security.yml` (Monday, default branch) and no longer on the push to `dev` or `main` (reverses the "push to main" of decision 235); its app command and URLs are defined once in the workflow `env`, so `ci.yml` passes nothing. The scan no longer gates the staging or production deploy. | The repository became private, so every job-minute is billed: a push counted about 115 minutes, a pull request about 85, and one feature went through four runs (about 400 minutes of the 3000 a month). The release re-tested identical code. No branch protection requires a check by name, so a skipped job cannot block a merge. | The plan buys more minutes or moves to a self-hosted runner; a hotfix path to `main` is allowed (it would run in full by itself); the ZAP weekly report shows findings that a per-push scan would have caught earlier. |
+
 ## 2026-11-30 — Bulk and quick archive; reach of the archive keys (FR-244, FR-245)
 
 | # | Decision | Why | Revisit when |
