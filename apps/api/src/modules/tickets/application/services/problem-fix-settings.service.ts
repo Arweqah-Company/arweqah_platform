@@ -4,7 +4,7 @@ import type { ProblemFixSettingsDto, ProblemFixSettingsInput, ProblemFixTypeOpti
 import { AppConfig } from '../../../../config/app-config.service';
 import { AUDIT_EVENT, type AuditEvent } from '../../../../core/audit/application/audit.events';
 import { OrgDirectoryService } from '../../../org/application/services/org-directory.service';
-import { ProblemFixLiveForbiddenError, ProblemFixSettingsInvalidError } from '../../domain/errors/problem-fix.errors';
+import { ProblemFixSettingsInvalidError } from '../../domain/errors/problem-fix.errors';
 import { ProblemFixRepository } from '../../domain/contracts/problem-fix.repository';
 import { effectiveMode } from '../../domain/rules/problem-fix.rules';
 import { TICKET_AUDIT } from '../messages/ticket.messages';
@@ -40,12 +40,11 @@ export class ProblemFixSettingsService {
     return rows.map((r) => ({ id: r.id, nameAr: r.nameAr, nameEn: r.nameEn, deskNameAr: desks.get(r.deskId)?.nameAr ?? '', deskNameEn: desks.get(r.deskId)?.nameEn ?? '', isActive: r.isActive }));
   }
 
-  /** `canLive`: whether the person holds `tickets.fix_live`; choosing «dev and live» (a change to it) needs the key, saving other settings does not. */
+  /** `canLive`: whether the person holds `tickets.fix_live`; choosing «dev and live» (a change to it) needs the key, saving other settings does not; the repository checks it under a lock on the settings row, in the same transaction as the write. */
   async update(input: ProblemFixSettingsInput, actorId: string, canLive: boolean): Promise<ProblemFixSettingsDto> {
-    if (input.mode === 'dev_and_live' && !canLive && (await this.repo.settings()).mode !== 'dev_and_live') throw new ProblemFixLiveForbiddenError();
     const known = new Set(await this.repo.existingTypeIds(input.ticketTypeIds));
     if (input.ticketTypeIds.some((id) => !known.has(id))) throw new ProblemFixSettingsInvalidError('One of the ticket types does not exist');
-    await this.repo.saveSettings(input, actorId);
+    await this.repo.saveSettings(input, actorId, canLive);
     const event: AuditEvent = { actorId, action: TICKET_AUDIT.problemFixSettingsUpdated, entityType: 'problem_fix_settings', entityId: 'problem-fix', changes: input };
     this.events.emit(AUDIT_EVENT, event);
     return this.repo.settings();

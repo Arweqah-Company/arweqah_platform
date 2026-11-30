@@ -1,4 +1,5 @@
 import { Fragment } from 'react';
+import { useTranslation } from 'react-i18next';
 import type { Block, Inline } from './docs-access';
 
 function Text({ nodes }: { nodes: Inline[] }) {
@@ -24,8 +25,10 @@ const plain = (nodes: Inline[]): string => nodes.map((n) => (typeof n === 'strin
 
 /** A table wider than the screen scrolls sideways: the box is a named region a keyboard can reach (axe: scrollable-region-focusable). */
 function Table({ head, rows }: { head: Inline[][]; rows: Inline[][][] }) {
+  const { t } = useTranslation('docs');
+  const name = head.map(plain).filter(Boolean).join(' / ') || t('table');
   return (
-    <div className="tbl" tabIndex={0} role="region" aria-label={head.map(plain).filter(Boolean).join(' / ')}>
+    <div className="tbl" tabIndex={0} role="region" aria-label={name}>
       <table>
         <thead><tr>{head.map((c, k) => <th key={k}><Text nodes={c} /></th>)}</tr></thead>
         <tbody>{rows.map((r, a) => <tr key={a}>{r.map((c, k) => <td key={k}><Text nodes={c} /></td>)}</tr>)}</tbody>

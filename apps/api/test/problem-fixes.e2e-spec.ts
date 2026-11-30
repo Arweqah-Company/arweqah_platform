@@ -3,7 +3,10 @@ import { describe, expect, it, vi } from 'vitest';
 import { AppConfig } from '../src/config/app-config.service';
 import { ActiveProviders } from '../src/core/integrations/application/services/active-providers.service';
 import { OutboxRelay } from '../src/core/messaging/infrastructure/typeorm-outbox';
+import { DataSource } from 'typeorm';
+import { ProblemFixSettingsService } from '../src/modules/tickets/application/services/problem-fix-settings.service';
 import { ProblemFixService } from '../src/modules/tickets/application/services/problem-fix.service';
+import { ProblemFixRepository } from '../src/modules/tickets/domain/contracts/problem-fix.repository';
 import { fixToken } from '../src/modules/tickets/domain/rules/problem-fix.rules';
 import { ADMIN_MODE_GRANT, TICKET_DESK_ADMIN_GRANTS } from './factories/factories';
 import { useTestApp } from './setup/test-app';
@@ -97,7 +100,11 @@ describe('Solve with Claude (FR-235 … FR-243, FR-247, FR-248)', () => {
       expect(rows).toHaveLength(0);
     });
 
+    /** This server may merge into main (production): without it a saved «dev and live» runs as «dev only». */
+    const allowLive = () => vi.spyOn(ProblemFixSettingsService.prototype, 'liveAllowed', 'get').mockReturnValue(true);
+
     it('refuses a run in «dev and live» mode to someone without tickets.fix_live (403), and lets them run dry or dev only (FR-249)', async () => {
+      const live = allowLive();
       const { w, report } = await ready({ mode: 'dev_and_live' });
       const refused = await w.fixer.post(`/api/tickets/${report.ticketId}/claude-fix`).expect(403);
       expect(refused.body.code).toBe('PROBLEM_FIX_LIVE_FORBIDDEN');
@@ -107,6 +114,38 @@ describe('Solve with Claude (FR-235 … FR-243, FR-247, FR-248)', () => {
         const other = await ready({ mode });
         await other.w.fixer.post(`/api/tickets/${other.report.ticketId}/claude-fix`).expect(201);
       }
+      live.mockRestore();
+    });
+
+    it('checks the key against the mode the run really gets: a saved «dev and live» on a server that may not merge runs as «dev only» for a holder of the start key alone (FR-249)', async () => {
+      const { w, report } = await ready({ mode: 'dev_and_live' }); // PROBLEM_FIX_LIVE_ALLOWED is off here
+      const run = (await w.fixer.post(`/api/tickets/${report.ticketId}/claude-fix`).expect(201)).body as ProblemFixRunDto;
+      expect(run.mode).toBe('dev_only');
+    });
+
+    it('saves the settings under a lock on their row: «dev and live» without the key is refused by the repository itself, and a save waits for the one in flight (FR-249)', async () => {
+      const w = await world();
+      const repo = t.app.get(ProblemFixRepository);
+      const values = { ...FIX_SETTINGS, ticketTypeIds: [w.typeId], mode: 'dev_and_live' as const };
+      await expect(repo.saveSettings(values, w.ownerUser.id, false)).rejects.toMatchObject({ code: 'PROBLEM_FIX_LIVE_FORBIDDEN' });
+      await repo.saveSettings({ ...values, mode: 'dev_only' }, w.ownerUser.id, false); // the tables are emptied between tests: make the row the lock is taken on
+      const holder = t.app.get(DataSource).createQueryRunner();
+      await holder.connect();
+      await holder.startTransaction();
+      const ds = t.app.get(DataSource);
+      let saved = false;
+      let failure: unknown;
+      try {
+        await holder.query('SELECT 1 FROM problem_fix_settings WHERE id = 1 FOR UPDATE');
+        void repo.saveSettings(values, w.ownerUser.id, true).then(() => { saved = true; }, (error: unknown) => { failure = error; });
+        await vi.waitFor(async () => expect(Number((await ds.query('SELECT count(*) AS n FROM pg_locks WHERE NOT granted'))[0].n)).toBeGreaterThan(0)); // the save is queued behind the lock
+        expect(saved).toBe(false);
+      } finally {
+        await holder.commitTransaction();
+        await holder.release();
+      }
+      await vi.waitFor(() => expect(saved).toBe(true));
+      expect(failure).toBeUndefined();
     });
 
     it('refuses to switch the settings to «dev and live» for someone without tickets.fix_live, but not to keep it (FR-249)', async () => {

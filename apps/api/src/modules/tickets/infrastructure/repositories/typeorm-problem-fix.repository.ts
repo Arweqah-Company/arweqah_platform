@@ -3,6 +3,7 @@ import { DataSource, In, MoreThanOrEqual, LessThan } from 'typeorm';
 import { PROBLEM_FIX_ACTIVE_STATUSES, type ProblemFixSettingsDto } from '@arweqah-platform/shared';
 import type { TransactionContext } from '../../../../common/domain/transaction-context';
 import { managerOf } from '../../../../common/infrastructure/typeorm-transaction-runner';
+import { ProblemFixLiveForbiddenError } from '../../domain/errors/problem-fix.errors';
 import { ProblemFixRepository } from '../../domain/contracts/problem-fix.repository';
 import { ProblemFixRun } from '../../domain/entities/problem-fix-run.entity';
 import { ProblemFixSettings } from '../../domain/entities/problem-fix-settings.entity';
@@ -52,9 +53,11 @@ export class TypeOrmProblemFixRepository extends ProblemFixRepository {
     return row ? { enabled: row.enabled, mode: row.mode, maxRunsPerDay: row.maxRunsPerDay, maxFiles: row.maxFiles, maxLines: row.maxLines, ticketTypeIds } : { ...DEFAULTS, ticketTypeIds };
   }
 
-  async saveSettings(values: ProblemFixSettingsDto, updatedBy: string): Promise<void> {
+  async saveSettings(values: ProblemFixSettingsDto, updatedBy: string, canLive: boolean): Promise<void> {
     const { ticketTypeIds, ...own } = values;
     await this.ds.transaction(async (manager) => {
+      const current = await manager.getRepository(ProblemFixSettings).findOne({ where: { id: ROW }, lock: { mode: 'pessimistic_write' } });
+      if (values.mode === 'dev_and_live' && !canLive && current?.mode !== 'dev_and_live') throw new ProblemFixLiveForbiddenError();
       await manager.getRepository(ProblemFixSettings).save({ id: ROW, ...own, updatedBy });
       const types = manager.getRepository(ProblemFixTicketType);
       await types.createQueryBuilder().delete().execute();
