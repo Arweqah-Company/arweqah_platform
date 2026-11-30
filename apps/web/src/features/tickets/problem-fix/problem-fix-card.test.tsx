@@ -1,4 +1,3 @@
-import type { ProblemFixTicketDto } from '@arweqah-platform/shared';
 import { fireEvent, screen, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { describe, expect, it, vi } from 'vitest';

@@ -1,4 +1,4 @@
-import { CorePermission, type ProblemFixTicketDto, type TicketListItemDto } from '@arweqah-platform/shared';
+import { CorePermission, type TicketListItemDto } from '@arweqah-platform/shared';
 import { fireEvent, screen, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { toast } from 'sonner';
