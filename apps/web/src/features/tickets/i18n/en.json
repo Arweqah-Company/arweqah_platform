@@ -506,6 +506,9 @@
     "history_one": "Earlier try ({{count}})",
     "history_other": "Earlier tries ({{count}})",
     "started": "The automatic fix has started",
+    "row": {
+      "unavailable": "The automatic fix is no longer available for this ticket. Refresh the list."
+    },
     "start": {
       "button": "Solve with Claude",
       "title": "Solve ticket {{number}} with Claude",

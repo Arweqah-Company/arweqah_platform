@@ -12,7 +12,7 @@ import { ProblemFixRepository } from '../../domain/contracts/problem-fix.reposit
 import { ProblemReportRepository } from '../../domain/contracts/problem-report.repository';
 import { TicketDirectory } from '../../domain/contracts/ticket-directory.port';
 import { ProblemFixActiveError, ProblemFixDailyLimitError, ProblemFixNotAReportError, ProblemFixOffError, ProblemFixStateError } from '../../domain/errors/problem-fix.errors';
-import { expiryOf, isActiveStatus, riyadhDayStart } from '../../domain/rules/problem-fix.rules';
+import { expiryOf, isActiveStatus, riyadhDayStart, ticketReason } from '../../domain/rules/problem-fix.rules';
 import type { ProblemFixRunRow, ProblemFixTicketFacts } from '../../domain/types/problem-fix.types';
 import { TICKET_AUDIT, TICKET_TOPICS } from '../messages/ticket.messages';
 import { toRunDto } from '../transformers/problem-fix.transformer';
@@ -47,6 +47,15 @@ export class ProblemFixService {
     const names = await this.names(runs);
     const active = runs.find((r) => isActiveStatus(r.status));
     return { available: reason === null, reason, mode: this.settings.runMode(settings), active: active ? toRunDto(active, names) : null, runs: runs.map((r) => toRunDto(r, names)) };
+  }
+
+  /** For a page of the list: the ids among these tickets that «Solve with Claude» may start on now. The settings are read once and the active runs in one query for the whole page. */
+  async fixableAmong(tickets: { id: string; typeId: string; status: string }[]): Promise<Set<string>> {
+    if (tickets.length === 0 || !(await this.settings.get()).enabled || !(await this.github.isReady())) return new Set();
+    const reportTypeId = (await this.reports.settings()).ticketTypeId;
+    const candidates = tickets.filter((t) => ticketReason(t, reportTypeId, false) === null);
+    const busy = new Set(await this.repo.activeTicketIds(candidates.map((t) => t.id)));
+    return new Set(candidates.filter((t) => !busy.has(t.id)).map((t) => t.id));
   }
 
   async start(ticketId: string, actorId: string): Promise<ProblemFixRunDto> {
@@ -110,9 +119,7 @@ export class ProblemFixService {
   private async reasonOff(ticket: ProblemFixTicketFacts, enabled: boolean, runs: ProblemFixRunRow[]): Promise<Reason> {
     if (!enabled) return 'off';
     if (!(await this.github.isReady())) return 'not_configured';
-    if (ticket.typeId !== (await this.reports.settings()).ticketTypeId) return 'not_a_report';
-    if (ticket.status !== 'open') return 'closed';
-    return runs.some((r) => isActiveStatus(r.status)) ? 'active' : null;
+    return ticketReason(ticket, (await this.reports.settings()).ticketTypeId, runs.some((r) => isActiveStatus(r.status)));
   }
 
   private async ticket(ticketId: string): Promise<ProblemFixTicketFacts> {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { asksToClose, canAdvance, cleanComment, effectiveMode, expiryOf, finalStatus, fixToken, riyadhDayStart, stageAllowed, ticketComment, tokenMatches } from './problem-fix.rules';
+import { asksToClose, canAdvance, cleanComment, effectiveMode, expiryOf, finalStatus, fixToken, riyadhDayStart, stageAllowed, ticketComment, ticketReason, tokenMatches } from './problem-fix.rules';
 
 describe('FR-237 the workflow token', () => {
   it('is the same for the same secret and run, and differs for another run or secret', () => {
@@ -76,5 +76,13 @@ describe('FR-238 the end of a run', () => {
   });
   it('puts the fixed line with the starter first', () => {
     expect(ticketComment('تم', 'سارة')).toBe('كُتب بمساعدة Claude بطلب من سارة\n\nتم');
+  });
+  it('says why a ticket cannot be fixed: not a report, not open, a run active (FR-247)', () => {
+    const report = { typeId: 'report', status: 'open' };
+    expect(ticketReason(report, 'report', false)).toBeNull();
+    expect(ticketReason({ ...report, typeId: 'other' }, 'report', false)).toBe('not_a_report');
+    expect(ticketReason({ ...report, status: 'closed' }, 'report', false)).toBe('closed');
+    expect(ticketReason(report, 'report', true)).toBe('active');
+    expect(ticketReason(report, null, false)).toBe('not_a_report');
   });
 });

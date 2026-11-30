@@ -22,7 +22,8 @@ export function useStartProblemFix(ticketId: string) {
   const client = useQueryClient();
   return useMutation({
     mutationFn: () => apiClient.post<ProblemFixRunDto>(`/tickets/${ticketId}/claude-fix`),
-    onSuccess: () => client.invalidateQueries({ queryKey: [KEY, 'ticket', ticketId] }),
+    // The list's row icon goes away once a run is active, so the tickets lists are asked again too.
+    onSuccess: () => Promise.all([client.invalidateQueries({ queryKey: [KEY, 'ticket', ticketId] }), client.invalidateQueries({ queryKey: ['tickets'] })]),
   });
 }
 

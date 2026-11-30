@@ -15,6 +15,8 @@ export abstract class ProblemFixRepository {
   abstract countSince(since: Date): Promise<number>;
   /** Changes a run only while its status is one of `onlyIn` (a conditional update); false when it was not. */
   abstract update(id: string, patch: ProblemFixRunPatch, onlyIn: readonly string[] | null, tx?: TransactionContext): Promise<boolean>;
+  /** Which of these tickets have an active run (one set-based lookup for a whole page of the list). */
+  abstract activeTicketIds(ticketIds: string[]): Promise<string[]>;
   /** Active runs whose time is over. */
   abstract expired(now: Date): Promise<ProblemFixRunRow[]>;
 

@@ -80,6 +80,12 @@ export class TypeOrmProblemFixRepository extends ProblemFixRepository {
     return ((await qb.execute()).affected ?? 0) > 0;
   }
 
+  async activeTicketIds(ticketIds: string[]): Promise<string[]> {
+    if (ticketIds.length === 0) return [];
+    const runs = await this.ds.getRepository(ProblemFixRun).find({ select: { ticketId: true }, where: { ticketId: In(ticketIds), status: In([...PROBLEM_FIX_ACTIVE_STATUSES]) } });
+    return runs.map((r) => r.ticketId);
+  }
+
   async expired(now: Date): Promise<ProblemFixRunRow[]> {
     const runs = await this.ds.getRepository(ProblemFixRun).find({ where: { status: In([...PROBLEM_FIX_ACTIVE_STATUSES]), expiresAt: LessThan(now) }, take: 100 });
     return runs.map(toRow);

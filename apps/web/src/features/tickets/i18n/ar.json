@@ -532,6 +532,9 @@
     "history_many": "محاولة سابقة ({{count}})",
     "history_other": "محاولات سابقة ({{count}})",
     "started": "بدأ الحل التلقائي",
+    "row": {
+      "unavailable": "لم يعد الحل التلقائي متاحًا لهذه التذكرة. أعد تحميل القائمة."
+    },
     "start": {
       "button": "حلّ بـ Claude",
       "title": "حلّ التذكرة {{number}} بـ Claude",

@@ -21,7 +21,7 @@ const ADMIN_KEYS: PermissionGrant[] = [
 ];
 const FIX_SETTINGS: ProblemFixSettingsDto = { enabled: true, mode: 'dev_only', maxRunsPerDay: 5, maxFiles: 15, maxLines: 400 };
 
-describe('Solve with Claude (FR-235 … FR-241)', () => {
+describe('Solve with Claude (FR-235 … FR-243, FR-247)', () => {
   const t = useTestApp();
 
   /** A desk with the problem-report type, a reporter, the owner (holds the fix keys), a person with no key, and an administrator of the settings. */
@@ -382,6 +382,66 @@ describe('Solve with Claude (FR-235 … FR-241)', () => {
       await w.owner.post(`/api/tickets/${report.ticketId}/claude-fix/${run.id}/stop`).expect(200);
       expect(await fixNotices(w.owner)).toHaveLength(0);
       expect(await fixNotices(w.deputy)).toHaveLength(0);
+    });
+  });
+
+  describe('the row icon of the list (FR-247)', () => {
+    type Row = { id: string; canFix?: boolean };
+    const rows = async (agent: World['owner']) => (await agent.get('/api/tickets?tab=team&pageSize=50').expect(200)).body.items as Row[];
+    const flagOf = async (w: World, id: string) => (await rows(w.owner)).find((r) => r.id === id)?.canFix;
+
+    it('is true on an open report for the holder of the key, and absent for everyone else', async () => {
+      const { w, report } = await ready();
+      expect(await flagOf(w, report.ticketId)).toBe(true);
+      expect((await rows(w.deputy)).find((r) => r.id === report.ticketId)).toBeDefined();
+      expect((await rows(w.deputy)).every((r) => r.canFix === undefined)).toBe(true);
+      expect((await rows(w.reporter)).every((r) => r.canFix === undefined)).toBe(true);
+    });
+
+    it('is false for a ticket that is not a report, a closed one, and one with a run already active', async () => {
+      const { w, report } = await ready();
+      const other = await newReport(w);
+      const third = await newReport(w);
+      await t.db.query('UPDATE tickets SET type_id = $1 WHERE id = $2', [w.otherTypeId, other.ticketId]);
+      await t.db.query('UPDATE tickets SET status = $1 WHERE id = $2', ['closed', third.ticketId]);
+      await started(w, report.ticketId);
+      expect(await flagOf(w, report.ticketId)).toBe(false);
+      expect(await flagOf(w, other.ticketId)).toBe(false);
+      expect(await flagOf(w, third.ticketId)).toBe(false);
+    });
+
+    it('is false while the fix is off or GitHub is not connected, and comes back when both are on', async () => {
+      const w = await world();
+      const report = await newReport(w);
+      expect(await flagOf(w, report.ticketId)).toBe(false);
+      await turnOn(w).expect(200);
+      expect(await flagOf(w, report.ticketId)).toBe(false);
+      await connectGithub(w);
+      expect(await flagOf(w, report.ticketId)).toBe(true);
+    });
+
+    it('says what the ticket\'s own state says: the same answer as the page, and the icon agrees with the start', async () => {
+      const { w, report } = await ready();
+      expect((await state(w, report.ticketId)).available).toBe(await flagOf(w, report.ticketId));
+      await start(w, report.ticketId).expect(201);
+      expect((await state(w, report.ticketId)).available).toBe(await flagOf(w, report.ticketId));
+      await start(w, report.ticketId).expect(409);
+    });
+
+    it('asks the runs once for the whole page, not once per row', async () => {
+      const { w } = await ready();
+      for (let i = 0; i < 3; i += 1) await newReport(w);
+      const lookups = vi.spyOn(t.app.get(ProblemFixService), 'fixableAmong');
+      const page = await rows(w.owner);
+      expect(page.length).toBeGreaterThanOrEqual(3);
+      expect(lookups).toHaveBeenCalledTimes(1);
+      lookups.mockRestore();
+    });
+
+    it('never marks a ticket outside the reach of the viewer\'s view key (it is not listed, and its page is 404)', async () => {
+      const { w, report } = await ready();
+      expect((await w.outsider.get(`/api/tickets/${report.ticketId}`)).status).toBe(404);
+      expect((await rows(w.outsider)).find((r) => r.id === report.ticketId)).toBeUndefined();
     });
   });
 });

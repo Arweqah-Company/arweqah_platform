@@ -18,7 +18,7 @@ A ticket is the official way to ask another department for something: you choose
 | New ticket | Opens the two-step popup to send a ticket | `tickets.create` (Send a new ticket) |
 | Open a ticket | Click the row, or the eye icon, to open its page | `tickets.view` |
 | Report a problem | The **bug** button («Report a problem») in the bottom corner of the screen beside the assistant's button, on every page and over every open pop-up window (FR-226) (shown while the administrator has reports on): takes a screenshot of the screen, asks for a line about the problem, and sends it as a ticket of the type the administrator chose; see «Reporting a problem in the platform» below | `tickets.report_problem` (Report a problem in the platform; every role holds it by default) |
-| Solve a problem report with Claude | The **Solve with Claude** button on the page of an open ticket of the problem-report type (in the card «Automatic fix»): Claude fixes the problem and the platform follows it step by step; see «Solving a problem report with Claude» below | `tickets.fix_with_claude` (Solve a problem report with Claude (fix, merge and deploy automatically)). **No role holds it by default: the owner gives it to themselves** on the permissions page |
+| Solve a problem report with Claude | The **Solve with Claude** button on the page of an open ticket of the problem-report type (in the card «Automatic fix»), and the star icon on the ticket's row in the list (shown only on an open report with no active run, and to whoever also holds `tickets.fix_with_claude_view`): Claude fixes the problem and the platform follows it step by step; see «Solving a problem report with Claude» below | `tickets.fix_with_claude` (Solve a problem report with Claude (fix, merge and deploy automatically)). **No role holds it by default: the owner gives it to themselves** on the permissions page |
 | See the automatic fix card | The card with the steps, the pull requests, why a run stopped and the earlier tries | `tickets.fix_with_claude_view` (View the automatic fix card and its history) |
 | Stop an automatic fix | The **Stop** button on the card, while a run is active | `tickets.fix_with_claude_stop` (Stop an automatic fix run) |
 | Reply | Writes an answer with files and mentions | `tickets.reply` (Reply to and handle tickets) |
@@ -61,7 +61,7 @@ The tickets list has no import button. Tickets are sent one by one from the popu
 
 **Close a ticket you sent**
 
-1. Open the ticket. If the department asked to close, you see **Confirm it was done** and **Not done yet**.
+1. Press the star icon on the report's row in the list, or open the ticket. If the department asked to close, you see **Confirm it was done** and **Not done yet**.
 2. Click **Confirm it was done** to close it, or **Not done yet** to send it back open with your message.
 3. If the ticket is closed and you still need it, click **Reopen** (the page shows how many days are left).
 

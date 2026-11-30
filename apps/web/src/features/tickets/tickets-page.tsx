@@ -16,6 +16,7 @@ import { archiveScope, ArchiveHeaderButtons, ArchiveSelectedBar, TicketRowArchiv
 import { TicketBoard } from './board/ticket-board';
 import { NewTicketDialog } from './new-ticket/new-ticket-dialog';
 import { DEFAULT_TICKET_ORDER, GROUPINGS, groupLabel, orderParams, TICKET_ORDERS, toTicketsQuery, useTicketFilterFields } from './tickets-filters';
+import { TicketRowFix } from './problem-fix/problem-fix-row';
 import { TicketRowDelete } from './ticket-row-delete';
 import { useTicketColumns } from './tickets-columns';
 import { useTicketsList } from './use-tickets-list';
@@ -79,7 +80,7 @@ function TicketsTable({ mode, tab, archived, groupBy, table, toolbar, empty, sel
       rowKey={(x) => x.id}
       selection={archived ? undefined : { selected: selection.selected, onChange: selection.setSelected, selectable: (x) => x.canArchive === true }}
       onRowClick={(x) => navigate(`/tickets/${x.id}`)}
-      actions={(x) => <><RowAction label={tc('actions.view')} icon={Eye} to={`/tickets/${x.id}`} /><TicketRowArchive ticket={x} archived={archived} />{x.canDelete && <Can permission={CorePermission.TicketsDelete}><TicketRowDelete ticket={x} /></Can>}</>}
+      actions={(x) => <><RowAction label={tc('actions.view')} icon={Eye} to={`/tickets/${x.id}`} /><TicketRowFix ticket={x} /><TicketRowArchive ticket={x} archived={archived} />{x.canDelete && <Can permission={CorePermission.TicketsDelete}><TicketRowDelete ticket={x} /></Can>}</>}
       groupOf={groupBy ? (x) => groupLabel(x, groupBy, t, i18n.language === 'ar') : undefined}
       empty={empty}
       columns={columns}
