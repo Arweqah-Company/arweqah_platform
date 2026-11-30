@@ -1,5 +1,6 @@
 import { CorePermission, type PermissionGrant, type ProblemFixRunDto, type ProblemFixSettingsDto, type ProblemFixTicketDto, type ProblemReportResultDto, type TicketDto } from '@arweqah-platform/shared';
 import { describe, expect, it, vi } from 'vitest';
+import { AppConfig } from '../src/config/app-config.service';
 import { ActiveProviders } from '../src/core/integrations/application/services/active-providers.service';
 import { OutboxRelay } from '../src/core/messaging/infrastructure/typeorm-outbox';
 import { ProblemFixService } from '../src/modules/tickets/application/services/problem-fix.service';
@@ -132,7 +133,7 @@ describe('Solve with Claude (FR-235 … FR-241)', () => {
       await vi.waitFor(() => expect(t.github.dispatched).toHaveLength(1));
       const sent = t.github.dispatched[0];
       expect(sent?.target).toMatchObject({ repository: 'Acme/platform', workflowFile: 'problem-fix.yml' });
-      expect(sent?.inputs).toEqual({ run_id: run.id, platform_url: 'http://localhost:3000' });
+      expect(sent?.inputs).toEqual({ run_id: run.id, platform_url: t.app.get(AppConfig).get('API_URL') });
       expect(JSON.stringify(sent?.inputs)).not.toContain(SECRET);
       await vi.waitFor(async () => expect((await state(w, report.ticketId)).active?.status).toBe('dispatched'));
     });
