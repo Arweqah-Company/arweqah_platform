@@ -1,4 +1,4 @@
-import { AUDIT_PROTECTED_ACTIONS, CorePermission, type AuditLogDto, type DeleteAuditEntriesResultDto } from '@arweqah-platform/shared';
+import { AUDIT_DELETE_LIMIT, AUDIT_PROTECTED_ACTIONS, CorePermission, type AuditLogDto, type DeleteAuditEntriesResultDto } from '@arweqah-platform/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Trash2, TriangleAlert } from 'lucide-react';
 import { useState } from 'react';
@@ -12,13 +12,18 @@ import { Alert, Button, ConfirmDialog, RowAction } from '@/shared/ui';
 /** Entries that record a deletion or a broken chain are kept: they take no box and no delete icon (FR-246). */
 export const isDeletable = (entry: AuditLogDto): boolean => !AUDIT_PROTECTED_ACTIONS.includes(entry.action);
 
-/** The ticks of the audit table: ids across pages, cleared when the list changes. */
+/** The ticks of the audit table: ids across pages, never more than one request takes (AUDIT_DELETE_LIMIT), cleared when the list changes. */
 export function useAuditSelection() {
+  const { t } = useTranslation('audit');
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
   const canDelete = usePermissions().can(CorePermission.AuditDelete);
+  const change = (next: ReadonlySet<string>) => {
+    if (next.size > AUDIT_DELETE_LIMIT) return void toast.warning(t('delete.limit', { max: AUDIT_DELETE_LIMIT }));
+    setSelected(next);
+  };
   /** What the table takes: boxes only for whoever may delete, and none on the protected entries. */
-  const table = canDelete ? { selected, onChange: setSelected, selectable: isDeletable } : undefined;
-  return { selected, setSelected, clear: () => setSelected(new Set()), table };
+  const table = canDelete ? { selected, onChange: change, selectable: isDeletable } : undefined;
+  return { selected, setSelected, clear: () => setSelected((now) => (now.size === 0 ? now : new Set())), table };
 }
 export type AuditSelection = ReturnType<typeof useAuditSelection>;
 
@@ -47,21 +52,25 @@ export function AuditRowDelete({ entry }: { entry: AuditLogDto }) {
   const { t: tc } = useTranslation();
   const { one } = useDeleteEntries();
   const [open, setOpen] = useState(false);
+  const [failure, setFailure] = useState<string | null>(null);
   if (!isDeletable(entry)) return null;
   const confirm = async () => {
+    setFailure(null);
     try {
       await one.mutateAsync(entry.id);
       toast.success(t('delete.doneOne'));
       setOpen(false);
     } catch (error) {
-      toast.error(errorMessage(tc, error));
+      setFailure(errorMessage(tc, error));
     }
   };
+  const toggle = (value: boolean) => { setFailure(null); setOpen(value); };
   return (
     <Can permission={CorePermission.AuditDelete}>
-      <RowAction label={t('delete.row')} icon={Trash2} danger onClick={() => setOpen(true)} />
-      <ConfirmDialog open={open} onOpenChange={setOpen} tone="danger" busy={one.isPending} title={t('delete.titleOne')} description={t('delete.descriptionOne')} confirmLabel={t('delete.confirm')} onConfirm={confirm}>
+      <RowAction label={t('delete.row')} icon={Trash2} danger onClick={() => toggle(true)} />
+      <ConfirmDialog open={open} onOpenChange={toggle} tone="danger" busy={one.isPending} title={t('delete.titleOne')} description={t('delete.descriptionOne')} confirmLabel={t('delete.confirm')} onConfirm={confirm}>
         <Warning />
+        {failure && <Alert tone="danger">{failure}</Alert>}
       </ConfirmDialog>
     </Can>
   );
@@ -73,9 +82,12 @@ export function AuditDeleteBar({ selection }: { selection: AuditSelection }) {
   const { t: tc } = useTranslation();
   const { many } = useDeleteEntries();
   const [open, setOpen] = useState(false);
+  const [failure, setFailure] = useState<string | null>(null);
   const count = selection.selected.size;
   if (!usePermissions().can(CorePermission.AuditDelete) || count === 0) return null;
+  const toggle = (value: boolean) => { setFailure(null); setOpen(value); };
   const confirm = async () => {
+    setFailure(null);
     try {
       const result = await many.mutateAsync([...selection.selected]);
       toast.success(t('delete.done', { count: result.deleted }));
@@ -83,17 +95,17 @@ export function AuditDeleteBar({ selection }: { selection: AuditSelection }) {
       selection.clear();
       setOpen(false);
     } catch (error) {
-      toast.error(errorMessage(tc, error));
+      setFailure(errorMessage(tc, error));
     }
   };
   return (
     <div role="region" aria-label={t('delete.barLabel')} className="mb-3 flex flex-wrap items-center gap-3 rounded-2xl border border-danger-text/30 bg-danger-50 px-4 py-2 text-sm">
       <span role="status">{t('delete.selected', { count })}</span>
-      <Button size="sm" variant="danger" onClick={() => setOpen(true)}><Trash2 className="size-4" aria-hidden />{t('delete.selectedButton')}</Button>
+      <Button size="sm" variant="danger" onClick={() => toggle(true)}><Trash2 className="size-4" aria-hidden />{t('delete.selectedButton')}</Button>
       <Button size="sm" variant="ghost" onClick={selection.clear}>{t('delete.clear')}</Button>
       <ConfirmDialog
         open={open}
-        onOpenChange={setOpen}
+        onOpenChange={toggle}
         tone="danger"
         busy={many.isPending}
         title={t('delete.titleMany', { count })}
@@ -103,6 +115,7 @@ export function AuditDeleteBar({ selection }: { selection: AuditSelection }) {
         onConfirm={confirm}
       >
         <Warning />
+        {failure && <Alert tone="danger">{failure}</Alert>}
       </ConfirmDialog>
     </div>
   );

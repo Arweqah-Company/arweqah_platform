@@ -2,7 +2,7 @@ import { formatDateTime } from '@/shared/lib/format-date';
 import { actionsOfCategory, AUDIT_ACTIONS, AUDIT_CATEGORIES, AUDIT_CATEGORY_LABELS, auditActionText, CorePermission, type AuditCategory, type AuditDetailDto, type AuditLogDto } from '@arweqah-platform/shared';
 import { Eye } from 'lucide-react';
 import { AuditDeleteBar, AuditRowDelete, useAuditSelection } from './audit-delete';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Badge, DataTable, DetailsDialog, ListToolbar, PageHeader, RowAction, Tabs, tabId, type FilterField } from '@/shared/ui';
 import { ExchangeButtons } from '@/shared/data-exchange/exchange-buttons';
@@ -28,6 +28,9 @@ export function AuditPage() {
   const [viewing, setViewing] = useState<AuditLogDto | null>(null);
   const list = useListPage('audit');
   const selection = useAuditSelection();
+  const narrowedBy = JSON.stringify([list.term, list.filters.values]);
+  // The ticks belong to what the table showed when they were made: a new search or filter drops them (paging keeps them).
+  useEffect(() => selection.clear(), [narrowedBy]); // eslint-disable-line react-hooks/exhaustive-deps
   const fields: FilterField[] = [
     { id: 'action', label: t('action'), type: 'select', options: actionOptions(list.filters.values.category, lang) },
     { id: 'actor', label: t('filters.actor'), type: 'text' },

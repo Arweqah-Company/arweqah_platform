@@ -16,7 +16,7 @@ describe('Deleting audit entries for good, with the chain still whole (FR-246)',
   const ids = async () => ((await t.db.query(`SELECT id FROM audit_logs WHERE entity_type = 'purge_test' ORDER BY seq`)) as { id: string }[]).map((r) => r.id);
   const purger = async (grants = [ADMIN_MODE_GRANT, VIEW, VERIFY, DELETE]) => t.factories.signInAdminMode(await t.factories.user({ grants }));
   const verify = async (agent: Awaited<ReturnType<typeof purger>>) => (await agent.get('/api/audit-logs/verify').expect(200)).body as { ok: boolean; checked: number; brokenAtSeq: string | null };
-  const purgeRecords = () => t.db.query(`SELECT changes FROM audit_logs WHERE action = 'audit.entries_purged' ORDER BY seq`) as Promise<{ changes: { count: number; links: string[] } }[]>;
+  const purgeRecords = () => t.db.query(`SELECT changes FROM audit_logs WHERE action = 'audit.entries_purged' ORDER BY seq`) as Promise<{ changes: { count: number; links: { from: string; to: string }[] } }[]>;
 
   it('deletes one entry, records who did it, and the integrity check still passes', async () => {
     for (const n of [1, 2, 3, 4, 5]) await write(n);
@@ -30,6 +30,7 @@ describe('Deleting audit entries for good, with the chain still whole (FR-246)',
     expect(records).toHaveLength(1);
     expect(records[0]?.changes).toMatchObject({ count: 1 });
     expect(records[0]?.changes.links).toHaveLength(1); // the entry after it still points at the deleted one
+    expect(records[0]?.changes.links[0]).toEqual({ from: expect.stringMatching(/^[0-9a-f]{64}$/), to: expect.stringMatching(/^[0-9a-f]{64}$/) }); // the survivor before it and the deleted entry
     await agent.delete(`/api/audit-logs/${second}`).expect(204); // another one, next to the first gap
     expect(await verify(agent)).toMatchObject({ ok: true });
   });
@@ -44,7 +45,7 @@ describe('Deleting audit entries for good, with the chain still whole (FR-246)',
     expect(await verify(agent)).toMatchObject({ ok: true, brokenAtSeq: null });
     const [record] = await purgeRecords();
     expect(record?.changes.count).toBe(4);
-    expect(record?.changes.links).toHaveLength(2); // the oldest (its next entry stays) and the last of the run of three (not the first two: the entry after them is deleted too)
+    expect(record?.changes.links).toHaveLength(1); // the run of three, from the survivor before it to its last deleted entry (the oldest starts the chain and needs none)
     expect(await ids()).toEqual([all[1], all[2], all[6], all[7]]);
     await write(9); // the chain goes on from what is left
     expect(await verify(agent)).toMatchObject({ ok: true });
@@ -95,6 +96,21 @@ describe('Deleting audit entries for good, with the chain still whole (FR-246)',
     try {
       const rest = await ids();
       await t.db.query('DELETE FROM audit_logs WHERE id = $1', [rest[1]]); // nobody recorded this one
+      expect((await verify(agent)).ok).toBe(false);
+    } finally {
+      await t.db.query('ALTER TABLE audit_logs ENABLE TRIGGER audit_logs_append_only');
+    }
+  });
+
+  it('ties a deletion to both ends of its gap: removing the entry next to a recorded gap, behind the application\'s back, is still found', async () => {
+    for (const n of [1, 2, 3, 4]) await write(n);
+    const agent = await purger();
+    const [, second, third] = await ids();
+    await agent.delete(`/api/audit-logs/${third}`).expect(204); // A, B, D and the record: the record names B (before) and C (deleted)
+    expect(await verify(agent)).toMatchObject({ ok: true });
+    await t.db.query('ALTER TABLE audit_logs DISABLE TRIGGER audit_logs_append_only');
+    try {
+      await t.db.query('DELETE FROM audit_logs WHERE id = $1', [second]); // B, which nobody recorded: D would now follow A
       expect((await verify(agent)).ok).toBe(false);
     } finally {
       await t.db.query('ALTER TABLE audit_logs ENABLE TRIGGER audit_logs_append_only');

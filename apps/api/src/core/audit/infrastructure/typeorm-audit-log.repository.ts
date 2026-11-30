@@ -3,7 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, type EntityManager, type SelectQueryBuilder } from 'typeorm';
 import { actionsMatchingText, prefixPatterns, actionsOfCategory, AUDIT_ACTIONS, categoryOfAction, type AuditEntryDto, type AuditQuery, type Paginated } from '@arweqah-platform/shared';
 import { randomUUID } from 'node:crypto';
-import { chainHash, PROTECTED_ACTIONS, PURGE_ACTION, verifyChain, type ChainCheck } from '../domain/audit-chain';
+import { chainHash, PROTECTED_ACTIONS, PURGE_ACTION, purgeBridges, verifyChain, type ChainCheck } from '../domain/audit-chain';
 import { AuditLog } from '../domain/audit-log.entity';
 import { AuditLogRepository } from '../domain/audit-log.repository';
 import { returnedRows } from '../../../common/infrastructure/query-result';
@@ -55,16 +55,14 @@ export class TypeOrmAuditLogRepository extends AuditLogRepository {
       const kept: { n: number }[] = await m.query('SELECT count(*)::int AS n FROM audit_logs WHERE id = ANY($1::uuid[]) AND action = ANY($2::text[])', [ids, [...PROTECTED_ACTIONS]]);
       if (doomed.length === 0) return { deleted: 0, kept: kept[0]?.n ?? 0 };
       const doomedIds = doomed.map((d) => d.id);
-      // The deleted entries a surviving entry still points at: one per run of deleted entries that has an entry after it.
-      const links: { hash: string }[] = await m.query(
-        'SELECT d.hash FROM audit_logs d WHERE d.id = ANY($1::uuid[]) AND d.hash IS NOT NULL AND EXISTS (SELECT 1 FROM audit_logs s WHERE s.prev_hash = d.hash AND s.id <> ALL($1::uuid[])) ORDER BY d.seq',
-        [doomedIds],
-      );
+      // The deleted entries: the record ties each run of them to the survivor before it, so a later deletion can join the gaps.
+      const doomedRows: { hash: string; prev_hash: string | null }[] = await m.query('SELECT hash, prev_hash FROM audit_logs WHERE id = ANY($1::uuid[]) AND hash IS NOT NULL', [doomedIds]);
+      const bridges = purgeBridges(doomedRows.map((d) => ({ hash: d.hash, prevHash: d.prev_hash })));
       const span: { first: Date; last: Date }[] = await m.query('SELECT min(created_at) AS first, max(created_at) AS last FROM audit_logs WHERE id = ANY($1::uuid[])', [doomedIds]);
       // The database lets a DELETE through only inside this transaction and only while this setting is on.
       await m.query("SELECT set_config('app.audit_purge', 'on', true)");
       const removed = returnedRows<{ id: string }>(await m.query('DELETE FROM audit_logs WHERE id = ANY($1::uuid[]) RETURNING id', [doomedIds])); // a DELETE answers with its rows and their count
-      await this.appendIn(m, { actorId: by.actorId, action: PURGE_ACTION, entityType: 'audit', entityId: null, ip: by.ip, changes: { count: removed.length, links: links.map((l) => l.hash), firstAt: span[0]?.first, lastAt: span[0]?.last } });
+      await this.appendIn(m, { actorId: by.actorId, action: PURGE_ACTION, entityType: 'audit', entityId: null, ip: by.ip, changes: { count: removed.length, links: bridges, firstAt: span[0]?.first, lastAt: span[0]?.last } });
       return { deleted: removed.length, kept: kept[0]?.n ?? 0 };
     });
   }
