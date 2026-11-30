@@ -26,7 +26,7 @@
 - [ ] New routes have auth, role and ownership checks, plus a row in the role-matrix test
 - [ ] All new input validated (zod); no raw SQL string building; no `innerHTML`/`dangerouslySetInnerHTML` with user data
 - [ ] No secrets in code or frontend env; new integration keys are server-side only
-- [ ] Security workflow green (audit, gitleaks, Semgrep, Trivy, ZAP)
+- [ ] Security workflow green (audit, gitleaks, Semgrep, Trivy; ZAP runs weekly)
 
 **Tests**
 - [ ] Unit tests for new business rules
