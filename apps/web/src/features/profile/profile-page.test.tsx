@@ -38,6 +38,18 @@ describe('Profile page (FR-33)', () => {
     for (const text of ['أنثى', 'سعودي', '1995-04-02', 'متزوجة']) expect(screen.getByText(text)).toBeInTheDocument();
   });
 
+  it('FR-231: the employee number and the work e-mail start under their labels (the block keeps the page direction, the value is isolated left-to-right)', async () => {
+    open();
+    const work = (await screen.findByRole('heading', { level: 2, name: 'بيانات العمل' })).closest('section') as HTMLElement;
+    for (const [label, value] of [['الرقم الوظيفي', 'E-1042'], ['بريد العمل', 'sara@arweqah.sa']] as const) {
+      const dd = within(work).getByText(label).nextElementSibling as HTMLElement;
+      expect(dd).not.toHaveAttribute('dir');
+      const bdi = within(dd).getByText(value);
+      expect(bdi.tagName).toBe('BDI');
+      expect(bdi).toHaveAttribute('dir', 'ltr');
+    }
+  });
+
   it('saves the two contact details, nothing else', async () => {
     let body: unknown;
     server.use(http.put('*/api/me/profile', async ({ request }) => { body = await request.json(); return HttpResponse.json(profile()); }));

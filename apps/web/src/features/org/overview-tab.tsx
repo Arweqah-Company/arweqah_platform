@@ -64,7 +64,7 @@ export function OverviewTab(ctx: DetailsContext) {
         <dt className="text-muted">{t('table.code')}</dt><dd className="flex flex-wrap items-center gap-2"><CodeCell node={node} onSet={() => page.setDialog({ kind: 'unit', action: 'code', nodeId: node.id })} /></dd>
         <dt className="text-muted">{t('overview.parent')}</dt><dd>{parent ? nodeName(parent, ar) : t('chart.groupFull')}</dd>
         <dt className="text-muted">{t('table.mode')}</dt>
-        <dd>{t(node.effectiveMode === 'shared' ? 'overview.sharedText' : 'overview.perCompanyText')}{node.managementMode === null && <span className="text-muted"> ({t('mode.inheritedFromParent')})</span>}</dd>
+        <dd>{t(node.effectiveMode === 'shared' ? 'overview.sharedText' : 'overview.perCompanyText')}</dd>
         <dt className="text-muted">{t('table.employees')}</dt><dd><b dir="ltr">{model.counts.get(node.id) ?? 0}</b> {t('overview.employeesIn', { units: model.nodes.filter((n) => n.parentId === node.id).length, titles: node.titles.length })}</dd>
       </dl>
       <h3 className="font-bold">{t('overview.byCompany')}</h3>

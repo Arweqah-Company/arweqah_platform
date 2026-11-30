@@ -61,7 +61,7 @@ export class TicketTransformer {
     };
   }
 
-  toDetail(input: { row: TicketRow; desk: DeskNames | undefined; relations: TicketRelation[]; events: TicketEventRow[]; attachments: AttachmentRow[]; mentions: MentionRow[]; conversation: ConversationViewer; now: Date; handlers?: { id: string; name: string }[]; canReassign?: boolean; canDelete?: boolean; canChooseHandler?: boolean }): TicketDto {
+  toDetail(input: { archived: boolean; canArchive: boolean; row: TicketRow; desk: DeskNames | undefined; relations: TicketRelation[]; events: TicketEventRow[]; attachments: AttachmentRow[]; mentions: MentionRow[]; conversation: ConversationViewer; now: Date; handlers?: { id: string; name: string }[]; canReassign?: boolean; canDelete?: boolean; canChooseHandler?: boolean }): TicketDto {
     const { row, relations, now } = input;
     const left = reopenDaysLeft(row.status, row.closedAt, row.deskReopenWindowDays, now);
     const abilities = abilitiesFor(relations, row.status, left, { canReassign: input.canReassign, canDelete: input.canDelete, canChooseHandler: input.canChooseHandler });
@@ -75,6 +75,8 @@ export class TicketTransformer {
       reopenDaysLeft: left,
       closeRequestedAt: row.closeRequestedAt?.toISOString() ?? null,
       closedAt: row.closedAt?.toISOString() ?? null,
+      archived: input.archived,
+      canArchive: input.canArchive,
     };
   }
 

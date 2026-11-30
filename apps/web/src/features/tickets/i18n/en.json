@@ -439,5 +439,42 @@
     "createdDesc": "Newest first",
     "createdAsc": "Oldest first",
     "activityAsc": "Oldest activity first"
+  },
+  "archive": {
+    "closedButton": "Archive closed",
+    "confirmTitle": "Archive the closed tickets?",
+    "confirmDescription_one": "One closed ticket will leave your lists only; the sender and the handler are not affected. Find it under «Archive» and take it back whenever you like.",
+    "confirmDescription_other": "{{count}} closed tickets will leave your lists only; the sender and the handler are not affected. Find them under «Archive» and take them back whenever you like.",
+    "confirmDescription_zero": "There are no closed tickets in the current list.",
+    "nothing": "There are no closed tickets in the current list (by tab and filters).",
+    "done_one": "One closed ticket archived.",
+    "done_other": "{{count}} closed tickets archived.",
+    "done_zero": "No new tickets to archive.",
+    "show": "Archive",
+    "backToActive": "Current tickets",
+    "caption": "Archive: {{tab}}",
+    "empty": "No archived tickets",
+    "emptyHint": "Closed tickets you archived, or that were closed longer ago than the platform allows, show here.",
+    "archive": "Archive",
+    "restore": "Restore",
+    "archived": "Ticket {{number}} archived.",
+    "restored": "Ticket {{number}} restored.",
+    "archivedOne": "Ticket archived.",
+    "restoredOne": "Ticket restored to your lists.",
+    "settings": {
+      "title": "Automatic archive",
+      "description": "A closed ticket leaves everyone's lists after this many days; each person can archive closed tickets sooner or take them back.",
+      "days": "Archive after (days since closing)",
+      "hint": "Calendar days, between {{min}} and 365. Never less than the longest reopen window of any department, so a ticket that can still be reopened is not hidden.",
+      "range": "Enter a whole number between {{min}} and {{max}}.",
+      "saved": "Automatic archive days saved.",
+      "save": "Save archive days"
+    },
+    "selectedBar": "Archive the selected",
+    "selected_one": "One ticket selected",
+    "selected_other": "{{count}} tickets selected",
+    "archiveSelected": "Archive selected",
+    "clearSelection": "Clear selection",
+    "selectCard": "Select ticket «{{title}}» to archive"
   }
 }

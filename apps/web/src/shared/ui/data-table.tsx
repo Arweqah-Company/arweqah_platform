@@ -29,9 +29,11 @@ export interface Column<T> {
 }
 
 /** Row selection: the ids chosen (across pages) and how to change them. */
-export interface TableSelection {
+export interface TableSelection<T = unknown> {
   selected: ReadonlySet<string>;
   onChange: (next: Set<string>) => void;
+  /** Rows that take no box (and are left out of the header's pick-all); every row takes one when absent. */
+  selectable?: (row: T) => boolean;
 }
 
 export interface TableSort {
@@ -74,7 +76,7 @@ interface DataTableProps<T> {
   /** Every action on a row: they become the last column, headed "Actions" (a card shows them at its bottom). */
   actions?: (row: T) => ReactNode;
   /** A box on every row (and one in the header for the whole page) to pick rows for a bulk action. */
-  selection?: TableSelection;
+  selection?: TableSelection<T>;
   /** A card of the list's own for the cards view (instead of the label / value lines); the row click and the actions still work. */
   renderCard?: (row: T) => ReactNode;
 }
@@ -216,8 +218,9 @@ const actionsColumn = <T,>(header: string, actions: (row: T) => ReactNode): Colu
 const checkbox = 'size-5 accent-petrol-800';
 
 /** The selection column: a box per row, and in the header one that picks (or clears) the rows of this page. */
-function selectColumn<T>(selection: TableSelection, rows: T[] | undefined, rowKey: (row: T) => string, labels: { all: string; row: string }): Column<T> {
-  const ids = (rows ?? []).map(rowKey);
+function selectColumn<T>(selection: TableSelection<T>, rows: T[] | undefined, rowKey: (row: T) => string, labels: { all: string; row: string }): Column<T> {
+  const pickable = (row: T) => selection.selectable?.(row) ?? true;
+  const ids = (rows ?? []).filter(pickable).map(rowKey);
   const chosen = ids.filter((id) => selection.selected.has(id)).length;
   const toggle = (id: string) => {
     const next = new Set(selection.selected);
@@ -235,7 +238,7 @@ function selectColumn<T>(selection: TableSelection, rows: T[] | undefined, rowKe
     isSelect: true,
     className: 'w-px',
     headerCell: <input type="checkbox" data-tour="select-all" className={checkbox} aria-label={labels.all} checked={ids.length > 0 && chosen === ids.length} ref={(el) => { if (el) el.indeterminate = chosen > 0 && chosen < ids.length; }} onChange={togglePage} />,
-    cell: (row) => <input type="checkbox" className={checkbox} aria-label={labels.row} checked={selection.selected.has(rowKey(row))} onChange={() => toggle(rowKey(row))} />,
+    cell: (row) => pickable(row) && <input type="checkbox" className={checkbox} aria-label={labels.row} checked={selection.selected.has(rowKey(row))} onChange={() => toggle(rowKey(row))} />,
   };
 }
 

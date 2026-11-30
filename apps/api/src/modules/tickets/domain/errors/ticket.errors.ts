@@ -167,3 +167,17 @@ export class ReassignTargetError extends BusinessRuleError {
     super('The new assignee must be another active employee inside your reach');
   }
 }
+
+export class TicketNotClosedError extends BusinessRuleError {
+  override readonly code = 'TICKET_NOT_CLOSED';
+  constructor() {
+    super('Only a closed ticket can be archived');
+  }
+}
+
+export class ArchiveDaysTooLowError extends BusinessRuleError {
+  override readonly code = 'ARCHIVE_DAYS_TOO_LOW';
+  constructor(readonly minDays: number) {
+    super(`A closed ticket cannot be archived sooner than the longest reopen window (${minDays} days)`);
+  }
+}

@@ -31,3 +31,13 @@ export const toTicketRow = (r: RawTicket): TicketRow => ({ ...r, priority: r.pri
 
 /** The ticket query with a fixed WHERE fragment (placeholders only, never user text) and a fixed tail such as ORDER BY / LIMIT. */
 export const ticketQuery = (where: string, tail = ''): string => `${TICKET_SELECT} WHERE t.deleted_at IS NULL AND (${where}) ${tail}`.trim();
+
+/**
+ * «This closed ticket is in the viewer's archive» (FR-233), the viewer being `$viewer` and the days `$days`: their own mark wins (archived after their
+ * last restore, or restored and `days` have passed since); with no mark of theirs, the platform rule applies (closed `days` ago). Placeholders only.
+ */
+export const archivedSql = (viewer: string, days: string): string => `COALESCE(t.status = 'closed' AND COALESCE(
+  (SELECT CASE WHEN a.archived_at IS NOT NULL AND (a.restored_at IS NULL OR a.archived_at > a.restored_at) THEN TRUE
+               ELSE a.restored_at <= now() - (${days}::int * interval '1 day') END
+   FROM ticket_archives a WHERE a.ticket_id = t.id AND a.user_id = ${viewer}::uuid),
+  t.closed_at <= now() - (${days}::int * interval '1 day')), FALSE)`;

@@ -41,5 +41,9 @@ export const TICKET_PERMISSIONS: PermissionDefinition[] = [
   def(CorePermission.TicketsTypeCreate, 'إضافة نوع تذكرة', 'Add a ticket type', WIDE),
   def(CorePermission.TicketsTypeUpdate, 'تعديل نوع تذكرة', 'Edit a ticket type', WIDE),
   def(CorePermission.TicketsTypeDelete, 'حذف نوع تذكرة', 'Delete a ticket type', WIDE),
+  def(CorePermission.TicketsArchive, 'أرشفة التذاكر المغلقة (تخفيها من قوائمي أنا فقط): ذاتي = تذاكري، وحدة / وحدة وما تحتها / شركة / الكل = وتذاكر من في هذا النطاق', 'Archive closed tickets (hides them from my own lists only): own = my tickets; unit / unit and below / company / all = also those of the people in that scope', WIDE),
+  def(CorePermission.TicketsArchiveView, 'عرض مؤرشفة التذاكر الخاصة بي', 'View my archive of tickets'),
+  def(CorePermission.TicketsRestore, 'استرجاع تذكرة من أرشيفي (بالنطاق نفسه كالأرشفة)', 'Restore a ticket from my archive (the same reach as archiving)', WIDE),
+  def(CorePermission.TicketsSettingsEdit, 'تعديل مدة الأرشفة التلقائية للتذاكر المغلقة', 'Edit the days after which closed tickets are archived automatically'),
   def(CorePermission.TicketsFiguresView, 'عرض صفحة أداء التذاكر', 'View the ticket figures page', WIDE),
 ];
