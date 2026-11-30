@@ -13,7 +13,7 @@ import { KIND_SETTINGS } from './keys';
 import { ProvidersPage } from './providers-page';
 
 interface SettingsTab {
-  id: 'translation' | 'email' | 'captcha' | 'ai' | 'geoip' | 'email-templates' | 'notification-templates' | 'tour-settings' | 'security-settings' | 'problem-report-settings';
+  id: 'translation' | 'email' | 'captcha' | 'ai' | 'geoip' | 'github' | 'email-templates' | 'notification-templates' | 'tour-settings' | 'security-settings' | 'problem-report-settings';
   /** The permission that shows the tab, and the page an administrator can hide it with. */
   view: string;
   page: HideablePage;
@@ -25,6 +25,7 @@ const TABS: SettingsTab[] = [
   { id: 'email', view: KIND_SETTINGS.email.view, page: 'email-settings', content: <ProvidersPage kind="email" /> },
   { id: 'captcha', view: KIND_SETTINGS.captcha.view, page: 'captcha-settings', content: <ProvidersPage kind="captcha" /> },
   { id: 'geoip', view: KIND_SETTINGS.geoip.view, page: 'geoip-settings', content: <ProvidersPage kind="geoip" /> },
+  { id: 'github', view: KIND_SETTINGS.github.view, page: 'github-settings', content: <ProvidersPage kind="github" /> },
   { id: 'ai', view: KIND_SETTINGS.ai.view, page: 'ai-settings', content: <ProvidersPage kind="ai" /> },
   { id: 'email-templates', view: TEMPLATE_KEYS.email.view, page: 'email-templates', content: <TemplatesTab kind="email" /> },
   { id: 'notification-templates', view: TEMPLATE_KEYS.notification.view, page: 'notification-templates', content: <TemplatesTab kind="notification" /> },

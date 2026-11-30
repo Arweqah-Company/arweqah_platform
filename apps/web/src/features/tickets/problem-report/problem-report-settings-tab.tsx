@@ -8,6 +8,7 @@ import { errorMessage } from '@/shared/lib/error-message';
 import { Alert, Button, Combobox, FormField, Input } from '@/shared/ui';
 import { useProblemReportSettings, useProblemReportTypes, useSaveProblemReportSettings } from './api';
 import { PROBLEM_REPORT_KEYS } from './keys';
+import { ProblemFixSettingsCard } from '../problem-fix/problem-fix-settings-card';
 
 interface SwitchProps {
   label: string;
@@ -100,5 +101,10 @@ export function ProblemReportSettingsTab() {
   const types = useProblemReportTypes();
   if (settings.isError || types.isError) return <Alert>{errorMessage(tc, settings.error ?? types.error)}</Alert>;
   if (!settings.data || !types.data) return <p role="status" className="mt-4 text-sm text-muted">{t('problemReportSettings.loading')}</p>;
-  return <SettingsForm initial={settings.data} types={types.data} />;
+  return (
+    <>
+      <SettingsForm initial={settings.data} types={types.data} />
+      <ProblemFixSettingsCard />
+    </>
+  );
 }

@@ -14,6 +14,7 @@ One page with tabs that gathers the settings of services and messages: **Transla
 | E-mail | `integrations.email_view` (View the e-mail settings page) | E-mail settings |
 | Bot protection | `integrations.captcha_view` (View the bot protection page) | Bot protection |
 | AI | `integrations.ai_view` (View the AI settings page) | AI service |
+| GitHub | `integrations.github_view` (View the GitHub connection page (automatic problem fixing)) | GitHub connection (automatic fix) |
 | Address locations | `integrations.geoip_view` (View the address locations page) | Address locations |
 | E-mail templates | `templates.email_view` (View e-mail templates) | E-mail templates |
 | Notification templates | `templates.notification_view` (View notification templates) | Notification templates |
@@ -91,6 +92,10 @@ Each service has a window with the full steps in Arabic and English and the mean
 - **Anthropic:** at console.anthropic.com add a payment method and a small credit, create an API key and copy it at once, and leave the model as it is or change it. You pay by use.
 - **OpenAI-compatible service:** for the free option use «Get API key» in Google AI Studio and leave the address and model as they are. For another service type its https address and a model that supports structured JSON answers.
 
+**GitHub (automatic fix)**
+
+- Four values and three secrets, in two places. **Here:** the repository (`owner/name`), the workflow file (`problem-fix.yml`, already on the main branch), a fine-grained token with only «Actions: Read and write» on that repository (its owner must have write access), and a shared secret made with `openssl rand -hex 32`. **On GitHub** (repository → Settings → Secrets and variables → Actions): the same shared secret as `PROBLEM_FIX_CALLBACK_SECRET`, `ANTHROPIC_API_KEY` (console.anthropic.com → API keys), and `FIX_BOT_TOKEN` (a second fine-grained token with «Contents» and «Pull requests» set to Read and write). The two last secrets are never typed in the platform. «Try» asks GitHub for the repository and the workflow file on the main branch; after it passes, «Switch on».
+
 **Address locations**
 
 - Create a free MaxMind account, open «Manage license keys», generate a license key and copy it at once, then type it with the account number. «Try» downloads the city database to the server (it can take a minute) and the service can then be switched on. The database is refreshed every Monday at 03:00 (Riyadh) while the service is on.
@@ -155,6 +160,27 @@ Here you edit the wording of every e-mail the platform sends (the account activa
 
 **E-mail domains:** each domain goes on its own line (like `partner.org`), and wrong values are named so they can be fixed. When the list is empty only the default domain is allowed. The system refuses to add an employee with a work e-mail outside the allowed domains (FR-77).
 
+### The GitHub tab
+
+The link between the platform and the GitHub repository, used only by the automatic fix of problem reports (see the Tickets page). It is the same list as the other service tabs (guide, edit, try, switch on or off, search, filters, export) with one service, **GitHub Actions (automatic problem fix)**.
+
+| Field | Meaning | Notes |
+|---|---|---|
+| Repository | The repository that holds the code, written `owner/name` | Checked as you type |
+| Workflow file | The file in `.github/workflows` that runs Claude | `problem-fix.yml`; must already be on the main branch |
+| Token to start the workflow | A fine-grained token for this repository only, with «Actions: Read and write» | Secret: shows «Saved», never shown again, never written to the audit log |
+| Shared secret | The secret the workflow uses to prove its calls are real | Secret; must equal the GitHub secret `PROBLEM_FIX_CALLBACK_SECRET` |
+
+| Action | Permission |
+|---|---|
+| View the tab | `integrations.github_view` |
+| Edit | `integrations.github_edit` (Edit the GitHub connection data) |
+| Try | `integrations.github_test` (Try the GitHub connection); it only asks GitHub, nothing is started |
+| Switch on or off | `integrations.github_activate` |
+| Export the list | `integrations.github_export` |
+
+The connection is switched on only after a test that passed with exactly this data. Changing the data of the connection in use switches it off until it is tried again. All of this needs platform admin mode.
+
 ### The Problem reports tab
 
 It controls the **Report a problem** button that every employee sees in the bottom corner of the screen beside the assistant's button (see the Tickets page).
@@ -174,6 +200,23 @@ It controls the **Report a problem** button that every employee sees in the bott
 | Report a problem (the employee's button) | `tickets.report_problem` |
 
 Saving is refused with a message when the chosen type is not a type a report may become (personal, or of a department that does not receive tickets), or when you switch the button on with no type.
+
+#### Automatic fix (inside the Problem reports tab)
+
+A second card under the report settings: the **Solve with Claude** button on problem report tickets (see the Tickets page). It also needs the GitHub connection (the GitHub tab).
+
+| Setting | Meaning | Values |
+|---|---|---|
+| Switch on the automatic fix | Without it the button never shows | Off by default |
+| How far a run may go | **Trial** (opens a pull request only), **merges into dev** (staging), **merges into dev and live** (also production). The live mode works only on the server that allows it (the production server); anywhere else a run never goes beyond dev | Trial by default: start here |
+| Most runs in a day | Counted from midnight Riyadh time for all tickets | 1 to 50 (default 5) |
+| Most files a fix may change | A larger fix waits for a person | 1 to 50 (default 15) |
+| Most lines a fix may change | Added and removed lines together | 20 to 2000 (default 400) |
+
+| Action | Permission |
+|---|---|
+| View the card | `tickets.report_settings_view` |
+| Save | `tickets.fix_settings_edit` (Edit the settings of the automatic problem fix), with platform admin mode |
 
 ### The Welcome tour tab
 
