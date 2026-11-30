@@ -67,7 +67,7 @@ function SettingsForm({ initial }: { initial: ProblemFixSettingsDto }) {
           {(p) => <Input {...p} type="number" dir="ltr" inputMode="numeric" disabled={!canEdit} value={form[limit]} onChange={(e) => setForm((f) => ({ ...f, [limit]: e.target.value }))} />}
         </FormField>
       ))}
-      {canEdit && <div className="flex justify-end"><Button type="submit" disabled={!complete || save.isPending}>{tc('actions.save')}</Button></div>}
+      {canEdit && <div className="flex justify-end"><Button type="submit" disabled={!complete || save.isPending}>{t('fixSettings.save')}</Button></div>}
     </form>
   );
 }

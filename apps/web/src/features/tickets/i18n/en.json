@@ -525,6 +525,7 @@
     "title": "Automatic fix",
     "description": "The «Solve with Claude» button on problem report tickets: whether it works, how far a run may go, and the limits that keep it small and cheap. It also needs the GitHub connection (Settings → GitHub).",
     "saved": "The automatic fix settings were saved",
+    "save": "Save automatic fix settings",
     "enabled": "Switch on the automatic fix",
     "enabledHint": "Without it the button never shows on a ticket.",
     "mode": "How far a run may go",

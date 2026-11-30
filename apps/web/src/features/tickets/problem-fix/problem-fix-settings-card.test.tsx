@@ -23,18 +23,18 @@ describe('The automatic fix settings (FR-240)', () => {
   it('starts in the trial mode, switched off, and saves every choice', async () => {
     const saved: unknown[] = [];
     open(EDIT, saved);
-    await screen.findByRole('button', { name: 'حفظ' });
+    await screen.findByRole('button', { name: 'حفظ إعدادات الحل التلقائي' });
     expect(screen.getByRole('radio', { name: /تجريبي: يفتح طلب الدمج فقط/ })).toBeChecked();
     fireEvent.click(screen.getByRole('checkbox', { name: /تشغيل الحل التلقائي/ }));
     fireEvent.click(screen.getByRole('radio', { name: /يدمج في dev \(بيئة التجربة\)/ }));
     fireEvent.change(screen.getByLabelText('أقصى عدد تشغيلات في اليوم'), { target: { value: '3' } });
-    fireEvent.click(await screen.findByRole('button', { name: 'حفظ' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'حفظ إعدادات الحل التلقائي' }));
     await vi.waitFor(() => expect(saved).toEqual([{ enabled: true, mode: 'dev_only', maxRunsPerDay: 3, maxFiles: 15, maxLines: 400 }]));
   });
 
   it('warns that merging into live works only where the server allows it', async () => {
     open(EDIT);
-    await screen.findByRole('button', { name: 'حفظ' });
+    await screen.findByRole('button', { name: 'حفظ إعدادات الحل التلقائي' });
     fireEvent.click(screen.getByRole('radio', { name: /يدمج في dev وفي LIVE/ }));
     expect(screen.getByText(/الدمج في الإنتاج يعمل فقط على الخادم الذي يسمح به/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('radio', { name: /تجريبي/ }));
@@ -47,17 +47,17 @@ describe('The automatic fix settings (FR-240)', () => {
     ['أقصى عدد أسطر يغيّرها الإصلاح', '5000', 'أدخل رقمًا صحيحًا بين 20 و2000.'],
   ])('refuses «%s» = %s while the person types, and keeps save off', async (label, value, message) => {
     open(EDIT);
-    await screen.findByRole('button', { name: 'حفظ' });
+    await screen.findByRole('button', { name: 'حفظ إعدادات الحل التلقائي' });
     fireEvent.change(screen.getByLabelText(label), { target: { value } });
     expect(await screen.findByText(message)).toBeInTheDocument();
-    expect(await screen.findByRole('button', { name: 'حفظ' })).toBeDisabled();
+    expect(await screen.findByRole('button', { name: 'حفظ إعدادات الحل التلقائي' })).toBeDisabled();
   });
 
   it('shows the settings to someone who may only look, with no way to change them', async () => {
     open([CorePermission.TicketsReportSettingsView]);
     expect(await screen.findByRole('checkbox', { name: /تشغيل الحل التلقائي/ })).toBeDisabled();
     expect(screen.getByRole('radio', { name: /يدمج في dev وفي LIVE/ })).toBeDisabled();
-    expect(screen.queryByRole('button', { name: 'حفظ' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'حفظ إعدادات الحل التلقائي' })).not.toBeInTheDocument();
   });
 
   it('shows the failure to load instead of «loading» for ever', async () => {
