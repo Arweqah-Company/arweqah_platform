@@ -7,5 +7,12 @@ export abstract class AuditLogRepository {
   abstract append(entry: Pick<AuditLog, 'actorId' | 'action' | 'entityType' | 'entityId' | 'changes' | 'ip'>): Promise<void>;
   /** Reads the chained entries in the order they were written and checks them; `limit` checks only the latest ones. */
   abstract verify(): Promise<ChainCheck>;
+  /** The action of an entry, or null when there is none (to tell «not found» from «protected»). */
+  abstract actionOf(id: string): Promise<string | null>;
+  /**
+   * Deletes the entries for good and records the deletion in the chain, in one transaction: entries that record a deletion or a broken chain are kept;
+   * ids that are not entries are ignored. Returns how many were removed and how many of the ticked ones were kept.
+   */
+  abstract purge(ids: string[], by: { actorId: string; ip: string | null }): Promise<{ deleted: number; kept: number }>;
   abstract search(query: AuditQuery): Promise<Paginated<AuditEntryDto>>;
 }

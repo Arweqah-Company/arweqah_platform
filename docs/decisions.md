@@ -2,6 +2,12 @@
 
 Short records of choices that are not obvious from the code. Newest first.
 
+## 2026-11-30 — Deleting audit entries for good (FR-246)
+
+| # | Decision | Why | Revisit when |
+|---|---|---|---|
+| 591 | **Audit entries can be deleted for good, one by one or ticked (≤ 500), and the hash chain stays checkable.** `audit.delete` (scope `all`, no default role, admin mode required) opens `DELETE /audit-logs/:id` and `POST /audit-logs/delete`. The append-only trigger stays for every UPDATE and for every DELETE except one made inside the purge transaction with `app.audit_purge = 'on'` (set by `set_config(…, true)` there only). In that one transaction, under the chain's own advisory lock, the entries go and a new chained entry `audit.entries_purged` is written with `{ count, links, firstAt, lastAt }`: `links` are the hashes of deleted entries that a surviving entry still points at (one per run of deleted entries that has an entry after it). `verifyChain` accepts a `prev_hash` that equals the previous row's hash **or** a hash named in the `links` of an `audit.entries_purged` entry of the chain itself; any other gap, change or insertion is still found (a removal behind the application, with the trigger off, still breaks the check). No new table or column: the record lives in the chain, protected by it. `audit.entries_purged` and `audit.chain_broken` are protected (422 alone, kept and counted in a bulk call) so a deletion cannot be hidden. **No «delete everything the filter shows»:** the record would have to hold a link per run (up to half the deleted rows for a scattered filter), and a deliberate, ticked, capped deletion is the safer first step. | Owner: «the log is huge and the database will grow; let me delete for good, single and multiple, with a warning». | The log must be trimmed by age automatically, or deleting by filter is needed (then the link record needs another shape, such as a signed checkpoint). |
+
 ## 2026-11-30 — GitHub Actions minutes (CI gate, `needs: quality`, weekly ZAP)
 
 | # | Decision | Why | Revisit when |

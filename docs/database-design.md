@@ -1692,7 +1692,7 @@ erDiagram
 
 | Table | What it does |
 |---|---|
-| `audit_logs` | Tamper-evident audit trail: a hash chain (`seq`, `prev_hash`, `hash`); a trigger refuses update and delete. |
+| `audit_logs` | Tamper-evident audit trail: a hash chain (`seq`, `prev_hash`, `hash`); a trigger refuses update and delete, except a delete inside the purge transaction (FR-246), which also writes an `audit.entries_purged` entry naming the hashes the chain must still accept. |
 | `files` | Metadata of every stored file (original name, content type, size, owner, storage key). |
 | `outbox_messages` | Transactional outbox: messages to publish to RabbitMQ, written in the same transaction as the change. |
 | `processed_messages` | Idempotency record: consumers skip a message already handled. |
