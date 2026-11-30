@@ -64,13 +64,13 @@ export function secretFindings(text, { emails = false } = {}) {
   return found;
 }
 
-/** What of a ticket is the employee's own writing: the title they kept and the note; never the screen details the platform adds (page, browser, failed requests, errors). */
-export function sensitiveOf({ title = '', details = '' }) {
+/** What of a ticket is the employees' own writing: the title they kept, the note and the replies on the ticket; never the screen details the platform adds (page, browser, failed requests, errors). */
+export function sensitiveOf({ title = '', details = '', comments = [] }) {
   const lines = String(details).split('\n');
   const cut = lines.findIndex((l) => /^(معلومات الشاشة|Screen details):\s*$/.test(l.trim()));
   const note = (cut < 0 ? lines : lines.slice(0, cut)).filter((l) => !/^(ما كتبه المرسل|What the sender wrote):\s*$/.test(l.trim())).join(' ');
   const generated = /^(بلاغ من صفحة|Report from page) «.*»$/.test(String(title).trim());
-  return [generated ? '' : title, note].filter(Boolean).join(' ');
+  return [generated ? '' : title, note, ...comments.map(String)].filter(Boolean).join(' ');
 }
 
 const normalize = (text) => String(text).replace(/\s+/g, ' ').trim().toLowerCase();

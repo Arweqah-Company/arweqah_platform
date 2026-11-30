@@ -22,6 +22,7 @@ A record of every important event on the platform: who did what, when and from w
 | Open the page, search and filter | Shows the log, newest first, narrowed by what you type or choose | `audit.view` (View the audit log page) |
 | «View» icon or click on a row | Opens the «Audit entry» window: time, actor, category, action, IP address, the record concerned by name, and the changes line by line (a label for each detail and the name of each role, unit, person… instead of ids; the technical form stays under «Technical details») | `audit.view` |
 | Export button | Exports the log to a file after you choose the scope, columns and file type (columns: when, by, category, action, IP address) | `audit.export` (Export the audit log) |
+| Delete entries for good (FR-246) | The **trash icon** on a row deletes that entry; tick the boxes of several entries and press **Delete selected for good** in the bar that appears. A warning says it is for good and that the deletion is recorded; deleting several also asks you to type how many. At most 500 at a time (a box that would pass 500 is refused with a message). Ticks are dropped when you change the search, a filter or the tab, so you never delete an entry you no longer see; a failed deletion shows its reason inside the window and you can try again. The entries that record a deletion or a broken chain have no box or icon | `audit.delete` (Delete audit log entries for good; no default role holds it) |
 | Integrity check of the log | The platform runs it by itself every week and records any problem; there is no button for it on this page | `audit.verify` (Check the audit log has not been tampered with) |
 
 Table columns: when, by (or «System» for automatic events), category, action. You can switch between table and cards.
@@ -88,10 +89,11 @@ Audit entries have no statuses: they are written once and never change. This is 
 - **Every action is a plain sentence** (for example «moved a task to another status») with a category, not a technical name (FR-63).
 - **Filters:** category, action (only the sentences of the chosen category), person (name or e-mail), from date, to date. **Search** finds the sentence in either language, the actor's name and the id of the record concerned.
 - **Some values are hidden:** before writing, a change whose field is named like a password, secret, token, national ID or IBAN is stored as «[redacted]». This is by the field's name and only at the top level of the change: a field with another name (for example an API key) or a sensitive value inside a nested field is not covered, so do not rely on the log being free of every sensitive value. Mostly the names of the fields that changed are recorded, not their values (FR-11).
+- **Deleting for good (FR-246):** only with `audit.delete` (platform admin mode too). The database frees the space; the log itself gets one new entry «Deleted entries of the audit log for good» (who, how many, from which period) and the weekly integrity check keeps passing for the deletions recorded this way, while a removal made any other way is still found. That record, and the alarm of a broken chain, can never be deleted. Export the log first if you need a copy.
 - **Never edited or deleted:** each entry is chained to the previous one with a digital fingerprint, and the database refuses to change or delete it; the platform checks the chain weekly and records a failure if it breaks (FR-75).
 - **Signing in as another employee:** every entry written during it carries the administrator's name beside the employee's, and the start and end of the session are recorded.
 - **Time:** times show in your device's time zone.
-- **Read only:** nothing on the page changes the log.
+- **Entries are never edited.** Deleting is the only change the page can make, and it is recorded.
 
 ### Tips and common problems
 

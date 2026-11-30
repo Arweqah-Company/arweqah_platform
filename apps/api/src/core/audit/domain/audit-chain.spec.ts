@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { canonicalJson, chainHash, verifyChain, type ChainedEntry } from './audit-chain';
+import { canonicalJson, chainHash, purgeBridges, PURGE_ACTION, verifyChain, type ChainBridge, type ChainedEntry } from './audit-chain';
 
 const entry = (n: number, over: Partial<ChainedEntry> = {}): ChainedEntry => ({
   id: `00000000-0000-4000-8000-00000000000${n}`, actorId: 'u1', action: 'role.created', entityType: 'role', entityId: `r${n}`, changes: { b: 2, a: { y: 1, x: 2 } }, ip: '10.0.0.1',
@@ -46,5 +46,60 @@ describe('Audit hash chain (FR-75)', () => {
     const forged = chain(3);
     const fake = { ...entry(9), seq: '2', prevHash: (forged[0] as (typeof forged)[number]).hash, hash: 'f'.repeat(64) };
     expect(verifyChain([forged[0] as (typeof forged)[number], fake, forged[2] as (typeof forged)[number]])).toMatchObject({ ok: false, brokenAtSeq: '2' });
+  });
+
+  describe('after a recorded deletion (FR-246)', () => {
+    type Row = ReturnType<typeof chain>[number];
+    /** Entries 1..5; the entries at `gone` (seq) are deleted and a record of the deletion, with `links`, is appended after the last survivor. */
+    const afterDeletion = (gone: string[], links: (rows: Row[]) => unknown[]) => {
+      const rows = chain(5);
+      const kept = rows.filter((r) => !gone.includes(r.seq));
+      const last = kept[kept.length - 1] as Row;
+      const record = entry(6, { action: PURGE_ACTION, changes: { count: gone.length, links: links(rows) } });
+      return { kept, record: { ...record, seq: '6', prevHash: last.hash, hash: chainHash(last.hash, record) } };
+    };
+    const bridge = (rows: Row[], from: string, to: string): ChainBridge => ({ from: (rows[Number(from) - 1] as Row).hash, to: (rows[Number(to) - 1] as Row).hash });
+
+    it('accepts the gap the record ties to both ends, and nothing else', () => {
+      const named = afterDeletion(['2', '3'], (rows) => [bridge(rows, '1', '3')]);
+      expect(verifyChain([...named.kept, named.record])).toEqual({ checked: 4, ok: true, brokenAtSeq: null });
+      const unrecorded = afterDeletion(['2', '3'], () => []);
+      expect(verifyChain([...unrecorded.kept, unrecorded.record])).toMatchObject({ ok: false, brokenAtSeq: '4' }); // a removal nobody recorded is still found
+    });
+
+    it('finds an unrecorded removal next to a recorded gap: the gap is tied to the entry before it', () => {
+      // 1 2 3 4 5: entry 3 is deleted and recorded (2 → 3); then entry 2 goes with nothing recording it, so 4 would follow 1.
+      const named = afterDeletion(['2', '3'], (rows) => [bridge(rows, '2', '3')]);
+      expect(verifyChain([...named.kept, named.record])).toMatchObject({ ok: false, brokenAtSeq: '4' });
+      // the same removal recorded in a second deletion (1 → 2) is accepted: the bridges compose (1 → 2 → 3)
+      const both = afterDeletion(['2', '3'], (rows) => [bridge(rows, '2', '3'), bridge(rows, '1', '2')]);
+      expect(verifyChain([...both.kept, both.record])).toEqual({ checked: 4, ok: true, brokenAtSeq: null });
+    });
+
+    it('does not take a link from a hash nobody deleted, or from a tampered record', () => {
+      const wrong = afterDeletion(['2', '3'], () => [{ from: '0'.repeat(64), to: '1'.repeat(64) }]);
+      expect(verifyChain([...wrong.kept, wrong.record])).toMatchObject({ ok: false, brokenAtSeq: '4' });
+      const good = afterDeletion(['2', '3'], (rows) => [bridge(rows, '1', '3')]);
+      const tampered = { ...good.record, changes: { count: 1, links: good.record.changes?.links } };
+      expect(verifyChain([...good.kept, tampered])).toMatchObject({ ok: false, brokenAtSeq: '6' });
+    });
+
+    it('still accepts a record written in the first form (a list of hashes), so deletions already recorded stay valid', () => {
+      const old = afterDeletion(['2', '3'], (rows) => [(rows[2] as Row).hash]);
+      expect(verifyChain([...old.kept, old.record])).toEqual({ checked: 4, ok: true, brokenAtSeq: null });
+    });
+  });
+
+  describe('purgeBridges', () => {
+    const d = (hash: string, prevHash: string | null) => ({ hash, prevHash });
+    it('gives one bridge per run: from the survivor before the run to its last deleted entry', () => {
+      // survivors: a, e, h; deleted runs: b c d and f g and i
+      const rows = [d('b', 'a'), d('c', 'b'), d('d', 'c'), d('f', 'e'), d('g', 'f'), d('i', 'h')];
+      expect(purgeBridges(rows)).toEqual([{ from: 'a', to: 'd' }, { from: 'e', to: 'g' }, { from: 'h', to: 'i' }]);
+    });
+    it('needs none for a run that starts the chain, and none when nothing is deleted', () => {
+      expect(purgeBridges([d('a', null), d('b', 'a')])).toEqual([]);
+      expect(purgeBridges([])).toEqual([]);
+    });
   });
 });

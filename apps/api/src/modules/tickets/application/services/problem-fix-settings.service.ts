@@ -1,8 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
-import type { ProblemFixSettingsDto, ProblemFixSettingsInput } from '@arweqah-platform/shared';
+import type { ProblemFixSettingsDto, ProblemFixSettingsInput, ProblemFixTypeOptionDto } from '@arweqah-platform/shared';
 import { AppConfig } from '../../../../config/app-config.service';
 import { AUDIT_EVENT, type AuditEvent } from '../../../../core/audit/application/audit.events';
+import { OrgDirectoryService } from '../../../org/application/services/org-directory.service';
+import { ProblemFixSettingsInvalidError } from '../../domain/errors/problem-fix.errors';
 import { ProblemFixRepository } from '../../domain/contracts/problem-fix.repository';
 import { effectiveMode } from '../../domain/rules/problem-fix.rules';
 import { TICKET_AUDIT } from '../messages/ticket.messages';
@@ -12,6 +14,7 @@ import { TICKET_AUDIT } from '../messages/ticket.messages';
 export class ProblemFixSettingsService {
   constructor(
     private readonly repo: ProblemFixRepository,
+    private readonly org: OrgDirectoryService,
     private readonly config: AppConfig,
     private readonly events: EventEmitter2,
   ) {}
@@ -30,7 +33,16 @@ export class ProblemFixSettingsService {
     return effectiveMode(settings.mode, this.liveAllowed);
   }
 
+  /** Every ticket type with its desk, for the list the administrator picks from. */
+  async typeOptions(): Promise<ProblemFixTypeOptionDto[]> {
+    const rows = await this.repo.typeRows();
+    const desks = await this.org.describeNodes([...new Set(rows.map((r) => r.deskId))]);
+    return rows.map((r) => ({ id: r.id, nameAr: r.nameAr, nameEn: r.nameEn, deskNameAr: desks.get(r.deskId)?.nameAr ?? '', deskNameEn: desks.get(r.deskId)?.nameEn ?? '', isActive: r.isActive }));
+  }
+
   async update(input: ProblemFixSettingsInput, actorId: string): Promise<ProblemFixSettingsDto> {
+    const known = new Set(await this.repo.existingTypeIds(input.ticketTypeIds));
+    if (input.ticketTypeIds.some((id) => !known.has(id))) throw new ProblemFixSettingsInvalidError('One of the ticket types does not exist');
     await this.repo.saveSettings(input, actorId);
     const event: AuditEvent = { actorId, action: TICKET_AUDIT.problemFixSettingsUpdated, entityType: 'problem_fix_settings', entityId: 'problem-fix', changes: input };
     this.events.emit(AUDIT_EVENT, event);

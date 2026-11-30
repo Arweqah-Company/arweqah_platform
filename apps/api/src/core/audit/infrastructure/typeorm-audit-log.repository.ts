@@ -1,11 +1,12 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository, type SelectQueryBuilder } from 'typeorm';
+import { Repository, type EntityManager, type SelectQueryBuilder } from 'typeorm';
 import { actionsMatchingText, prefixPatterns, actionsOfCategory, AUDIT_ACTIONS, categoryOfAction, type AuditEntryDto, type AuditQuery, type Paginated } from '@arweqah-platform/shared';
 import { randomUUID } from 'node:crypto';
-import { chainHash, verifyChain, type ChainCheck } from '../domain/audit-chain';
+import { chainHash, PROTECTED_ACTIONS, PURGE_ACTION, purgeBridges, verifyChain, type ChainCheck } from '../domain/audit-chain';
 import { AuditLog } from '../domain/audit-log.entity';
 import { AuditLogRepository } from '../domain/audit-log.repository';
+import { returnedRows } from '../../../common/infrastructure/query-result';
 import { escapeLike } from '../../../common/infrastructure/sql-like';
 
 
@@ -23,18 +24,46 @@ export class TypeOrmAuditLogRepository extends AuditLogRepository {
   }
 
   async append(entry: Pick<AuditLog, 'actorId' | 'action' | 'entityType' | 'entityId' | 'changes' | 'ip'>): Promise<void> {
-    await this.repo.manager.transaction(async (m) => {
-      // One writer at a time: the hash of an entry needs the hash of the one before it.
+    await this.repo.manager.transaction((m) => this.appendIn(m, entry));
+  }
+
+  /** Writes the entry at the end of the chain inside the given transaction. */
+  private async appendIn(m: EntityManager, entry: Pick<AuditLog, 'actorId' | 'action' | 'entityType' | 'entityId' | 'changes' | 'ip'>): Promise<void> {
+    // One writer at a time: the hash of an entry needs the hash of the one before it.
+    await m.query('SELECT pg_advisory_xact_lock($1)', [CHAIN_LOCK]);
+    const last: { hash: string }[] = await m.query('SELECT hash FROM audit_logs WHERE hash IS NOT NULL ORDER BY seq DESC LIMIT 1');
+    const previous = last[0]?.hash ?? null;
+    // What is hashed is what the database will hold: plain JSON (a date becomes its text, an undefined key goes).
+    const changes: Record<string, unknown> | null = entry.changes === null ? null : (JSON.parse(JSON.stringify(entry.changes)) as Record<string, unknown>);
+    const stamped = { ...entry, changes, id: randomUUID(), createdAt: new Date() };
+    await m.query(
+      'INSERT INTO audit_logs (id, actor_id, action, entity_type, entity_id, changes, ip, created_at, prev_hash, hash) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)',
+      [stamped.id, entry.actorId, entry.action, entry.entityType, entry.entityId, changes === null ? null : JSON.stringify(changes), entry.ip, stamped.createdAt, previous, chainHash(previous, stamped)],
+    );
+  }
+
+  async actionOf(id: string): Promise<string | null> {
+    const rows: { action: string }[] = await this.repo.manager.query('SELECT action FROM audit_logs WHERE id = $1', [id]);
+    return rows[0]?.action ?? null;
+  }
+
+  async purge(ids: string[], by: { actorId: string; ip: string | null }): Promise<{ deleted: number; kept: number }> {
+    return this.repo.manager.transaction(async (m) => {
+      // The same lock as the writers: nothing is appended while entries are taken out and the deletion is recorded.
       await m.query('SELECT pg_advisory_xact_lock($1)', [CHAIN_LOCK]);
-      const last: { hash: string }[] = await m.query('SELECT hash FROM audit_logs WHERE hash IS NOT NULL ORDER BY seq DESC LIMIT 1');
-      const previous = last[0]?.hash ?? null;
-      // What is hashed is what the database will hold: plain JSON (a date becomes its text, an undefined key goes).
-      const changes: Record<string, unknown> | null = entry.changes === null ? null : (JSON.parse(JSON.stringify(entry.changes)) as Record<string, unknown>);
-      const stamped = { ...entry, changes, id: randomUUID(), createdAt: new Date() };
-      await m.query(
-        'INSERT INTO audit_logs (id, actor_id, action, entity_type, entity_id, changes, ip, created_at, prev_hash, hash) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)',
-        [stamped.id, entry.actorId, entry.action, entry.entityType, entry.entityId, changes === null ? null : JSON.stringify(changes), entry.ip, stamped.createdAt, previous, chainHash(previous, stamped)],
-      );
+      const doomed: { id: string }[] = await m.query('SELECT id FROM audit_logs WHERE id = ANY($1::uuid[]) AND action <> ALL($2::text[])', [ids, [...PROTECTED_ACTIONS]]);
+      const kept: { n: number }[] = await m.query('SELECT count(*)::int AS n FROM audit_logs WHERE id = ANY($1::uuid[]) AND action = ANY($2::text[])', [ids, [...PROTECTED_ACTIONS]]);
+      if (doomed.length === 0) return { deleted: 0, kept: kept[0]?.n ?? 0 };
+      const doomedIds = doomed.map((d) => d.id);
+      // The deleted entries: the record ties each run of them to the survivor before it, so a later deletion can join the gaps.
+      const doomedRows: { hash: string; prev_hash: string | null }[] = await m.query('SELECT hash, prev_hash FROM audit_logs WHERE id = ANY($1::uuid[]) AND hash IS NOT NULL', [doomedIds]);
+      const bridges = purgeBridges(doomedRows.map((d) => ({ hash: d.hash, prevHash: d.prev_hash })));
+      const span: { first: Date; last: Date }[] = await m.query('SELECT min(created_at) AS first, max(created_at) AS last FROM audit_logs WHERE id = ANY($1::uuid[])', [doomedIds]);
+      // The database lets a DELETE through only inside this transaction and only while this setting is on.
+      await m.query("SELECT set_config('app.audit_purge', 'on', true)");
+      const removed = returnedRows<{ id: string }>(await m.query('DELETE FROM audit_logs WHERE id = ANY($1::uuid[]) RETURNING id', [doomedIds])); // a DELETE answers with its rows and their count
+      await this.appendIn(m, { actorId: by.actorId, action: PURGE_ACTION, entityType: 'audit', entityId: null, ip: by.ip, changes: { count: removed.length, links: bridges, firstAt: span[0]?.first, lastAt: span[0]?.last } });
+      return { deleted: removed.length, kept: kept[0]?.n ?? 0 };
     });
   }
 

@@ -1,10 +1,11 @@
 import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
-import { MAX_FIX_COMMENT, PROBLEM_FIX_ACTIVE_STATUSES, type ProblemFixAckDto, type ProblemFixBriefDto, type ProblemFixProgressInput, type ProblemFixResultInput, type ProblemFixStage } from '@arweqah-platform/shared';
+import { MAX_FIX_COMMENT, PROBLEM_FIX_ACTIVE_STATUSES, PROBLEM_FIX_BRIEF_COMMENTS, type ProblemFixAckDto, type ProblemFixBriefDto, type ProblemFixProgressInput, type ProblemFixResultInput, type ProblemFixStage } from '@arweqah-platform/shared';
 import { Clock } from '../../../../common/application/clock';
 import { BusinessRuleError } from '../../../../common/domain/domain-error';
 import { AUDIT_EVENT, type AuditEvent } from '../../../../core/audit/application/audit.events';
 import { GithubService } from '../../../../core/integrations/application/services/github.service';
+import { ProblemReportRepository } from '../../domain/contracts/problem-report.repository';
 import { ProblemFixRepository } from '../../domain/contracts/problem-fix.repository';
 import { ProblemFixStateError } from '../../domain/errors/problem-fix.errors';
 import { asksToClose, canAdvance, cleanComment, finalStatus, isActiveStatus, stageAllowed, tokenMatches } from '../../domain/rules/problem-fix.rules';
@@ -23,6 +24,7 @@ export class ProblemFixMachineService {
     private readonly repo: ProblemFixRepository,
     private readonly settings: ProblemFixSettingsService,
     private readonly github: GithubService,
+    private readonly reports: ProblemReportRepository,
     private readonly outcome: ProblemFixTicketOutcome,
     private readonly notifier: ProblemFixNotifier,
     private readonly clock: Clock,
@@ -35,7 +37,9 @@ export class ProblemFixMachineService {
     const ticket = await this.repo.ticketFacts(run.ticketId);
     if (!ticket) throw new ProblemFixStateError('The ticket does not exist any more');
     const s = await this.settings.get();
-    return { runId, ticketNumber: ticket.number, title: ticket.title, details: ticket.details, mode: run.mode, maxFiles: s.maxFiles, maxLines: s.maxLines };
+    const isReport = ticket.typeId === (await this.reports.settings()).ticketTypeId;
+    const comments = await this.repo.recentReplies(ticket.id, PROBLEM_FIX_BRIEF_COMMENTS.count, PROBLEM_FIX_BRIEF_COMMENTS.length);
+    return { runId, ticketNumber: ticket.number, title: ticket.title, details: ticket.details, mode: run.mode, maxFiles: s.maxFiles, maxLines: s.maxLines, ticketType: `${ticket.typeNameAr} / ${ticket.typeNameEn}`, isReport, comments };
   }
 
   async progress(runId: string, token: string | undefined, input: ProblemFixProgressInput): Promise<ProblemFixAckDto> {

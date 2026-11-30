@@ -822,6 +822,9 @@ erDiagram
     uuid updated_by
     timestamp_with_time_zone updated_at
   }
+  problem_fix_ticket_types {
+    uuid ticket_type_id PK,FK
+  }
   problem_fix_runs {
     uuid id PK
     uuid ticket_id FK
@@ -860,6 +863,7 @@ erDiagram
   ticket_events ||--o{ ticket_attachments : "event_id"
   files ||--o{ ticket_attachments : "file_id"
   ticket_types ||--o{ problem_report_settings : "ticket_type_id"
+  ticket_types ||--o| problem_fix_ticket_types : "ticket_type_id"
   tickets ||--o{ ticket_archives : "ticket_id"
   users ||--o{ ticket_archives : "user_id"
   tickets ||--o{ problem_fix_runs : "ticket_id"
@@ -1661,6 +1665,7 @@ erDiagram
 | `ticket_settings` | One row (`id` = 1) for the tickets module: `archive_after_days`, after how many days a closed ticket leaves every list (30 at first, never below the longest reopen window of a department). |
 | `problem_report_settings` | One row (`id` = 1): the «report a problem» button's switch, the ticket type reports become (`ticket_type_id`, cleared if the type is deleted), whether the AI analyses a report and sees its screenshot, and the reports one employee may send an hour. |
 | `problem_fix_settings` | One row (`id` = 1): the switch of «Solve with Claude», its mode (`dry_run` stops after the pull request, `dev_only` merges into `dev`, `dev_and_live` also into `main`), the runs allowed a day and the largest fix (files, lines) the workflow may merge on its own. |
+| `problem_fix_ticket_types` | The ticket types «Solve with Claude» is offered on (FR-248): one row per picked type (`ticket_type_id`, deleted with its type). An open ticket of a picked type can be sent to Claude, a problem report or an ordinary one; no row = the button shows nowhere. The migration copies the problem-report type in so existing installs keep working. |
 | `problem_fix_runs` | One try of the automatic fix of a problem report (`ticket_id`, who pressed `started_by`, the `mode` and `status` of the run, the GitHub run number, the dev and live pull requests, what the workflow answered, the log entry's path, why it stopped, and `expires_at` after which its token stops working). At most one run per ticket is active (a partial unique index). |
 | `ticket_event_mentions` | The people a reply names with `@` (they may read and answer the ticket). `ticket_events` also holds `parent_event_id` (the first reply an answer sits under) and `reply_to_user_id` (whom it answers). |
 
@@ -1692,7 +1697,7 @@ erDiagram
 
 | Table | What it does |
 |---|---|
-| `audit_logs` | Tamper-evident audit trail: a hash chain (`seq`, `prev_hash`, `hash`); a trigger refuses update and delete. |
+| `audit_logs` | Tamper-evident audit trail: a hash chain (`seq`, `prev_hash`, `hash`); a trigger refuses update and delete, except a delete inside the purge transaction (FR-246), which also writes an `audit.entries_purged` entry naming the hashes the chain must still accept. |
 | `files` | Metadata of every stored file (original name, content type, size, owner, storage key). |
 | `outbox_messages` | Transactional outbox: messages to publish to RabbitMQ, written in the same transaction as the change. |
 | `processed_messages` | Idempotency record: consumers skip a message already handled. |

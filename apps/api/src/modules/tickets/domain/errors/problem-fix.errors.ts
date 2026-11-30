@@ -10,7 +10,7 @@ export class ProblemFixOffError extends BusinessRuleError {
 export class ProblemFixNotAReportError extends BusinessRuleError {
   override readonly code = 'PROBLEM_FIX_NOT_A_REPORT';
   constructor() {
-    super('Only a ticket of the problem report type that is still open can be solved this way');
+    super('Only an open ticket of a type the automatic fix is set for can be solved this way');
   }
 }
 

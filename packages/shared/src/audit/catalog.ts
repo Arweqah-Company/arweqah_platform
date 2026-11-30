@@ -131,6 +131,7 @@ export const AUDIT_ACTIONS: Record<string, AuditAction> = {
   'impersonation.started': a('sign_in', 'دخل بحساب موظف آخر (دخول كـ)', 'Signed in as another employee'),
   'impersonation.ended': a('sign_in', 'أنهى الدخول بحساب موظف آخر', 'Ended signing in as another employee'),
   'security.settings_updated': a('settings', 'عدّل إعدادات الأمان', 'Edited the security settings'),
+  'audit.entries_purged': a('other', 'حذف قيودًا من سجل التدقيق نهائيًا', 'Deleted entries of the audit log for good'),
   'audit.chain_broken': a('other', 'اكتُشف عبث في سجل التدقيق', 'Tampering with the audit log was found'),
   'role.auto_synced': a('access', 'حدّث أعضاء الأدوار التلقائية', 'Refreshed the members of the automatic roles'),
   'role.deleted': a('access', 'حذف دورًا', 'Deleted a role'),
@@ -256,3 +257,8 @@ export function actionsMatchingText(term: string): string[] {
   if (!needle) return [];
   return Object.entries(AUDIT_ACTIONS).filter(([, v]) => v.ar.includes(needle) || v.en.toLowerCase().includes(needle)).map(([k]) => k);
 }
+
+/** The entry that records a deletion of audit entries (FR-246): its `changes.links` name the hashes of deleted entries that a surviving entry still points at. */
+export const AUDIT_PURGE_ACTION = 'audit.entries_purged';
+/** Entries nobody may delete: the record of the deletions themselves, and the alarm of a broken chain. */
+export const AUDIT_PROTECTED_ACTIONS: readonly string[] = [AUDIT_PURGE_ACTION, 'audit.chain_broken'];

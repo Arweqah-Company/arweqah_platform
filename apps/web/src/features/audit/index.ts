@@ -9,7 +9,7 @@ export const auditFeature: FeatureModule = {
   routes: [{ path: '/audit', lazy: () => import('./audit-page').then((m) => ({ Component: m.AuditPage })) }],
   nav: [{ to: '/audit', labelKey: 'nav.audit', icon: ScrollText, group: 'administration', permission: CorePermission.AuditView, requiresAdminMode: true, pageKey: 'audit' }],
   tour: [
-    { key: 'audit', target: PAGE_MAIN_TARGET, route: '/audit', placement: 'auto', can: [{ id: 'export', permission: CorePermission.AuditExport }] },
+    { key: 'audit', target: PAGE_MAIN_TARGET, route: '/audit', placement: 'auto', can: [{ id: 'export', permission: CorePermission.AuditExport }, { id: 'delete', permission: CorePermission.AuditDelete }] },
   ],
   i18n: { ar, en },
 };

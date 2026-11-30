@@ -15,7 +15,8 @@ function open(keys: string[], saved: unknown[] = []) {
     http.get('*/api/me', () => HttpResponse.json(me(keys.map((key) => ({ key, scope: 'all' as const }))))),
     http.get('*/api/problem-report-settings', () => HttpResponse.json(OFF)),
     http.get('*/api/problem-report-settings/types', () => HttpResponse.json(TYPES)),
-    http.get('*/api/problem-fix-settings', () => HttpResponse.json({ enabled: false, mode: 'dry_run', maxRunsPerDay: 5, maxFiles: 15, maxLines: 400 })),
+    http.get('*/api/problem-fix-settings/ticket-types', () => HttpResponse.json([])),
+    http.get('*/api/problem-fix-settings', () => HttpResponse.json({ enabled: false, mode: 'dry_run', maxRunsPerDay: 5, maxFiles: 15, maxLines: 400, ticketTypeIds: [] })),
     http.put('*/api/problem-report-settings', async ({ request }) => { const body = await request.json(); saved.push(body); return HttpResponse.json(body); }),
   );
   renderPage(<ProblemReportSettingsTab />);
@@ -28,7 +29,7 @@ describe('Problem report settings (FR-195)', () => {
     fireEvent.click(await screen.findByRole('checkbox', { name: /تشغيل زر/ }));
     expect(screen.getByText('اختر نوعًا قبل التشغيل.')).toBeInTheDocument();
     expect(await screen.findByRole('button', { name: 'حفظ' })).toBeDisabled();
-    await chooseOption(screen.getByRole('combobox'), 'ty1');
+    await chooseOption(screen.getAllByRole('combobox')[0]!, 'ty1');
     fireEvent.click(screen.getByRole('button', { name: 'حفظ' }));
     await vi.waitFor(() => expect(saved).toEqual([{ enabled: true, ticketTypeId: 'ty1', analyzeWithAi: true, sendImageToAi: false, maxPerHour: 10 }]));
   });
@@ -61,7 +62,8 @@ describe('Problem report settings (FR-195)', () => {
       http.get('*/api/me', () => HttpResponse.json(me([{ key: CorePermission.TicketsReportSettingsView, scope: 'all' as const }]))),
       http.get('*/api/problem-report-settings', () => HttpResponse.json(OFF)),
       http.get('*/api/problem-report-settings/types', () => HttpResponse.json({ statusCode: 500, code: 'INTERNAL', message: 'x' }, { status: 500 })),
-      http.get('*/api/problem-fix-settings', () => HttpResponse.json({ enabled: false, mode: 'dry_run', maxRunsPerDay: 5, maxFiles: 15, maxLines: 400 })),
+      http.get('*/api/problem-fix-settings/ticket-types', () => HttpResponse.json([])),
+    http.get('*/api/problem-fix-settings', () => HttpResponse.json({ enabled: false, mode: 'dry_run', maxRunsPerDay: 5, maxFiles: 15, maxLines: 400, ticketTypeIds: [] })),
     );
     renderPage(<ProblemReportSettingsTab />);
     expect(await screen.findByRole('alert')).toBeInTheDocument();

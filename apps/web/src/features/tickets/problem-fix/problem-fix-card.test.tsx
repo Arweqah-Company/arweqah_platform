@@ -1,21 +1,11 @@
-import type { ProblemFixTicketDto } from '@arweqah-platform/shared';
 import { fireEvent, screen, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { describe, expect, it, vi } from 'vitest';
-import { me, server } from '../../../../test/msw';
+import { server } from '../../../../test/msw';
 import { renderPage } from '../../../../test/render';
 import { POLL_MS, pollInterval } from './api';
-import { FIX_KEYS, FIX_TICKET, fixRun, fixState } from './problem-fix-fixtures';
+import { FIX_KEYS, FIX_TICKET, fixRun, fixState, serveFix as serve } from './problem-fix-fixtures';
 import { ProblemFixCard } from './problem-fix-card';
-
-const grants = (keys: string[]) => keys.map((key) => ({ key, scope: 'all' as const }));
-
-function serve(state: ProblemFixTicketDto, keys: string[] = FIX_KEYS) {
-  server.use(
-    http.get('*/api/me', () => HttpResponse.json(me(grants(keys)))),
-    http.get('*/api/tickets/t1/claude-fix', () => HttpResponse.json(state)),
-  );
-}
 
 const open = () => renderPage(<ProblemFixCard ticket={FIX_TICKET} />);
 

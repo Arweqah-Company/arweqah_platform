@@ -22,7 +22,8 @@
       "title": "Audit log",
       "body": "A record of every important change on the platform: who did what, when and from where, as a plain sentence and a category (sign-in, employees, tasks…). Sensitive data never appears in it.",
       "can": {
-        "export": "Export the log to a file"
+        "export": "Export the log to a file",
+        "delete": "delete entries of the log for good, after a confirmation"
       }
     }
   },
@@ -30,5 +31,28 @@
   "technical": "Technical details",
   "city": "City",
   "tabsLabel": "Platform modules",
-  "allTab": "All"
+  "allTab": "All",
+  "delete": {
+    "warning": "Deleting is for good and cannot be undone. The audit log records who deleted how many entries and when, and that record itself cannot be deleted. Export the log first if you need a copy.",
+    "row": "Delete the entry for good",
+    "titleOne": "Delete this entry for good?",
+    "descriptionOne": "The entry is removed from the database and cannot be restored.",
+    "titleMany_one": "Delete one entry for good?",
+    "titleMany_other": "Delete {{count}} entries for good?",
+    "descriptionMany": "The selected entries are removed from the database and cannot be restored. Entries that record deletions or a broken chain are never deleted.",
+    "typeCount": "Type {{count}} to confirm the deletion",
+    "confirm": "Delete for good",
+    "doneOne": "The entry was deleted for good.",
+    "done_zero": "Nothing was deleted.",
+    "done_one": "One entry was deleted for good.",
+    "done_other": "{{count}} entries were deleted for good.",
+    "kept_one": "One entry was kept: it records a deletion or a broken chain.",
+    "kept_other": "{{count}} entries were kept: they record deletions or a broken chain.",
+    "barLabel": "Delete the selected entries",
+    "selected_one": "One entry selected",
+    "selected_other": "{{count}} entries selected",
+    "selectedButton": "Delete selected for good",
+    "clear": "Clear selection",
+    "limit": "You can select up to {{max}} entries at once."
+  }
 }

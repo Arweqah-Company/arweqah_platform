@@ -292,6 +292,8 @@ export interface TicketListItemDto {
   canDelete?: boolean;
   /** The viewer's archive key reaches this ticket: it can be archived (when closed) or, in their archive, restored (FR-245). */
   canArchive?: boolean;
+  /** «Solve with Claude» may be started on this ticket now: the viewer holds the key, the fix is on, the ticket is an open problem report with no active run (FR-247). Absent when the viewer lacks the key. */
+  canFix?: boolean;
 }
 
 export interface TicketAttachmentDto {

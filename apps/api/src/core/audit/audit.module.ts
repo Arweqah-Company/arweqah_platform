@@ -1,6 +1,7 @@
 import { Global, Module, OnModuleInit } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { PermissionCatalog } from '../access/application/permission-catalog';
+import { AuditPurgeService } from './application/audit-purge.service';
 import { AuditService } from './application/audit.service';
 import { AuditLog } from './domain/audit-log.entity';
 import { AuditLogRepository } from './domain/audit-log.repository';
@@ -16,7 +17,7 @@ import { AuditController } from './presentation/audit.controller';
 @Module({
   imports: [TypeOrmModule.forFeature([AuditLog])],
   controllers: [AuditController],
-  providers: [AuditService, { provide: AuditLogRepository, useClass: TypeOrmAuditLogRepository }, { provide: AuditNames, useClass: TypeOrmAuditNames }, { provide: AuditGeo, useClass: GeoipAuditGeo }],
+  providers: [AuditService, AuditPurgeService, { provide: AuditLogRepository, useClass: TypeOrmAuditLogRepository }, { provide: AuditNames, useClass: TypeOrmAuditNames }, { provide: AuditGeo, useClass: GeoipAuditGeo }],
   exports: [AuditService],
 })
 export class AuditModule implements OnModuleInit {

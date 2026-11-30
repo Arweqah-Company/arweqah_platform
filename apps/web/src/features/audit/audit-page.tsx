@@ -1,7 +1,8 @@
 import { formatDateTime } from '@/shared/lib/format-date';
 import { actionsOfCategory, AUDIT_ACTIONS, AUDIT_CATEGORIES, AUDIT_CATEGORY_LABELS, auditActionText, CorePermission, type AuditCategory, type AuditDetailDto, type AuditLogDto } from '@arweqah-platform/shared';
 import { Eye } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
+import { AuditDeleteBar, AuditRowDelete, useAuditSelection } from './audit-delete';
+import { useEffect, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Badge, DataTable, DetailsDialog, ListToolbar, PageHeader, RowAction, Tabs, tabId, type FilterField } from '@/shared/ui';
 import { ExchangeButtons } from '@/shared/data-exchange/exchange-buttons';
@@ -26,6 +27,10 @@ export function AuditPage() {
   const lang: Lang = i18n.language === 'ar' ? 'ar' : 'en';
   const [viewing, setViewing] = useState<AuditLogDto | null>(null);
   const list = useListPage('audit');
+  const selection = useAuditSelection();
+  const narrowedBy = JSON.stringify([list.term, list.filters.values]);
+  // The ticks belong to what the table showed when they were made: a new search or filter drops them (paging keeps them).
+  useEffect(() => selection.clear(), [narrowedBy]); // eslint-disable-line react-hooks/exhaustive-deps
   const fields: FilterField[] = [
     { id: 'action', label: t('action'), type: 'select', options: actionOptions(list.filters.values.category, lang) },
     { id: 'actor', label: t('filters.actor'), type: 'text' },
@@ -54,8 +59,9 @@ export function AuditPage() {
         panelId="audit-results"
         value={list.filters.values.category ?? ALL_TAB}
         tabs={[{ id: ALL_TAB, label: t('allTab') }, ...AUDIT_CATEGORIES.map((c) => ({ id: c as string, label: AUDIT_CATEGORY_LABELS[c][lang] }))]}
-        onChange={(id) => list.filters.set({ ...list.filters.values, category: id === ALL_TAB ? '' : id, action: '' })}
+        onChange={(id) => { selection.clear(); list.filters.set({ ...list.filters.values, category: id === ALL_TAB ? '' : id, action: '' }); }}
       />
+      <AuditDeleteBar selection={selection} />
       <div id="audit-results" role="tabpanel" aria-labelledby={tabId(list.filters.values.category || ALL_TAB)}>
       <DataTable<AuditLogDto>
         listKey="audit"
@@ -64,8 +70,9 @@ export function AuditPage() {
         title={t('allTitle')}
         toolbar={<ListToolbar listKey="audit" {...list.toolbar({ label: t('searchLabel'), placeholder: t('searchPlaceholder') }, fields)} actions={<ExchangeButtons permissions={{ export: CorePermission.AuditExport }} exporting={{ columns: exportColumns, filename: 'audit-log', pageRows: query.data?.items ?? [], total: query.data?.total ?? 0, loadAll }} />} />}
         rowKey={(l) => l.id}
+        selection={selection.table}
         onRowClick={setViewing}
-        actions={(l) => <RowAction label={tc('actions.view')} icon={Eye} onClick={() => setViewing(l)} />}
+        actions={(l) => <><RowAction label={tc('actions.view')} icon={Eye} onClick={() => setViewing(l)} /><AuditRowDelete entry={l} /></>}
         columns={[
           { id: 'when', header: t('when'), className: 'whitespace-nowrap text-muted', cell: when },
           { id: 'actor', header: t('actor'), cell: (l) => l.actorName ?? t('system') },
