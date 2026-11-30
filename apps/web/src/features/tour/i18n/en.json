@@ -114,6 +114,16 @@
         "export": "Export the list"
       }
     },
+    "github-settings": {
+      "title": "GitHub connection",
+      "body": "The link that lets the platform start the automatic fix of problem reports: enter the repository, the workflow file, the token and the shared secret (the guide button shows how to get each), try the connection, and activate.",
+      "can": {
+        "edit": "Edit the connection data",
+        "test": "Try the connection",
+        "activate": "Switch the connection on and off",
+        "export": "Export the list"
+      }
+    },
     "problem-report": {
       "title": "Report a problem",
       "body": "Met an error or something that does not work? Press this button: a screenshot of your screen is taken, you may add a line about the problem, and it reaches the responsible team as a ticket you can follow."
@@ -123,6 +133,13 @@
       "body": "Here you choose the ticket type reports become, switch the button on or off, decide whether the AI analyses a report and whether it sees the screenshot, and the number of reports one employee may send an hour.",
       "can": {
         "edit": "Change and save the report settings"
+      }
+    },
+    "problem-fix": {
+      "title": "Automatic fix",
+      "body": "Here you switch the «Solve with Claude» button on, choose how far a run may go (trial, merge into dev, or also into live), and set the daily, file and line limits. Start with the trial mode.",
+      "can": {
+        "edit": "Change and save the automatic fix settings"
       }
     }
   },

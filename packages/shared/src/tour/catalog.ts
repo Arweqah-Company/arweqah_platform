@@ -78,7 +78,9 @@ export const TOUR_STEPS = [
   { key: 'settings', tour: 'admin', permission: CorePermission.IntegrationsEmailView, page: 'email-settings' },
   { key: 'captcha-settings', tour: 'admin', permission: CorePermission.IntegrationsCaptchaView, page: 'captcha-settings' },
   { key: 'geoip-settings', tour: 'admin', permission: CorePermission.IntegrationsGeoipView, page: 'geoip-settings' },
+  { key: 'github-settings', tour: 'admin', permission: CorePermission.IntegrationsGithubView, page: 'github-settings' },
   { key: 'ai-settings', tour: 'admin', permission: CorePermission.IntegrationsAiView, page: 'ai-settings' },
+  { key: 'problem-fix', tour: 'admin', permission: CorePermission.TicketsFixSettingsEdit, page: 'problem-report-settings' },
   { key: 'tour-settings', tour: 'admin', permission: CorePermission.TourSettingsView, page: 'tour-settings' },
   { key: 'problem-report-settings', tour: 'admin', permission: CorePermission.TicketsReportSettingsView, page: 'problem-report-settings' },
 ] as const satisfies readonly TourStepDef[];

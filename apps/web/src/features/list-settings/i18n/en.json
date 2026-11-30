@@ -589,6 +589,19 @@
         "status": "Status",
         "active": "In use"
       }
+    },
+    "github-providers": {
+      "name": "GitHub connection services",
+      "columns": {
+        "provider": "Service",
+        "status": "Status",
+        "tested": "Last test",
+        "active": "In use"
+      },
+      "filters": {
+        "status": "Status",
+        "active": "In use"
+      }
     }
   },
   "listHint": "The first column (the name) always stays.",
