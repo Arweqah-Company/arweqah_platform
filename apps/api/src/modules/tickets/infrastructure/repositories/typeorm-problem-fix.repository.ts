@@ -6,12 +6,13 @@ import { managerOf } from '../../../../common/infrastructure/typeorm-transaction
 import { ProblemFixRepository } from '../../domain/contracts/problem-fix.repository';
 import { ProblemFixRun } from '../../domain/entities/problem-fix-run.entity';
 import { ProblemFixSettings } from '../../domain/entities/problem-fix-settings.entity';
-import { Ticket } from '../../domain/entities/ticket.entities';
-import type { ProblemFixRunPatch, ProblemFixRunRow, ProblemFixTicketFacts } from '../../domain/types/problem-fix.types';
+import { ProblemFixTicketType } from '../../domain/entities/problem-fix-ticket-type.entity';
+import { Ticket, TicketEvent, TicketType } from '../../domain/entities/ticket.entities';
+import type { ProblemFixRunPatch, ProblemFixRunRow, ProblemFixTicketFacts, ProblemFixTypeRow } from '../../domain/types/problem-fix.types';
 
 const ROW = 1;
 const UNIQUE_VIOLATION = '23505';
-const DEFAULTS: ProblemFixSettingsDto = { enabled: false, mode: 'dry_run', maxRunsPerDay: 5, maxFiles: 15, maxLines: 400 };
+const DEFAULTS: ProblemFixSettingsDto = { enabled: false, mode: 'dry_run', maxRunsPerDay: 5, maxFiles: 15, maxLines: 400, ticketTypeIds: [] };
 
 function toRow(run: ProblemFixRun): ProblemFixRunRow {
   return {
@@ -43,11 +44,35 @@ export class TypeOrmProblemFixRepository extends ProblemFixRepository {
 
   async settings(): Promise<ProblemFixSettingsDto> {
     const row = await this.ds.getRepository(ProblemFixSettings).findOneBy({ id: ROW });
-    return row ? { enabled: row.enabled, mode: row.mode, maxRunsPerDay: row.maxRunsPerDay, maxFiles: row.maxFiles, maxLines: row.maxLines } : DEFAULTS;
+    const types = await this.ds.getRepository(ProblemFixTicketType).find({ order: { ticketTypeId: 'ASC' } });
+    const ticketTypeIds = types.map((t) => t.ticketTypeId);
+    return row ? { enabled: row.enabled, mode: row.mode, maxRunsPerDay: row.maxRunsPerDay, maxFiles: row.maxFiles, maxLines: row.maxLines, ticketTypeIds } : { ...DEFAULTS, ticketTypeIds };
   }
 
   async saveSettings(values: ProblemFixSettingsDto, updatedBy: string): Promise<void> {
-    await this.ds.getRepository(ProblemFixSettings).save({ id: ROW, ...values, updatedBy });
+    const { ticketTypeIds, ...own } = values;
+    await this.ds.transaction(async (manager) => {
+      await manager.getRepository(ProblemFixSettings).save({ id: ROW, ...own, updatedBy });
+      const types = manager.getRepository(ProblemFixTicketType);
+      await types.createQueryBuilder().delete().execute();
+      if (ticketTypeIds.length > 0) await types.insert(ticketTypeIds.map((ticketTypeId) => ({ ticketTypeId })));
+    });
+  }
+
+  async typeRows(): Promise<ProblemFixTypeRow[]> {
+    const types = await this.ds.getRepository(TicketType).find({ order: { nameAr: 'ASC' } });
+    return types.map((t) => ({ id: t.id, deskId: t.deskId, nameAr: t.nameAr, nameEn: t.nameEn, isActive: t.isActive }));
+  }
+
+  async existingTypeIds(ids: string[]): Promise<string[]> {
+    if (ids.length === 0) return [];
+    const types = await this.ds.getRepository(TicketType).find({ select: { id: true }, where: { id: In(ids) } });
+    return types.map((t) => t.id);
+  }
+
+  async recentReplies(ticketId: string, count: number, length: number): Promise<string[]> {
+    const events = await this.ds.getRepository(TicketEvent).find({ select: { body: true }, where: { ticketId, type: 'reply' }, order: { createdAt: 'DESC' }, take: count });
+    return events.map((e) => (e.body ?? '').trim().slice(0, length)).filter((b) => b !== '');
   }
 
   async createRun(values: Pick<ProblemFixRunRow, 'ticketId' | 'startedBy' | 'mode' | 'startedAt' | 'expiresAt'>, tx: TransactionContext): Promise<ProblemFixRunRow | null> {
@@ -80,6 +105,12 @@ export class TypeOrmProblemFixRepository extends ProblemFixRepository {
     return ((await qb.execute()).affected ?? 0) > 0;
   }
 
+  async activeTicketIds(ticketIds: string[]): Promise<string[]> {
+    if (ticketIds.length === 0) return [];
+    const runs = await this.ds.getRepository(ProblemFixRun).find({ select: { ticketId: true }, where: { ticketId: In(ticketIds), status: In([...PROBLEM_FIX_ACTIVE_STATUSES]) } });
+    return runs.map((r) => r.ticketId);
+  }
+
   async expired(now: Date): Promise<ProblemFixRunRow[]> {
     const runs = await this.ds.getRepository(ProblemFixRun).find({ where: { status: In([...PROBLEM_FIX_ACTIVE_STATUSES]), expiresAt: LessThan(now) }, take: 100 });
     return runs.map(toRow);
@@ -87,6 +118,8 @@ export class TypeOrmProblemFixRepository extends ProblemFixRepository {
 
   async ticketFacts(ticketId: string): Promise<ProblemFixTicketFacts | null> {
     const t = await this.ds.getRepository(Ticket).findOneBy({ id: ticketId });
-    return t ? { id: t.id, number: Number(t.number), title: t.title, details: t.details, typeId: t.typeId, status: t.status, senderUserId: t.senderUserId } : null;
+    if (!t) return null;
+    const type = await this.ds.getRepository(TicketType).findOneBy({ id: t.typeId });
+    return { id: t.id, number: Number(t.number), title: t.title, details: t.details, typeId: t.typeId, typeNameAr: type?.nameAr ?? '', typeNameEn: type?.nameEn ?? '', status: t.status, senderUserId: t.senderUserId };
   }
 }

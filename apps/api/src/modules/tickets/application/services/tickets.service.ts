@@ -36,6 +36,7 @@ import { TicketAccessPolicy } from '../policies/ticket-access.policy';
 import { TicketReplyPolicy } from '../policies/ticket-reply.policy';
 import { TicketTransformer, type DeskNames } from '../transformers/ticket.transformer';
 import { TicketArchiveService } from './ticket-archive.service';
+import { ProblemFixService } from './problem-fix.service';
 import { TicketLifecycleService } from './ticket-lifecycle.service';
 import { TicketNotifier } from './ticket-notifier.service';
 import { TicketReplyNotices } from './ticket-reply-notices.service';
@@ -59,6 +60,7 @@ export class TicketsService {
     private readonly lifecycle: TicketLifecycleService,
     private readonly archive: TicketArchiveService,
     private readonly reactions: ReactionsService,
+    private readonly fixes: ProblemFixService,
     private readonly tx: TransactionRunner,
     private readonly clock: Clock,
     private readonly events: EventEmitter2,
@@ -92,7 +94,8 @@ export class TicketsService {
     const page = await this.tickets.list({ viewer, tab: query.tab, deskId: query.deskId, typeId: query.typeId, assigneeId: query.assigneeId, status: query.status, search: query.search, archive: { archived, afterDays }, groupBy: query.groupBy, sort: query.sort, dir: query.dir, page: query.page, pageSize: query.pageSize });
     const names = await this.deskNames(page.items.map((r) => r.deskId));
     const now = this.clock.now();
-    const result: Paginated<ReturnType<TicketTransformer['toListItem']>> = { ...page, items: page.items.map((r) => ({ ...this.transformer.toListItem(r, names.get(r.deskId), now, query.withDetails), canDelete: this.policy.mayDelete(viewer, r), canArchive: this.canArchive(viewer, r, archived) })) };
+    const fixable = viewer.canFix && !archived ? await this.fixes.fixableAmong(page.items) : null;
+    const result: Paginated<ReturnType<TicketTransformer['toListItem']>> = { ...page, items: page.items.map((r) => ({ ...this.transformer.toListItem(r, names.get(r.deskId), now, query.withDetails), canDelete: this.policy.mayDelete(viewer, r), canArchive: this.canArchive(viewer, r, archived), ...(fixable && { canFix: fixable.has(r.id) }) })) };
     return { ...result, groupBy: page.groupBy };
   }
 

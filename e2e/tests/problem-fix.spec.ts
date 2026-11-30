@@ -9,7 +9,7 @@ test.use({ storageState: ADMIN_STATE });
 const ORIGIN = { origin: 'http://localhost:4173' };
 const settled = (page: Page) => page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => undefined))));
 const CONTEXT = { pageTitle: 'التذاكر', path: '/tickets', language: 'ar', theme: 'light', viewport: '1280x720', browser: 'Chrome', appVersion: '', failedRequests: [], errors: [] };
-const FIX_OFF = { enabled: false, mode: 'dry_run', maxRunsPerDay: 5, maxFiles: 15, maxLines: 400 };
+const FIX_OFF = { enabled: false, mode: 'dry_run', maxRunsPerDay: 5, maxFiles: 15, maxLines: 400, ticketTypeIds: [] };
 
 /** A department that receives tickets, with a type the reports may become (the shared database may hold none yet). */
 async function ensureReportType(page: Page): Promise<string> {
@@ -88,7 +88,7 @@ test.describe('Solve with Claude: settings and the ticket page (FR-235, FR-239, 
     expect(sent.ok()).toBe(true);
     const { ticketId } = (await sent.json()) as { ticketId: string };
     // On, but the GitHub connection is not set up in the browser tests' database: the API says «not available» and the page offers nothing.
-    expect((await page.request.put('/api/problem-fix-settings', { data: { ...FIX_OFF, enabled: true }, headers: ORIGIN })).ok()).toBe(true);
+    expect((await page.request.put('/api/problem-fix-settings', { data: { ...FIX_OFF, enabled: true, ticketTypeIds: [typeId] }, headers: ORIGIN })).ok()).toBe(true);
     const state = (await (await page.request.get(`/api/tickets/${ticketId}/claude-fix`)).json()) as { available: boolean; reason: string };
     expect(state).toMatchObject({ available: false, reason: 'not_configured' });
     await page.goto(`/tickets/${ticketId}`);

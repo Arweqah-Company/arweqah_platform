@@ -6,12 +6,17 @@ import { me, server } from '../../../../test/msw';
 import { renderPage } from '../../../../test/render';
 import { ProblemFixSettingsCard } from './problem-fix-settings-card';
 
-const OFF = { enabled: false, mode: 'dry_run', maxRunsPerDay: 5, maxFiles: 15, maxLines: 400 };
+const OFF = { enabled: false, mode: 'dry_run', maxRunsPerDay: 5, maxFiles: 15, maxLines: 400, ticketTypeIds: [] as string[] };
+const TYPES = [
+  { id: '11111111-1111-4111-8111-111111111111', nameAr: 'مشاكل المنصة', nameEn: 'Platform problems', deskNameAr: 'تقنية المعلومات', deskNameEn: 'IT', isActive: true },
+  { id: '22222222-2222-4222-8222-222222222222', nameAr: 'طلب صلاحية', nameEn: 'Access request', deskNameAr: 'تقنية المعلومات', deskNameEn: 'IT', isActive: true },
+];
 
-function open(keys: string[], saved: unknown[] = []) {
+function open(keys: string[], saved: unknown[] = [], current = OFF) {
   server.use(
     http.get('*/api/me', () => HttpResponse.json(me(keys.map((key) => ({ key, scope: 'all' as const }))))),
-    http.get('*/api/problem-fix-settings', () => HttpResponse.json(OFF)),
+    http.get('*/api/problem-fix-settings', () => HttpResponse.json(current)),
+    http.get('*/api/problem-fix-settings/ticket-types', () => HttpResponse.json(TYPES)),
     http.put('*/api/problem-fix-settings', async ({ request }) => { const body = await request.json(); saved.push(body); return HttpResponse.json(body); }),
   );
   renderPage(<ProblemFixSettingsCard />);
@@ -29,7 +34,7 @@ describe('The automatic fix settings (FR-240)', () => {
     fireEvent.click(screen.getByRole('radio', { name: /يدمج في dev \(بيئة التجربة\)/ }));
     fireEvent.change(screen.getByLabelText('أقصى عدد تشغيلات في اليوم'), { target: { value: '3' } });
     fireEvent.click(await screen.findByRole('button', { name: 'حفظ إعدادات الحل التلقائي' }));
-    await vi.waitFor(() => expect(saved).toEqual([{ enabled: true, mode: 'dev_only', maxRunsPerDay: 3, maxFiles: 15, maxLines: 400 }]));
+    await vi.waitFor(() => expect(saved).toEqual([{ enabled: true, mode: 'dev_only', maxRunsPerDay: 3, maxFiles: 15, maxLines: 400, ticketTypeIds: [] }]));
   });
 
   it('warns that merging into live works only where the server allows it', async () => {
@@ -67,5 +72,24 @@ describe('The automatic fix settings (FR-240)', () => {
     );
     renderPage(<ProblemFixSettingsCard />);
     expect(await screen.findByRole('alert')).toBeInTheDocument();
+  });
+
+  it('picks the ticket types the button shows on (FR-248), says so when none is picked, and saves the pick', async () => {
+    const saved: unknown[] = [];
+    open(EDIT, saved);
+    await screen.findByRole('button', { name: 'حفظ إعدادات الحل التلقائي' });
+    expect(screen.getByText('لم يُختر أي نوع: لن يظهر الزر على أي تذكرة.')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('combobox', { name: 'أنواع التذاكر التي يظهر عليها الزر' }));
+    fireEvent.click(await screen.findByRole('option', { name: /طلب صلاحية/ }));
+    expect(await screen.findByText('طلب صلاحية', { selector: 'p' })).toBeInTheDocument();
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' });
+    fireEvent.click(screen.getByRole('button', { name: 'حفظ إعدادات الحل التلقائي' }));
+    await vi.waitFor(() => expect(saved).toEqual([expect.objectContaining({ ticketTypeIds: [TYPES[1]?.id] })]));
+  });
+
+  it('shows the picked types, and locks the field without the key to change them', async () => {
+    open([CorePermission.TicketsReportSettingsView], [], { ...OFF, ticketTypeIds: [TYPES[0]!.id] });
+    expect(await screen.findByText('مشاكل المنصة', { selector: 'p' })).toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: 'أنواع التذاكر التي يظهر عليها الزر' })).toBeDisabled();
   });
 });

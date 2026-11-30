@@ -197,6 +197,8 @@ export interface TicketViewer {
   canExport: boolean;
   /** Whether the person's role has the key to open their archive of tickets. */
   canArchiveView: boolean;
+  /** Whether the person holds the key to start «Solve with Claude» (the list then marks the rows it may be started on). */
+  canFix: boolean;
   /** How far the archive and restore keys reach (FR-245): the person's own tickets, or also those of the people in the scope. */
   archive: ArchiveReach;
   restore: ArchiveReach;
