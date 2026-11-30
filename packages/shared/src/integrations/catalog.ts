@@ -3,7 +3,7 @@
  * drives the API (what is required, what is secret, what is valid) and the web (which fields the form shows), so a
  * provider is added here once. Secrets are stored encrypted and never sent back to the browser.
  */
-export const INTEGRATION_KINDS = ['translation', 'email', 'captcha', 'ai', 'geoip'] as const;
+export const INTEGRATION_KINDS = ['translation', 'email', 'captcha', 'ai', 'geoip', 'github'] as const;
 export type IntegrationKind = (typeof INTEGRATION_KINDS)[number];
 
 export const TRANSLATION_PROVIDERS = ['aws', 'google', 'azure'] as const;
@@ -11,7 +11,8 @@ export const EMAIL_PROVIDERS = ['smtp', 'ses', 'sendgrid', 'graph'] as const;
 export const CAPTCHA_PROVIDERS = ['turnstile'] as const;
 export const AI_PROVIDERS = ['anthropic', 'compatible'] as const;
 export const GEOIP_PROVIDERS = ['maxmind'] as const;
-export const PROVIDERS_OF = { translation: TRANSLATION_PROVIDERS, email: EMAIL_PROVIDERS, captcha: CAPTCHA_PROVIDERS, ai: AI_PROVIDERS, geoip: GEOIP_PROVIDERS } as const;
+export const GITHUB_PROVIDERS = ['github'] as const;
+export const PROVIDERS_OF = { translation: TRANSLATION_PROVIDERS, email: EMAIL_PROVIDERS, captcha: CAPTCHA_PROVIDERS, ai: AI_PROVIDERS, geoip: GEOIP_PROVIDERS, github: GITHUB_PROVIDERS } as const;
 /** The model used until the administrator picks another one in the AI settings. */
 export const AI_DEFAULT_MODEL = 'claude-opus-5-5';
 /** The free option out of the box: Google Gemini's OpenAI-compatible address and one of its free-tier models (Google's pricing page, 2026-11-09). */
@@ -22,10 +23,11 @@ export type EmailProviderKey = (typeof EMAIL_PROVIDERS)[number];
 export type CaptchaProviderKey = (typeof CAPTCHA_PROVIDERS)[number];
 export type AiProviderKey = (typeof AI_PROVIDERS)[number];
 export type GeoipProviderKey = (typeof GEOIP_PROVIDERS)[number];
-export type ProviderKey = TranslationProviderKey | EmailProviderKey | CaptchaProviderKey | AiProviderKey | GeoipProviderKey;
+export type GithubProviderKey = (typeof GITHUB_PROVIDERS)[number];
+export type ProviderKey = TranslationProviderKey | EmailProviderKey | CaptchaProviderKey | AiProviderKey | GeoipProviderKey | GithubProviderKey;
 
 /** How a value is checked beyond "not empty". */
-export type FieldFormat = 'sender' | 'email' | 'url' | 'public-url' | 'service-account-json';
+export type FieldFormat = 'sender' | 'email' | 'url' | 'public-url' | 'service-account-json' | 'github-repo' | 'workflow-file';
 
 export interface ProviderField {
   key: string;
@@ -66,6 +68,8 @@ export const PROVIDER_FIELDS: Record<ProviderKey, ProviderField[]> = {
   compatible: [secret('apiKey'), text('baseUrl', { format: 'public-url', defaultValue: COMPATIBLE_DEFAULT_URL }), text('model', { defaultValue: COMPATIBLE_DEFAULT_MODEL })],
   // MaxMind's free GeoLite2 city database: the platform downloads it with these two values (the account number is public, the license key is secret) and looks cities up on its own server.
   maxmind: [text('accountId'), secret('licenseKey')],
+  // «Solve with Claude»: the repository (`owner/name`), the workflow file that runs Claude (on the main branch) a fine-grained token that may only start workflows of this repository, and the shared secret from which the workflow proves itself to the platform (the same text is a GitHub secret).
+  github: [text('repository', { format: 'github-repo' }), text('workflowFile', { format: 'workflow-file', defaultValue: 'problem-fix.yml' }), secret('token'), secret('callbackSecret')],
   graph: [text('tenantId'), text('clientId'), secret('clientSecret'), text('sender', { format: 'email' })],
 };
 
@@ -75,6 +79,10 @@ export function isProviderOf(kind: IntegrationKind, key: string): key is Provide
 
 const SENDER = /^([^<>@]+<[^<>@\s]+@[^<>@\s]+\.[^<>@\s]+>|[^<>@\s]+@[^<>@\s]+\.[^<>@\s]+)$/;
 const EMAIL = /^[^<>@\s]+@[^<>@\s]+\.[^<>@\s]+$/;
+/** `owner/name`: letters, digits, dots, dashes and underscores only (no path tricks). */
+const GITHUB_REPO = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})\/[A-Za-z0-9._-]{1,100}$/;
+/** A file name in `.github/workflows` (never a path). */
+const WORKFLOW_FILE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,80}\.ya?ml$/;
 
 function isHttpsUrl(value: string): boolean {
   try {
@@ -127,6 +135,10 @@ function formatProblem(format: FieldFormat, value: string): boolean {
       return !isPublicHttpsUrl(value.trim());
     case 'service-account-json':
       return serviceAccountProblem(value);
+    case 'github-repo':
+      return !GITHUB_REPO.test(value.trim());
+    case 'workflow-file':
+      return !WORKFLOW_FILE.test(value.trim());
   }
 }
 

@@ -15,6 +15,7 @@ function open(keys: string[], saved: unknown[] = []) {
     http.get('*/api/me', () => HttpResponse.json(me(keys.map((key) => ({ key, scope: 'all' as const }))))),
     http.get('*/api/problem-report-settings', () => HttpResponse.json(OFF)),
     http.get('*/api/problem-report-settings/types', () => HttpResponse.json(TYPES)),
+    http.get('*/api/problem-fix-settings', () => HttpResponse.json({ enabled: false, mode: 'dry_run', maxRunsPerDay: 5, maxFiles: 15, maxLines: 400 })),
     http.put('*/api/problem-report-settings', async ({ request }) => { const body = await request.json(); saved.push(body); return HttpResponse.json(body); }),
   );
   renderPage(<ProblemReportSettingsTab />);
@@ -60,6 +61,7 @@ describe('Problem report settings (FR-195)', () => {
       http.get('*/api/me', () => HttpResponse.json(me([{ key: CorePermission.TicketsReportSettingsView, scope: 'all' as const }]))),
       http.get('*/api/problem-report-settings', () => HttpResponse.json(OFF)),
       http.get('*/api/problem-report-settings/types', () => HttpResponse.json({ statusCode: 500, code: 'INTERNAL', message: 'x' }, { status: 500 })),
+      http.get('*/api/problem-fix-settings', () => HttpResponse.json({ enabled: false, mode: 'dry_run', maxRunsPerDay: 5, maxFiles: 15, maxLines: 400 })),
     );
     renderPage(<ProblemReportSettingsTab />);
     expect(await screen.findByRole('alert')).toBeInTheDocument();

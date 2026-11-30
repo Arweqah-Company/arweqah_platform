@@ -15,6 +15,7 @@ Here the leader of a unit decides whether the unit receives tickets, what the se
 
 | Action | What happens | Permission |
 |---|---|---|
+| Set the automatic archive days (FR-233) | The **Automatic archive** card at the top of the page (shown only to whoever holds the key): after how many days a closed ticket leaves everyone's lists (1 to 365, 30 at first, and never less than the longest reopen window of any department). It is one number for the whole platform, not per unit | `tickets.settings_edit` (Edit the days after which closed tickets are archived automatically) |
 | Choose the unit | Shows the setup of that unit (a tree picker, with search) | `tickets.setup_view` |
 | Change reception, descriptions, durations and Save | Saves the unit's settings | `tickets.setup_edit` (Edit a unit's reception and durations) |
 | Add type | Opens a popup for a new kind of ticket | `tickets.type_create` (Add a ticket type) |

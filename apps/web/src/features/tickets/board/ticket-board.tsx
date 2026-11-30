@@ -11,12 +11,14 @@ import { ActionDialog } from '../details/ticket-actions';
 import { TicketCard, TicketCardBody } from './ticket-card';
 import { ACTION_KEY, moveAction, moveTargets } from './ticket-moves';
 
-function TicketColumn({ status, tickets, targetsOf, onMove }: { status: TicketStatus; tickets: TicketListItemDto[]; targetsOf: (ticket: TicketListItemDto) => TicketStatus[]; onMove: (ticket: TicketListItemDto, to: TicketStatus) => void }) {
+type Ticked = { selected: ReadonlySet<string>; toggle: (id: string) => void };
+
+function TicketColumn({ status, tickets, targetsOf, onMove, ticked }: { status: TicketStatus; tickets: TicketListItemDto[]; targetsOf: (ticket: TicketListItemDto) => TicketStatus[]; onMove: (ticket: TicketListItemDto, to: TicketStatus) => void; ticked?: Ticked }) {
   const { t } = useTranslation('tickets');
   const { setNodeRef, isOver } = useDroppable({ id: status });
   return (
     <KanbanColumn columnRef={setNodeRef} title={t(`status.${status}`)} count={tickets.length} highlighted={isOver}>
-      {tickets.map((x) => <TicketCard key={x.id} ticket={x} targets={targetsOf(x)} onMove={onMove} />)}
+      {tickets.map((x) => <TicketCard key={x.id} ticket={x} targets={targetsOf(x)} onMove={onMove} selection={ticked && { selected: ticked.selected.has(x.id), onToggle: () => ticked.toggle(x.id) }} />)}
     </KanbanColumn>
   );
 }
@@ -26,7 +28,7 @@ function TicketColumn({ status, tickets, targetsOf, onMove }: { status: TicketSt
  * and the person holds its key (the unit asks to close or closes without execution; the sender confirms, declines or reopens). Every move opens
  * the action's own window (an optional message) and the API decides: a refusal shows in the window and the card stays.
  */
-export function TicketBoard({ tickets }: { tickets: TicketListItemDto[] }) {
+export function TicketBoard({ tickets, ticked }: { tickets: TicketListItemDto[]; ticked?: Ticked }) {
   const { t } = useTranslation('tickets');
   const viewerId = useMe().data?.id;
   const { can } = usePermissions();
@@ -50,7 +52,7 @@ export function TicketBoard({ tickets }: { tickets: TicketListItemDto[] }) {
   return (
     <DndContext sensors={sensors} onDragStart={(e) => setDragged(find(e.active.id))} onDragEnd={onEnd} onDragCancel={() => setDragged(null)}>
       <div className="flex gap-3 overflow-x-auto pb-2" tabIndex={0} role="region" aria-label={t('board.label')}>
-        {TICKET_STATUSES.map((status) => <TicketColumn key={status} status={status} tickets={tickets.filter((x) => x.status === status)} targetsOf={targetsOf} onMove={move} />)}
+        {TICKET_STATUSES.map((status) => <TicketColumn key={status} status={status} tickets={tickets.filter((x) => x.status === status)} targetsOf={targetsOf} onMove={move} ticked={ticked} />)}
       </div>
       <DragOverlay>{dragged && <div className="w-72 rounded-2xl border border-link bg-white p-3 shadow-lg"><TicketCardBody ticket={dragged} /></div>}</DragOverlay>
       {asking && <ActionDialog ticketId={asking.ticket.id} action={asking.action} onClose={() => setAsking(null)} />}

@@ -11,6 +11,10 @@ export const TICKET_AUDIT = {
   reopened: 'ticket.reopened',
   reassigned: 'ticket.reassigned',
   deleted: 'ticket.deleted',
+  archived: 'ticket.archived',
+  restored: 'ticket.restored',
+  archivedClosed: 'ticket.archived_closed',
+  archiveSettingsUpdated: 'ticket.archive_settings_updated',
   deskUpdated: 'ticket.desk.updated',
   typeCreated: 'ticket.type.created',
   typeUpdated: 'ticket.type.updated',
@@ -18,8 +22,15 @@ export const TICKET_AUDIT = {
   personalReassigned: 'ticket.personal.reassigned',
   problemReported: 'ticket.problem_reported',
   problemReportSettingsUpdated: 'ticket.problem_report_settings_updated',
+  problemFixStarted: 'problem_fix.started',
+  problemFixDispatched: 'problem_fix.dispatched',
+  problemFixStage: 'problem_fix.stage',
+  problemFixFinished: 'problem_fix.finished',
+  problemFixStopped: 'problem_fix.stopped',
+  problemFixExpired: 'problem_fix.expired',
+  problemFixSettingsUpdated: 'problem_fix.settings_updated',
 } as const;
 
-export const TICKET_TOPICS = { autoClose: 'tickets.auto-close' } as const;
+export const TICKET_TOPICS = { autoClose: 'tickets.auto-close', problemFixDispatch: 'tickets.problem-fix.dispatch' } as const;
 
 export type NoticeKind = 'created' | 'reply' | 'closeRequested' | 'closedNotExecuted' | 'autoClosed' | 'reopened' | 'stale' | 'personalMoved' | 'reassigned' | 'mentioned' | 'replyAnswered' | 'replyReacted';

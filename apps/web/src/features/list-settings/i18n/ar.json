@@ -589,6 +589,19 @@
         "status": "الحالة",
         "active": "قيد الاستخدام"
       }
+    },
+    "github-providers": {
+      "name": "خدمات الربط مع GitHub",
+      "columns": {
+        "provider": "الخدمة",
+        "status": "الحالة",
+        "tested": "آخر تجربة",
+        "active": "قيد الاستخدام"
+      },
+      "filters": {
+        "status": "الحالة",
+        "active": "قيد الاستخدام"
+      }
     }
   },
   "listHint": "العمود الأول (الاسم) يبقى دائمًا.",

@@ -18,6 +18,9 @@ A ticket is the official way to ask another department for something: you choose
 | New ticket | Opens the two-step popup to send a ticket | `tickets.create` (Send a new ticket) |
 | Open a ticket | Click the row, or the eye icon, to open its page | `tickets.view` |
 | Report a problem | The **bug** button («Report a problem») in the bottom corner of the screen beside the assistant's button, on every page and over every open pop-up window (FR-226) (shown while the administrator has reports on): takes a screenshot of the screen, asks for a line about the problem, and sends it as a ticket of the type the administrator chose; see «Reporting a problem in the platform» below | `tickets.report_problem` (Report a problem in the platform; every role holds it by default) |
+| Solve a problem report with Claude | The **Solve with Claude** button on the page of an open ticket of the problem-report type (in the card «Automatic fix»): Claude fixes the problem and the platform follows it step by step; see «Solving a problem report with Claude» below | `tickets.fix_with_claude` (Solve a problem report with Claude (fix, merge and deploy automatically)). **No role holds it by default: the owner gives it to themselves** on the permissions page |
+| See the automatic fix card | The card with the steps, the pull requests, why a run stopped and the earlier tries | `tickets.fix_with_claude_view` (View the automatic fix card and its history) |
+| Stop an automatic fix | The **Stop** button on the card, while a run is active | `tickets.fix_with_claude_stop` (Stop an automatic fix run) |
 | Reply | Writes an answer with files and mentions | `tickets.reply` (Reply to and handle tickets) |
 | Answer a reply | Replies to one reply, one level only | `tickets.comment_reply` (Answer a reply inside a ticket) |
 | Mention with @ | Names a colleague in a reply | `tickets.comment_mention` (Mention a colleague with @ in a ticket reply) |
@@ -34,6 +37,9 @@ A ticket is the official way to ask another department for something: you choose
 | Reassign | A unit head hands an open ticket of their unit to someone on their team | `tickets.reassign` (Reassign a ticket to another employee) |
 | Quick reply | On the board, a short reply from the card | `tickets.reply` |
 | Move a ticket between the board's columns (FR-227) | Drag the card by its handle (or choose the column in the «Move ticket … to» menu under the handle, for the keyboard and the phone) to the column you want; the action's window opens with an **optional message**: **Open → Waiting for confirmation** = ask to close (`tickets.request_close`); **Open → Closed** = close without execution (`tickets.close_without_execution`), which the handling unit does; **Waiting → Closed** = confirm the closing for the sender (`tickets.confirm_close`) or close without execution for the unit; **Waiting → Open** = decline the closing for the sender (`tickets.decline_close`); **Closed → Open** = reopen for the sender within the window (`tickets.reopen`). A card with no move your keys allow has no handle and no menu, and whatever the server refuses (out of your reach, window over) shows in the window and the card stays. | The same action keys |
+| Archive closed tickets (FR-233) | **Archive closed** in the page header hides from **your own** lists every closed ticket the current tab, search and filters show, after a window that says how many; the **archive icon** on a closed row or on a closed card of the board (and the **Archive** button on a closed ticket's page) does the same for one ticket; tick the boxes of several closed tickets (table, cards or board) and press **Archive selected** in the bar that appears to archive just those (FR-244). Nobody else's lists change: the sender and the handler still see it | `tickets.archive` (Archive closed tickets). Its reach (FR-245): **own** (the default for an employee) = tickets you sent, handle, or of a desk you manage; **unit and below** (the default for a unit head) = also those of the people in your unit and below; **all** (the system administrator) = the whole company. A ticket you see outside this reach has no archive icon or box |
+| See my archive | **Archive** in the page header shows your archived tickets as a table or cards (no board: nothing moves there); **Current tickets** goes back | `tickets.archive_view` (View my archive of tickets) |
+| Restore from the archive | The **restore icon** on a row of the archive (or **Restore** on the ticket's page) brings the ticket back to your lists | `tickets.restore` (Restore a ticket from my archive; the same reach as archiving) |
 | Export | The «Export» button of the list's toolbar: choose the scope (the tickets on this page, or all the results of the tab, search and filters you have on), the columns and the file type (Excel, CSV). The file holds the number, title, **the ticket's text**, department, type, sender, handler, status, priority, needed-by date, send date and last activity. You export only the tickets you can see, never more | `tickets.export` (Export the ticket list); not held by the «Employee» role, held by the head role of every unit |
 
 The tickets list has no import button. Tickets are sent one by one from the popup, not from a file.
@@ -43,7 +49,7 @@ The tickets list has no import button. Tickets are sent one by one from the popu
 **Send a ticket**
 
 1. Click **New ticket**.
-2. Step 1: type in «What do you need?», or narrow by department and kind (regular or personal). Choose the view «By department» or «Compact list». Click the kind you want.
+2. Step 1: type in «What do you need?», or narrow by department and kind (regular or personal). Choose the view «By department» or «Compact list». In the compact list each kind shows its **description** on one line under its name (cut with «…», full text on hover), preceded by the department's name while «All departments» is chosen; a kind with no description shows the department's name instead. Click the kind you want.
 3. Step 2: write the title (required) and the details, choose the needed-by date, mark the ticket urgent if needed, and attach up to 5 files.
 4. Press **Send** (or `Ctrl+Enter`). The message «The ticket was sent» appears and the ticket gets its number.
 
@@ -129,6 +135,25 @@ Something does not work? Press the **bug** button («Report a problem»): it is 
 
 The administrator sets all of this in **Settings → Problem reports** (see the Settings page).
 
+### Solving a problem report with Claude
+
+The owner can send a problem report (a ticket of the type the administrator chose in Settings → Problem reports) to Claude, which looks for the cause in the code, fixes it and prepares the change. Nobody else sees the button or the card: the four keys of this feature are given to no role.
+
+1. Open the ticket. If the automatic fix is on, GitHub is connected and the ticket is open, the card **Automatic fix** shows the button **Solve with Claude**.
+2. A window names the ticket and says in plain words how far this run may go: **trial** (only opens a pull request, nothing is merged or published), **merges into dev** (after the checks pass, the fix is merged and published on the staging environment), or **merges into dev and live** (also into production). The report text and the page details are sent to Claude through GitHub; the screenshot is not. Press **Start the fix**: pressing it is the order for this fix and no other.
+3. The card shows the steps (sent to GitHub, Claude is fixing, pull request into dev, merged into dev, then the same for live in the third mode, and the answer on the ticket), the one working now, who started it and when, the links of the pull requests and the entry the run wrote in the fixes log, and it refreshes by itself every 15 seconds while a run is active. **Stop** cancels the run on GitHub (it asks first: a merge that already happened stays).
+4. When the run ends, everyone who holds `tickets.fix_with_claude_view` and whoever pressed the button get a notice that opens the ticket: solved, solved but needs a look, or could not finish.
+5. On a finished fix, the ticket gets Claude's explanation in plain language as a **request to close**, written in the name of the person who pressed the button; the employee who sent the report confirms or rejects it as for any closing. If the run could not finish, the employee reads only a short neutral line and the reason stays on the card.
+
+| Rule | Value |
+|---|---|
+| One run at a time | A ticket cannot start a second run while one is active |
+| Daily limit | The number the administrator set (default 5) for all tickets together, from midnight Riyadh time |
+| What is never merged by itself | A change to the workflows, the scripts, the dependencies or the database migrations; a change larger than the limits; a fix without a test that failed before it. The run stops and waits for a person |
+| After the merge | The fix stays: **Stop** does not undo a merge that already happened |
+
+The administrator sets this in **Settings → Problem reports → Automatic fix** and **Settings → GitHub** (see the Settings page).
+
 ### Workflow
 
 **What happens when someone raises a ticket**
@@ -193,6 +218,7 @@ Replying never changes the status by itself, except a sender's reply while the t
 - Notices (in the app, and by e-mail for important ones) carry only the ticket number and the department, never its text. The person you mention is told, and so is the person whose reply you answer. (FR-39)
 - **Editing my reply:** only the author, for 15 minutes after sending, and only while the ticket takes replies (a closed ticket does not). After that the pencil disappears and the API refuses. The reply keeps its place, files and answers and shows «edited»; the mentions are recalculated by the reply rules and **only people newly named are told**. The audit log records the edit without the text. (FR-205)
 - **Reactions:** anybody who can see the ticket and holds `tickets.reply_react` reacts to a **reply**, or to the **message written when closing was asked, refused or done without execution** (not to a step with no message) (FR-219), with one of six reactions, **one per person per reply**: choosing another replaces it and choosing yours again removes it. Each reaction shows as a chip with its count; your own is highlighted and **the names appear when you hover** (up to 20 names; the count is complete). A person without the key sees the chips but not the smiley. A closed ticket still takes reactions. The author of the reply gets **one notice per new reaction** (in the app); changing or removing a reaction, or reacting to your own reply, tells nobody. (FR-206, FR-207)
+- **Archive (FR-233):** only a **closed** ticket can be archived (an open one is refused). The archive is **yours**: it never hides the ticket from the sender, the handler or the unit. The platform also takes a closed ticket out of **everyone's** lists after the number of days set in Ticket setup (30 at first, counted from the closing; from your restore if you took it back), and a **reopened** ticket returns to everyone's lists. A ticket in the archive is still opened by its link and its notices still reach you. «Archive closed» takes only the closed tickets of the tab, search and filters you have on.
 - Two people changing a ticket at the same moment: the second action is refused and must be repeated.
 
 ### Tips / common problems

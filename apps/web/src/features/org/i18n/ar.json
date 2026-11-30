@@ -45,8 +45,7 @@
   "mode": {
     "shared": "مشتركة",
     "perCompany": "لكل شركة",
-    "inherited": "موروثة",
-    "inheritedFromParent": "موروثة من الأب"
+    "inherited": "موروثة"
   },
   "status": {
     "inForce": "سارية",

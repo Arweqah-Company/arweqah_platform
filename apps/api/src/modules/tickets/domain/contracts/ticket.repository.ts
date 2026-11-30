@@ -23,6 +23,8 @@ export abstract class TicketRepository {
   /** Applies the patch only if the revision is still `expectedRevision` (and bumps it); false when someone else changed the ticket first. */
   abstract patch(id: string, expectedRevision: number, patch: TicketPatch, tx: TransactionContext): Promise<boolean>;
   abstract list(filters: TicketListFilters): Promise<Paginated<TicketRow> & { groupBy: TicketGrouping | null }>;
+  /** Archives for the viewer every closed ticket the filters show and they have not archived yet (the filters' archive part is ignored); returns how many. */
+  abstract archiveClosed(filters: TicketListFilters): Promise<number>;
   abstract events(ticketId: string): Promise<TicketEventRow[]>;
   abstract attachments(eventIds: string[]): Promise<AttachmentRow[]>;
   abstract mentions(eventIds: string[]): Promise<MentionRow[]>;

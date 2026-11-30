@@ -1,4 +1,8 @@
 import type {
+  ArchiveClosedInput,
+  ArchiveClosedResultDto,
+  TicketArchiveSettingsDto,
+  TicketArchiveSettingsInput,
   CreateTicketInput,
   EditTicketReplyInput,
   ReactionInput,
@@ -74,6 +78,14 @@ export function useDeleteTicket(id: string) {
     },
   });
 }
+/** Archiving closed tickets, for the person only (FR-233): one ticket, a ticket taken back, and every closed ticket the list shows. */
+export const useArchiveTicket = (id: string) => useTicketMutation(() => apiClient.request<void>(`/tickets/${id}/archive`, { method: 'POST' }));
+export const useRestoreTicket = (id: string) => useTicketMutation(() => apiClient.request<void>(`/tickets/${id}/restore`, { method: 'POST' }));
+export const useArchiveClosed = () => useTicketMutation((input: ArchiveClosedInput) => apiClient.post<ArchiveClosedResultDto>('/tickets/archive-closed', input));
+
+/** The platform's days for the automatic archive (setup page, for whoever holds the key). */
+export const useArchiveSettings = (enabled: boolean) => useQuery({ queryKey: [KEY, 'archive-settings'], enabled, queryFn: () => apiClient.get<TicketArchiveSettingsDto>('/tickets/setup/archive') });
+export const useSaveArchiveSettings = () => useTicketMutation((input: TicketArchiveSettingsInput) => apiClient.put<TicketArchiveSettingsDto>('/tickets/setup/archive', input));
 export const useChooseHandler = (id: string) => useTicketMutation((handlerUserId: string) => apiClient.post<TicketDto>(`/tickets/${id}/handler`, { handlerUserId }));
 export const useTicketReassign = (id: string) => useTicketMutation((assigneeUserId: string) => apiClient.post<TicketDto>(`/tickets/${id}/reassign`, { assigneeUserId }));
 

@@ -14,6 +14,10 @@ concurrency:
 permissions:
   contents: read
 
+# GitHub bills the minutes of every job, and the same code used to go through the whole CI four times (pull request, push to dev, pull
+# request dev -> main, push to main). Decision 587: the code that already passed as a push to dev is not run again for the release, the
+# browser and API suites wait for `quality`, and the ZAP scan runs weekly (security.yml), not on every push.
+
 # Test-only values; production secrets live in the server .env, never in GitHub.
 env:
   NODE_ENV: test
@@ -33,7 +37,29 @@ env:
   SEED_ADMIN_TOTP_SECRET: JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP
 
 jobs:
+  # Cheap check (about one minute): did this very code already pass the whole CI as a push to dev? Only the release (pull request into
+  # main, push to main) can say yes; everything else runs in full. Any error answers "false", so a doubt always means running everything.
+  gate:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      tested: ${{ steps.gate.outputs.tested }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - id: gate
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_REF: ${{ github.base_ref }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          SHA: ${{ github.sha }}
+        run: echo "tested=$(scripts/ci-already-tested.sh)" >> "$GITHUB_OUTPUT"
+
   quality:
+    needs: gate
+    if: needs.gate.outputs.tested != 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -47,9 +73,21 @@ jobs:
       - run: npm ci
       - run: npx turbo run lint typecheck build test --cache-dir=.turbo
       - run: npm run dup
+      # «Solve with Claude» (docs/plans/phase-10-problem-fix.md): the guards and the pipeline's tests, the generated log, and the workflow's own lint.
+      - run: node --test scripts/problem-fix/*.test.mjs
+      - run: node scripts/build-problem-fixes-log.mjs --check
+      - name: Lint the problem-fix workflow (actionlint 1.7.12, checksum checked)
+        run: |
+          curl -fsSL -o actionlint.tar.gz https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz
+          echo "8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8  actionlint.tar.gz" | sha256sum -c -
+          tar xzf actionlint.tar.gz actionlint
+          ./actionlint .github/workflows/problem-fix.yml
 
   e2e-api:
-    # No `needs: quality`: the suites start together with it, so the wall time is the slowest job's, not quality plus the slowest (decision 379).
+    needs: [gate, quality]
+    if: needs.gate.outputs.tested != 'true'
+    # Waits for `quality` (decision 587): a lint, type or unit failure no longer pays for seven browser and API runners; the wall time is
+    # quality plus the slowest shard (decision 379 had traded minutes for time).
     # Three shards of spec files, each with its own PostgreSQL service (one database per runner, as the browser suite's shards).
     runs-on: ubuntu-latest
     strategy:
@@ -73,6 +111,8 @@ jobs:
       - run: npm run test:e2e:api
 
   e2e-web:
+    needs: [gate, quality]
+    if: needs.gate.outputs.tested != 'true'
     runs-on: ubuntu-latest
     # The browser tests share one database and run one after the other, so one runner took about 30 minutes: the files are split over four
     # runners, each with its own database, and the wall time is the slowest shard's (decision 253); the files are shared out by how long
@@ -110,14 +150,6 @@ jobs:
           retention-days: 7
 
   security:
+    # The light scans (dependencies, secrets, Semgrep, Trivy fs) always run, they cost about five minutes and advisories can land between
+    # dev and main. The ZAP scan is weekly (security.yml, decision 587), not part of the push.
     uses: ./.github/workflows/security.yml
-    with:
-      # The ZAP scan (four shards) is the heaviest part: it runs on the push to main or dev, which also gates the deploy, not on every pull request.
-      run_dast: ${{ github.event_name == 'push' }}
-      start_command: >-
-        npm run build &&
-        npm run db:migrate &&
-        (node apps/api/dist/main.js &) &&
-        (npm run preview -w @arweqah-platform/web &)
-      target_url: http://localhost:4173
-      openapi_url: http://localhost:3000/api/docs/openapi.json

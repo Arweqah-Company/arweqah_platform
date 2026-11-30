@@ -45,8 +45,7 @@
   "mode": {
     "shared": "Shared",
     "perCompany": "Per company",
-    "inherited": "inherited",
-    "inheritedFromParent": "inherited from the parent"
+    "inherited": "inherited"
   },
   "status": {
     "inForce": "In force",

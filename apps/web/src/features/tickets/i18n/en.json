@@ -439,5 +439,140 @@
     "createdDesc": "Newest first",
     "createdAsc": "Oldest first",
     "activityAsc": "Oldest activity first"
+  },
+  "fix": {
+    "title": "Automatic fix",
+    "stepsLabel": "Steps of the fix",
+    "step": {
+      "dispatched": "Sent to GitHub",
+      "fixing": "Claude is fixing",
+      "dev_pr_open": "Pull request into dev",
+      "dev_merged": "Merged into dev",
+      "live_pr_open": "Pull request into live",
+      "live_merged": "Merged into live",
+      "completed": "Answer on the ticket"
+    },
+    "stepState": {
+      "done": "Done",
+      "current": "Now",
+      "upcoming": "Waiting",
+      "stopped": "Stopped here"
+    },
+    "status": {
+      "queued": "Waiting to start",
+      "dispatched": "Sent to GitHub",
+      "fixing": "Fixing",
+      "dev_pr_open": "Pull request open",
+      "dev_merged": "Merged into dev",
+      "live_pr_open": "Live pull request open",
+      "live_merged": "Merged into live",
+      "completed": "Solved",
+      "completed_with_warning": "Solved, needs a look",
+      "needs_human": "Needs a person",
+      "live_deploy_failed": "Live deploy failed",
+      "failed": "Failed",
+      "cancelled": "Stopped"
+    },
+    "mode": {
+      "dry_run": {
+        "name": "Trial: only opens the pull request",
+        "what": "Claude fixes the problem and opens a pull request, but nothing is merged and nothing is published."
+      },
+      "dev_only": {
+        "name": "Merges into dev (staging)",
+        "what": "After the checks pass, the fix is merged into dev and published on staging. Production is not touched."
+      },
+      "dev_and_live": {
+        "name": "Merges into dev and live",
+        "what": "After the checks pass, the fix is merged into dev and then into production (live) and published there."
+      }
+    },
+    "outcome": {
+      "code_fix": "A code fix",
+      "no_code": "Not a code problem",
+      "needs_human": "Needs a person",
+      "failed": "Failed"
+    },
+    "devPr": "Pull request into dev",
+    "livePr": "Pull request into live",
+    "logEntry": "Run record",
+    "startedBy": "Started by",
+    "startedAt": "Started",
+    "finishedAt": "Finished",
+    "reason": "Why it stopped",
+    "noRuns": "No fix has been tried on this ticket yet.",
+    "closedNote": "The ticket is closed, so a new fix cannot start.",
+    "cancelledNote": "This run was stopped. A merge that had already happened stays.",
+    "history_one": "Earlier try ({{count}})",
+    "history_other": "Earlier tries ({{count}})",
+    "started": "The automatic fix has started",
+    "start": {
+      "button": "Solve with Claude",
+      "title": "Solve ticket {{number}} with Claude",
+      "intro": "Claude reads the report, looks for the cause in the code, fixes it and prepares the change. The report text and the page details are sent to Claude through GitHub; the screenshot is not.",
+      "after": "When the run ends you get a notice, and the ticket gets the explanation and a request for the employee to confirm closing.",
+      "confirm": "Start the fix"
+    },
+    "stop": {
+      "button": "Stop",
+      "title": "Stop the automatic fix?",
+      "description": "The run is cancelled on GitHub and its next reports are refused. A merge that already happened stays: it is not undone.",
+      "confirm": "Stop the run",
+      "done": "The run was stopped"
+    }
+  },
+  "fixSettings": {
+    "title": "Automatic fix",
+    "description": "The «Solve with Claude» button on problem report tickets: whether it works, how far a run may go, and the limits that keep it small and cheap. It also needs the GitHub connection (Settings → GitHub).",
+    "saved": "The automatic fix settings were saved",
+    "save": "Save automatic fix settings",
+    "enabled": "Switch on the automatic fix",
+    "enabledHint": "Without it the button never shows on a ticket.",
+    "mode": "How far a run may go",
+    "liveWarning": "Merging into production works only on the server that allows it (the production server). Anywhere else a run never goes beyond dev.",
+    "maxRunsPerDay": "Most runs in a day",
+    "maxRunsPerDayHint": "Counted from midnight, Riyadh time, for all tickets together.",
+    "maxFiles": "Most files a fix may change",
+    "maxFilesHint": "A larger fix is not merged by itself: it waits for a person.",
+    "maxLines": "Most lines a fix may change",
+    "maxLinesHint": "Added and removed lines together.",
+    "range": "Enter a whole number between {{min}} and {{max}}."
+  },
+  "archive": {
+    "closedButton": "Archive closed",
+    "confirmTitle": "Archive the closed tickets?",
+    "confirmDescription_one": "One closed ticket will leave your lists only; the sender and the handler are not affected. Find it under «Archive» and take it back whenever you like.",
+    "confirmDescription_other": "{{count}} closed tickets will leave your lists only; the sender and the handler are not affected. Find them under «Archive» and take them back whenever you like.",
+    "confirmDescription_zero": "There are no closed tickets in the current list.",
+    "nothing": "There are no closed tickets in the current list (by tab and filters).",
+    "done_one": "One closed ticket archived.",
+    "done_other": "{{count}} closed tickets archived.",
+    "done_zero": "No new tickets to archive.",
+    "show": "Archive",
+    "backToActive": "Current tickets",
+    "caption": "Archive: {{tab}}",
+    "empty": "No archived tickets",
+    "emptyHint": "Closed tickets you archived, or that were closed longer ago than the platform allows, show here.",
+    "archive": "Archive",
+    "restore": "Restore",
+    "archived": "Ticket {{number}} archived.",
+    "restored": "Ticket {{number}} restored.",
+    "archivedOne": "Ticket archived.",
+    "restoredOne": "Ticket restored to your lists.",
+    "settings": {
+      "title": "Automatic archive",
+      "description": "A closed ticket leaves everyone's lists after this many days; each person can archive closed tickets sooner or take them back.",
+      "days": "Archive after (days since closing)",
+      "hint": "Calendar days, between {{min}} and 365. Never less than the longest reopen window of any department, so a ticket that can still be reopened is not hidden.",
+      "range": "Enter a whole number between {{min}} and {{max}}.",
+      "saved": "Automatic archive days saved.",
+      "save": "Save archive days"
+    },
+    "selectedBar": "Archive the selected",
+    "selected_one": "One ticket selected",
+    "selected_other": "{{count}} tickets selected",
+    "archiveSelected": "Archive selected",
+    "clearSelection": "Clear selection",
+    "selectCard": "Select ticket «{{title}}» to archive"
   }
 }

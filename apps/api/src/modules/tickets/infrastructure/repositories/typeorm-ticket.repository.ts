@@ -8,6 +8,7 @@ import { returnedRows } from '../../../../common/infrastructure/query-result';
 import { managerOf } from '../../../../common/infrastructure/typeorm-transaction-runner';
 import { TicketRepository } from '../../domain/contracts/ticket.repository';
 import type {
+  ArchiveReach,
   AttachmentRow,
   MentionRow,
   FilterOptionsRows,
@@ -22,7 +23,7 @@ import type {
   TicketViewer,
   ViewerScope,
 } from '../../domain/types/ticket.types';
-import { ticketQuery, toTicketRow } from './ticket-sql';
+import { archivedSql, ticketQuery, toTicketRow } from './ticket-sql';
 
 /** The column each way of ordering reads (fixed names only reach the SQL text). */
 const SORT_COLUMN: Record<TicketSortKey, string> = { activity: 't.last_activity_at', created: 't.created_at' };
@@ -53,8 +54,20 @@ const inboxSql = (viewer: TicketViewer, values: unknown[]): string => `(t.assign
 /** A ticket is in the viewer's team tab when its sender or assignee is inside the scope of their view permission (never a personal one). */
 const teamSql = (viewer: TicketViewer, values: unknown[]): string => `($1::uuid IS NOT NULL AND NOT t.is_personal AND ${scopeSql(viewer.view, PEOPLE_COLUMNS, values)})` // $1 (the viewer) is always bound, so it must always be used;
 
+/**
+ * The tickets a key reaches (FR-245), the viewer being $1: the ones they sent, hold, or whose desk they manage, and (never personal ones of others) those whose
+ * sender or assignee sits inside the key's scope. A key not held reaches nothing.
+ */
+const reachSql = (viewer: TicketViewer, reach: ArchiveReach, values: unknown[]): string =>
+  reach.held
+    ? `(t.sender_user_id = $1 OR t.assignee_user_id = $1 OR (NOT t.is_personal AND (dm.user_id = $1 OR (t.assignee_user_id IS NULL AND EXISTS (SELECT 1 FROM ticket_type_handlers h WHERE h.type_id = t.type_id AND h.user_id = $1)) OR ${scopeSql(reach.people, PEOPLE_COLUMNS, values)})))`
+    : 'FALSE';
+
 /** The employees of a ticket's sender and assignee, for the people-based scope. */
 const PEOPLE_JOINS = `LEFT JOIN employees se ON se.user_id = t.sender_user_id AND se.deleted_at IS NULL LEFT JOIN employees ae ON ae.user_id = t.assignee_user_id AND ae.deleted_at IS NULL`;
+
+/** The tables a list's WHERE reads (the ticket, its type, its desk's node and manager, the people of the ticket). */
+const LIST_FROM = `FROM tickets t JOIN ticket_types ty ON ty.id = t.type_id JOIN org_nodes n ON n.id = t.desk_id LEFT JOIN employees dm ON dm.id = n.manager_id AND dm.deleted_at IS NULL ${PEOPLE_JOINS}`;
 
 const HAS_INBOX = `SELECT (EXISTS (SELECT 1 FROM ticket_type_handlers WHERE user_id = $1)
   OR EXISTS (SELECT 1 FROM ticket_desks d JOIN org_nodes n ON n.id = d.org_node_id JOIN employees e ON e.id = n.manager_id AND e.deleted_at IS NULL WHERE e.user_id = $1)) AS yes`;
@@ -124,12 +137,16 @@ export class TypeOrmTicketRepository extends TicketRepository {
     const where: string[] = ['t.deleted_at IS NULL', first];
     const add = (column: string, value: unknown) => {
       values.push(value);
-      where.push(`${column} = $${values.length}`);
+      where.push(Array.isArray(value) ? `${column} = ANY($${values.length}::uuid[])` : `${column} = $${values.length}`);
     };
     if (f.deskId) add('t.desk_id', f.deskId);
     if (f.typeId) add('t.type_id', f.typeId);
     if (f.assigneeId) add('t.assignee_user_id', f.assigneeId);
     if (f.status) add('t.status', f.status);
+    values.push(f.archive.afterDays);
+    where.push(`${f.archive.archived ? '' : 'NOT '}${archivedSql('$1', `$${values.length}`)}`);
+    if (f.ids) add('t.id', f.ids);
+    if (f.reach) where.push(reachSql(f.viewer, f.reach, values));
     if (f.search) {
       values.push(likeContains(f.search));
       const p = `$${values.length}`;
@@ -143,9 +160,17 @@ export class TypeOrmTicketRepository extends TicketRepository {
     const order = `${f.groupBy ? ORDER_BY_GROUP[f.groupBy] : ''}${SORT_COLUMN[f.sort]} ${f.dir === 'asc' ? 'ASC' : 'DESC'}, t.id`;
     const page = [...values, f.pageSize, (f.page - 1) * f.pageSize];
     const listSql = ticketQuery(clause, `ORDER BY ${order} LIMIT $${page.length - 1} OFFSET $${page.length}`);
-    const countSql = `SELECT count(*)::int AS n FROM tickets t JOIN ticket_types ty ON ty.id = t.type_id JOIN org_nodes n ON n.id = t.desk_id LEFT JOIN employees dm ON dm.id = n.manager_id AND dm.deleted_at IS NULL ${PEOPLE_JOINS} WHERE ${clause}`;
+    const countSql = `SELECT count(*)::int AS n ${LIST_FROM} WHERE ${clause}`;
     const [rows, count] = await Promise.all([this.ds.query(listSql, page), this.ds.query(countSql, values)]);
     return { items: rows.map(toTicketRow), total: count[0]?.n ?? 0, page: f.page, pageSize: f.pageSize, groupBy: f.groupBy ?? null };
+  }
+
+  async archiveClosed(f: TicketListFilters): Promise<number> {
+    const { clause, values } = this.listWhere({ ...f, status: 'closed', archive: { ...f.archive, archived: false }, reach: f.viewer.archive });
+    // the closed tickets the person sees now that are not archived for them yet: one set-based insert (archiving again moves the mark past a restore)
+    const sql = `INSERT INTO ticket_archives (ticket_id, user_id, archived_at) SELECT t.id, $1::uuid, now() ${LIST_FROM} WHERE ${clause}
+      ON CONFLICT (ticket_id, user_id) DO UPDATE SET archived_at = EXCLUDED.archived_at RETURNING ticket_id`;
+    return returnedRows<{ ticket_id: string }>(await this.ds.query(sql, values)).length;
   }
 
   async events(ticketId: string): Promise<TicketEventRow[]> {
