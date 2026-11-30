@@ -7,6 +7,7 @@ import en from './i18n/en.json';
 export { ProblemReportButton } from './problem-report/problem-report-button';
 export { ProblemReportSettingsTab } from './problem-report/problem-report-settings-tab';
 export { PROBLEM_REPORT_KEYS } from './problem-report/keys';
+export { PROBLEM_FIX_KEYS } from './problem-fix/keys';
 
 export const ticketsFeature: FeatureModule = {
   id: 'tickets',

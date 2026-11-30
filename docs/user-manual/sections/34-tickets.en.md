@@ -18,6 +18,9 @@ A ticket is the official way to ask another department for something: you choose
 | New ticket | Opens the two-step popup to send a ticket | `tickets.create` (Send a new ticket) |
 | Open a ticket | Click the row, or the eye icon, to open its page | `tickets.view` |
 | Report a problem | The **bug** button («Report a problem») in the bottom corner of the screen beside the assistant's button, on every page and over every open pop-up window (FR-226) (shown while the administrator has reports on): takes a screenshot of the screen, asks for a line about the problem, and sends it as a ticket of the type the administrator chose; see «Reporting a problem in the platform» below | `tickets.report_problem` (Report a problem in the platform; every role holds it by default) |
+| Solve a problem report with Claude | The **Solve with Claude** button on the page of an open ticket of the problem-report type (in the card «Automatic fix»): Claude fixes the problem and the platform follows it step by step; see «Solving a problem report with Claude» below | `tickets.fix_with_claude` (Solve a problem report with Claude (fix, merge and deploy automatically)). **No role holds it by default: the owner gives it to themselves** on the permissions page |
+| See the automatic fix card | The card with the steps, the pull requests, why a run stopped and the earlier tries | `tickets.fix_with_claude_view` (View the automatic fix card and its history) |
+| Stop an automatic fix | The **Stop** button on the card, while a run is active | `tickets.fix_with_claude_stop` (Stop an automatic fix run) |
 | Reply | Writes an answer with files and mentions | `tickets.reply` (Reply to and handle tickets) |
 | Answer a reply | Replies to one reply, one level only | `tickets.comment_reply` (Answer a reply inside a ticket) |
 | Mention with @ | Names a colleague in a reply | `tickets.comment_mention` (Mention a colleague with @ in a ticket reply) |
@@ -128,6 +131,25 @@ Something does not work? Press the **bug** button («Report a problem»): it is 
 | Refused | While the button is off or the chosen type is no longer usable; with a screenshot that is not yours |
 
 The administrator sets all of this in **Settings → Problem reports** (see the Settings page).
+
+### Solving a problem report with Claude
+
+The owner can send a problem report (a ticket of the type the administrator chose in Settings → Problem reports) to Claude, which looks for the cause in the code, fixes it and prepares the change. Nobody else sees the button or the card: the four keys of this feature are given to no role.
+
+1. Open the ticket. If the automatic fix is on, GitHub is connected and the ticket is open, the card **Automatic fix** shows the button **Solve with Claude**.
+2. A window names the ticket and says in plain words how far this run may go: **trial** (only opens a pull request, nothing is merged or published), **merges into dev** (after the checks pass, the fix is merged and published on the staging environment), or **merges into dev and live** (also into production). The report text and the page details are sent to Claude through GitHub; the screenshot is not. Press **Start the fix**: pressing it is the order for this fix and no other.
+3. The card shows the steps (sent to GitHub, Claude is fixing, pull request into dev, merged into dev, then the same for live in the third mode, and the answer on the ticket), the one working now, who started it and when, the links of the pull requests and the entry the run wrote in the fixes log, and it refreshes by itself every 15 seconds while a run is active. **Stop** cancels the run on GitHub (it asks first: a merge that already happened stays).
+4. When the run ends, everyone who holds `tickets.fix_with_claude_view` and whoever pressed the button get a notice that opens the ticket: solved, solved but needs a look, or could not finish.
+5. On a finished fix, the ticket gets Claude's explanation in plain language as a **request to close**, written in the name of the person who pressed the button; the employee who sent the report confirms or rejects it as for any closing. If the run could not finish, the employee reads only a short neutral line and the reason stays on the card.
+
+| Rule | Value |
+|---|---|
+| One run at a time | A ticket cannot start a second run while one is active |
+| Daily limit | The number the administrator set (default 5) for all tickets together, from midnight Riyadh time |
+| What is never merged by itself | A change to the workflows, the scripts, the dependencies or the database migrations; a change larger than the limits; a fix without a test that failed before it. The run stops and waits for a person |
+| After the merge | The fix stays: **Stop** does not undo a merge that already happened |
+
+The administrator sets this in **Settings → Problem reports → Automatic fix** and **Settings → GitHub** (see the Settings page).
 
 ### Workflow
 

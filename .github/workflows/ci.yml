@@ -47,6 +47,15 @@ jobs:
       - run: npm ci
       - run: npx turbo run lint typecheck build test --cache-dir=.turbo
       - run: npm run dup
+      # «Solve with Claude» (docs/plans/phase-10-problem-fix.md): the guards and the pipeline's tests, the generated log, and the workflow's own lint.
+      - run: node --test scripts/problem-fix/*.test.mjs
+      - run: node scripts/build-problem-fixes-log.mjs --check
+      - name: Lint the problem-fix workflow (actionlint 1.7.12, checksum checked)
+        run: |
+          curl -fsSL -o actionlint.tar.gz https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz
+          echo "8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8  actionlint.tar.gz" | sha256sum -c -
+          tar xzf actionlint.tar.gz actionlint
+          ./actionlint .github/workflows/problem-fix.yml
 
   e2e-api:
     # No `needs: quality`: the suites start together with it, so the wall time is the slowest job's, not quality plus the slowest (decision 379).
