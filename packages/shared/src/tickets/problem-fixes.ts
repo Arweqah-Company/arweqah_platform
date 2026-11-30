@@ -17,6 +17,9 @@ export type ProblemFixStatus = (typeof PROBLEM_FIX_STATUSES)[number];
 export const PROBLEM_FIX_OUTCOMES = ['code_fix', 'no_code', 'needs_human', 'failed'] as const;
 export type ProblemFixOutcome = (typeof PROBLEM_FIX_OUTCOMES)[number];
 
+/** The most ticket types the fix may be set for. */
+export const PROBLEM_FIX_MAX_TYPES = 50;
+
 export const PROBLEM_FIX_LIMITS = {
   maxRunsPerDay: { default: 5, min: 1, max: 50 },
   maxFiles: { default: 15, min: 1, max: 50 },
@@ -34,6 +37,8 @@ export const problemFixSettingsSchema = z.strictObject({
   maxRunsPerDay: z.number().int().min(PROBLEM_FIX_LIMITS.maxRunsPerDay.min).max(PROBLEM_FIX_LIMITS.maxRunsPerDay.max),
   maxFiles: z.number().int().min(PROBLEM_FIX_LIMITS.maxFiles.min).max(PROBLEM_FIX_LIMITS.maxFiles.max),
   maxLines: z.number().int().min(PROBLEM_FIX_LIMITS.maxLines.min).max(PROBLEM_FIX_LIMITS.maxLines.max),
+  /** The ticket types «Solve with Claude» is offered on (any open ticket of one of them; none selected = nowhere). */
+  ticketTypeIds: z.array(z.uuid()).max(PROBLEM_FIX_MAX_TYPES).refine((ids) => new Set(ids).size === ids.length, 'Duplicate ticket types'),
 });
 export type ProblemFixSettingsInput = z.infer<typeof problemFixSettingsSchema>;
 export type ProblemFixSettingsDto = ProblemFixSettingsInput;
@@ -74,7 +79,26 @@ export interface ProblemFixBriefDto {
   mode: ProblemFixMode;
   maxFiles: number;
   maxLines: number;
+  /** The ticket's type name (Arabic and English), so the fix knows what kind of request it is. */
+  ticketType: string;
+  /** A problem report (the details carry the screen's diagnostics) or an ordinary ticket (no diagnostics). */
+  isReport: boolean;
+  /** The latest replies on the ticket, newest first: text only, no names, no files. Untrusted data like the rest. */
+  comments: string[];
 }
+
+/** A ticket type the administrator may pick for the fix (the settings page's list). */
+export interface ProblemFixTypeOptionDto {
+  id: string;
+  nameAr: string;
+  nameEn: string;
+  deskNameAr: string;
+  deskNameEn: string;
+  isActive: boolean;
+}
+
+/** What the brief carries of a ticket's conversation. */
+export const PROBLEM_FIX_BRIEF_COMMENTS = { count: 20, length: 1000 } as const;
 
 /** The workflow's answer to each report: `continue: false` = the administrator stopped the run, so the workflow must stop. */
 export interface ProblemFixAckDto {

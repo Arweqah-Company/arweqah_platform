@@ -77,12 +77,13 @@ describe('FR-238 the end of a run', () => {
   it('puts the fixed line with the starter first', () => {
     expect(ticketComment('تم', 'سارة')).toBe('كُتب بمساعدة Claude بطلب من سارة\n\nتم');
   });
-  it('says why a ticket cannot be fixed: not a report, not open, a run active (FR-247)', () => {
+  it('says why a ticket cannot be fixed: type not selected, not open, a run active (FR-247, FR-248)', () => {
     const report = { typeId: 'report', status: 'open' };
-    expect(ticketReason(report, 'report', false)).toBeNull();
-    expect(ticketReason({ ...report, typeId: 'other' }, 'report', false)).toBe('not_a_report');
-    expect(ticketReason({ ...report, status: 'closed' }, 'report', false)).toBe('closed');
-    expect(ticketReason(report, 'report', true)).toBe('active');
-    expect(ticketReason(report, null, false)).toBe('not_a_report');
+    expect(ticketReason(report, ['report'], false)).toBeNull();
+    expect(ticketReason(report, ['a', 'report'], false)).toBeNull();
+    expect(ticketReason({ ...report, typeId: 'other' }, ['report'], false)).toBe('not_a_report');
+    expect(ticketReason({ ...report, status: 'closed' }, ['report'], false)).toBe('closed');
+    expect(ticketReason(report, ['report'], true)).toBe('active');
+    expect(ticketReason(report, [], false)).toBe('not_a_report');
   });
 });

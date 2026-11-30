@@ -2,7 +2,7 @@ import { Body, Controller, Get, Headers, HttpCode, Param, ParseUUIDPipe, Post, P
 import { ApiTags } from '@nestjs/swagger';
 import { AllowAnonymous } from '@thallesp/nestjs-better-auth';
 import { CorePermission } from '@arweqah-platform/shared';
-import type { ProblemFixAckDto, ProblemFixBriefDto, ProblemFixRunDto, ProblemFixSettingsDto, ProblemFixTicketDto } from '@arweqah-platform/shared';
+import type { ProblemFixAckDto, ProblemFixBriefDto, ProblemFixRunDto, ProblemFixSettingsDto, ProblemFixTicketDto, ProblemFixTypeOptionDto } from '@arweqah-platform/shared';
 import { CurrentUser } from '../../../../common/presentation/current-user.decorator';
 import type { SessionUser } from '../../../../common/presentation/request-context';
 import { HiddenWithPage, RequireAdminMode, RequirePermission } from '../../../../core/access/presentation/require-permission.decorator';
@@ -51,6 +51,12 @@ export class ProblemFixSettingsController {
   @RequirePermission(CorePermission.TicketsReportSettingsView)
   get(): Promise<ProblemFixSettingsDto> {
     return this.settings.get();
+  }
+
+  @Get('ticket-types')
+  @RequirePermission(CorePermission.TicketsReportSettingsView)
+  typeOptions(): Promise<ProblemFixTypeOptionDto[]> {
+    return this.settings.typeOptions();
   }
 
   @Put()

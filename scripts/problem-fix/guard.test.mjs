@@ -91,6 +91,14 @@ test('text the employee wrote must not be copied (a 40-character stretch), the s
   assert.ok(sensitiveOf({ title: 'قائمة التذاكر لا تُحمَّل أبدا عند الدخول', details: '' }).includes('لا تُحمَّل'));
 });
 
+test('the replies on a ticket count as the employees\' own writing, so a pull request may not copy them', () => {
+  const comments = ['الزر لا يحفظ ما كتبته في الخانة الثانية أبدًا', 'جرّبت من متصفح آخر ونفس المشكلة تظهر عندي'];
+  const sensitive = sensitiveOf({ title: 'بلاغ من صفحة «التذاكر»', details: '', comments });
+  assert.ok(sensitive.includes('جرّبت من متصفح آخر'));
+  assert.equal(copiesSource(sensitive, 'Fix: جرّبت من متصفح آخر ونفس المشكلة تظهر عندي'), true);
+  assert.equal(sensitiveOf({ title: 'بلاغ من صفحة «التذاكر»', details: '' }), '', 'a brief from an older platform has no replies');
+});
+
 test('secrets, tokens and e-mail addresses are refused in documents and texts', () => {
   for (const text of ['ghp_' + 'a'.repeat(30), 'github_pat_' + 'B'.repeat(40), 'sk-ant-api03-' + 'x'.repeat(20), 'AKIA' + 'A'.repeat(16), '-----BEGIN ' + 'PRIVATE KEY-----', 'a'.repeat(64), 'Bearer ' + 'a'.repeat(30)]) assert.ok(secretFindings(text).length > 0, text.slice(0, 12));
   assert.deepEqual(secretFindings('admin@arweqah.sa'), []);

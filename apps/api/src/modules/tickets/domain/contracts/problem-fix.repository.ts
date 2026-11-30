@@ -1,11 +1,18 @@
 import type { ProblemFixSettingsDto } from '@arweqah-platform/shared';
 import type { TransactionContext } from '../../../../common/domain/transaction-context';
-import type { ProblemFixRunPatch, ProblemFixRunRow, ProblemFixTicketFacts } from '../types/problem-fix.types';
+import type { ProblemFixRunPatch, ProblemFixRunRow, ProblemFixTicketFacts, ProblemFixTypeRow } from '../types/problem-fix.types';
 
 /** Port to the settings and the runs of the automatic fixing. */
 export abstract class ProblemFixRepository {
   abstract settings(): Promise<ProblemFixSettingsDto>;
+  /** Saves the settings and the selected ticket types together (one transaction). */
   abstract saveSettings(values: ProblemFixSettingsDto, updatedBy: string): Promise<void>;
+  /** Every ticket type (the settings page's list; the service adds the desk names). */
+  abstract typeRows(): Promise<ProblemFixTypeRow[]>;
+  /** Which of these ids are ticket types that exist. */
+  abstract existingTypeIds(ids: string[]): Promise<string[]>;
+  /** The latest replies written on the ticket (text only), newest first. */
+  abstract recentReplies(ticketId: string, count: number, length: number): Promise<string[]>;
 
   /** Null when the ticket already has an active run (the partial unique index said no). */
   abstract createRun(values: Pick<ProblemFixRunRow, 'ticketId' | 'startedBy' | 'mode' | 'startedAt' | 'expiresAt'>, tx: TransactionContext): Promise<ProblemFixRunRow | null>;

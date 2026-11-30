@@ -21,6 +21,15 @@ export interface ProblemFixRunRow {
   finishedAt: Date | null;
 }
 
+/** A ticket type as the settings list needs it. */
+export interface ProblemFixTypeRow {
+  id: string;
+  deskId: string;
+  nameAr: string;
+  nameEn: string;
+  isActive: boolean;
+}
+
 /** What a change of a run may write. */
 export type ProblemFixRunPatch = Partial<Omit<ProblemFixRunRow, 'id' | 'ticketId' | 'startedBy' | 'startedAt' | 'expiresAt' | 'mode'>>;
 
@@ -31,6 +40,8 @@ export interface ProblemFixTicketFacts {
   title: string;
   details: string;
   typeId: string;
+  typeNameAr: string;
+  typeNameEn: string;
   status: string;
   senderUserId: string;
 }

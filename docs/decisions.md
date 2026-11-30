@@ -2,10 +2,11 @@
 
 Short records of choices that are not obvious from the code. Newest first.
 
-## 2026-12-01 — «Solve with Claude» row icon (FR-247)
+## 2026-12-01 — «Solve with Claude» row icon and any ticket by type (FR-247, FR-248)
 
 | # | Decision | Why | Revisit when |
 |---|---|---|---|
+| 593 | **Any ticket can be fixed, by the ticket types the owner picks (changes the rule of 592, 574 and the plan's §2).** Eligibility is the ticket's type being among `problem_fix_ticket_types` (a join table, the type leaving it with its deletion; empty = nowhere), not the problem-report feature. The migration copies the report type in. `ticketReason` takes the picked ids and keeps the wire code `not_a_report` (now «type not picked»). The settings carry `ticketTypeIds`, validated to exist (422 `PROBLEM_FIX_SETTINGS_INVALID`); `GET /problem-fix-settings/ticket-types` (view key of the report settings, admin mode) lists the types. The brief adds `ticketType`, `isReport` and the latest 20 replies (≤ 1000 characters each, text only, no names or files): untrusted data, and the leak guard counts them as the employees' own writing. | The owner wants every kind of ticket fixable, with the owner choosing the kinds. | The owner wants a per-desk or per-role choice. |
 | 592 | **The ticket list item carries `canFix` (supersedes 589).** The API sets it only for a viewer who holds `tickets.fix_with_claude`, and it is true when the fix is on, GitHub is ready, the ticket is an open problem report and has no active run (the same rule as the ticket's page, `ticketReason`). One page costs one settings read and one `ticket_id IN (…)` query for the runs. The icon (table and cards, not the Kanban card) needs the view key as well, because the run's mode is read with it when the icon is pressed. The written exception on rule 19 (decision 579) is now in `CLAUDE.md`, by the owner's explicit order. | The standing rule that every action is also a row icon, without a call per row. | The Kanban card needs the icon. |
 
 ## 2026-11-30 — Deleting audit entries for good (FR-246)

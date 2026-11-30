@@ -3,24 +3,14 @@ import { fireEvent, screen, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { toast } from 'sonner';
 import { describe, expect, it, vi } from 'vitest';
-import { me, server } from '../../../../test/msw';
+import { server } from '../../../../test/msw';
 import { renderPage } from '../../../../test/render';
-import { FIX_KEYS, fixRun, fixState } from './problem-fix-fixtures';
+import { fixRun, fixState, serveFix as serve } from './problem-fix-fixtures';
 import { TicketRowFix } from './problem-fix-row';
 
 vi.mock('sonner', () => ({ toast: { info: vi.fn(), success: vi.fn(), error: vi.fn() } }));
 
-vi.mock('sonner', () => ({ toast: { info: vi.fn(), success: vi.fn(), error: vi.fn() } }));
-
-const grants = (keys: string[]) => keys.map((key) => ({ key, scope: 'all' as const }));
 const ROW = { id: 't1', number: 42, title: 'The list does not load', canFix: true } as TicketListItemDto;
-
-function serve(state: ProblemFixTicketDto, keys: string[] = FIX_KEYS) {
-  server.use(
-    http.get('*/api/me', () => HttpResponse.json(me(grants(keys)))),
-    http.get('*/api/tickets/t1/claude-fix', () => HttpResponse.json(state)),
-  );
-}
 
 describe('The «Solve with Claude» icon on a ticket row (FR-247)', () => {
   it('shows the icon only when the API marks the row and the person holds both keys', async () => {

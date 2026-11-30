@@ -1,4 +1,4 @@
-import type { ProblemFixRunDto, ProblemFixSettingsDto, ProblemFixSettingsInput, ProblemFixTicketDto } from '@arweqah-platform/shared';
+import type { ProblemFixRunDto, ProblemFixSettingsDto, ProblemFixSettingsInput, ProblemFixTicketDto, ProblemFixTypeOptionDto } from '@arweqah-platform/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '@/core/api/api-client';
 
@@ -36,6 +36,9 @@ export function useStopProblemFix(ticketId: string) {
 }
 
 export const useProblemFixSettings = () => useQuery({ queryKey: [KEY, 'settings'], queryFn: () => apiClient.get<ProblemFixSettingsDto>('/problem-fix-settings') });
+
+/** Every ticket type, for the list the administrator picks the fix's types from. */
+export const useProblemFixTypes = () => useQuery({ queryKey: [KEY, 'types'], queryFn: () => apiClient.get<ProblemFixTypeOptionDto[]>('/problem-fix-settings/ticket-types') });
 
 export function useSaveProblemFixSettings() {
   const client = useQueryClient();

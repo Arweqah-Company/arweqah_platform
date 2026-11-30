@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
-import { PROBLEM_FIX_ACTIVE_STATUSES, type ProblemFixRunDto, type ProblemFixTicketDto } from '@arweqah-platform/shared';
+import { PROBLEM_FIX_ACTIVE_STATUSES, type ProblemFixRunDto, type ProblemFixSettingsDto, type ProblemFixTicketDto } from '@arweqah-platform/shared';
 import { Clock } from '../../../../common/application/clock';
 import { TransactionRunner } from '../../../../common/application/transaction-runner';
 import { NotFoundError } from '../../../../common/domain/domain-error';
@@ -9,7 +9,6 @@ import { AUDIT_EVENT, type AuditEvent } from '../../../../core/audit/application
 import { GithubService } from '../../../../core/integrations/application/services/github.service';
 import { Outbox } from '../../../../core/messaging/application/outbox';
 import { ProblemFixRepository } from '../../domain/contracts/problem-fix.repository';
-import { ProblemReportRepository } from '../../domain/contracts/problem-report.repository';
 import { TicketDirectory } from '../../domain/contracts/ticket-directory.port';
 import { ProblemFixActiveError, ProblemFixDailyLimitError, ProblemFixNotAReportError, ProblemFixOffError, ProblemFixStateError } from '../../domain/errors/problem-fix.errors';
 import { expiryOf, isActiveStatus, riyadhDayStart, ticketReason } from '../../domain/rules/problem-fix.rules';
@@ -26,7 +25,6 @@ type Reason = ProblemFixTicketDto['reason'];
 export class ProblemFixService {
   constructor(
     private readonly repo: ProblemFixRepository,
-    private readonly reports: ProblemReportRepository,
     private readonly settings: ProblemFixSettingsService,
     private readonly github: GithubService,
     private readonly notifier: ProblemFixNotifier,
@@ -43,7 +41,7 @@ export class ProblemFixService {
     const ticket = await this.ticket(ticketId);
     const settings = await this.settings.get();
     const runs = await this.repo.runsOf(ticketId);
-    const reason = await this.reasonOff(ticket, settings.enabled, runs);
+    const reason = await this.reasonOff(ticket, settings, runs);
     const names = await this.names(runs);
     const active = runs.find((r) => isActiveStatus(r.status));
     return { available: reason === null, reason, mode: this.settings.runMode(settings), active: active ? toRunDto(active, names) : null, runs: runs.map((r) => toRunDto(r, names)) };
@@ -51,9 +49,9 @@ export class ProblemFixService {
 
   /** For a page of the list: the ids among these tickets that «Solve with Claude» may start on now. The settings are read once and the active runs in one query for the whole page. */
   async fixableAmong(tickets: { id: string; typeId: string; status: string }[]): Promise<Set<string>> {
-    if (tickets.length === 0 || !(await this.settings.get()).enabled || !(await this.github.isReady())) return new Set();
-    const reportTypeId = (await this.reports.settings()).ticketTypeId;
-    const candidates = tickets.filter((t) => ticketReason(t, reportTypeId, false) === null);
+    const settings = await this.settings.get();
+    if (tickets.length === 0 || !settings.enabled || !(await this.github.isReady())) return new Set();
+    const candidates = tickets.filter((t) => ticketReason(t, settings.ticketTypeIds, false) === null);
     const busy = new Set(await this.repo.activeTicketIds(candidates.map((t) => t.id)));
     return new Set(candidates.filter((t) => !busy.has(t.id)).map((t) => t.id));
   }
@@ -61,7 +59,7 @@ export class ProblemFixService {
   async start(ticketId: string, actorId: string): Promise<ProblemFixRunDto> {
     const ticket = await this.ticket(ticketId);
     const settings = await this.settings.get();
-    const reason = await this.reasonOff(ticket, settings.enabled, await this.repo.runsOf(ticketId));
+    const reason = await this.reasonOff(ticket, settings, await this.repo.runsOf(ticketId));
     this.assertCanStart(reason);
     const now = this.clock.now();
     if ((await this.repo.countSince(riyadhDayStart(now))) >= settings.maxRunsPerDay) throw new ProblemFixDailyLimitError();
@@ -116,10 +114,10 @@ export class ProblemFixService {
     if (reason === 'active') throw new ProblemFixActiveError();
   }
 
-  private async reasonOff(ticket: ProblemFixTicketFacts, enabled: boolean, runs: ProblemFixRunRow[]): Promise<Reason> {
-    if (!enabled) return 'off';
+  private async reasonOff(ticket: ProblemFixTicketFacts, settings: ProblemFixSettingsDto, runs: ProblemFixRunRow[]): Promise<Reason> {
+    if (!settings.enabled) return 'off';
     if (!(await this.github.isReady())) return 'not_configured';
-    return ticketReason(ticket, (await this.reports.settings()).ticketTypeId, runs.some((r) => isActiveStatus(r.status)));
+    return ticketReason(ticket, settings.ticketTypeIds, runs.some((r) => isActiveStatus(r.status)));
   }
 
   private async ticket(ticketId: string): Promise<ProblemFixTicketFacts> {
