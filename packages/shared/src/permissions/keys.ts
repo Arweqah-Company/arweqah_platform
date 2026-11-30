@@ -41,6 +41,7 @@ export const CorePermission = {
   AuditView: 'audit.view',
   AuditExport: 'audit.export',
   AuditVerify: 'audit.verify',
+  AuditDelete: 'audit.delete',
   EmailLogView: 'notifications.email_log',
   EmailLogExport: 'notifications.email_log_export',
   LookupsView: 'lookups.view',

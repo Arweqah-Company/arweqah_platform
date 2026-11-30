@@ -18,6 +18,17 @@ export const auditQuerySchema = paginationQuerySchema.extend({
 });
 export type AuditQuery = z.infer<typeof auditQuerySchema>;
 
+/** The entries to delete for good (the ticked ones): at most this many in one request, so a deletion stays deliberate and its record small (FR-246). */
+export const AUDIT_DELETE_LIMIT = 500;
+export const deleteAuditEntriesSchema = z.strictObject({ ids: z.array(z.uuid()).min(1).max(AUDIT_DELETE_LIMIT) });
+export type DeleteAuditEntriesInput = z.infer<typeof deleteAuditEntriesSchema>;
+export interface DeleteAuditEntriesResultDto {
+  /** Entries removed. */
+  deleted: number;
+  /** Entries among the ticked ones that were kept because they record a deletion or a break of the chain. */
+  kept: number;
+}
+
 /** What the log table holds for one entry. */
 export interface AuditEntryDto {
   id: string;
