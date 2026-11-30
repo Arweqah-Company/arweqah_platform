@@ -32,7 +32,7 @@ export function TicketCardBody({ ticket }: { ticket: TicketListItemDto }) {
 
 interface Props {
   ticket: TicketListItemDto;
-  /** Ticking a closed ticket the person may archive, to archive several together (FR-235). */
+  /** Ticking a closed ticket the person may archive, to archive several together (FR-244). */
   selection?: { selected: boolean; onToggle: () => void };
   /** The statuses this person may move the ticket to (none: the card has no handle and no menu). */
   targets: TicketStatus[];

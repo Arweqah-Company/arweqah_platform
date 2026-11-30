@@ -65,6 +65,8 @@ export const envSchema = z
     /** Development only: demo ticket desks and sample tickets (the real organization structure is seeded everywhere). */
     SEED_DEMO_ORG: z.stringbool().default(false),
     SEED_ADMIN_NAME: z.string().default('System Admin'),
+    /** Production only: lets the automatic problem fix merge into `main`. Everywhere else the most it does is merge into `dev` (staging). */
+    PROBLEM_FIX_LIVE_ALLOWED: z.stringbool().default(false),
   })
   .superRefine((env, ctx) => {
     if (env.MICROSOFT_CLIENT_ID && !isSpecificTenant(env.MICROSOFT_TENANT_ID)) {

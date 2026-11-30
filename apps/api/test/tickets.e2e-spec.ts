@@ -1156,7 +1156,7 @@ describe('Tickets (FR-36 … FR-41)', () => {
       await w.agents.sender.put('/api/tickets/setup/archive').send({ archiveAfterDays: 90 }).expect(403);
     });
   });
-  describe('Archiving several tickets, and how far the archive keys reach (FR-235, FR-236)', () => {
+  describe('Archiving several tickets, and how far the archive keys reach (FR-244, FR-245)', () => {
     const closedOf = async (w: Awaited<ReturnType<typeof world>>, typeId: string, title: string): Promise<TicketDto> => {
       const ticket = await sendOne(w, typeId, { title });
       await w.agents.manager.post(`/api/tickets/${ticket.id}/close-without-execution`).send({}).expect(200);
@@ -1170,7 +1170,7 @@ describe('Tickets (FR-36 … FR-41)', () => {
       return t.factories.signIn(user);
     }
 
-    it('archives only the ticked tickets, only the closed ones among them, and says how many (FR-235)', async () => {
+    it('archives only the ticked tickets, only the closed ones among them, and says how many (FR-244)', async () => {
       const w = await world();
       const typeId = await openDesk(w);
       const [a, b, c] = [await closedOf(w, typeId, 'أ'), await closedOf(w, typeId, 'ب'), await closedOf(w, typeId, 'ج')];
@@ -1184,12 +1184,12 @@ describe('Tickets (FR-36 … FR-41)', () => {
       expect((await rows(w.agents.sender, 'tab=mine')).map((r) => r.id)).toContain(c.id);
     });
 
-    it('refuses an empty list, too many tickets and something that is not an id (400) (FR-235)', async () => {
+    it('refuses an empty list, too many tickets and something that is not an id (400) (FR-244)', async () => {
       const w = await world();
       for (const ids of [[], Array.from({ length: 101 }, () => '00000000-0000-4000-8000-000000000000'), ['x']]) await w.agents.sender.post('/api/tickets/archive-closed').send({ tab: 'mine', ids }).expect(400);
     });
 
-    it('lets an employee archive their own tickets and nobody else\'s, and marks which rows may be archived (FR-236)', async () => {
+    it('lets an employee archive their own tickets and nobody else\'s, and marks which rows may be archived (FR-245)', async () => {
       const w = await world();
       const typeId = await openDesk(w);
       const mine = await closedOf(w, typeId, 'تذكرتي');
@@ -1205,7 +1205,7 @@ describe('Tickets (FR-36 … FR-41)', () => {
       expect((await watcher.post('/api/tickets/archive-closed').send({ tab: 'team' }).expect(200)).body).toEqual({ archived: 0 });
     });
 
-    it('lets a unit head archive and restore the tickets of the people in their unit and below, for themselves only (FR-236)', async () => {
+    it('lets a unit head archive and restore the tickets of the people in their unit and below, for themselves only (FR-245)', async () => {
       const w = await world();
       const typeId = await openDesk(w);
       const theirs = await closedOf(w, typeId, 'لموظف في وحدتي');
@@ -1219,7 +1219,7 @@ describe('Tickets (FR-36 … FR-41)', () => {
       expect((await rows(head, 'tab=team')).map((r) => r.id)).toContain(theirs.id);
     });
 
-    it('refuses to restore a ticket outside the restore key\'s reach, and lets only the platform administrator reach the whole company (FR-236)', async () => {
+    it('refuses to restore a ticket outside the restore key\'s reach, and lets only the platform administrator reach the whole company (FR-245)', async () => {
       const w = await world();
       const typeId = await openDesk(w);
       const theirs = await closedOf(w, typeId, 'خارج نطاقي');

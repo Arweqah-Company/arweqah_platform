@@ -290,7 +290,7 @@ export interface TicketListItemDto {
   details?: string;
   /** On the rows of the list: the viewer may delete this ticket (their key reaches its department, or they sent it and hold the key). */
   canDelete?: boolean;
-  /** The viewer's archive key reaches this ticket: it can be archived (when closed) or, in their archive, restored (FR-236). */
+  /** The viewer's archive key reaches this ticket: it can be archived (when closed) or, in their archive, restored (FR-245). */
   canArchive?: boolean;
 }
 

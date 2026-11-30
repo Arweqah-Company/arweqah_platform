@@ -29,6 +29,13 @@ export const GeoipProvidersController = integrationsController('geoip', 'geoip-s
   activate: CorePermission.IntegrationsGeoipActivate,
 });
 
+export const GithubProvidersController = integrationsController('github', 'github-settings', {
+  view: CorePermission.IntegrationsGithubView,
+  edit: CorePermission.IntegrationsGithubEdit,
+  test: CorePermission.IntegrationsGithubTest,
+  activate: CorePermission.IntegrationsGithubActivate,
+});
+
 export const AiProvidersController = integrationsController('ai', 'ai-settings', {
   view: CorePermission.IntegrationsAiView,
   edit: CorePermission.IntegrationsAiEdit,

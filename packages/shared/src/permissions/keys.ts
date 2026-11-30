@@ -69,6 +69,11 @@ export const CorePermission = {
   IntegrationsGeoipTest: 'integrations.geoip_test',
   IntegrationsGeoipActivate: 'integrations.geoip_activate',
   IntegrationsGeoipExport: 'integrations.geoip_export',
+  IntegrationsGithubView: 'integrations.github_view',
+  IntegrationsGithubEdit: 'integrations.github_edit',
+  IntegrationsGithubTest: 'integrations.github_test',
+  IntegrationsGithubActivate: 'integrations.github_activate',
+  IntegrationsGithubExport: 'integrations.github_export',
   TemplatesEmailView: 'templates.email_view',
   TemplatesEmailEdit: 'templates.email_edit',
   TemplatesEmailReset: 'templates.email_reset',
@@ -219,6 +224,10 @@ export const CorePermission = {
   TicketsReportProblem: 'tickets.report_problem',
   TicketsReportSettingsView: 'tickets.report_settings_view',
   TicketsReportSettingsEdit: 'tickets.report_settings_edit',
+  TicketsFixWithClaude: 'tickets.fix_with_claude',
+  TicketsFixWithClaudeView: 'tickets.fix_with_claude_view',
+  TicketsFixWithClaudeStop: 'tickets.fix_with_claude_stop',
+  TicketsFixSettingsEdit: 'tickets.fix_settings_edit',
   TicketsCommentReply: 'tickets.comment_reply',
   TicketsCommentMention: 'tickets.comment_mention',
   TicketsReplyEdit: 'tickets.reply_edit',
@@ -333,7 +342,7 @@ const OWN_ACCOUNT_PERMISSIONS: { key: CorePermissionKey; scope: 'all' }[] = [
   { key: CorePermission.PerformanceMilestoneAck, scope: 'all' },
 ];
 
-/** Archiving and restoring closed tickets reach the employee's own tickets, a unit head's unit and below (the system administrator holds `all`); opening one's own archive needs no scope (FR-233, FR-236). */
+/** Archiving and restoring closed tickets reach the employee's own tickets, a unit head's unit and below (the system administrator holds `all`); opening one's own archive needs no scope (FR-233, FR-245). */
 const ticketArchiveDefaults = <S extends 'own' | 'subtree'>(scope: S): { key: CorePermissionKey; scope: S | 'all' }[] => [
   { key: CorePermission.TicketsArchive, scope },
   { key: CorePermission.TicketsArchiveView, scope: 'all' },

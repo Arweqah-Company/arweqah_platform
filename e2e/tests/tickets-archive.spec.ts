@@ -69,7 +69,7 @@ test.describe('Archiving closed tickets (FR-233)', () => {
   });
 });
 
-test.describe('Archiving several closed tickets at once (FR-235)', () => {
+test.describe('Archiving several closed tickets at once (FR-244)', () => {
   test('ticks two closed tickets in the list, archives them together, and has the quick button on the board card', async ({
     page,
   }) => {

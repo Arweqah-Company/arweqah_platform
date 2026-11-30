@@ -2,7 +2,7 @@ import { MigrationInterface, QueryRunner } from "typeorm";
 
 /**
  * Archiving closed tickets for each person (FR-233): `ticket_archives` (a person's own archive / restore mark), `ticket_settings` (one row: the
- * days after which a closed ticket leaves the lists) and the three keys (`tickets.archive` and `tickets.restore` at `own` for «everyone» and `subtree` for «node_head», `tickets.archive_view` at `all`; FR-236)
+ * days after which a closed ticket leaves the lists) and the three keys (`tickets.archive` and `tickets.restore` at `own` for «everyone» and `subtree` for «node_head», `tickets.archive_view` at `all`; FR-245)
  * for the automatic roles «everyone» and «node_head» (standing rule 17), only where a role lacks them.
  * `tickets.settings_edit` is for the administrator and is not given to a role here.
  */

@@ -55,7 +55,7 @@ const inboxSql = (viewer: TicketViewer, values: unknown[]): string => `(t.assign
 const teamSql = (viewer: TicketViewer, values: unknown[]): string => `($1::uuid IS NOT NULL AND NOT t.is_personal AND ${scopeSql(viewer.view, PEOPLE_COLUMNS, values)})` // $1 (the viewer) is always bound, so it must always be used;
 
 /**
- * The tickets a key reaches (FR-236), the viewer being $1: the ones they sent, hold, or whose desk they manage, and (never personal ones of others) those whose
+ * The tickets a key reaches (FR-245), the viewer being $1: the ones they sent, hold, or whose desk they manage, and (never personal ones of others) those whose
  * sender or assignee sits inside the key's scope. A key not held reaches nothing.
  */
 const reachSql = (viewer: TicketViewer, reach: ArchiveReach, values: unknown[]): string =>

@@ -99,7 +99,7 @@ export function ArchiveHeaderButtons({ archived, onToggle, scope }: { archived: 
   );
 }
 
-/** What is ticked in the list or on the board, to archive together (FR-235). Only closed tickets the person's archive key reaches take a box. */
+/** What is ticked in the list or on the board, to archive together (FR-244). Only closed tickets the person's archive key reaches take a box. */
 export function useTicketSelection() {
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
   const toggle = (id: string) =>
@@ -112,7 +112,7 @@ export function useTicketSelection() {
 }
 export type TicketSelection = ReturnType<typeof useTicketSelection>;
 
-/** The bar over the list while tickets are ticked: archive all of them at once, or clear the ticks (FR-235). */
+/** The bar over the list while tickets are ticked: archive all of them at once, or clear the ticks (FR-244). */
 export function ArchiveSelectedBar({ selection, tab }: { selection: TicketSelection; tab: TicketTab }) {
   const { t } = useTranslation('tickets');
   const { t: tc } = useTranslation();

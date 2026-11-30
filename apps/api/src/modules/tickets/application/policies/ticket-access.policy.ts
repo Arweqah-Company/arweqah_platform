@@ -67,7 +67,7 @@ export class TicketAccessPolicy {
   }
 
   /**
-   * Does the key's reach include this ticket (FR-236)? The person's own tickets (sent, assigned or handled by them, or of the desk they manage) for
+   * Does the key's reach include this ticket (FR-245)? The person's own tickets (sent, assigned or handled by them, or of the desk they manage) for
    * whoever holds the key; and, with a wider scope, the tickets whose sender or assignee sits inside it (never a personal ticket of somebody else).
    */
   withinReach(viewer: TicketViewer, reach: ArchiveReach, ticket: TicketRow): boolean {

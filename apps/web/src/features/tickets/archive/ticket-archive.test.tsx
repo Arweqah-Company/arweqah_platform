@@ -77,7 +77,7 @@ describe('FR-233 archiving closed tickets from the list', () => {
   });
 });
 
-describe('FR-235 archiving several closed tickets from outside the ticket', () => {
+describe('FR-244 archiving several closed tickets from outside the ticket', () => {
   it('puts a box on the closed rows only, shows how many are ticked, and archives exactly those', async () => {
     const calls = serve(ALL);
     renderPage(<TicketsPage />);
@@ -117,7 +117,7 @@ describe('FR-235 archiving several closed tickets from outside the ticket', () =
   });
 });
 
-describe('FR-236 the row icon follows how far the archive key reaches', () => {
+describe('FR-245 the row icon follows how far the archive key reaches', () => {
   it('shows no archive icon, and no box, on a closed ticket the key does not reach', async () => {
     const calls = serve(ALL);
     server.use(http.get('*/api/tickets', ({ request }) => { calls.asked.push(new URL(request.url).searchParams); return HttpResponse.json({ items: [{ ...CLOSED, canArchive: false }], total: 1, page: 1, pageSize: 20, groupBy: null }); }));

@@ -34,7 +34,7 @@ describe('Row selection in the shared table', () => {
     expect(screen.getByTestId('chosen')).toHaveTextContent('a,b,z');
   });
 
-  it('FR-235: gives a box only to the rows `selectable` allows, and the page box picks only those', () => {
+  it('FR-244: gives a box only to the rows `selectable` allows, and the page box picks only those', () => {
     render(<Harness selectable={(r) => r.id === 'b'} />);
     const boxes = screen.getAllByRole('checkbox');
     expect(boxes).toHaveLength(2); // the page box and the one allowed row

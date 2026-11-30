@@ -8,6 +8,10 @@ import { AiProbe } from './application/services/ai-probe';
 import { AiService } from './application/services/ai.service';
 import { CaptchaProbe } from './application/services/captcha-probe';
 import { GeoipProbe } from './application/services/geoip-probe';
+import { GithubProbe } from './application/services/github-probe';
+import { GithubService } from './application/services/github.service';
+import { GithubActionsClient } from './domain/contracts/github-actions.client';
+import { GithubHttpClient } from './infrastructure/adapters/github-http.client';
 import { GeoipRefreshJob } from './application/services/geoip-refresh.job';
 import { GeoipDatabase } from './domain/contracts/geoip-database';
 import { MaxmindGeoipDatabase } from './infrastructure/adapters/maxmind-geoip.database';
@@ -26,13 +30,13 @@ import { INTEGRATIONS_PERMISSIONS } from './domain/permissions/integrations.perm
 import { TypeOrmIntegrationProviderRepository } from './infrastructure/repositories/typeorm-integration-provider.repository';
 import { AiModelsController } from './presentation/controllers/ai-models.controller';
 import { CaptchaController } from './presentation/controllers/captcha.controller';
-import { AiProvidersController, CaptchaProvidersController, EmailProvidersController, GeoipProvidersController, TranslationProvidersController } from './presentation/controllers/provider-controllers';
+import { AiProvidersController, CaptchaProvidersController, EmailProvidersController, GeoipProvidersController, GithubProvidersController, TranslationProvidersController } from './presentation/controllers/provider-controllers';
 
 /** Which outside service translates and which one sends e-mail, chosen and tried from the dashboard. Global: translation and e-mail read the active provider. */
 @Global()
 @Module({
   imports: [TypeOrmModule.forFeature([IntegrationProvider])],
-  controllers: [TranslationProvidersController, EmailProvidersController, CaptchaProvidersController, AiProvidersController, GeoipProvidersController, AiModelsController, CaptchaController] as never[],
+  controllers: [TranslationProvidersController, EmailProvidersController, CaptchaProvidersController, AiProvidersController, GeoipProvidersController, GithubProvidersController, AiModelsController, CaptchaController] as never[],
   providers: [
     IntegrationProvidersService,
     ActiveProviders,
@@ -40,6 +44,9 @@ import { AiProvidersController, CaptchaProvidersController, EmailProvidersContro
     CaptchaService,
     CaptchaProbe,
     GeoipProbe,
+    GithubProbe,
+    GithubService,
+    { provide: GithubActionsClient, useClass: GithubHttpClient },
     GeoipRefreshJob,
     { provide: GeoipDatabase, useClass: MaxmindGeoipDatabase },
     AiService,
@@ -53,7 +60,7 @@ import { AiProvidersController, CaptchaProvidersController, EmailProvidersContro
     ProviderConfigCodec,
     { provide: IntegrationProviderRepository, useClass: TypeOrmIntegrationProviderRepository },
   ],
-  exports: [ActiveProviders, ProbeRegistry, CaptchaService, AiService, GeoipDatabase],
+  exports: [ActiveProviders, ProbeRegistry, CaptchaService, AiService, GeoipDatabase, GithubService],
 })
 export class IntegrationsModule implements OnModuleInit {
   constructor(private readonly catalog: PermissionCatalog) {}
