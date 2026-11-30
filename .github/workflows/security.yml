@@ -6,21 +6,9 @@ on:
   workflow_call:
     inputs:
       run_dast:
-        description: Run the ZAP scan (heavy, four shards); ci.yml turns it on for the push to main only
+        description: Run the ZAP scan (heavy, four shards); ci.yml does not (the scan is weekly, decision 587), a caller may
         type: boolean
         default: false
-      start_command:
-        description: Command that builds and starts the app in the background (for DAST)
-        type: string
-        required: true
-      target_url:
-        description: URL to scan, e.g. http://localhost:3001
-        type: string
-        required: true
-      openapi_url:
-        description: OpenAPI JSON URL for the ZAP API scan (Tracks B/D), empty to skip
-        type: string
-        default: ""
   schedule:
     - cron: "0 3 * * 1"
   workflow_dispatch:
@@ -32,6 +20,17 @@ on:
 
 permissions:
   contents: read
+
+# The ZAP scan runs on the weekly schedule (Monday, on the default branch = production code) and when a caller asks for it; its app, URL
+# and OpenAPI document are defined once, here.
+env:
+  DAST_START_COMMAND: >-
+    npm run build &&
+    npm run db:migrate &&
+    (node apps/api/dist/main.js &) &&
+    (npm run preview -w @arweqah-platform/web &)
+  DAST_TARGET_URL: http://localhost:4173
+  DAST_OPENAPI_URL: http://localhost:3000/api/docs/openapi.json
 
 jobs:
   dependencies:
@@ -77,8 +76,8 @@ jobs:
 
   # The API scan is split by module into parallel shards (scripts/zap-shard.mjs); shard 1 also runs the passive baseline.
   dast-scan:
-    # Inputs exist only when called from CI; schedule/manual runs skip DAST here, and so do pull requests (see run_dast in ci.yml)
-    if: inputs.run_dast && inputs.start_command != ''
+    # Weekly schedule, or a caller that sets run_dast; never on a pull request or a push (decision 587), a manual run is the full scan below
+    if: inputs.run_dast || github.event_name == 'schedule'
     name: dast shard ${{ matrix.shard }}
     runs-on: ubuntu-latest
     strategy:
@@ -112,8 +111,8 @@ jobs:
           for i in $(seq 1 30); do docker exec db pg_isready -U arweqah && break; sleep 2; done
       - name: Build and start app
         env:
-          START_COMMAND: ${{ inputs.start_command }}
-          TARGET_URL: ${{ inputs.target_url }}
+          START_COMMAND: ${{ env.DAST_START_COMMAND }}
+          TARGET_URL: ${{ env.DAST_TARGET_URL }}
         run: |
           npm ci
           eval "$START_COMMAND"
@@ -121,15 +120,14 @@ jobs:
       - name: ZAP baseline (passive)
         if: matrix.shard == 1
         env:
-          TARGET_URL: ${{ inputs.target_url }}
+          TARGET_URL: ${{ env.DAST_TARGET_URL }}
         run: |
           chmod a+w .
           docker run --rm --network host -v "$PWD:/zap/wrk:rw" ghcr.io/zaproxy/zaproxy:stable \
             zap-baseline.py -I -t "$TARGET_URL" -c .zap/rules.tsv -r zap-baseline.html
       - name: ZAP API scan (this shard's paths)
-        if: inputs.openapi_url != ''
         env:
-          OPENAPI_URL: ${{ inputs.openapi_url }}
+          OPENAPI_URL: ${{ env.DAST_OPENAPI_URL }}
           SHARD: ${{ matrix.shard }}
         run: |
           chmod a+w .
@@ -146,7 +144,7 @@ jobs:
 
   # One stable check name for the whole scan: fails when any shard failed or was cancelled.
   dast:
-    if: always() && inputs.run_dast && inputs.start_command != ''
+    if: always() && (inputs.run_dast || github.event_name == 'schedule')
     needs: dast-scan
     runs-on: ubuntu-latest
     steps:
