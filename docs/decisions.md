@@ -2,6 +2,10 @@
 
 Short records of choices that are not obvious from the code. Newest first.
 
+## 2026-12-01 — Unit list of the new-employee form follows the actor's reach (FR-247)
+
+A leader (head role, `employees.create` at `subtree`) could pick any unit in the form; the API answered 404 for units out of reach. `/lookups/org-nodes?permission=employees.create` now filters by the same ability check the create uses, so the form never offers a unit the save would refuse. Edit keeps the full list (own-scope editors have the unit locked).
+
 ## 2026-11-30 — Deleting audit entries for good (FR-246)
 
 | # | Decision | Why | Revisit when |

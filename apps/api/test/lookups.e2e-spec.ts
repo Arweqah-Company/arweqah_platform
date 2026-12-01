@@ -57,6 +57,20 @@ describe('Lookups and translations (FR-22)', () => {
     expect(titles[0].id).toBe(org.unitA.titleId);
   });
 
+  it('FR-247: the unit list of the new-employee form holds only the units where the person may add people (a leader: their own unit and below)', async () => {
+    const org = await t.factories.org();
+    const leader = await t.factories.user({ unit: org.unitA, grants: [...viewer, { key: CorePermission.EmployeesCreate, scope: 'subtree' as const }] });
+    const agent = await t.factories.signIn(leader);
+    const all = (await agent.get('/api/lookups/org-nodes').query({ companyId: org.companyId }).expect(200)).body as { id: string }[];
+    const mine = (await agent.get('/api/lookups/org-nodes').query({ companyId: org.companyId, permission: 'employees.create' }).expect(200)).body as { id: string }[];
+    expect(all.length).toBeGreaterThan(mine.length);
+    expect(mine.map((n) => n.id)).toContain(org.unitA.id);
+    expect(mine.map((n) => n.id)).not.toContain(org.unitOther.id);
+    await agent.get('/api/lookups/org-nodes').query({ companyId: org.companyId, permission: 'tickets.view' }).expect(400);
+    const moves = (await agent.get('/api/lookups/org-nodes').query({ companyId: org.companyId, permission: 'employees.assign_change' }).expect(200)).body as { id: string }[];
+    expect(moves).toEqual([]);
+  });
+
   it('offers every company\'s assignable units with their job titles in one call, for import templates', async () => {
     const org = await t.factories.org();
     const agent = await t.factories.signIn(await t.factories.user({ grants: viewer }));

@@ -54,7 +54,7 @@ export function BulkForm({ values, onChange }: Props) {
   const options = useEmployeeOptions();
   const [search, setSearch] = useState('');
   const ar = i18n.language === 'ar';
-  const nodes = useOrgNodeOptions(values.companyId || undefined);
+  const nodes = useOrgNodeOptions(values.companyId || undefined, 'employees.bulk_update');
   const titles = useJobTitleOptions(values.orgNodeId || undefined);
   const managers = useManagerSearch(search);
   const set = (patch: Partial<BulkValues>) => onChange({ ...values, ...patch });
