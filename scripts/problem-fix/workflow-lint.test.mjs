@@ -83,6 +83,7 @@ test('the API key reaches only the Claude steps, and they see nothing else secre
     assert.equal(/ANTHROPIC_API_KEY/.test(step), isClaude || isDiagnosis, step.split('\n')[0]);
     if (isDiagnosis) {
       assert.deepEqual(step.match(/secrets\.[A-Z_]+/g), ['secrets.ANTHROPIC_API_KEY']);
+      assert.match(step, /--connect-timeout \d+ --max-time \d+/, 'a stalled API cannot hold the job: the request has a deadline');
       assert.ok(!/node scripts\/|npm |npx |uses:/.test(step), 'the diagnosis runs no code of the repository');
       assert.ok(step.includes('rm -f /tmp/claude-check.json') && !/cat |tee /.test(step), 'its answer goes to a temp file that is removed, and is not printed');
     }
