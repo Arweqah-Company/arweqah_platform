@@ -9,4 +9,9 @@ describe('The manual\'s tables', () => {
     expect(region).toHaveAttribute('tabindex', '0');
     expect(region.querySelector('table')).not.toBeNull();
   });
+
+  it('still has a name when every header cell is empty (a localized fallback)', () => {
+    render(<ManualBlocks blocks={[{ table: { head: [[], []], rows: [[['a'], ['b']]] } }]} />);
+    expect(screen.getByRole('region', { name: 'جدول' })).toHaveAttribute('tabindex', '0');
+  });
 });

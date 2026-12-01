@@ -1,6 +1,6 @@
 import { CorePermission } from '@arweqah-platform/shared';
 import { fireEvent, screen } from '@testing-library/react';
-import { http, HttpResponse } from 'msw';
+import { http, HttpResponse, type RequestHandler } from 'msw';
 import { describe, expect, it, vi } from 'vitest';
 import { me, server } from '../../../../test/msw';
 import { renderPage } from '../../../../test/render';
@@ -12,13 +12,15 @@ const TYPES = [
   { id: '22222222-2222-4222-8222-222222222222', nameAr: 'طلب صلاحية', nameEn: 'Access request', deskNameAr: 'تقنية المعلومات', deskNameEn: 'IT', isActive: true },
 ];
 
-function open(keys: string[], saved: unknown[] = [], current = OFF) {
+/** `overrides` are installed after the defaults: MSW puts the latest handler first, so they win. */
+function open(keys: string[], saved: unknown[] = [], current = OFF, overrides: RequestHandler[] = []) {
   server.use(
     http.get('*/api/me', () => HttpResponse.json(me(keys.map((key) => ({ key, scope: 'all' as const }))))),
     http.get('*/api/problem-fix-settings', () => HttpResponse.json(current)),
     http.get('*/api/problem-fix-settings/ticket-types', () => HttpResponse.json(TYPES)),
     http.put('*/api/problem-fix-settings', async ({ request }) => { const body = await request.json(); saved.push(body); return HttpResponse.json(body); }),
   );
+  server.use(...overrides);
   renderPage(<ProblemFixSettingsCard />);
 }
 
@@ -110,12 +112,16 @@ describe('The automatic fix settings: the live key and the ticket types loading 
     expect(screen.getByRole('radio', { name: /يدمج في dev وفي LIVE/ })).toBeDisabled();
   });
 
-  it('says the ticket types are loading before it claims none is picked', async () => {
-    server.use(http.get('*/api/problem-fix-settings/ticket-types', async () => { await new Promise((resolve) => setTimeout(resolve, 150)); return HttpResponse.json(TYPES); }));
-    open(EDIT, [], { ...OFF, ticketTypeIds: [TYPES[0]?.id as string] });
-    expect(await screen.findByText('جارٍ تحميل أنواع التذاكر…')).toBeInTheDocument();
+  it('says the ticket types are loading before it claims none is picked, for as long as they are loading', async () => {
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => { release = resolve; });
+    open(EDIT, [], { ...OFF, ticketTypeIds: [TYPES[0]?.id as string] }, [http.get('*/api/problem-fix-settings/ticket-types', async () => { await gate; return HttpResponse.json(TYPES); })]);
+    await screen.findByRole('button', { name: 'حفظ إعدادات الحل التلقائي' });
+    expect(screen.getByText('جارٍ تحميل أنواع التذاكر…')).toBeInTheDocument(); // the request is held: this is not the instant default
     expect(screen.queryByText(/لم يُختر أي نوع/)).not.toBeInTheDocument();
+    release();
     expect(await screen.findByText('مشاكل المنصة')).toBeInTheDocument();
+    expect(screen.queryByText('جارٍ تحميل أنواع التذاكر…')).not.toBeInTheDocument();
   });
 
   it('offers a retry when the ticket types fail to load, and keeps what was picked', async () => {

@@ -7,6 +7,14 @@ export class UnknownPermissionError extends BusinessRuleError {
   }
 }
 
+/** A key that only a named person may hold was offered to a role or a group. */
+export class PersonalOnlyPermissionError extends BusinessRuleError {
+  override readonly code = 'PERSONAL_ONLY_PERMISSION';
+  constructor(key: string) {
+    super(`Permission "${key}" is given to individual people only, never to a role or a group`);
+  }
+}
+
 export class ScopeNotAllowedError extends BusinessRuleError {
   override readonly code = 'SCOPE_NOT_ALLOWED';
   constructor(key: string, scope: string) {

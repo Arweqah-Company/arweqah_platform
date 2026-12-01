@@ -33,6 +33,7 @@ export class PermissionTargetsService {
   async set(actor: AccessContext, kind: PermissionTargetKind, id: string, grants: PermissionGrant[]): Promise<PermissionTargetDto> {
     await this.mustFind(kind, id);
     this.catalog.assertValid(grants);
+    this.catalog.assertTarget(grants, kind);
     this.access.assertPermissionsGrantable(actor, grants);
     await this.targets.replace(kind, id, grants, actor.userId);
     this.events.emit(ACCESS_CHANGED, {});

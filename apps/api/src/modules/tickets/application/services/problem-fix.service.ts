@@ -56,16 +56,16 @@ export class ProblemFixService {
     return new Set(candidates.filter((t) => !busy.has(t.id)).map((t) => t.id));
   }
 
-  /** `canLive`: whether the person holds `tickets.fix_live`; a run in «dev and live» mode needs it (checked first: nothing is recorded for a refused press). */
+  /** `canLive`: whether the person holds `tickets.fix_live`; a run whose mode (the saved one capped by this server) is «dev and live» needs it (checked first: nothing is recorded for a refused press). */
   async start(ticketId: string, actorId: string, canLive: boolean): Promise<ProblemFixRunDto> {
     const ticket = await this.ticket(ticketId);
     const settings = await this.settings.get();
-    if (settings.mode === 'dev_and_live' && !canLive) throw new ProblemFixLiveForbiddenError();
+    const mode = this.settings.runMode(settings);
+    if (mode === 'dev_and_live' && !canLive) throw new ProblemFixLiveForbiddenError();
     const reason = await this.reasonOff(ticket, settings, await this.repo.runsOf(ticketId));
     this.assertCanStart(reason);
     const now = this.clock.now();
     if ((await this.repo.countSince(riyadhDayStart(now))) >= settings.maxRunsPerDay) throw new ProblemFixDailyLimitError();
-    const mode = this.settings.runMode(settings);
     const run = await this.tx.run(async (tx) => {
       const created = await this.repo.createRun({ ticketId, startedBy: actorId, mode, startedAt: now, expiresAt: expiryOf(now) }, tx);
       if (!created) throw new ProblemFixActiveError();

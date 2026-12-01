@@ -89,6 +89,20 @@ describe('The row dialog: the run it started, loading and the live key (FR-247, 
     expect(toast.error).not.toHaveBeenCalled();
   });
 
+  it('shows an error with a retry when the check itself fails, and neither closes nor says «no longer available»', async () => {
+    let failing = true;
+    serve(fixState());
+    server.use(http.get('*/api/tickets/t1/claude-fix', () => (failing ? HttpResponse.json({ message: 'down' }, { status: 500 }) : HttpResponse.json(fixState()))));
+    vi.mocked(toast.error).mockClear();
+    renderPage(<TicketRowFix ticket={ROW} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'حلّ بـ Claude' }));
+    const retry = await within(await screen.findByRole('dialog')).findByRole('button', { name: 'إعادة المحاولة' });
+    expect(toast.error).not.toHaveBeenCalled();
+    failing = false;
+    fireEvent.click(retry);
+    expect(await screen.findByRole('button', { name: 'ابدأ الحل' })).toBeInTheDocument();
+  });
+
   it('shows a loading dialog while it asks whether the fix is available', async () => {
     serve(fixState());
     server.use(http.get('*/api/tickets/t1/claude-fix', async () => { await new Promise((resolve) => setTimeout(resolve, 150)); return HttpResponse.json(fixState()); }));
