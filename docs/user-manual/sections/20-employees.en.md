@@ -45,7 +45,7 @@ Above the list there is a search by name, number or e-mail, and filters: company
 
 1. Press «Add employee» at the top of the page.
 2. In the first step «Employee details» fill the sections: Work, Contact, Personal, Contract, Salary and cost, Notes. Required fields carry a star, and an error appears under the field as you type.
-3. Choose the company, then the unit, then the job title (a new employee needs a unit and a job title). The unit list holds only the units where you may add people: a unit leader sees their own unit and below, HR sees all. The unit's manager is proposed as direct manager; you can change or clear it.
+3. Choose the company, then the unit, then the job title (a new employee needs a unit and a job title). The unit list holds only the units where you may add people: the list follows the reach granted to you for adding people: a unit leader sees their own unit and below, and HR sees the units its role was granted (all of them only when the role is granted the widest reach). The unit's manager is proposed as direct manager; you can change or clear it.
 4. Press «Next: roles». The «Employee» role and the role of the chosen job title are ticked from the start; untick them or add other roles (each role may have an optional last day). This step shows for people who may assign roles.
 5. At the bottom of the last step, tick or untick «Send the activation invitation by e-mail after saving» (ticked at first), then press «Save». The sign-in account is always created. If the box is ticked the employee receives an e-mail with the activation link; they link the authenticator app with a QR code and get backup codes. The link works for 72 hours and only once. If it is unticked nothing is sent; use «Resend invitation» later.
 

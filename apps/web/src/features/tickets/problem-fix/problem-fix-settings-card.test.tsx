@@ -98,8 +98,8 @@ describe('The automatic fix settings (FR-240)', () => {
 
 });
 
-describe('The automatic fix settings: the live key and the ticket types loading (FR-248, FR-249)', () => {
-  it('does not offer «dev and live» to someone without tickets.fix_live (FR-249), but shows it when it is already the saved mode', async () => {
+describe('The automatic fix settings: the live key and the ticket types loading (FR-248, FR-250)', () => {
+  it('does not offer «dev and live» to someone without tickets.fix_live (FR-250), but shows it when it is already the saved mode', async () => {
     open(EDIT_NO_LIVE);
     await screen.findByRole('button', { name: 'حفظ إعدادات الحل التلقائي' });
     expect(screen.queryByRole('radio', { name: /يدمج في dev وفي LIVE/ })).not.toBeInTheDocument();

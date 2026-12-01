@@ -91,6 +91,13 @@ describe('Seeders (FR-14, FR-25)', () => {
     expect(scopes.map((s: { scope: string }) => s.scope)).toEqual(['all']);
   });
 
+  it('FR-250: no role, System Admin included, carries a personal-only key (tickets.fix_live goes to one named person)', async () => {
+    await t.app.get(FoundationSeeder).run();
+    expect(await count(`SELECT count(*)::int AS n FROM role_permissions WHERE permission_key = 'tickets.fix_live'`)).toBe(0);
+    // The startup administrator (the owner) holds it directly, so they can give it on to a named person.
+    expect(await count(`SELECT count(*)::int AS n FROM user_permissions up JOIN employees e ON e.user_id = up.user_id WHERE up.permission_key = 'tickets.fix_live' AND e.is_system_account`)).toBe(1);
+  });
+
   it('lets the development administrator sign in with the e-mail and the code of the seeded secret', async () => {
     await t.app.get(FoundationSeeder).run();
     const config = t.app.get(AppConfig);
