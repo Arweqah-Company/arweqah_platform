@@ -98,6 +98,14 @@ describe('Seeders (FR-14, FR-25)', () => {
     expect(await count(`SELECT count(*)::int AS n FROM user_permissions up JOIN employees e ON e.user_id = up.user_id WHERE up.permission_key = 'tickets.fix_live' AND e.is_system_account`)).toBe(1);
   });
 
+  it('FR-250: an existing owner who lost the personal-only key (or never got it) holds it again after the seed, without a role', async () => {
+    await t.app.get(FoundationSeeder).run();
+    await t.db.query(`DELETE FROM user_permissions WHERE permission_key = 'tickets.fix_live'`);
+    await t.app.get(FoundationSeeder).run();
+    expect(await count(`SELECT count(*)::int AS n FROM user_permissions up JOIN employees e ON e.user_id = up.user_id WHERE up.permission_key = 'tickets.fix_live' AND e.is_system_account`)).toBe(1);
+    expect(await count(`SELECT count(*)::int AS n FROM role_permissions WHERE permission_key = 'tickets.fix_live'`)).toBe(0);
+  });
+
   it('lets the development administrator sign in with the e-mail and the code of the seeded secret', async () => {
     await t.app.get(FoundationSeeder).run();
     const config = t.app.get(AppConfig);
