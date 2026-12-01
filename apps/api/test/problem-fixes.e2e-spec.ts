@@ -3,7 +3,10 @@ import { describe, expect, it, vi } from 'vitest';
 import { AppConfig } from '../src/config/app-config.service';
 import { ActiveProviders } from '../src/core/integrations/application/services/active-providers.service';
 import { OutboxRelay } from '../src/core/messaging/infrastructure/typeorm-outbox';
+import { DataSource } from 'typeorm';
+import { ProblemFixSettingsService } from '../src/modules/tickets/application/services/problem-fix-settings.service';
 import { ProblemFixService } from '../src/modules/tickets/application/services/problem-fix.service';
+import { ProblemFixRepository } from '../src/modules/tickets/domain/contracts/problem-fix.repository';
 import { fixToken } from '../src/modules/tickets/domain/rules/problem-fix.rules';
 import { ADMIN_MODE_GRANT, TICKET_DESK_ADMIN_GRANTS } from './factories/factories';
 import { useTestApp } from './setup/test-app';
@@ -14,14 +17,14 @@ const CONTEXT = { pageTitle: 'التذاكر', path: '/tickets', language: 'ar',
 const SECRET = 'callback-secret-for-the-tests-0123456789';
 const GITHUB = { repository: 'Acme/platform', workflowFile: 'problem-fix.yml', token: 'ghp_test_token', callbackSecret: SECRET };
 const keys = (list: string[], scope: PermissionGrant['scope'] = 'all'): PermissionGrant[] => list.map((key) => ({ key, scope }));
-const OWNER_KEYS = keys([CorePermission.TicketsFixWithClaude, CorePermission.TicketsFixWithClaudeView, CorePermission.TicketsFixWithClaudeStop, CorePermission.TicketsView, CorePermission.TicketsReply, CorePermission.TicketsRequestClose]);
+const OWNER_KEYS = keys([CorePermission.TicketsFixLive, CorePermission.TicketsFixWithClaude, CorePermission.TicketsFixWithClaudeView, CorePermission.TicketsFixWithClaudeStop, CorePermission.TicketsView, CorePermission.TicketsReply, CorePermission.TicketsRequestClose]);
 const ADMIN_KEYS: PermissionGrant[] = [
   ADMIN_MODE_GRANT,
-  ...keys([CorePermission.TicketsReportSettingsView, CorePermission.TicketsReportSettingsEdit, CorePermission.TicketsFixSettingsEdit, CorePermission.IntegrationsGithubView, CorePermission.IntegrationsGithubEdit, CorePermission.IntegrationsGithubTest, CorePermission.IntegrationsGithubActivate]),
+  ...keys([CorePermission.TicketsReportSettingsView, CorePermission.TicketsReportSettingsEdit, CorePermission.TicketsFixLive, CorePermission.TicketsFixSettingsEdit, CorePermission.IntegrationsGithubView, CorePermission.IntegrationsGithubEdit, CorePermission.IntegrationsGithubTest, CorePermission.IntegrationsGithubActivate]),
 ];
-const FIX_SETTINGS: ProblemFixSettingsDto = { enabled: true, mode: 'dev_only', maxRunsPerDay: 5, maxFiles: 15, maxLines: 400 };
+const FIX_SETTINGS: Omit<ProblemFixSettingsDto, 'ticketTypeIds'> = { enabled: true, mode: 'dev_only', maxRunsPerDay: 5, maxFiles: 15, maxLines: 400 };
 
-describe('Solve with Claude (FR-235 … FR-241)', () => {
+describe('Solve with Claude (FR-235 … FR-243, FR-247, FR-248)', () => {
   const t = useTestApp();
 
   /** A desk with the problem-report type, a reporter, the owner (holds the fix keys), a person with no key, and an administrator of the settings. */
@@ -45,6 +48,10 @@ describe('Solve with Claude (FR-235 … FR-241)', () => {
       reporter: await t.factories.signIn(reporter),
       owner: await t.factories.signIn(ownerUser),
       ownerUser,
+      /** Holds the keys to start a fix but not `tickets.fix_live`. */
+      fixer: await t.factories.signIn(await t.factories.user({ unit: org.unitA, grants: OWNER_KEYS.filter((g) => g.key !== CorePermission.TicketsFixLive) })),
+      /** May edit the fix settings but does not hold `tickets.fix_live`. */
+      limitedAdmin: await t.factories.signInAdminMode(await t.factories.user({ grants: ADMIN_KEYS.filter((g) => g.key !== CorePermission.TicketsFixLive) })),
       outsider: await t.factories.signIn(await t.factories.user({ unit: org.unitC, grants: keys([CorePermission.TicketsView], 'own') })),
       deputy: await t.factories.signIn(await t.factories.user({ unit: org.unitA, grants: keys([CorePermission.TicketsFixWithClaudeView, CorePermission.TicketsView]) })),
       admin: await t.factories.signInAdminMode(await t.factories.user({ grants: ADMIN_KEYS })),
@@ -60,7 +67,8 @@ describe('Solve with Claude (FR-235 … FR-241)', () => {
     await w.admin.post('/api/integrations/github/github/test').send({ values }).expect(200);
     await w.admin.post('/api/integrations/github/github/activate').expect(200);
   };
-  const turnOn = (w: World, over: Partial<ProblemFixSettingsDto> = {}) => w.admin.put('/api/problem-fix-settings').send({ ...FIX_SETTINGS, ...over });
+  /** Switches the fix on for the problem-report type (and what `over` changes). */
+  const turnOn = (w: World, over: Partial<ProblemFixSettingsDto> = {}) => w.admin.put('/api/problem-fix-settings').send({ ...FIX_SETTINGS, ticketTypeIds: [w.typeId], ...over });
   const newReport = async (w: World) => (await w.reporter.post('/api/problem-reports').send({ note: 'القائمة فارغة', context: CONTEXT }).expect(201)).body as ProblemReportResultDto;
   /** Everything on: GitHub connected, the fixing switched on, and one report to solve. */
   async function ready(over: Partial<ProblemFixSettingsDto> = {}) {
@@ -90,6 +98,64 @@ describe('Solve with Claude (FR-235 … FR-241)', () => {
     it('gives none of the four keys to any role the system makes', async () => {
       const rows = await t.db.query(`SELECT 1 FROM role_permissions WHERE permission_key LIKE 'tickets.fix_%'`);
       expect(rows).toHaveLength(0);
+    });
+
+    /** This server may merge into main (production): without it a saved «dev and live» runs as «dev only». */
+    const allowLive = () => vi.spyOn(ProblemFixSettingsService.prototype, 'liveAllowed', 'get').mockReturnValue(true);
+
+    it('refuses a run in «dev and live» mode to someone without tickets.fix_live (403), and lets them run dry or dev only (FR-249)', async () => {
+      const live = allowLive();
+      const { w, report } = await ready({ mode: 'dev_and_live' });
+      const refused = await w.fixer.post(`/api/tickets/${report.ticketId}/claude-fix`).expect(403);
+      expect(refused.body.code).toBe('PROBLEM_FIX_LIVE_FORBIDDEN');
+      expect((await state(w, report.ticketId)).runs).toHaveLength(0); // nothing was recorded
+      await start(w, report.ticketId).expect(201); // the owner holds the key
+      for (const mode of ['dry_run', 'dev_only'] as const) {
+        const other = await ready({ mode });
+        await other.w.fixer.post(`/api/tickets/${other.report.ticketId}/claude-fix`).expect(201);
+      }
+      live.mockRestore();
+    });
+
+    it('checks the key against the mode the run really gets: a saved «dev and live» on a server that may not merge runs as «dev only» for a holder of the start key alone (FR-249)', async () => {
+      const { w, report } = await ready({ mode: 'dev_and_live' }); // PROBLEM_FIX_LIVE_ALLOWED is off here
+      const run = (await w.fixer.post(`/api/tickets/${report.ticketId}/claude-fix`).expect(201)).body as ProblemFixRunDto;
+      expect(run.mode).toBe('dev_only');
+    });
+
+    it('saves the settings under a lock on their row: «dev and live» without the key is refused by the repository itself, and a save waits for the one in flight (FR-249)', async () => {
+      const w = await world();
+      const repo = t.app.get(ProblemFixRepository);
+      const values = { ...FIX_SETTINGS, ticketTypeIds: [w.typeId], mode: 'dev_and_live' as const };
+      await expect(repo.saveSettings(values, w.ownerUser.id, false)).rejects.toMatchObject({ code: 'PROBLEM_FIX_LIVE_FORBIDDEN' });
+      await repo.saveSettings({ ...values, mode: 'dev_only' }, w.ownerUser.id, false); // the tables are emptied between tests: make the row the lock is taken on
+      const holder = t.app.get(DataSource).createQueryRunner();
+      await holder.connect();
+      await holder.startTransaction();
+      const ds = t.app.get(DataSource);
+      let saved = false;
+      let failure: unknown;
+      try {
+        await holder.query('SELECT 1 FROM problem_fix_settings WHERE id = 1 FOR UPDATE');
+        void repo.saveSettings(values, w.ownerUser.id, true).then(() => { saved = true; }, (error: unknown) => { failure = error; });
+        await vi.waitFor(async () => expect(Number((await ds.query('SELECT count(*) AS n FROM pg_locks WHERE NOT granted'))[0].n)).toBeGreaterThan(0)); // the save is queued behind the lock
+        expect(saved).toBe(false);
+      } finally {
+        await holder.commitTransaction();
+        await holder.release();
+      }
+      await vi.waitFor(() => expect(saved).toBe(true));
+      expect(failure).toBeUndefined();
+    });
+
+    it('refuses to switch the settings to «dev and live» for someone without tickets.fix_live, but not to keep it (FR-249)', async () => {
+      const w = await world();
+      const body = { ...FIX_SETTINGS, ticketTypeIds: [w.typeId] };
+      const refused = await w.limitedAdmin.put('/api/problem-fix-settings').send({ ...body, mode: 'dev_and_live' }).expect(403);
+      expect(refused.body.code).toBe('PROBLEM_FIX_LIVE_FORBIDDEN');
+      await w.limitedAdmin.put('/api/problem-fix-settings').send(body).expect(200);
+      await w.admin.put('/api/problem-fix-settings').send({ ...body, mode: 'dev_and_live' }).expect(200);
+      await w.limitedAdmin.put('/api/problem-fix-settings').send({ ...body, mode: 'dev_and_live', maxLines: 300 }).expect(200); // the mode is not changed by this save
     });
 
     it('shows why the button is off: the fix is off, GitHub is not connected, then it is available', async () => {
@@ -291,9 +357,9 @@ describe('Solve with Claude (FR-235 … FR-241)', () => {
   describe('the settings and the connection (FR-240)', () => {
     it('are the administrator\'s: shown with defaults, saved with an audit line, refused to others and out of range', async () => {
       const w = await world();
-      expect((await w.admin.get('/api/problem-fix-settings').expect(200)).body).toEqual({ enabled: false, mode: 'dry_run', maxRunsPerDay: 5, maxFiles: 15, maxLines: 400 });
+      expect((await w.admin.get('/api/problem-fix-settings').expect(200)).body).toEqual({ enabled: false, mode: 'dry_run', maxRunsPerDay: 5, maxFiles: 15, maxLines: 400, ticketTypeIds: [] });
       await w.owner.get('/api/problem-fix-settings').expect(403);
-      await w.owner.put('/api/problem-fix-settings').send(FIX_SETTINGS).expect(403);
+      await w.owner.put('/api/problem-fix-settings').send({ ...FIX_SETTINGS, ticketTypeIds: [] }).expect(403);
       expect((await turnOn(w, { maxRunsPerDay: 7 }).expect(200)).body).toMatchObject({ enabled: true, mode: 'dev_only', maxRunsPerDay: 7 });
       await vi.waitFor(async () => expect(await t.db.query(`SELECT action FROM audit_logs WHERE action = 'problem_fix.settings_updated'`)).toHaveLength(1));
       await turnOn(w, { maxRunsPerDay: 0 }).expect(400);
@@ -382,6 +448,156 @@ describe('Solve with Claude (FR-235 … FR-241)', () => {
       await w.owner.post(`/api/tickets/${report.ticketId}/claude-fix/${run.id}/stop`).expect(200);
       expect(await fixNotices(w.owner)).toHaveLength(0);
       expect(await fixNotices(w.deputy)).toHaveLength(0);
+    });
+  });
+
+  describe('the row icon of the list (FR-247)', () => {
+    type Row = { id: string; canFix?: boolean };
+    const rows = async (agent: World['owner']) => (await agent.get('/api/tickets?tab=team&pageSize=50').expect(200)).body.items as Row[];
+    const flagOf = async (w: World, id: string) => (await rows(w.owner)).find((r) => r.id === id)?.canFix;
+
+    it('is true on an open report for the holder of the key, and absent for everyone else', async () => {
+      const { w, report } = await ready();
+      expect(await flagOf(w, report.ticketId)).toBe(true);
+      expect((await rows(w.deputy)).find((r) => r.id === report.ticketId)).toBeDefined();
+      expect((await rows(w.deputy)).every((r) => r.canFix === undefined)).toBe(true);
+      expect((await rows(w.reporter)).every((r) => r.canFix === undefined)).toBe(true);
+    });
+
+    it('is false for a ticket that is not a report, a closed one, and one with a run already active', async () => {
+      const { w, report } = await ready();
+      const other = await newReport(w);
+      const third = await newReport(w);
+      await t.db.query('UPDATE tickets SET type_id = $1 WHERE id = $2', [w.otherTypeId, other.ticketId]);
+      await t.db.query('UPDATE tickets SET status = $1 WHERE id = $2', ['closed', third.ticketId]);
+      await started(w, report.ticketId);
+      expect(await flagOf(w, report.ticketId)).toBe(false);
+      expect(await flagOf(w, other.ticketId)).toBe(false);
+      expect(await flagOf(w, third.ticketId)).toBe(false);
+    });
+
+    it('is false while the fix is off or GitHub is not connected, and comes back when both are on', async () => {
+      const w = await world();
+      const report = await newReport(w);
+      expect(await flagOf(w, report.ticketId)).toBe(false);
+      await turnOn(w).expect(200);
+      expect(await flagOf(w, report.ticketId)).toBe(false);
+      await connectGithub(w);
+      expect(await flagOf(w, report.ticketId)).toBe(true);
+    });
+
+    it('says what the ticket\'s own state says: the same answer as the page, and the icon agrees with the start', async () => {
+      const { w, report } = await ready();
+      expect((await state(w, report.ticketId)).available).toBe(await flagOf(w, report.ticketId));
+      await start(w, report.ticketId).expect(201);
+      expect((await state(w, report.ticketId)).available).toBe(await flagOf(w, report.ticketId));
+      await start(w, report.ticketId).expect(409);
+    });
+
+    it('asks the runs once for the whole page, not once per row', async () => {
+      const { w } = await ready();
+      for (let i = 0; i < 3; i += 1) await newReport(w);
+      const lookups = vi.spyOn(t.app.get(ProblemFixService), 'fixableAmong');
+      const page = await rows(w.owner);
+      expect(page.length).toBeGreaterThanOrEqual(3);
+      expect(lookups).toHaveBeenCalledTimes(1);
+      lookups.mockRestore();
+    });
+
+    it('never marks a ticket outside the reach of the viewer\'s view key (it is not listed, and its page is 404)', async () => {
+      const { w, report } = await ready();
+      expect((await w.outsider.get(`/api/tickets/${report.ticketId}`)).status).toBe(404);
+      expect((await rows(w.outsider)).find((r) => r.id === report.ticketId)).toBeUndefined();
+    });
+  });
+
+  describe('any ticket, by the types the owner picks (FR-248)', () => {
+    const asOrdinary = async (w: World, ticketId: string) => t.db.query('UPDATE tickets SET type_id = $1 WHERE id = $2', [w.otherTypeId, ticketId]);
+    const flag = async (w: World, id: string) => ((await w.owner.get('/api/tickets?tab=team&pageSize=50').expect(200)).body.items as { id: string; canFix?: boolean }[]).find((r) => r.id === id)?.canFix;
+    const brief = async (w: World, ticketId: string) => {
+      const run = await started(w, ticketId);
+      return (await callMachine(w, 'get', `${run.id}/brief`, fixToken(SECRET, run.id)).expect(200)).body as { isReport: boolean; ticketType: string; comments: string[]; details: string };
+    };
+
+    it('offers the fix only on tickets whose type is picked, for a report and for an ordinary ticket alike', async () => {
+      const { w, report } = await ready();
+      const ordinary = await newReport(w);
+      await asOrdinary(w, ordinary.ticketId);
+      expect(await flag(w, report.ticketId)).toBe(true);
+      expect(await flag(w, ordinary.ticketId)).toBe(false);
+      expect((await start(w, ordinary.ticketId).expect(422)).body.code).toBe('PROBLEM_FIX_NOT_A_REPORT');
+      await turnOn(w, { ticketTypeIds: [w.typeId, w.otherTypeId] }).expect(200);
+      expect(await flag(w, ordinary.ticketId)).toBe(true);
+      expect((await state(w, ordinary.ticketId)).available).toBe(true);
+      await start(w, ordinary.ticketId).expect(201);
+      await turnOn(w, { ticketTypeIds: [w.otherTypeId] }).expect(200);
+      expect(await flag(w, report.ticketId)).toBe(false); // the report type is no longer picked
+    });
+
+    it('accepts a ticket type id in upper case and stores and returns it in the canonical lower case', async () => {
+      const { w } = await ready({ ticketTypeIds: [] });
+      await turnOn(w, { ticketTypeIds: [w.typeId.toUpperCase()] }).expect(200);
+      expect((await w.admin.get('/api/problem-fix-settings').expect(200)).body.ticketTypeIds).toEqual([w.typeId.toLowerCase()]);
+      await turnOn(w, { ticketTypeIds: [w.typeId.toUpperCase(), w.typeId.toLowerCase()] }).expect(400); // the same type twice, whatever the case
+    });
+
+    it('offers it nowhere while no type is picked, and still never on a closed ticket or to someone without the key', async () => {
+      const { w, report } = await ready({ ticketTypeIds: [] });
+      expect(await flag(w, report.ticketId)).toBe(false);
+      await turnOn(w, { ticketTypeIds: [w.typeId] }).expect(200);
+      expect(await flag(w, report.ticketId)).toBe(true);
+      await w.reporter.get(`/api/tickets/${report.ticketId}/claude-fix`).expect(403);
+      await w.reporter.post(`/api/tickets/${report.ticketId}/claude-fix`).expect(403);
+      await t.db.query('UPDATE tickets SET status = $1 WHERE id = $2', ['closed', report.ticketId]);
+      expect(await flag(w, report.ticketId)).toBe(false);
+      expect((await start(w, report.ticketId).expect(422)).body.code).toBe('PROBLEM_FIX_NOT_A_REPORT');
+    });
+
+    it('keeps a ticket outside the reach of the owner out of reach (404, not listed)', async () => {
+      const { w, report } = await ready();
+      expect((await w.outsider.get(`/api/tickets/${report.ticketId}`)).status).toBe(404);
+      expect(((await w.outsider.get('/api/tickets?tab=mine&pageSize=50').expect(200)).body.items as { id: string }[]).some((r) => r.id === report.ticketId)).toBe(false);
+    });
+
+    it('gives an ordinary ticket a brief with its type and replies (newest first, cut, no names), and a report keeps its screen details', async () => {
+      const { w, report } = await ready({ ticketTypeIds: [] });
+      await turnOn(w, { ticketTypeIds: [w.typeId, w.otherTypeId] }).expect(200);
+      const forReport = await brief(w, report.ticketId);
+      expect(forReport.isReport).toBe(true);
+      expect(forReport.details).toContain('GET /api/tickets (500)');
+      const second = await newReport(w);
+      await asOrdinary(w, second.ticketId);
+      for (let i = 1; i <= 22; i += 1) await t.db.query(`INSERT INTO ticket_events (ticket_id, type, actor_user_id, body, created_at) VALUES ($1, 'reply', $2, $3, now() + make_interval(secs => $4))`, [second.ticketId, w.ownerUser.id, i === 22 ? `رد ${'ط'.repeat(1500)}` : `رد ${i}`, i]);
+      await t.db.query(`INSERT INTO ticket_events (ticket_id, type, actor_user_id, body) VALUES ($1, 'close_requested', $2, 'ليس رد')`, [second.ticketId, w.ownerUser.id]);
+      const forOrdinary = await brief(w, second.ticketId);
+      expect(forOrdinary.isReport).toBe(false);
+      expect(forOrdinary.ticketType).toBe('نوع آخر / Other');
+      expect(forOrdinary.comments).toHaveLength(20);
+      expect(forOrdinary.comments[0]).toHaveLength(1000);
+      expect(forOrdinary.comments[1]).toBe('رد 21');
+      expect(forOrdinary.comments.join(' ')).not.toContain('ليس رد');
+      expect(JSON.stringify(forOrdinary)).not.toContain(w.ownerUser.email);
+    });
+
+    it('lists every ticket type for the administrator only, saves the pick with an audit line, and refuses an unknown or repeated type', async () => {
+      const w = await world();
+      const options = (await w.admin.get('/api/problem-fix-settings/ticket-types').expect(200)).body as { id: string; nameEn: string; deskNameEn: string }[];
+      expect(options.map((o) => o.id).sort()).toEqual([w.typeId, w.otherTypeId].sort());
+      expect(options.every((o) => o.deskNameEn !== '')).toBe(true);
+      await w.owner.get('/api/problem-fix-settings/ticket-types').expect(403);
+      await w.reporter.get('/api/problem-fix-settings/ticket-types').expect(403);
+      expect((await turnOn(w, { ticketTypeIds: [w.typeId, w.otherTypeId] }).expect(200)).body.ticketTypeIds.sort()).toEqual([w.typeId, w.otherTypeId].sort());
+      expect((await turnOn(w, { ticketTypeIds: ['00000000-0000-4000-8000-000000000000'] }).expect(422)).body.code).toBe('PROBLEM_FIX_SETTINGS_INVALID');
+      await turnOn(w, { ticketTypeIds: [w.typeId, w.typeId] }).expect(400);
+      await turnOn(w, { ticketTypeIds: ['not-an-id'] }).expect(400);
+      expect((await w.admin.get('/api/problem-fix-settings').expect(200)).body.ticketTypeIds).toHaveLength(2); // a refused save changes nothing
+    });
+
+    it('drops a type from the pick when the type is deleted', async () => {
+      const w = await world();
+      await turnOn(w, { ticketTypeIds: [w.typeId, w.otherTypeId] }).expect(200);
+      await t.db.query('DELETE FROM ticket_types WHERE id = $1', [w.otherTypeId]);
+      expect((await w.admin.get('/api/problem-fix-settings').expect(200)).body.ticketTypeIds).toEqual([w.typeId]);
     });
   });
 });

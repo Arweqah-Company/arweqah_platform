@@ -57,7 +57,7 @@ describe('Lookups and translations (FR-22)', () => {
     expect(titles[0].id).toBe(org.unitA.titleId);
   });
 
-  it('FR-247: the unit list of the new-employee form holds only the units where the person may add people (a leader: their own unit and below)', async () => {
+  it('FR-249: the unit list of the new-employee form holds only the units where the person may add people (a leader: their own unit and below)', async () => {
     const org = await t.factories.org();
     const leader = await t.factories.user({ unit: org.unitA, grants: [...viewer, { key: CorePermission.EmployeesCreate, scope: 'subtree' as const }] });
     const agent = await t.factories.signIn(leader);

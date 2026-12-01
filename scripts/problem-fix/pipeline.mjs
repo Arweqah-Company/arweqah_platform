@@ -81,7 +81,7 @@ export async function brief(ctx) {
     maxFiles: data.maxFiles,
     maxLines: data.maxLines,
     startedAt: ctx.now().toISOString(),
-    sensitive: sensitiveOf(data),
+    sensitive: sensitiveOf({ ...data, isReport: data.isReport !== false }),
     halted: null,
     path: null,
     gate: 'pending',
@@ -91,7 +91,7 @@ export async function brief(ctx) {
     entryMerged: false,
     final: null,
   };
-  writeJson(ctx.root, 'brief.json', { ticketNumber: data.ticketNumber, title: data.title, details: data.details, mode: data.mode, maxFiles: data.maxFiles, maxLines: data.maxLines, entryPath: entryOf(state), mark: markFor({ ticketNumber: state.ticketNumber, runId: state.runId, pr: null }), run8: state.run8, ticketLabel: state.ticketLabel });
+  writeJson(ctx.root, 'brief.json', { ticketNumber: data.ticketNumber, title: data.title, details: data.details, ticketType: data.ticketType ?? '', isReport: data.isReport !== false, comments: Array.isArray(data.comments) ? data.comments : [], mode: data.mode, maxFiles: data.maxFiles, maxLines: data.maxLines, entryPath: entryOf(state), mark: markFor({ ticketNumber: state.ticketNumber, runId: state.runId, pr: null }), run8: state.run8, ticketLabel: state.ticketLabel });
   await report(ctx, state, { stage: 'fixing', githubRunId: Number(ctx.env.GITHUB_RUN_ID) || undefined });
   ctx.log(`Run ${state.run8}: ticket ${state.ticketLabel}, mode ${state.mode}.`);
   finish(ctx, state, 'brief', { mode: state.mode });

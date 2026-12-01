@@ -20,6 +20,13 @@ export function tokenMatches(secret: string, runId: string, given: string | unde
 
 export const isActiveStatus = (status: ProblemFixStatus): boolean => (PROBLEM_FIX_ACTIVE_STATUSES as readonly string[]).includes(status);
 
+/** Why this ticket cannot be fixed now (the same answer for its page and for the list's row icon): its type is not one the fix is set for (`not_a_report`, the wire code kept), not open, or a run already active. */
+export function ticketReason(ticket: { typeId: string; status: string }, selectedTypeIds: readonly string[], hasActiveRun: boolean): 'not_a_report' | 'closed' | 'active' | null {
+  if (!selectedTypeIds.includes(ticket.typeId)) return 'not_a_report';
+  if (ticket.status !== 'open') return 'closed';
+  return hasActiveRun ? 'active' : null;
+}
+
 export function expiryOf(start: Date): Date {
   return new Date(start.getTime() + PROBLEM_FIX_RUN_HOURS * HOUR_MS);
 }

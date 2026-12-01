@@ -1,8 +1,10 @@
+import { http, HttpResponse } from 'msw';
+import { me, server } from '../../../../test/msw';
 import { CorePermission, type ProblemFixRunDto, type ProblemFixTicketDto, type TicketDto } from '@arweqah-platform/shared';
 
 export const FIX_TICKET = { id: 't1', number: 42, title: 'The list does not load' } as TicketDto;
 
-export const FIX_KEYS = [CorePermission.TicketsFixWithClaude, CorePermission.TicketsFixWithClaudeView, CorePermission.TicketsFixWithClaudeStop];
+export const FIX_KEYS = [CorePermission.TicketsFixWithClaude, CorePermission.TicketsFixWithClaudeView, CorePermission.TicketsFixWithClaudeStop, CorePermission.TicketsFixLive];
 
 /** A run as the API sends it; the starter is the owner. */
 export const fixRun = (over: Partial<ProblemFixRunDto> = {}): ProblemFixRunDto => ({
@@ -11,3 +13,13 @@ export const fixRun = (over: Partial<ProblemFixRunDto> = {}): ProblemFixRunDto =
 });
 
 export const fixState = (over: Partial<ProblemFixTicketDto> = {}): ProblemFixTicketDto => ({ available: true, reason: null, mode: 'dev_only', active: null, runs: [], ...over });
+
+const grants = (keys: string[]) => keys.map((key) => ({ key, scope: 'all' as const }));
+
+/** The API a ticket's fix card or row icon asks: who the person is (their keys) and the state of the fix of ticket `t1`. */
+export function serveFix(state: ProblemFixTicketDto, keys: string[] = FIX_KEYS) {
+  server.use(
+    http.get('*/api/me', () => HttpResponse.json(me(grants(keys)))),
+    http.get('*/api/tickets/t1/claude-fix', () => HttpResponse.json(state)),
+  );
+}

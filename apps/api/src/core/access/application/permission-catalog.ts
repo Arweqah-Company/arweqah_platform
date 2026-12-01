@@ -1,11 +1,13 @@
 import { Injectable } from '@nestjs/common';
 import {
   baseScopeOf,
+  PERSONAL_ONLY_PERMISSION_KEYS,
+  type PermissionTargetKind,
   type PermissionCatalogGroup,
   type PermissionDefinition,
   type PermissionGrant,
 } from '@arweqah-platform/shared';
-import { ScopeNotAllowedError, UnknownPermissionError } from '../domain/errors';
+import { PersonalOnlyPermissionError, ScopeNotAllowedError, UnknownPermissionError } from '../domain/errors';
 
 /**
  * Registry of every permission the running modules declare (Registry pattern).
@@ -40,5 +42,12 @@ export class PermissionCatalog {
       if (!def) throw new UnknownPermissionError(grant.key);
       if (!def.scopes.includes(baseScopeOf(grant.scope))) throw new ScopeNotAllowedError(grant.key, grant.scope);
     }
+  }
+
+  /** Personal-only keys (see `PERSONAL_ONLY_PERMISSION_KEYS`) go to one person; a role, a group of roles or a group of people may not carry them. `target` is what the grants are placed on. */
+  assertTarget(grants: PermissionGrant[], target: PermissionTargetKind | 'role'): void {
+    if (target === 'user') return;
+    const bad = grants.find((g) => (PERSONAL_ONLY_PERMISSION_KEYS as readonly string[]).includes(g.key));
+    if (bad) throw new PersonalOnlyPermissionError(bad.key);
   }
 }

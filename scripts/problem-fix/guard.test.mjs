@@ -91,6 +91,29 @@ test('text the employee wrote must not be copied (a 40-character stretch), the s
   assert.ok(sensitiveOf({ title: 'قائمة التذاكر لا تُحمَّل أبدا عند الدخول', details: '' }).includes('لا تُحمَّل'));
 });
 
+test('the replies on a ticket count as the employees\' own writing, so a pull request may not copy them', () => {
+  const comments = ['الزر لا يحفظ ما كتبته في الخانة الثانية أبدًا', 'جرّبت من متصفح آخر ونفس المشكلة تظهر عندي'];
+  const sensitive = sensitiveOf({ title: 'بلاغ من صفحة «التذاكر»', details: '', comments });
+  assert.ok(sensitive.includes('جرّبت من متصفح آخر'));
+  assert.equal(copiesSource(sensitive, 'Fix: جرّبت من متصفح آخر ونفس المشكلة تظهر عندي'), true);
+  assert.equal(sensitiveOf({ title: 'بلاغ من صفحة «التذاكر»', details: '' }), '', 'a brief from an older platform has no replies');
+});
+
+test('an ordinary ticket keeps the text after a typed «Screen details:» line as the employee\'s writing (the cut is for report tickets only)', () => {
+  const details = ['Please fix the export button on my page', 'Screen details:', 'عندما أضغط على زر التصدير في صفحة الفواتير لا يحدث أي شيء ويبقى الزر معطلا دائما'].join('\n');
+  const ordinary = sensitiveOf({ title: 'Export button', details, isReport: false });
+  assert.ok(ordinary.includes('زر التصدير'), 'the text after the typed line is still protected');
+  assert.equal(copiesSource(ordinary, 'عندما أضغط على زر التصدير في صفحة الفواتير لا يحدث أي شيء ويبقى الزر'), true);
+  assert.equal(sensitiveOf({ title: 'Export button', details }).includes('زر التصدير'), false, 'a report ticket (the default) still drops the screen details');
+});
+
+test('a reply far down a long brief is protected too (the check covers the whole bounded brief)', () => {
+  const comments = Array.from({ length: 20 }, (_, i) => `reply ${i} ` + `filler words number ${i} `.repeat(45));
+  const last = 'the very last reply says the invoice total is wrong after the second discount';
+  const sensitive = sensitiveOf({ title: 'Invoice total', details: '', isReport: false, comments: [...comments, last] });
+  assert.equal(copiesSource(sensitive, `Fix: ${last}`), true);
+});
+
 test('secrets, tokens and e-mail addresses are refused in documents and texts', () => {
   for (const text of ['ghp_' + 'a'.repeat(30), 'github_pat_' + 'B'.repeat(40), 'sk-ant-api03-' + 'x'.repeat(20), 'AKIA' + 'A'.repeat(16), '-----BEGIN ' + 'PRIVATE KEY-----', 'a'.repeat(64), 'Bearer ' + 'a'.repeat(30)]) assert.ok(secretFindings(text).length > 0, text.slice(0, 12));
   assert.deepEqual(secretFindings('admin@arweqah.sa'), []);

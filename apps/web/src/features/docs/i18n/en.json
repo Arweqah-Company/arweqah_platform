@@ -6,5 +6,6 @@
   "search": "Search the manual",
   "noResults": "No section matches your search.",
   "loadFailed": "The manual could not be loaded.",
-  "empty": "No sections to show."
+  "empty": "No sections to show.",
+  "table": "Table"
 }
