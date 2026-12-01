@@ -7,8 +7,8 @@ const grant = (key: string): PermissionGrant => ({ key, scope: 'all' });
 const ADMIN_KEYS = [CorePermission.PermissionsView, CorePermission.PermissionsRoleUpdate, CorePermission.PermissionsRoleGroupUpdate, CorePermission.PermissionsUserUpdate, CorePermission.PermissionsUserGroupUpdate, CorePermission.RolesCreate, CorePermission.RolesUpdate].map(grant);
 const LIVE = grant(CorePermission.TicketsFixLive);
 
-/** FR-249: `tickets.fix_live` is a personal key: only a named person holds it, never a role or a group, and only a holder gives it. */
-describe('A personal-only permission (FR-249)', () => {
+/** FR-250: `tickets.fix_live` is a personal key: only a named person holds it, never a role or a group, and only a holder gives it. */
+describe('A personal-only permission (FR-250)', () => {
   const t = useTestApp();
 
   async function setup() {

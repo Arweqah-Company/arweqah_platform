@@ -70,7 +70,7 @@ describe('The «Solve with Claude» icon on a ticket row (FR-247)', () => {
 
 });
 
-describe('The row dialog: the run it started, loading and the live key (FR-247, FR-249)', () => {
+describe('The row dialog: the run it started, loading and the live key (FR-247, FR-250)', () => {
   it('does not report «no longer available» for the run this very confirmation just started', async () => {
     let started = false;
     const active = fixRun({ status: 'queued' });
@@ -112,7 +112,7 @@ describe('The row dialog: the run it started, loading and the live key (FR-247, 
     await screen.findByRole('button', { name: 'ابدأ الحل' });
   });
 
-  it('refuses a person without tickets.fix_live a start in «dev and live» mode (FR-249): says why and keeps the button off', async () => {
+  it('refuses a person without tickets.fix_live a start in «dev and live» mode (FR-250): says why and keeps the button off', async () => {
     serve(fixState({ mode: 'dev_and_live' }), [CorePermission.TicketsFixWithClaude, CorePermission.TicketsFixWithClaudeView]);
     renderPage(<TicketRowFix ticket={ROW} />);
     fireEvent.click(await screen.findByRole('button', { name: 'حلّ بـ Claude' }));

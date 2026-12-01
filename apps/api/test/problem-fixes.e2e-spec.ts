@@ -103,7 +103,7 @@ describe('Solve with Claude (FR-235 … FR-243, FR-247, FR-248)', () => {
     /** This server may merge into main (production): without it a saved «dev and live» runs as «dev only». */
     const allowLive = () => vi.spyOn(ProblemFixSettingsService.prototype, 'liveAllowed', 'get').mockReturnValue(true);
 
-    it('refuses a run in «dev and live» mode to someone without tickets.fix_live (403), and lets them run dry or dev only (FR-249)', async () => {
+    it('refuses a run in «dev and live» mode to someone without tickets.fix_live (403), and lets them run dry or dev only (FR-250)', async () => {
       const live = allowLive();
       const { w, report } = await ready({ mode: 'dev_and_live' });
       const refused = await w.fixer.post(`/api/tickets/${report.ticketId}/claude-fix`).expect(403);
@@ -117,13 +117,13 @@ describe('Solve with Claude (FR-235 … FR-243, FR-247, FR-248)', () => {
       live.mockRestore();
     });
 
-    it('checks the key against the mode the run really gets: a saved «dev and live» on a server that may not merge runs as «dev only» for a holder of the start key alone (FR-249)', async () => {
+    it('checks the key against the mode the run really gets: a saved «dev and live» on a server that may not merge runs as «dev only» for a holder of the start key alone (FR-250)', async () => {
       const { w, report } = await ready({ mode: 'dev_and_live' }); // PROBLEM_FIX_LIVE_ALLOWED is off here
       const run = (await w.fixer.post(`/api/tickets/${report.ticketId}/claude-fix`).expect(201)).body as ProblemFixRunDto;
       expect(run.mode).toBe('dev_only');
     });
 
-    it('saves the settings under a lock on their row: «dev and live» without the key is refused by the repository itself, and a save waits for the one in flight (FR-249)', async () => {
+    it('saves the settings under a lock on their row: «dev and live» without the key is refused by the repository itself, and a save waits for the one in flight (FR-250)', async () => {
       const w = await world();
       const repo = t.app.get(ProblemFixRepository);
       const values = { ...FIX_SETTINGS, ticketTypeIds: [w.typeId], mode: 'dev_and_live' as const };
@@ -148,7 +148,7 @@ describe('Solve with Claude (FR-235 … FR-243, FR-247, FR-248)', () => {
       expect(failure).toBeUndefined();
     });
 
-    it('refuses to switch the settings to «dev and live» for someone without tickets.fix_live, but not to keep it (FR-249)', async () => {
+    it('refuses to switch the settings to «dev and live» for someone without tickets.fix_live, but not to keep it (FR-250)', async () => {
       const w = await world();
       const body = { ...FIX_SETTINGS, ticketTypeIds: [w.typeId] };
       const refused = await w.limitedAdmin.put('/api/problem-fix-settings').send({ ...body, mode: 'dev_and_live' }).expect(403);
