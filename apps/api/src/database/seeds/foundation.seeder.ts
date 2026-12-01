@@ -95,7 +95,10 @@ export class FoundationSeeder {
       return;
     }
     const existing = await this.db.getRepository(User).findOne({ where: { email } });
-    if (existing) return this.linkDevelopmentApp(existing.id);
+    if (existing) {
+      await this.giveOwnPermissions(existing.id); // repairs an owner who never got (or lost) a personal-only key
+      return this.linkDevelopmentApp(existing.id);
+    }
     const company = await this.db.query<{ id: string }[]>(`SELECT id FROM companies WHERE code = $1 AND deleted_at IS NULL`, [DEFAULT_COMPANY_CODE]);
     const name = this.config.get('SEED_ADMIN_NAME');
     const userId = await this.identity.createUser({ name, email, locale: 'ar' });
