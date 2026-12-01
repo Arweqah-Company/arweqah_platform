@@ -131,14 +131,22 @@ jobs:
           rm -f /tmp/claude-check.json
           # The shape of the key, never its value: a space or a line break around it breaks the CLI although the API accepts it.
           node -e "const k=process.env.ANTHROPIC_API_KEY||'';console.log('key length: '+k.length+', starts with sk-ant-: '+k.startsWith('sk-ant-')+', has whitespace: '+/\\s/.test(k))"
-          # The same CLI the action runs, asked only «ping» from an empty folder (no repository settings, no ticket): its own error text, if any.
+          # The same CLI the action runs, asked only «ping» from an empty folder (no repository settings, no ticket): its version, exit code and
+          # the first bytes of what it printed, with the default model and with two named ones. Raw on purpose: an answer without a result or
+          # an error field (or no answer at all) shows only in the raw text.
           cli=/home/runner/.local/bin/claude
           if [ -x "$cli" ]; then
             cd "$(mktemp -d)"
-            timeout 60 "$cli" -p ping --max-turns 1 --output-format json > /tmp/claude-cli.json 2>/tmp/claude-cli.err || true
-            node -e "try{const r=JSON.parse(require('fs').readFileSync('/tmp/claude-cli.json','utf8'));console.log('cli is_error: '+r.is_error+', subtype: '+r.subtype+'\ncli result: '+String(r.result).slice(0,300)+'\ncli errors: '+JSON.stringify(r.errors).slice(0,300))}catch{console.log('cli printed no JSON')}"
-            head -c 300 /tmp/claude-cli.err | sed 's/^/cli stderr: /'
-            rm -f /tmp/claude-cli.json /tmp/claude-cli.err
+            echo "cli version: $("$cli" --version 2>&1 | head -c 100)"
+            for model in default claude-opus-5-5 claude-sonnet-5-5; do
+              args=(-p ping --max-turns 1 --output-format json)
+              [ "$model" != default ] && args+=(--model "$model")
+              timeout 60 "$cli" "${args[@]}" > /tmp/claude-cli.out 2> /tmp/claude-cli.err
+              echo "cli model=${model} exit=$?"
+              head -c 500 /tmp/claude-cli.out | tr '\n' ' ' | sed 's/^/  stdout: /'; echo
+              head -c 500 /tmp/claude-cli.err | tr '\n' ' ' | sed 's/^/  stderr: /'; echo
+            done
+            rm -f /tmp/claude-cli.out /tmp/claude-cli.err
           else
             echo 'the Claude CLI is not at the expected path'
           fi
