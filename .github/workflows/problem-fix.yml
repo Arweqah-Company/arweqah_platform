@@ -116,10 +116,25 @@ jobs:
             --max-turns 80
             --allowedTools "Read,Edit,Write,Glob,Grep,Bash(git status:*),Bash(git diff:*),Bash(npm run test:*),Bash(npx vitest:*),Bash(npx tsc:*),Bash(npm run lint:*)"
 
+      # A failed Claude call stops before it reads the problem. Ask the API the same way and print only the status and the error type and text
+      # (an API error never carries the ticket), so the cause (key, balance, model) is visible although the action hides its output.
+      - name: Explain a failed Claude call
+        if: ${{ always() && steps.claude.outcome == 'failure' }}
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          code=$(curl -sS -o /tmp/claude-check.json -w '%{http_code}' https://api.anthropic.com/v1/messages \
+            -H "x-api-key: ${ANTHROPIC_API_KEY}" -H 'anthropic-version: 2023-06-01' -H 'content-type: application/json' \
+            -d '{"model":"claude-opus-5-5","max_tokens":1,"messages":[{"role":"user","content":"ping"}]}' || true)
+          echo "Anthropic API answered HTTP ${code}"
+          node -e "try{const e=JSON.parse(require('fs').readFileSync('/tmp/claude-check.json','utf8')).error;console.log('error type: '+(e&&e.type)+'\nerror message: '+(e&&e.message))}catch{console.log('no JSON error body')}"
+          rm -f /tmp/claude-check.json
+
       - id: prepare
         name: Check the result and the change with the guards
         if: ${{ !cancelled() && steps.brief.outputs.go == 'true' }}
         env:
+          CLAUDE_STEP_OUTCOME: ${{ steps.claude.outcome }}
           GH_TOKEN: ${{ secrets.FIX_BOT_TOKEN }}
           GH_READ_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PROBLEM_FIX_CALLBACK_SECRET: ${{ secrets.PROBLEM_FIX_CALLBACK_SECRET }}
