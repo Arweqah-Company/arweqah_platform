@@ -78,7 +78,15 @@ test('the API key reaches only the Claude steps, and they see nothing else secre
   assert.equal(claudeSteps.length, 3);
   for (const step of steps) {
     const isClaude = claudeSteps.includes(step);
-    assert.equal(/ANTHROPIC_API_KEY/.test(step), isClaude, step.split('\n')[0]);
+    // The one other holder: the diagnosis of a failed Claude call. It runs only inline commands (curl and node -e, no file of the repository), reads no other secret and prints the error type, never the answer or the ticket.
+    const isDiagnosis = step.includes('Explain a failed Claude call');
+    assert.equal(/ANTHROPIC_API_KEY/.test(step), isClaude || isDiagnosis, step.split('\n')[0]);
+    if (isDiagnosis) {
+      assert.deepEqual(step.match(/secrets\.[A-Z_]+/g), ['secrets.ANTHROPIC_API_KEY']);
+      assert.match(step, /--connect-timeout \d+ --max-time \d+/, 'a stalled API cannot hold the job: the request has a deadline');
+      assert.ok(!/node scripts\/|npm |npx |uses:/.test(step), 'the diagnosis runs no code of the repository');
+      assert.ok(step.includes('rm -f /tmp/claude-check.json') && !/cat |tee /.test(step), 'its answer goes to a temp file that is removed, and is not printed');
+    }
     if (isClaude) {
       assert.ok(!/FIX_BOT_TOKEN|PROBLEM_FIX_CALLBACK_SECRET/.test(step), 'a Claude step does not see the bot token or the shared secret');
       assert.match(step, /github_token: \$\{\{ secrets\.GITHUB_TOKEN \}\}/);

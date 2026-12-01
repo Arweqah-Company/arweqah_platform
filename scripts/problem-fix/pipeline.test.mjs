@@ -147,6 +147,16 @@ test('brief: keeps the problem for Claude out of the log, remembers what it need
   assert.ok(readFileSync(join(w.work, '.problem-fix/brief.json'), 'utf8').includes(entryPath({ moment: new Date(state.startedAt), ticketNumber: 123, runId: RUN })));
 });
 
+test('prepare: when the Claude call itself failed, the stop reason says so (key, balance or model), not «outcome.json is not an object»', async () => {
+  const w = world();
+  await brief(w.ctx);
+  w.ctx.env.CLAUDE_STEP_OUTCOME = 'failure';
+  await prepare(w.ctx);
+  const error = loadState(w.work).final.error;
+  assert.match(error, /The Claude call failed/);
+  assert.doesNotMatch(error, /not an object/);
+});
+
 test('a fix that passes the guard becomes a pull request into dev, with the number filled in, and is merged after the checks pass', async () => {
   const w = world();
   await startAndFix(w);
