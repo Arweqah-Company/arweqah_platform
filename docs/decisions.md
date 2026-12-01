@@ -2,6 +2,12 @@
 
 Short records of choices that are not obvious from the code. Newest first.
 
+## 2026-12-01 — A failed Claude call is named as such
+
+| # | Decision | Why | Revisit when |
+|---|---|---|---|
+| 600 | **When the Claude step of the fix workflow fails, the run says so and shows the cause, instead of «outcome.json is not an object».** The `prepare` step receives the Claude step's outcome (`CLAUDE_STEP_OUTCOME`); when it is `failure` the stop reason is «The Claude call failed before it fixed anything (the API key, the balance or the model)». A new step, «Explain a failed Claude call», runs only then: one `curl` to the Messages API with the same key, printing the HTTP status and the error type and text (an API error never carries the ticket; the answer file is removed). This step is the only one other than the three Claude steps that sees `ANTHROPIC_API_KEY`; the workflow lint test names it and checks it reads no other secret and runs no file of the repository. This change was made through the workflow's own files, so it reaches `main` only with a release the owner orders. | The first run on production (TKT-000046, `dry_run`) failed in under a second with no cost; the action hides its output, so the cause (key, balance or model) could not be seen. | The action shows API errors itself, or the run reports them through the platform. |
+
 ## 2026-12-01 — Unit list of the new-employee form follows the actor's reach (FR-249)
 
 A leader (head role, `employees.create` at `subtree`) could pick any unit in the form; the API answered 404 for units out of reach. `/lookups/org-nodes?permission=employees.create` now filters by the same ability check the create uses, so the form never offers a unit the save would refuse. The edit form and the bulk edit are filtered the same way, by `employees.assign_change` (the key a placement change needs; the edit form keeps the employee's current unit visible), and `employees.bulk_update` only opens the bulk request, so the bulk form asks for units by `employees.assign_change`.

@@ -149,7 +149,10 @@ export async function prepare(ctx) {
   const checked = validateOutcome(readJson(ctx.root, 'outcome.json'));
   if (!checked.ok) {
     state.entryFields = { title: 'Problem report (no valid result)' };
-    await stopFix(ctx, state, { outcome: 'failed', reason: `The fixing step did not produce a valid result: ${checked.reasons.join('; ')}` });
+    const reason = ctx.env.CLAUDE_STEP_OUTCOME === 'failure'
+      ? 'The Claude call failed before it fixed anything (the API key, the balance or the model): the error type is in the step «Explain a failed Claude call» of the run.'
+      : `The fixing step did not produce a valid result: ${checked.reasons.join('; ')}`;
+    await stopFix(ctx, state, { outcome: 'failed', reason });
     return finish(ctx, state, 'prepare', { path: state.path });
   }
   const outcome = checked.value;
