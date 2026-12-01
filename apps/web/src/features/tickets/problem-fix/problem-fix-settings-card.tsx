@@ -38,13 +38,20 @@ function TypesField({ value, disabled, onChange }: { value: string[]; disabled: 
   const ar = i18n.language === 'ar';
   const options = (types.data ?? []).map((o) => ({ value: o.id, label: ar ? o.nameAr : o.nameEn, hint: ar ? o.deskNameAr : o.deskNameEn }));
   const chosen = options.filter((o) => value.includes(o.value)).map((o) => o.label);
+  const loading = types.isPending;
   return (
     <FormField label={t('fixSettings.types')} hint={t('fixSettings.typesHint')}>
       {(p) => (
         <>
-          <MultiCombobox id={p.id} aria-describedby={p['aria-describedby']} label={t('fixSettings.types')} values={value} options={options} disabled={disabled || types.isError} onChange={onChange} />
-          {types.isError && <p className="mt-1 text-sm text-danger-text">{t('fixSettings.typesFailed')}</p>}
-          <p className="mt-1 text-sm text-muted">{chosen.length > 0 ? chosen.join(t('fixSettings.separator')) : t('fixSettings.typesNone')}</p>
+          <MultiCombobox id={p.id} aria-describedby={p['aria-describedby']} label={t('fixSettings.types')} values={value} options={options} disabled={disabled || loading || types.isError} onChange={onChange} />
+          {types.isError && (
+            <div className="mt-1 flex flex-wrap items-center gap-2">
+              <Alert>{t('fixSettings.typesFailed')}</Alert>
+              <Button variant="secondary" onClick={() => void types.refetch()}>{t('fixSettings.typesRetry')}</Button>
+            </div>
+          )}
+          {loading && <p role="status" className="mt-1 text-sm text-muted">{t('fixSettings.typesLoading')}</p>}
+          {!loading && !types.isError && <p className="mt-1 text-sm text-muted">{chosen.length > 0 ? chosen.join(t('fixSettings.separator')) : t('fixSettings.typesNone')}</p>}
         </>
       )}
     </FormField>
@@ -54,7 +61,10 @@ function TypesField({ value, disabled, onChange }: { value: string[]; disabled: 
 function SettingsForm({ initial }: { initial: ProblemFixSettingsDto }) {
   const { t } = useTranslation('tickets');
   const { t: tc } = useTranslation();
-  const canEdit = usePermissions().can(PROBLEM_FIX_KEYS.settingsEdit);
+  const { can } = usePermissions();
+  const canEdit = can(PROBLEM_FIX_KEYS.settingsEdit);
+  // «Dev and live» merges into main: only the owner (tickets.fix_live) may choose it; others see it only when it is already the saved mode, locked.
+  const canLive = can(PROBLEM_FIX_KEYS.live);
   const save = useSaveProblemFixSettings();
   const [form, setForm] = useState<Form>({ enabled: initial.enabled, mode: initial.mode, ticketTypeIds: initial.ticketTypeIds, maxRunsPerDay: String(initial.maxRunsPerDay), maxFiles: String(initial.maxFiles), maxLines: String(initial.maxLines) });
   const complete = LIMITS.every((l) => inRange(l, form[l]));
@@ -80,7 +90,7 @@ function SettingsForm({ initial }: { initial: ProblemFixSettingsDto }) {
       <TypesField value={form.ticketTypeIds} disabled={!canEdit} onChange={(ticketTypeIds) => setForm((f) => ({ ...f, ticketTypeIds }))} />
       <fieldset className="flex flex-col gap-2" disabled={!canEdit}>
         <legend className="mb-1 text-sm font-medium">{t('fixSettings.mode')}</legend>
-        {PROBLEM_FIX_MODES.map((m) => <ModeChoice key={m} mode={m} value={form.mode} disabled={!canEdit} onChange={(mode) => setForm((f) => ({ ...f, mode }))} />)}
+        {PROBLEM_FIX_MODES.filter((m) => m !== 'dev_and_live' || canLive || initial.mode === 'dev_and_live').map((m) => <ModeChoice key={m} mode={m} value={form.mode} disabled={!canEdit || (m === 'dev_and_live' && !canLive)} onChange={(mode) => setForm((f) => ({ ...f, mode }))} />)}
       </fieldset>
       {form.mode === 'dev_and_live' && <Alert tone="warning">{t('fixSettings.liveWarning')}</Alert>}
       {LIMITS.map((limit) => (

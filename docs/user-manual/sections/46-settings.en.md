@@ -209,7 +209,7 @@ A second card under the report settings: the **Solve with Claude** button on ope
 |---|---|---|
 | Switch on the automatic fix | Without it the button never shows | Off by default |
 | Ticket types the button is shown on | A multiple choice among all ticket types (with their desk). The button shows only on an open ticket whose type is picked, a problem report or an ordinary ticket. With no type picked it shows nowhere | The problem-report type is picked automatically where the fix already worked |
-| How far a run may go | **Trial** (opens a pull request only), **merges into dev** (staging), **merges into dev and live** (also production). The live mode works only on the server that allows it (the production server); anywhere else a run never goes beyond dev | Trial by default: start here |
+| How far a run may go | **Trial** (opens a pull request only), **merges into dev** (staging), **merges into dev and live** (also production). The live mode works only on the server that allows it (the production server); anywhere else a run never goes beyond dev. The live choice is shown and chosen only by whoever holds `tickets.fix_live` (the owner alone); anyone else sees it locked when it is already the saved mode | Trial by default: start here |
 | Most runs in a day | Counted from midnight Riyadh time for all tickets | 1 to 50 (default 5) |
 | Most files a fix may change | A larger fix waits for a person | 1 to 50 (default 15) |
 | Most lines a fix may change | Added and removed lines together | 20 to 2000 (default 400) |

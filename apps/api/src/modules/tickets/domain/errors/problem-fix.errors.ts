@@ -1,4 +1,4 @@
-import { BusinessRuleError, ConflictError } from '../../../../common/domain/domain-error';
+import { BusinessRuleError, ConflictError, ForbiddenError } from '../../../../common/domain/domain-error';
 
 export class ProblemFixOffError extends BusinessRuleError {
   override readonly code = 'PROBLEM_FIX_OFF';
@@ -46,5 +46,13 @@ export class ProblemFixStateError extends ConflictError {
   override readonly code = 'PROBLEM_FIX_STATE';
   constructor(message: string) {
     super(message);
+  }
+}
+
+/** «Dev and live» merges the fix into `main`; only a person holding `tickets.fix_live` may start such a run or choose that mode. That key is given to one named person only (never a role or a group) and only by someone who holds it, so in practice the owner alone. */
+export class ProblemFixLiveForbiddenError extends ForbiddenError {
+  override readonly code = 'PROBLEM_FIX_LIVE_FORBIDDEN';
+  constructor() {
+    super('Only a person holding tickets.fix_live (the owner) may run the automatic fix in «dev and live» mode (it merges into main)');
   }
 }

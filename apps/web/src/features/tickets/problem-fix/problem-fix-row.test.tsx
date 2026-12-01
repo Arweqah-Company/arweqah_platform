@@ -40,7 +40,8 @@ describe('The «Solve with Claude» icon on a ticket row (FR-247)', () => {
     const icon = await screen.findByRole('button', { name: 'حلّ بـ Claude' });
     expect(asked).toEqual([]);
     fireEvent.click(icon);
-    const dialog = await screen.findByRole('dialog');
+    await screen.findByRole('button', { name: 'ابدأ الحل' });
+    const dialog = screen.getByRole('dialog');
     expect(within(dialog).getByText('حلّ التذكرة TKT-000042 بـ Claude')).toBeInTheDocument();
     expect(within(dialog).getByText(/ثم في الإنتاج \(LIVE\)/)).toBeInTheDocument();
     expect(asked).toEqual(['t1']);
@@ -52,7 +53,7 @@ describe('The «Solve with Claude» icon on a ticket row (FR-247)', () => {
     server.use(http.post('*/api/tickets/t1/claude-fix', () => { started.push('t1'); return HttpResponse.json(fixRun({ status: 'queued' }), { status: 201 }); }));
     renderPage(<TicketRowFix ticket={ROW} />);
     fireEvent.click(await screen.findByRole('button', { name: 'حلّ بـ Claude' }));
-    await screen.findByRole('dialog');
+    await screen.findByRole('button', { name: 'ابدأ الحل' });
     expect(started).toEqual([]);
     fireEvent.click(screen.getByRole('button', { name: 'ابدأ الحل' }));
     await vi.waitFor(() => expect(started).toEqual(['t1']));
@@ -65,5 +66,59 @@ describe('The «Solve with Claude» icon on a ticket row (FR-247)', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'حلّ بـ Claude' }));
     await vi.waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     await vi.waitFor(() => expect(toast.error).toHaveBeenCalledWith(expect.stringMatching(/لم يعد الحل التلقائي متاحًا/)));
+  });
+
+});
+
+describe('The row dialog: the run it started, loading and the live key (FR-247, FR-250)', () => {
+  it('does not report «no longer available» for the run this very confirmation just started', async () => {
+    let started = false;
+    const active = fixRun({ status: 'queued' });
+    serve(fixState());
+    server.use(
+      http.get('*/api/tickets/t1/claude-fix', () => HttpResponse.json(started ? fixState({ available: false, reason: 'active', active, runs: [active] }) : fixState())),
+      http.post('*/api/tickets/t1/claude-fix', () => { started = true; return HttpResponse.json(active, { status: 201 }); }),
+    );
+    vi.mocked(toast.error).mockClear();
+    renderPage(<TicketRowFix ticket={ROW} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'حلّ بـ Claude' }));
+    await screen.findByRole('button', { name: 'ابدأ الحل' });
+    fireEvent.click(screen.getByRole('button', { name: 'ابدأ الحل' }));
+    await vi.waitFor(() => expect(toast.success).toHaveBeenCalled());
+    await new Promise((resolve) => setTimeout(resolve, 100)); // the refetch after the start reports the new run: that is not «unavailable»
+    expect(toast.error).not.toHaveBeenCalled();
+  });
+
+  it('shows an error with a retry when the check itself fails, and neither closes nor says «no longer available»', async () => {
+    let failing = true;
+    serve(fixState());
+    server.use(http.get('*/api/tickets/t1/claude-fix', () => (failing ? HttpResponse.json({ message: 'down' }, { status: 500 }) : HttpResponse.json(fixState()))));
+    vi.mocked(toast.error).mockClear();
+    renderPage(<TicketRowFix ticket={ROW} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'حلّ بـ Claude' }));
+    const retry = await within(await screen.findByRole('dialog')).findByRole('button', { name: 'إعادة المحاولة' });
+    expect(toast.error).not.toHaveBeenCalled();
+    failing = false;
+    fireEvent.click(retry);
+    expect(await screen.findByRole('button', { name: 'ابدأ الحل' })).toBeInTheDocument();
+  });
+
+  it('shows a loading dialog while it asks whether the fix is available', async () => {
+    serve(fixState());
+    server.use(http.get('*/api/tickets/t1/claude-fix', async () => { await new Promise((resolve) => setTimeout(resolve, 150)); return HttpResponse.json(fixState()); }));
+    renderPage(<TicketRowFix ticket={ROW} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'حلّ بـ Claude' }));
+    expect(await screen.findByRole('status')).toHaveTextContent('جارٍ التحقق من إمكانية الحل التلقائي');
+    await screen.findByRole('button', { name: 'ابدأ الحل' });
+  });
+
+  it('refuses a person without tickets.fix_live a start in «dev and live» mode (FR-250): says why and keeps the button off', async () => {
+    serve(fixState({ mode: 'dev_and_live' }), [CorePermission.TicketsFixWithClaude, CorePermission.TicketsFixWithClaudeView]);
+    renderPage(<TicketRowFix ticket={ROW} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'حلّ بـ Claude' }));
+    await screen.findByRole('button', { name: 'ابدأ الحل' });
+    const dialog = screen.getByRole('dialog');
+    expect(within(dialog).getByText(/لا يبدأه إلا المالك/)).toBeInTheDocument();
+    expect(within(dialog).getByRole('button', { name: 'ابدأ الحل' })).toBeDisabled();
   });
 });

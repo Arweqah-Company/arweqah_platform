@@ -9,9 +9,10 @@ import {
   type OrgReferenceDto,
 } from '@arweqah-platform/shared';
 import { RoleGroupsService } from '../../../../core/access/application/role-groups.service';
-import { RequirePermission } from '../../../../core/access/presentation/require-permission.decorator';
+import type { AccessContext } from '../../../../core/access/domain/access-context';
+import { Access, RequirePermission } from '../../../../core/access/presentation/require-permission.decorator';
 import { LookupsService, type CompanyOptionDto } from '../../application/services/lookups.service';
-import { CompanyQueryDto, OrgNodeQueryDto } from '../dtos/lookups.dtos';
+import { OrgNodeQueryDto, OrgNodesQueryDto } from '../dtos/lookups.dtos';
 
 
 /** Arabic is the fallback; only an explicit English preference switches `name`. */
@@ -48,8 +49,8 @@ export class LookupsController {
 
   @Get('org-nodes')
   @RequirePermission(CorePermission.LookupsView)
-  orgNodes(@Query() { companyId }: CompanyQueryDto): Promise<OrgNodeOptionDto[]> {
-    return this.lookups.orgNodes(companyId);
+  orgNodes(@Access() ctx: AccessContext, @Query() query: OrgNodesQueryDto): Promise<OrgNodeOptionDto[]> {
+    return this.lookups.orgNodes(ctx, query);
   }
 
   @Get('org-reference')

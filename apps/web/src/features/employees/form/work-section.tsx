@@ -13,6 +13,8 @@ interface Props {
   options: EmployeeOptions;
   /** The current manager of an employee being edited, so the picker can show their name before any search. */
   currentManager?: { id: string; fullName: string } | null;
+  /** The unit of an employee being edited: shown even when the editor may not move people to it. */
+  currentUnit?: { id: string; nameAr: string; nameEn: string } | null;
   employeeId?: string;
 }
 
@@ -41,7 +43,7 @@ function PlacementChangeFields() {
 }
 
 /** Company → unit → job title → direct manager: each choice narrows the next, and the manager defaults from the unit. */
-export function WorkSection({ options, currentManager, employeeId }: Props) {
+export function WorkSection({ options, currentManager, currentUnit, employeeId }: Props) {
   const { t, i18n } = useTranslation('employees');
   const { watch, setValue, getValues } = useFormContext<FormState>();
   const [search, setSearch] = useState('');
@@ -49,12 +51,15 @@ export function WorkSection({ options, currentManager, employeeId }: Props) {
   const [chosenByHand, setChosenByHand] = useState(false);
   const companyId = watch('companyId');
   const orgNodeId = watch('orgNodeId');
-  const nodes = useOrgNodeOptions(companyId || undefined);
+  const nodes = useOrgNodeOptions(companyId || undefined, employeeId ? 'employees.assign_change' : 'employees.create');
   const titles = useJobTitleOptions(orgNodeId || undefined);
   const { can } = usePermissions();
   const managers = useManagerSearch(search, employeeId, !useLock('managerId').locked);
 
-  const nodeOptions = useMemo(() => (nodes.data ?? []).map((n) => ({ value: n.id, label: i18n.language === 'en' ? n.nameEn : n.nameAr })), [nodes.data, i18n.language]);
+  const nodeOptions = useMemo(() => {
+    const found = (nodes.data ?? []).map((n) => ({ value: n.id, label: i18n.language === 'en' ? n.nameEn : n.nameAr }));
+    return currentUnit && !found.some((n) => n.value === currentUnit.id) ? [{ value: currentUnit.id, label: i18n.language === 'en' ? currentUnit.nameEn : currentUnit.nameAr }, ...found] : found;
+  }, [nodes.data, currentUnit, i18n.language]);
   const titleOptions = (titles.data ?? []).map((x) => ({ value: x.id, label: i18n.language === 'en' ? x.nameEn : x.nameAr }));
   const managerOptions = useMemo(() => {
     const found = (managers.data ?? []).map((m) => ({ value: m.id, label: m.fullName, hint: m.employeeNumber }));

@@ -40,10 +40,11 @@ export class ProblemFixSettingsService {
     return rows.map((r) => ({ id: r.id, nameAr: r.nameAr, nameEn: r.nameEn, deskNameAr: desks.get(r.deskId)?.nameAr ?? '', deskNameEn: desks.get(r.deskId)?.nameEn ?? '', isActive: r.isActive }));
   }
 
-  async update(input: ProblemFixSettingsInput, actorId: string): Promise<ProblemFixSettingsDto> {
+  /** `canLive`: whether the person holds `tickets.fix_live`; choosing «dev and live» (a change to it) needs the key, saving other settings does not; the repository checks it under a lock on the settings row, in the same transaction as the write. */
+  async update(input: ProblemFixSettingsInput, actorId: string, canLive: boolean): Promise<ProblemFixSettingsDto> {
     const known = new Set(await this.repo.existingTypeIds(input.ticketTypeIds));
     if (input.ticketTypeIds.some((id) => !known.has(id))) throw new ProblemFixSettingsInvalidError('One of the ticket types does not exist');
-    await this.repo.saveSettings(input, actorId);
+    await this.repo.saveSettings(input, actorId, canLive);
     const event: AuditEvent = { actorId, action: TICKET_AUDIT.problemFixSettingsUpdated, entityType: 'problem_fix_settings', entityId: 'problem-fix', changes: input };
     this.events.emit(AUDIT_EVENT, event);
     return this.repo.settings();

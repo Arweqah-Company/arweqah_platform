@@ -3,7 +3,10 @@ import { describe, expect, it, vi } from 'vitest';
 import { AppConfig } from '../src/config/app-config.service';
 import { ActiveProviders } from '../src/core/integrations/application/services/active-providers.service';
 import { OutboxRelay } from '../src/core/messaging/infrastructure/typeorm-outbox';
+import { DataSource } from 'typeorm';
+import { ProblemFixSettingsService } from '../src/modules/tickets/application/services/problem-fix-settings.service';
 import { ProblemFixService } from '../src/modules/tickets/application/services/problem-fix.service';
+import { ProblemFixRepository } from '../src/modules/tickets/domain/contracts/problem-fix.repository';
 import { fixToken } from '../src/modules/tickets/domain/rules/problem-fix.rules';
 import { ADMIN_MODE_GRANT, TICKET_DESK_ADMIN_GRANTS } from './factories/factories';
 import { useTestApp } from './setup/test-app';
@@ -14,10 +17,10 @@ const CONTEXT = { pageTitle: 'التذاكر', path: '/tickets', language: 'ar',
 const SECRET = 'callback-secret-for-the-tests-0123456789';
 const GITHUB = { repository: 'Acme/platform', workflowFile: 'problem-fix.yml', token: 'ghp_test_token', callbackSecret: SECRET };
 const keys = (list: string[], scope: PermissionGrant['scope'] = 'all'): PermissionGrant[] => list.map((key) => ({ key, scope }));
-const OWNER_KEYS = keys([CorePermission.TicketsFixWithClaude, CorePermission.TicketsFixWithClaudeView, CorePermission.TicketsFixWithClaudeStop, CorePermission.TicketsView, CorePermission.TicketsReply, CorePermission.TicketsRequestClose]);
+const OWNER_KEYS = keys([CorePermission.TicketsFixLive, CorePermission.TicketsFixWithClaude, CorePermission.TicketsFixWithClaudeView, CorePermission.TicketsFixWithClaudeStop, CorePermission.TicketsView, CorePermission.TicketsReply, CorePermission.TicketsRequestClose]);
 const ADMIN_KEYS: PermissionGrant[] = [
   ADMIN_MODE_GRANT,
-  ...keys([CorePermission.TicketsReportSettingsView, CorePermission.TicketsReportSettingsEdit, CorePermission.TicketsFixSettingsEdit, CorePermission.IntegrationsGithubView, CorePermission.IntegrationsGithubEdit, CorePermission.IntegrationsGithubTest, CorePermission.IntegrationsGithubActivate]),
+  ...keys([CorePermission.TicketsReportSettingsView, CorePermission.TicketsReportSettingsEdit, CorePermission.TicketsFixLive, CorePermission.TicketsFixSettingsEdit, CorePermission.IntegrationsGithubView, CorePermission.IntegrationsGithubEdit, CorePermission.IntegrationsGithubTest, CorePermission.IntegrationsGithubActivate]),
 ];
 const FIX_SETTINGS: Omit<ProblemFixSettingsDto, 'ticketTypeIds'> = { enabled: true, mode: 'dev_only', maxRunsPerDay: 5, maxFiles: 15, maxLines: 400 };
 
@@ -45,6 +48,10 @@ describe('Solve with Claude (FR-235 … FR-243, FR-247, FR-248)', () => {
       reporter: await t.factories.signIn(reporter),
       owner: await t.factories.signIn(ownerUser),
       ownerUser,
+      /** Holds the keys to start a fix but not `tickets.fix_live`. */
+      fixer: await t.factories.signIn(await t.factories.user({ unit: org.unitA, grants: OWNER_KEYS.filter((g) => g.key !== CorePermission.TicketsFixLive) })),
+      /** May edit the fix settings but does not hold `tickets.fix_live`. */
+      limitedAdmin: await t.factories.signInAdminMode(await t.factories.user({ grants: ADMIN_KEYS.filter((g) => g.key !== CorePermission.TicketsFixLive) })),
       outsider: await t.factories.signIn(await t.factories.user({ unit: org.unitC, grants: keys([CorePermission.TicketsView], 'own') })),
       deputy: await t.factories.signIn(await t.factories.user({ unit: org.unitA, grants: keys([CorePermission.TicketsFixWithClaudeView, CorePermission.TicketsView]) })),
       admin: await t.factories.signInAdminMode(await t.factories.user({ grants: ADMIN_KEYS })),
@@ -91,6 +98,64 @@ describe('Solve with Claude (FR-235 … FR-243, FR-247, FR-248)', () => {
     it('gives none of the four keys to any role the system makes', async () => {
       const rows = await t.db.query(`SELECT 1 FROM role_permissions WHERE permission_key LIKE 'tickets.fix_%'`);
       expect(rows).toHaveLength(0);
+    });
+
+    /** This server may merge into main (production): without it a saved «dev and live» runs as «dev only». */
+    const allowLive = () => vi.spyOn(ProblemFixSettingsService.prototype, 'liveAllowed', 'get').mockReturnValue(true);
+
+    it('refuses a run in «dev and live» mode to someone without tickets.fix_live (403), and lets them run dry or dev only (FR-250)', async () => {
+      const live = allowLive();
+      const { w, report } = await ready({ mode: 'dev_and_live' });
+      const refused = await w.fixer.post(`/api/tickets/${report.ticketId}/claude-fix`).expect(403);
+      expect(refused.body.code).toBe('PROBLEM_FIX_LIVE_FORBIDDEN');
+      expect((await state(w, report.ticketId)).runs).toHaveLength(0); // nothing was recorded
+      await start(w, report.ticketId).expect(201); // the owner holds the key
+      for (const mode of ['dry_run', 'dev_only'] as const) {
+        const other = await ready({ mode });
+        await other.w.fixer.post(`/api/tickets/${other.report.ticketId}/claude-fix`).expect(201);
+      }
+      live.mockRestore();
+    });
+
+    it('checks the key against the mode the run really gets: a saved «dev and live» on a server that may not merge runs as «dev only» for a holder of the start key alone (FR-250)', async () => {
+      const { w, report } = await ready({ mode: 'dev_and_live' }); // PROBLEM_FIX_LIVE_ALLOWED is off here
+      const run = (await w.fixer.post(`/api/tickets/${report.ticketId}/claude-fix`).expect(201)).body as ProblemFixRunDto;
+      expect(run.mode).toBe('dev_only');
+    });
+
+    it('saves the settings under a lock on their row: «dev and live» without the key is refused by the repository itself, and a save waits for the one in flight (FR-250)', async () => {
+      const w = await world();
+      const repo = t.app.get(ProblemFixRepository);
+      const values = { ...FIX_SETTINGS, ticketTypeIds: [w.typeId], mode: 'dev_and_live' as const };
+      await expect(repo.saveSettings(values, w.ownerUser.id, false)).rejects.toMatchObject({ code: 'PROBLEM_FIX_LIVE_FORBIDDEN' });
+      await repo.saveSettings({ ...values, mode: 'dev_only' }, w.ownerUser.id, false); // the tables are emptied between tests: make the row the lock is taken on
+      const holder = t.app.get(DataSource).createQueryRunner();
+      await holder.connect();
+      await holder.startTransaction();
+      const ds = t.app.get(DataSource);
+      let saved = false;
+      let failure: unknown;
+      try {
+        await holder.query('SELECT 1 FROM problem_fix_settings WHERE id = 1 FOR UPDATE');
+        void repo.saveSettings(values, w.ownerUser.id, true).then(() => { saved = true; }, (error: unknown) => { failure = error; });
+        await vi.waitFor(async () => expect(Number((await ds.query('SELECT count(*) AS n FROM pg_locks WHERE NOT granted'))[0].n)).toBeGreaterThan(0)); // the save is queued behind the lock
+        expect(saved).toBe(false);
+      } finally {
+        await holder.commitTransaction();
+        await holder.release();
+      }
+      await vi.waitFor(() => expect(saved).toBe(true));
+      expect(failure).toBeUndefined();
+    });
+
+    it('refuses to switch the settings to «dev and live» for someone without tickets.fix_live, but not to keep it (FR-250)', async () => {
+      const w = await world();
+      const body = { ...FIX_SETTINGS, ticketTypeIds: [w.typeId] };
+      const refused = await w.limitedAdmin.put('/api/problem-fix-settings').send({ ...body, mode: 'dev_and_live' }).expect(403);
+      expect(refused.body.code).toBe('PROBLEM_FIX_LIVE_FORBIDDEN');
+      await w.limitedAdmin.put('/api/problem-fix-settings').send(body).expect(200);
+      await w.admin.put('/api/problem-fix-settings').send({ ...body, mode: 'dev_and_live' }).expect(200);
+      await w.limitedAdmin.put('/api/problem-fix-settings').send({ ...body, mode: 'dev_and_live', maxLines: 300 }).expect(200); // the mode is not changed by this save
     });
 
     it('shows why the button is off: the fix is off, GitHub is not connected, then it is available', async () => {
@@ -467,6 +532,13 @@ describe('Solve with Claude (FR-235 … FR-243, FR-247, FR-248)', () => {
       await start(w, ordinary.ticketId).expect(201);
       await turnOn(w, { ticketTypeIds: [w.otherTypeId] }).expect(200);
       expect(await flag(w, report.ticketId)).toBe(false); // the report type is no longer picked
+    });
+
+    it('accepts a ticket type id in upper case and stores and returns it in the canonical lower case', async () => {
+      const { w } = await ready({ ticketTypeIds: [] });
+      await turnOn(w, { ticketTypeIds: [w.typeId.toUpperCase()] }).expect(200);
+      expect((await w.admin.get('/api/problem-fix-settings').expect(200)).body.ticketTypeIds).toEqual([w.typeId.toLowerCase()]);
+      await turnOn(w, { ticketTypeIds: [w.typeId.toUpperCase(), w.typeId.toLowerCase()] }).expect(400); // the same type twice, whatever the case
     });
 
     it('offers it nowhere while no type is picked, and still never on a closed ticket or to someone without the key', async () => {

@@ -1,4 +1,4 @@
-import { isDerivedRule, storedFields, type PermissionGrant, type RoleAssignment, type RoleAutoRule } from '@arweqah-platform/shared';
+import { isDerivedRule, PERSONAL_ONLY_PERMISSION_KEYS, storedFields, type PermissionGrant, type RoleAssignment, type RoleAutoRule } from '@arweqah-platform/shared';
 import { Column, Entity, Index, OneToMany, PrimaryColumn, ManyToOne, JoinColumn, type Relation } from 'typeorm';
 import { NamedEntity } from '../../../common/domain/named.entity';
 import { BusinessRuleError } from '../../../common/domain/domain-error';
@@ -54,8 +54,10 @@ export class Role extends NamedEntity {
   @OneToMany(() => RolePermission, (p) => p.role, { cascade: true, eager: true })
   permissions: RolePermission[];
 
+  /** A role never carries a personal-only key (`tickets.fix_live` goes to one named person): every path that fills a role, a seeder included, passes here. */
   replacePermissions(grants: PermissionGrant[]): void {
-    const unique = new Map(grants.map((g) => [g.key, g]));
+    const personal: readonly string[] = PERSONAL_ONLY_PERMISSION_KEYS;
+    const unique = new Map(grants.filter((g) => !personal.includes(g.key)).map((g) => [g.key, g]));
     this.permissions = [...unique.values()].map((g) =>
       Object.assign(new RolePermission(), { roleId: this.id, key: g.key, scope: g.scope, fields: storedFields(g) }),
     );

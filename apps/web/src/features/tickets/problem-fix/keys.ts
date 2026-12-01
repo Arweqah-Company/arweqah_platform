@@ -5,6 +5,7 @@ export const PROBLEM_FIX_KEYS = {
   start: CorePermission.TicketsFixWithClaude,
   view: CorePermission.TicketsFixWithClaudeView,
   stop: CorePermission.TicketsFixWithClaudeStop,
+  live: CorePermission.TicketsFixLive,
   settingsView: CorePermission.TicketsReportSettingsView,
   settingsEdit: CorePermission.TicketsFixSettingsEdit,
 } as const;

@@ -3,9 +3,10 @@ import { ApiTags } from '@nestjs/swagger';
 import { AllowAnonymous } from '@thallesp/nestjs-better-auth';
 import { CorePermission } from '@arweqah-platform/shared';
 import type { ProblemFixAckDto, ProblemFixBriefDto, ProblemFixRunDto, ProblemFixSettingsDto, ProblemFixTicketDto, ProblemFixTypeOptionDto } from '@arweqah-platform/shared';
+import type { AccessContext } from '../../../../core/access/domain/access-context';
 import { CurrentUser } from '../../../../common/presentation/current-user.decorator';
 import type { SessionUser } from '../../../../common/presentation/request-context';
-import { HiddenWithPage, RequireAdminMode, RequirePermission } from '../../../../core/access/presentation/require-permission.decorator';
+import { Access, HiddenWithPage, RequireAdminMode, RequirePermission } from '../../../../core/access/presentation/require-permission.decorator';
 import { AgentHidden } from '../../../../core/agent/presentation/agent-hidden.decorator';
 import { ProblemFixMachineService } from '../../application/services/problem-fix-machine.service';
 import { ProblemFixSettingsService } from '../../application/services/problem-fix-settings.service';
@@ -27,8 +28,8 @@ export class ProblemFixController {
 
   @Post()
   @RequirePermission(CorePermission.TicketsFixWithClaude)
-  start(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() user: SessionUser): Promise<ProblemFixRunDto> {
-    return this.fixes.start(id, user.id);
+  start(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() user: SessionUser, @Access() ctx: AccessContext): Promise<ProblemFixRunDto> {
+    return this.fixes.start(id, user.id, ctx.has(CorePermission.TicketsFixLive));
   }
 
   @Post(':runId/stop')
@@ -61,8 +62,8 @@ export class ProblemFixSettingsController {
 
   @Put()
   @RequirePermission(CorePermission.TicketsFixSettingsEdit)
-  update(@Body() body: ProblemFixSettingsBody, @CurrentUser() user: SessionUser): Promise<ProblemFixSettingsDto> {
-    return this.settings.update(body, user.id);
+  update(@Body() body: ProblemFixSettingsBody, @CurrentUser() user: SessionUser, @Access() ctx: AccessContext): Promise<ProblemFixSettingsDto> {
+    return this.settings.update(body, user.id, ctx.has(CorePermission.TicketsFixLive));
   }
 }
 

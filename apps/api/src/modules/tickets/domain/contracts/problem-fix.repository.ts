@@ -6,7 +6,8 @@ import type { ProblemFixRunPatch, ProblemFixRunRow, ProblemFixTicketFacts, Probl
 export abstract class ProblemFixRepository {
   abstract settings(): Promise<ProblemFixSettingsDto>;
   /** Saves the settings and the selected ticket types together (one transaction). */
-  abstract saveSettings(values: ProblemFixSettingsDto, updatedBy: string): Promise<void>;
+  /** Saves under a lock on the settings row; choosing «dev and live» when it is not the saved mode needs `canLive` (checked in the same transaction as the write). */
+  abstract saveSettings(values: ProblemFixSettingsDto, updatedBy: string, canLive: boolean): Promise<void>;
   /** Every ticket type (the settings page's list; the service adds the desk names). */
   abstract typeRows(): Promise<ProblemFixTypeRow[]>;
   /** Which of these ids are ticket types that exist. */

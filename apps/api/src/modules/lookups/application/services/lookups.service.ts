@@ -1,5 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import type { IdTypeRules, JobTitleOptionDto, Language, LookupsDto, ManagerOptionDto, OrgNodeOptionDto, OrgReferenceDto } from '@arweqah-platform/shared';
+import { AbilityFactory } from '../../../../core/access/application/ability.factory';
+import type { AccessContext } from '../../../../core/access/domain/access-context';
 import { OrgDirectoryService } from '../../../org/application/services/org-directory.service';
 import { LookupsRepository, type ContractTypeRule } from '../../domain/contracts/lookups.repository';
 
@@ -17,6 +19,7 @@ export class LookupsService {
   constructor(
     private readonly repo: LookupsRepository,
     private readonly org: OrgDirectoryService,
+    private readonly ability: AbilityFactory,
   ) {}
 
   async all(lang: Language): Promise<LookupsDto> {
@@ -38,8 +41,11 @@ export class LookupsService {
   }
 
   /** The structure is the group's, so the units are the same whichever company asks (the parameter is kept for the clients that send it). */
-  orgNodes(_companyId: string): Promise<OrgNodeOptionDto[]> {
-    return this.org.nodeOptions();
+  async orgNodes(ctx: AccessContext, query: { companyId: string; permission?: string }): Promise<OrgNodeOptionDto[]> {
+    const units = await this.org.nodeOptions();
+    const { companyId, permission } = query;
+    if (!permission) return units;
+    return units.filter((u) => this.ability.can(ctx, permission, { companyId, orgNodeId: u.id }));
   }
 
   async orgReference(): Promise<OrgReferenceDto[]> {

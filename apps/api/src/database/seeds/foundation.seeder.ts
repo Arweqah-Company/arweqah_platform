@@ -1,4 +1,4 @@
-import { ALL_EDITABLE_FIELDS, CorePermission, EMPLOYEE_DEFAULT_PERMISSIONS } from '@arweqah-platform/shared';
+import { ALL_EDITABLE_FIELDS, CorePermission, EMPLOYEE_DEFAULT_PERMISSIONS, PERSONAL_ONLY_PERMISSION_KEYS } from '@arweqah-platform/shared';
 import { Injectable, Logger } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import { AppConfig } from '../../config/app-config.service';
@@ -95,11 +95,15 @@ export class FoundationSeeder {
       return;
     }
     const existing = await this.db.getRepository(User).findOne({ where: { email } });
-    if (existing) return this.linkDevelopmentApp(existing.id);
+    if (existing) {
+      await this.giveOwnPermissions(existing.id); // repairs an owner who never got (or lost) a personal-only key
+      return this.linkDevelopmentApp(existing.id);
+    }
     const company = await this.db.query<{ id: string }[]>(`SELECT id FROM companies WHERE code = $1 AND deleted_at IS NULL`, [DEFAULT_COMPANY_CODE]);
     const name = this.config.get('SEED_ADMIN_NAME');
     const userId = await this.identity.createUser({ name, email, locale: 'ar' });
     await this.db.getRepository(UserRole).insert({ userId, roleId: role.id });
+    await this.giveOwnPermissions(userId);
     const employeeRole = await this.db.getRepository(Role).findOne({ where: { nameEn: EMPLOYEE_ROLE, isSystem: true } });
     if (employeeRole) await this.db.getRepository(UserRole).insert({ userId, roleId: employeeRole.id });
     await this.db.getRepository(Employee).insert({
@@ -113,6 +117,13 @@ export class FoundationSeeder {
     });
     this.logger.log(`First admin created: ${email} (signs in with Microsoft, then links an authenticator app)`);
     await this.linkDevelopmentApp(userId);
+  }
+
+  /** A personal-only key (`tickets.fix_live`) never rides on a role: the startup administrator, the owner, holds it directly so they can give it on to a named person. */
+  private async giveOwnPermissions(userId: string): Promise<void> {
+    for (const key of PERSONAL_ONLY_PERMISSION_KEYS) {
+      await this.db.query(`INSERT INTO user_permissions (user_id, permission_key, scope) VALUES ($1, $2, 'all') ON CONFLICT DO NOTHING`, [userId, key]);
+    }
   }
 
   /** Local development only: with SEED_ADMIN_TOTP_SECRET the admin can sign in by e-mail and code right away. */

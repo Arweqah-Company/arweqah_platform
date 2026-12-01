@@ -35,6 +35,7 @@ export class RolesService {
 
   async create(input: UpsertRoleInput, actorId: string): Promise<RoleDto> {
     this.catalog.assertValid(input.permissions);
+    this.catalog.assertTarget(input.permissions, 'role');
     const role = Object.assign(new Role(), {
       id: randomUUID(),
       nameAr: input.nameAr,
@@ -55,6 +56,7 @@ export class RolesService {
 
   async update(id: string, input: UpsertRoleInput, actorId: string): Promise<RoleDto> {
     this.catalog.assertValid(input.permissions);
+    this.catalog.assertTarget(input.permissions, 'role');
     const role = await this.getOrThrow(id);
     role.assertAssignment(input.assignment);
     role.assertNameUnchanged(input);

@@ -507,14 +507,16 @@
     "history_other": "Earlier tries ({{count}})",
     "started": "The automatic fix has started",
     "row": {
-      "unavailable": "The automatic fix is no longer available for this ticket. Refresh the list."
+      "unavailable": "The automatic fix is no longer available for this ticket. Refresh the list.",
+      "loading": "Checking whether the automatic fix is available…"
     },
     "start": {
       "button": "Solve with Claude",
       "title": "Solve ticket {{number}} with Claude",
       "intro": "Claude reads the report, looks for the cause in the code, fixes it and prepares the change. The report text and the page details are sent to Claude through GitHub; the screenshot is not.",
       "after": "When the run ends you get a notice, and the ticket gets the explanation and a request for the employee to confirm closing.",
-      "confirm": "Start the fix"
+      "confirm": "Start the fix",
+      "liveOnly": "This mode merges the fix into production (LIVE), and only the owner can start it. Ask the owner to run this fix."
     },
     "stop": {
       "button": "Stop",
@@ -536,6 +538,8 @@
     "separator": ", ",
     "typesNone": "No type picked: the button shows on no ticket.",
     "typesFailed": "The ticket types could not be loaded.",
+    "typesLoading": "Loading the ticket types…",
+    "typesRetry": "Try again",
     "mode": "How far a run may go",
     "liveWarning": "Merging into production works only on the server that allows it (the production server). Anywhere else a run never goes beyond dev.",
     "maxRunsPerDay": "Most runs in a day",

@@ -229,6 +229,7 @@ export const CorePermission = {
   TicketsFixWithClaudeView: 'tickets.fix_with_claude_view',
   TicketsFixWithClaudeStop: 'tickets.fix_with_claude_stop',
   TicketsFixSettingsEdit: 'tickets.fix_settings_edit',
+  TicketsFixLive: 'tickets.fix_live',
   TicketsCommentReply: 'tickets.comment_reply',
   TicketsCommentMention: 'tickets.comment_mention',
   TicketsReplyEdit: 'tickets.reply_edit',
@@ -320,6 +321,9 @@ export const CorePermission = {
   AgentUseVoice: 'agent.use_voice',
 } as const;
 export type CorePermissionKey = (typeof CorePermission)[keyof typeof CorePermission];
+
+/** Keys that are only ever given to one named person: never placed on a role, a group of roles or a group of people (so no automatic role or title can carry them), and only by someone who holds them. */
+export const PERSONAL_ONLY_PERMISSION_KEYS: readonly CorePermissionKey[] = [CorePermission.TicketsFixLive];
 
 /** The person's own account: profile, security, their own access and notifications (the Employee role and the collaborator base both start with it). */
 const OWN_ACCOUNT_PERMISSIONS: { key: CorePermissionKey; scope: 'all' }[] = [

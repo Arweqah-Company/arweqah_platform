@@ -1,7 +1,7 @@
 import { formatDateTime } from '@/shared/lib/format-date';
 import { actionsOfCategory, AUDIT_ACTIONS, AUDIT_CATEGORIES, AUDIT_CATEGORY_LABELS, auditActionText, CorePermission, type AuditCategory, type AuditDetailDto, type AuditLogDto } from '@arweqah-platform/shared';
 import { Eye } from 'lucide-react';
-import { AuditDeleteBar, AuditRowDelete, useAuditSelection } from './audit-delete';
+import { AuditDeleteBar, AuditRowDelete, tableSelection, useAuditSelection } from './audit-delete';
 import { useEffect, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Badge, DataTable, DetailsDialog, ListToolbar, PageHeader, RowAction, Tabs, tabId, type FilterField } from '@/shared/ui';
@@ -70,7 +70,7 @@ export function AuditPage() {
         title={t('allTitle')}
         toolbar={<ListToolbar listKey="audit" {...list.toolbar({ label: t('searchLabel'), placeholder: t('searchPlaceholder') }, fields)} actions={<ExchangeButtons permissions={{ export: CorePermission.AuditExport }} exporting={{ columns: exportColumns, filename: 'audit-log', pageRows: query.data?.items ?? [], total: query.data?.total ?? 0, loadAll }} />} />}
         rowKey={(l) => l.id}
-        selection={selection.table}
+        selection={tableSelection(selection, query.isPlaceholderData)}
         onRowClick={setViewing}
         actions={(l) => <><RowAction label={tc('actions.view')} icon={Eye} onClick={() => setViewing(l)} /><AuditRowDelete entry={l} /></>}
         columns={[

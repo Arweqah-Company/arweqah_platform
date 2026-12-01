@@ -84,9 +84,10 @@ describe('Audit hash chain (FR-75)', () => {
       expect(verifyChain([...good.kept, tampered])).toMatchObject({ ok: false, brokenAtSeq: '6' });
     });
 
-    it('still accepts a record written in the first form (a list of hashes), so deletions already recorded stay valid', () => {
+    it('does not accept a record in the first form (a list of bare hashes): it names no survivor, so it cannot tie both ends of a gap', () => {
+      // entry 3 is named by hash only; entry 2 (the survivor before it) goes unrecorded, and 4 would still follow 1
       const old = afterDeletion(['2', '3'], (rows) => [(rows[2] as Row).hash]);
-      expect(verifyChain([...old.kept, old.record])).toEqual({ checked: 4, ok: true, brokenAtSeq: null });
+      expect(verifyChain([...old.kept, old.record])).toMatchObject({ ok: false, brokenAtSeq: '4' });
     });
   });
 

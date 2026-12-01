@@ -1,5 +1,5 @@
 import type { INestApplication } from '@nestjs/common';
-import { ALL_EDITABLE_FIELDS, COMPANIES_ADMIN_PERMISSIONS, CorePermission, EMPLOYEE_DEFAULT_PERMISSIONS, ORG_ADMIN_PERMISSIONS, type ManagementMode, type PermissionGrant } from '@arweqah-platform/shared';
+import { ALL_EDITABLE_FIELDS, COMPANIES_ADMIN_PERMISSIONS, CorePermission, EMPLOYEE_DEFAULT_PERMISSIONS, ORG_ADMIN_PERMISSIONS, PERSONAL_ONLY_PERMISSION_KEYS, type ManagementMode, type PermissionGrant } from '@arweqah-platform/shared';
 import { randomUUID } from 'node:crypto';
 import request from 'supertest';
 import { DataSource } from 'typeorm';
@@ -190,7 +190,11 @@ export class Factories {
     // Like the real Employee role, everyone starts with the own-account and ticket keys; `grants` add to them; `bare` gives a person with no role at all.
     if (options.bare) return;
     const defaults = EMPLOYEE_DEFAULT_PERMISSIONS.filter((p) => !options.without?.some((prefix) => p.key.startsWith(prefix)));
-    await this.app.get(UserAccessService).replaceRoles(id, [(await this.role([...defaults, ...(options.grants ?? []).map(editsEverything)])).id]);
+    const personal: readonly string[] = PERSONAL_ONLY_PERMISSION_KEYS;
+    const [own, shared] = [(options.grants ?? []).filter((g) => personal.includes(g.key)), (options.grants ?? []).filter((g) => !personal.includes(g.key))];
+    const access = this.app.get(UserAccessService);
+    await access.replaceRoles(id, [(await this.role([...defaults, ...shared.map(editsEverything)])).id]);
+    if (own.length) await access.replacePermissions(id, own); // a personal-only key goes to the person, never to a role
   }
 
   private async employeeFor(userId: string, email: string, unit?: TestUnit): Promise<Employee> {

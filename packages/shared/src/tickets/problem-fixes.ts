@@ -38,7 +38,7 @@ export const problemFixSettingsSchema = z.strictObject({
   maxFiles: z.number().int().min(PROBLEM_FIX_LIMITS.maxFiles.min).max(PROBLEM_FIX_LIMITS.maxFiles.max),
   maxLines: z.number().int().min(PROBLEM_FIX_LIMITS.maxLines.min).max(PROBLEM_FIX_LIMITS.maxLines.max),
   /** The ticket types «Solve with Claude» is offered on (any open ticket of one of them; none selected = nowhere). */
-  ticketTypeIds: z.array(z.uuid()).max(PROBLEM_FIX_MAX_TYPES).refine((ids) => new Set(ids).size === ids.length, 'Duplicate ticket types'),
+  ticketTypeIds: z.array(z.uuid().transform((id) => id.toLowerCase())).max(PROBLEM_FIX_MAX_TYPES).refine((ids) => new Set(ids).size === ids.length, 'Duplicate ticket types'),
 });
 export type ProblemFixSettingsInput = z.infer<typeof problemFixSettingsSchema>;
 export type ProblemFixSettingsDto = ProblemFixSettingsInput;

@@ -41,8 +41,9 @@ export function useLookups() {
   return useQuery({ queryKey: ['lookups', lang(i18n.language)], queryFn: () => apiClient.get<LookupsDto>('/lookups'), ...STATIC });
 }
 
-export const useOrgNodeOptions = (companyId: string | undefined) =>
-  useQuery({ queryKey: ['lookups', 'org-nodes', companyId], enabled: !!companyId, queryFn: () => apiClient.get<OrgNodeOptionDto[]>('/lookups/org-nodes', { companyId }) });
+/** `permission` keeps the units where the person may do that: a leader adds and moves people only in their own unit and below. */
+export const useOrgNodeOptions = (companyId: string | undefined, permission?: 'employees.create' | 'employees.assign_change' | 'employees.bulk_update') =>
+  useQuery({ queryKey: ['lookups', 'org-nodes', companyId, permission], enabled: !!companyId, queryFn: () => apiClient.get<OrgNodeOptionDto[]>('/lookups/org-nodes', { companyId, permission }) });
 
 /** Every company's units and job titles in one call (import template drop-downs and mapping). */
 export const useOrgReference = (enabled: boolean) => useQuery({ queryKey: ['lookups', 'org-reference'], enabled, queryFn: () => apiClient.get<OrgReferenceDto[]>('/lookups/org-reference'), staleTime: 60_000 });

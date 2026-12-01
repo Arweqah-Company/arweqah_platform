@@ -90,7 +90,7 @@ function DetailsStep({ id, options, state, sensitive }: { id?: string; options: 
     <>
       <SectionsNav sensitive={sensitive} />
       <div className="flex flex-col gap-6">
-        <WorkSection options={options} currentManager={employee.data?.manager} employeeId={id} />
+        <WorkSection options={options} currentManager={employee.data?.manager} currentUnit={employee.data?.orgNode} employeeId={id} />
         <ContactSection editing={editing} />
         <PersonalSection options={options} sensitive={sensitive} />
         <ContractSection options={options} />

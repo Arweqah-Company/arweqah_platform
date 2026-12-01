@@ -150,6 +150,20 @@ describe('FR-246 the selection and the failed deletion', () => {
     await waitFor(() => expect(screen.queryByRole('region', { name: 'حذف القيود المحددة' })).not.toBeInTheDocument());
   });
 
+  it('gives no box to the rows of the previous result while a new search is loading, so a hidden entry cannot be ticked', async () => {
+    serve(KEYS);
+    server.use(http.get('*/api/audit-logs', async ({ request }) => {
+      if (new URL(request.url).searchParams.get('search')) await new Promise((resolve) => setTimeout(resolve, 600));
+      return HttpResponse.json({ items: [entry, second, purge], total: 3, page: 1, pageSize: 20 });
+    }));
+    renderPage(<AuditPage />);
+    expect(await screen.findAllByRole('checkbox', { name: 'تحديد هذا الصف' })).not.toHaveLength(0);
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'خالد' } });
+    await waitFor(() => expect(screen.queryAllByRole('checkbox', { name: 'تحديد هذا الصف' })).toHaveLength(0)); // the old rows are still shown, with no boxes
+    expect(screen.getAllByRole('row').length).toBeGreaterThan(1);
+    await waitFor(() => expect(screen.queryAllByRole('checkbox', { name: 'تحديد هذا الصف' })).not.toHaveLength(0)); // the new result brings the boxes back
+  });
+
   it('refuses a tick that would take the selection above what one request deletes (500), and says why', async () => {
     const many = Array.from({ length: 501 }, (_, i) => ({ ...entry, id: `b${i}`, entityId: null }));
     server.use(
