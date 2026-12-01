@@ -2,6 +2,12 @@
 
 Short records of choices that are not obvious from the code. Newest first.
 
+## 2026-12-01 — High advisory in react-router
+
+| # | Decision | Why | Revisit when |
+|---|---|---|---|
+| 597 | **`react-router` 8.4.0 → 8.5.1 (exact pin), taken at once with `npm install --min-release-age=0`.** Trivy (`filesystem-and-config`) and the audit gate reported two HIGH advisories on 8.4.0 (CVE-2026-139995 unauthenticated denial of service, CVE-2026-139996 prototype pollution through the vendored turbo-stream); the fixed versions are 7.18.5 and 8.5.1. The CLAUDE.md exception for high or critical advisories applies (a release younger than 14 days is allowed). Only `apps/web/package.json` and the lockfile change. | A new advisory published on 2026-12-01 failed the security checks of release PR #217. | The next minor or patch of react-router. |
+
 ## 2026-12-01 — «Solve with Claude» row icon and any ticket by type (FR-247, FR-248)
 
 | # | Decision | Why | Revisit when |
