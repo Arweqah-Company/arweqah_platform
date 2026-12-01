@@ -136,7 +136,7 @@ jobs:
           if [ -x "$cli" ]; then
             cd "$(mktemp -d)"
             timeout 60 "$cli" -p ping --max-turns 1 --output-format json > /tmp/claude-cli.json 2>/tmp/claude-cli.err || true
-            node -e "try{const r=JSON.parse(require('fs').readFileSync('/tmp/claude-cli.json','utf8'));console.log('cli is_error: '+r.is_error+'\ncli result: '+String(r.result).slice(0,300))}catch{console.log('cli printed no JSON')}"
+            node -e "try{const r=JSON.parse(require('fs').readFileSync('/tmp/claude-cli.json','utf8'));console.log('cli is_error: '+r.is_error+', subtype: '+r.subtype+'\ncli result: '+String(r.result).slice(0,300)+'\ncli errors: '+JSON.stringify(r.errors).slice(0,300))}catch{console.log('cli printed no JSON')}"
             head -c 300 /tmp/claude-cli.err | sed 's/^/cli stderr: /'
             rm -f /tmp/claude-cli.json /tmp/claude-cli.err
           else
