@@ -85,6 +85,8 @@ test('the API key reaches only the Claude steps, and they see nothing else secre
       assert.deepEqual(step.match(/secrets\.[A-Z_]+/g), ['secrets.ANTHROPIC_API_KEY']);
       assert.match(step, /--connect-timeout \d+ --max-time \d+/, 'a stalled API cannot hold the job: the request has a deadline');
       assert.ok(!/node scripts\/|npm |npx |uses:/.test(step), 'the diagnosis runs no code of the repository');
+      assert.match(step, /\|\| status=\$\?/, 'a failing CLI call is captured (the step runs under bash -e): its exit code is kept and the next ones still run');
+      assert.doesNotMatch(step, /claude-cli\.err\n\s+echo "cli model=\$\{model\} exit=\$\?"/, 'the exit code is not read after a command that already aborted the step');
       assert.match(step, /head -c \d+ \/tmp\/claude-cli\.out/, 'it prints the raw start of the CLI answer: a failed run may carry its text in any field, or print none');
       assert.match(step, /cd "\$\(mktemp -d\)"/, 'the CLI check runs from an empty folder, so no setting or hook of the repository (the Claude step may have edited them) runs with the key');
       assert.ok(step.includes('rm -f /tmp/claude-check.json') && !/cat |tee /.test(step), 'its answer goes to a temp file that is removed, and is not printed');

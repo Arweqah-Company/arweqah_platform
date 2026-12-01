@@ -141,8 +141,9 @@ jobs:
             for model in default claude-opus-5-5 claude-sonnet-5-5; do
               args=(-p ping --max-turns 1 --output-format json)
               [ "$model" != default ] && args+=(--model "$model")
-              timeout 60 "$cli" "${args[@]}" > /tmp/claude-cli.out 2> /tmp/claude-cli.err
-              echo "cli model=${model} exit=$?"
+              status=0
+              timeout 60 "$cli" "${args[@]}" > /tmp/claude-cli.out 2> /tmp/claude-cli.err || status=$?
+              echo "cli model=${model} exit=${status}"
               head -c 500 /tmp/claude-cli.out | tr '\n' ' ' | sed 's/^/  stdout: /'; echo
               head -c 500 /tmp/claude-cli.err | tr '\n' ' ' | sed 's/^/  stderr: /'; echo
             done
