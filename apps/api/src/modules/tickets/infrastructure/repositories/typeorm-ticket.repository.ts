@@ -221,11 +221,14 @@ export class TypeOrmTicketRepository extends TicketRepository {
     return rows[0] ?? null;
   }
 
-  async editReply(eventId: string, edit: ReplyEdit, tx: TransactionContext): Promise<void> {
+  async editReply(eventId: string, edit: ReplyEdit, tx: TransactionContext): Promise<boolean> {
     const m = this.m(tx);
-    await m.query('UPDATE ticket_events SET body = $2, edited_at = $3 WHERE id = $1', [eventId, edit.body, edit.editedAt]);
+    // Only while the reply is still live: a delete that committed after the edit read it wins (its text and mentions stay cleared).
+    const live = await m.query('UPDATE ticket_events SET body = $2, edited_at = $3 WHERE id = $1 AND deleted_at IS NULL RETURNING id', [eventId, edit.body, edit.editedAt]);
+    if (returnedRows<{ id: string }>(live).length === 0) return false;
     await m.query('DELETE FROM ticket_event_mentions WHERE event_id = $1 AND NOT (user_id = ANY($2))', [eventId, edit.mentionIds]);
     for (const userId of edit.mentionIds) await m.query('INSERT INTO ticket_event_mentions (event_id, user_id) VALUES ($1, $2) ON CONFLICT DO NOTHING', [eventId, userId]);
+    return true;
   }
 
   async deleteReply(eventId: string, at: Date, tx: TransactionContext): Promise<void> {

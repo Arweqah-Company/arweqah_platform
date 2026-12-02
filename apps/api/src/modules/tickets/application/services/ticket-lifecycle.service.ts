@@ -130,10 +130,11 @@ export class TicketLifecycleService {
     if (!changed) throw new TicketRevisionConflictError();
     await this.tickets.appendEvent({ ticketId: row.id, type: outcome.event, actorUserId, body: message, fileIds: [] }, tx);
     await this.schedule(row, action, now, tx);
-    if (by.rating !== undefined && actorUserId) await this.ratings.save({ ticketId: row.id, raterUserId: actorUserId, ratedUserId: row.assigneeUserId, deskId: row.deskId, stars: by.rating }, tx);
+    // The person rated is whoever holds the ticket after this very change (the reply may have just claimed it).
+    const rated = by.rating !== undefined && actorUserId ? await this.ratings.save({ ticketId: row.id, raterUserId: actorUserId, ratedUserId: by.alongside?.assigneeUserId ?? row.assigneeUserId, deskId: row.deskId, stars: by.rating }, tx) : false;
     if (action === 'reopen') await this.archives.clearFor(row.id, tx); // a reopened ticket is back in everyone's lists (FR-233)
     if (outcome.notice) await this.notifier.send({ kind: outcome.notice.kind, ticket: row, recipients: this.recipients(row, outcome.notice.to), email: outcome.notice.email, actorUserId, tx });
-    return () => this.audit(actorUserId, outcome.audit, row.id, { from: row.status, to: next.status, ...(by.rating !== undefined && { stars: by.rating }) });
+    return () => this.audit(actorUserId, outcome.audit, row.id, { from: row.status, to: next.status, ...(rated && { stars: by.rating }) });
   }
 
   private patchFor(action: TicketAction, next: NonNullable<ReturnType<typeof nextState>>, now: Date): TicketPatch {

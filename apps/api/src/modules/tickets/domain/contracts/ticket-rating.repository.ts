@@ -19,8 +19,8 @@ export interface RatingSummary {
 
 /** Port to the stars senders give when they confirm a closing (FR-251). */
 export abstract class TicketRatingRepository {
-  /** Saves the stars of a ticket; a second rating of the same ticket is ignored (one per ticket). */
-  abstract save(rating: NewRating, tx: TransactionContext): Promise<void>;
+  /** Saves the stars of a ticket; a second rating of the same ticket is ignored (one per ticket). Says whether this one was stored. */
+  abstract save(rating: NewRating, tx: TransactionContext): Promise<boolean>;
   /** The ticket's stars and the average they belong to, or null when it has none. */
   abstract summary(ticketId: string): Promise<RatingSummary | null>;
 }

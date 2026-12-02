@@ -1,6 +1,8 @@
 import type { TicketDto } from '@arweqah-platform/shared';
 import { describe, expect, it } from 'vitest';
 import type { TestAgent } from './factories/factories';
+import { TicketRepository } from '../src/modules/tickets/domain/contracts/ticket.repository';
+import { TransactionRunner } from '../src/common/application/transaction-runner';
 import { ticketWorld } from './helpers/ticket-world';
 import { useTestApp } from './setup/test-app';
 
@@ -68,5 +70,15 @@ describe('Deleting one’s own reply in a ticket (FR-252)', () => {
     const posted = (await w.agents.assignee.post(`/api/tickets/${w.ticket.id}/replies`).send({ body: '', fileIds: [file.id] }).expect(201)).body as TicketDto;
     expect(posted.events.at(-1)).toMatchObject({ type: 'reply', body: null, attachments: [expect.objectContaining({ originalName: 'rows.csv' })] });
     await w.agents.assignee.post(`/api/tickets/${w.ticket.id}/replies`).send({ body: '  ', fileIds: [] }).expect(400);
+  });
+
+  it('an edit that read the reply before it was deleted writes nothing after the delete (no text, no mentions come back)', async () => {
+    const w = await ticketWorld(t);
+    const sent = await reply(w.agents.assignee, w, 'نص');
+    await remove(w.agents.assignee, w, sent.id).expect(200);
+    const wrote = await t.app.get(TransactionRunner).run((tx) => t.app.get(TicketRepository).editReply(sent.id, { body: 'عاد النص', editedAt: new Date(), mentionIds: [w.sender.id] }, tx));
+    expect(wrote).toBe(false);
+    expect((await t.db.query('SELECT body, edited_at FROM ticket_events WHERE id = $1', [sent.id]))[0]).toMatchObject({ body: null, edited_at: null });
+    expect(await t.db.query('SELECT 1 FROM ticket_event_mentions WHERE event_id = $1', [sent.id])).toHaveLength(0);
   });
 });

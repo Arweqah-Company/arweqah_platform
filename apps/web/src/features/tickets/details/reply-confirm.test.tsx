@@ -46,6 +46,19 @@ describe('Reply and confirm the closing in one step (FR-186)', () => {
     expect(posted[1]).not.toHaveProperty('rating');
   });
 
+  it('lets the sender take the stars back with «skip the rating» and sends the reply without them', async () => {
+    const posted = serve(['tickets.reply', 'tickets.confirm_close', 'tickets.rate']);
+    renderPage(<ReplyBox ticketId="t1" confirming />);
+    await write('شكرًا');
+    expect(screen.queryByRole('button', { name: 'تخطي التقييم' })).not.toBeInTheDocument();
+    fireEvent.click(await screen.findByLabelText('3 من 5 نجوم'));
+    fireEvent.click(await screen.findByRole('button', { name: 'تخطي التقييم' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'إرسال الردّ وتأكيد الإغلاق' }));
+    await vi.waitFor(() => expect(posted).toHaveLength(1));
+    expect(posted[0]).toMatchObject({ body: 'شكرًا', confirmClose: true });
+    expect(posted[0]).not.toHaveProperty('rating');
+  });
+
   it('shows no stars without the rating key', async () => {
     serve(['tickets.reply', 'tickets.confirm_close']);
     renderPage(<ReplyBox ticketId="t1" confirming />);

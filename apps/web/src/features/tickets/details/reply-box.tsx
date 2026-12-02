@@ -66,7 +66,12 @@ function ConfirmExtras({ r }: { r: Sending }) {
   return (
     <>
       <p className="text-xs text-muted">{t('reply.confirmNote')}</p>
-      {can(CorePermission.TicketsRate) && <StarPicker label={t('rating.replyHint')} value={r.rating} onChange={r.setRating} disabled={r.reply.isPending} />}
+      {can(CorePermission.TicketsRate) && (
+        <div className="flex flex-wrap items-end gap-3">
+          <StarPicker label={t('rating.replyHint')} value={r.rating} onChange={r.setRating} disabled={r.reply.isPending} />
+          {r.rating !== null && <Button type="button" variant="ghost" size="sm" disabled={r.reply.isPending} onClick={() => r.setRating(null)}>{t('rating.skip')}</Button>}
+        </div>
+      )}
     </>
   );
 }
