@@ -6,6 +6,8 @@ Click any task in the list to open its page. The page shows what the task is, wh
 
 - **View permission:** `tasks.view` («View my tasks and task details»), scope own. You need to be related to the task: assignee, the person who gave it, approver, reviewer, follower, or a manager whose team includes the assignee.
 - **The conversation** needs `tasks.comment_view` («Read the comments of a task»). The Employee role holds all the comment keys except «delete anybody's comment» and the comment rules.
+
+**How comments look:** the same as ticket replies: the writer's picture beside a grey bubble (name, time, text, files), under it the reactions and the **Reply**, **Edit** and **Delete** (red) icons for whoever may, answers under a side line, all on a white panel. A deleted comment keeps its place, saying «This comment was deleted».
 - A task outside your reach is shown as «not found».
 - A colleague who has an open task in the same category, or a person mentioned with `@`, sees only the task number, title and conversation, nothing else.
 

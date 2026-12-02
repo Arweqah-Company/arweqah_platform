@@ -351,6 +351,17 @@ const OWN_ACCOUNT_PERMISSIONS: { key: CorePermissionKey; scope: 'all' }[] = [
 ];
 
 /** Archiving and restoring closed tickets reach the employee's own tickets, a unit head's unit and below (the system administrator holds `all`); opening one's own archive needs no scope (FR-233, FR-245). */
+/** What every person (and every head role) holds for the conversation of a ticket: answer, mention, edit, react, delete one's own reply, rate a closing, see the rating. */
+const ticketConversationDefaults: { key: CorePermissionKey; scope: 'all' }[] = [
+  { key: CorePermission.TicketsCommentReply, scope: 'all' },
+  { key: CorePermission.TicketsCommentMention, scope: 'all' },
+  { key: CorePermission.TicketsReplyEdit, scope: 'all' },
+  { key: CorePermission.TicketsReplyReact, scope: 'all' },
+  { key: CorePermission.TicketsReplyDelete, scope: 'all' },
+  { key: CorePermission.TicketsRate, scope: 'all' },
+  { key: CorePermission.TicketsRatingView, scope: 'all' },
+];
+
 const ticketArchiveDefaults = <S extends 'own' | 'subtree'>(scope: S): { key: CorePermissionKey; scope: S | 'all' }[] => [
   { key: CorePermission.TicketsArchive, scope },
   { key: CorePermission.TicketsArchiveView, scope: 'all' },
@@ -380,13 +391,7 @@ export const EMPLOYEE_DEFAULT_PERMISSIONS: { key: CorePermissionKey; scope: 'own
   { key: CorePermission.TicketsDeclineClose, scope: 'all' },
   { key: CorePermission.TicketsCloseWithoutExecution, scope: 'all' },
   { key: CorePermission.TicketsReopen, scope: 'all' },
-  { key: CorePermission.TicketsCommentReply, scope: 'all' },
-  { key: CorePermission.TicketsCommentMention, scope: 'all' },
-  { key: CorePermission.TicketsReplyEdit, scope: 'all' },
-  { key: CorePermission.TicketsReplyReact, scope: 'all' },
-  { key: CorePermission.TicketsReplyDelete, scope: 'all' },
-  { key: CorePermission.TicketsRate, scope: 'all' },
-  { key: CorePermission.TicketsRatingView, scope: 'all' },
+  ...ticketConversationDefaults,
   ...ticketArchiveDefaults('own'),
   { key: CorePermission.LookupsView, scope: 'all' },
   { key: CorePermission.OrgView, scope: 'all' },
@@ -505,13 +510,7 @@ export const LEVEL_HEAD_DEFAULT_PERMISSIONS: { key: CorePermissionKey; scope: 's
   { key: CorePermission.TicketsDelete, scope: 'subtree' },
   { key: CorePermission.TicketsExport, scope: 'all' },
   { key: CorePermission.TasksDelete, scope: 'subtree' },
-  { key: CorePermission.TicketsCommentReply, scope: 'all' },
-  { key: CorePermission.TicketsCommentMention, scope: 'all' },
-  { key: CorePermission.TicketsReplyEdit, scope: 'all' },
-  { key: CorePermission.TicketsReplyReact, scope: 'all' },
-  { key: CorePermission.TicketsReplyDelete, scope: 'all' },
-  { key: CorePermission.TicketsRate, scope: 'all' },
-  { key: CorePermission.TicketsRatingView, scope: 'all' },
+  ...ticketConversationDefaults,
   ...ticketArchiveDefaults('subtree'),
   { key: CorePermission.TasksCommentReact, scope: 'all' },
   { key: CorePermission.TasksNoticeSettings, scope: 'all' },

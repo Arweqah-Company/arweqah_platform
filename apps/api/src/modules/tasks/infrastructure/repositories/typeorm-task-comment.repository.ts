@@ -7,7 +7,7 @@ import { TaskCommentRepository } from '../../domain/contracts/task-comment.repos
 import type { CommentEdit, CommentFileRow, CommentMentionRow, CommentRow, NewComment } from '../../domain/types/task-comment.types';
 
 const COMMENT_SELECT = `SELECT c.id, c.task_id AS "taskId", c.parent_id AS "parentId", c.author_user_id AS "authorUserId",
-    COALESCE(ae.full_name, au.name) AS "authorName", c.reply_to_user_id AS "replyToUserId", COALESCE(re.full_name, ru.name) AS "replyToName",
+    COALESCE(ae.full_name, au.name) AS "authorName", ae.id AS "authorEmployeeId", ae.photo_file_id AS "authorPhotoFileId", c.reply_to_user_id AS "replyToUserId", COALESCE(re.full_name, ru.name) AS "replyToName",
     c.body, c.edited_at AS "editedAt", c.deleted_at AS "deletedAt", c.created_at AS "createdAt"
   FROM task_comments c
   JOIN users au ON au.id = c.author_user_id LEFT JOIN employees ae ON ae.user_id = au.id AND ae.deleted_at IS NULL

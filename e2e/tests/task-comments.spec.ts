@@ -51,7 +51,7 @@ test.describe('Task comments (FR-66)', () => {
     await list.getByRole('option').first().click();
     await expect(box).toHaveValue(/تمت المراجعة @.+ $/);
     await page.getByRole('button', { name: 'إرسال' }).click();
-    const first = page.locator('li[id^="comment-"]').filter({ hasText: 'تمت المراجعة' });
+    const first = page.locator('[id^="comment-"]').filter({ hasText: 'تمت المراجعة' });
     await expect(first).toBeVisible();
     await expect(first.locator('span.text-link', { hasText: '@' })).toBeVisible();
 
@@ -65,9 +65,9 @@ test.describe('Task comments (FR-66)', () => {
     await editor.fill('نص بعد التعديل');
     await page.getByRole('button', { name: 'حفظ التعديل' }).click();
     await expect(page.getByText('نص بعد التعديل')).toBeVisible();
-    await expect(page.getByText('· معدّل')).toBeVisible();
+    await expect(page.getByText(/معدّل/).first()).toBeVisible();
 
-    await page.locator('li[id^="comment-"]').filter({ hasText: 'نص بعد التعديل' }).getByRole('button', { name: 'حذف' }).click();
+    await page.locator('[id^="comment-"]').filter({ hasText: 'نص بعد التعديل' }).getByRole('button', { name: 'حذف' }).click();
     await page.getByRole('dialog', { name: 'حذف التعليق' }).getByRole('button', { name: 'حذف' }).click();
     await expect(page.getByText('حُذف هذا التعليق')).toBeVisible();
     await expect(page.getByText('شكرًا على الملاحظة')).toBeVisible();

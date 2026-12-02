@@ -4,6 +4,8 @@ export interface CommentRow {
   parentId: string | null;
   authorUserId: string;
   authorName: string;
+  authorEmployeeId: string | null;
+  authorPhotoFileId: string | null;
   replyToUserId: string | null;
   replyToName: string | null;
   body: string;

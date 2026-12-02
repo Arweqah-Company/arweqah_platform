@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { usePermissions } from '@/core/permissions/can';
 import { ReplyBox } from './reply-box';
+import { CommentPanel } from '@/shared/ui';
 import { Entry } from './ticket-entry';
 
 /** What belongs to the conversation: the replies, and the message that came with a step (closing requested, declined, closed, reopened). The ticket's own text (`created`) is shown above, the steps without a message only in the history. */
@@ -15,14 +16,14 @@ export function TicketTimeline({ ticket }: { ticket: TicketDto }) {
   const [answering, setAnswering] = useState<string | null>(null);
   const answersOf = (id: string) => ticket.events.filter((e) => e.parentId === id);
   return (
-    <section aria-label={t('timeline.heading')} className="flex flex-col gap-4">
+    <CommentPanel label={t('timeline.heading')}>
       <h2 className="text-sm font-bold text-muted">{t('timeline.heading')}</h2>
       <ol className="flex flex-col gap-5">
         {ticket.events.filter((e) => inConversation(e) && !e.parentId).map((e) => (
           <li key={e.id} className="flex flex-col gap-3">
             <Entry ticketId={ticket.id} event={e} canAnswer={mayAnswer && e.type === 'reply'} onAnswer={() => setAnswering(e.id)} />
             {(answersOf(e.id).length > 0 || answering === e.id) && (
-              <ol className="ms-5 flex flex-col gap-3 border-s-2 border-petrol-50 ps-4 sm:ms-12">
+              <ol className="ms-5 flex flex-col gap-3 border-s-2 border-neutral-200 ps-4 sm:ms-12">
                 {answersOf(e.id).map((a) => <li key={a.id}><Entry ticketId={ticket.id} event={a} nested canAnswer={mayAnswer} onAnswer={() => setAnswering(e.id)} /></li>)}
                 {answering === e.id && <li><ReplyBox ticketId={ticket.id} answering={e} onDone={() => setAnswering(null)} /></li>}
               </ol>
@@ -30,6 +31,6 @@ export function TicketTimeline({ ticket }: { ticket: TicketDto }) {
           </li>
         ))}
       </ol>
-    </section>
+    </CommentPanel>
   );
 }

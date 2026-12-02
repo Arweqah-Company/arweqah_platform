@@ -47,6 +47,15 @@ describe('Task comments, replies, files and mentions (FR-66)', () => {
     mutate(rules);
     return w.agents.admin.put(`/api/task-comment-rules?companyId=${w.org.companyId}`).send({ rules }).expect(200);
   };
+  it('carries the author’s picture address, or null when the author has no photo (FR-256)', async () => {
+    const w = await world();
+    await post(w.agents.assignee, w);
+    const fileId = (await t.db.query(`INSERT INTO files (owner_id, storage_key, original_name, content_type, size) VALUES ($1, 'k-photo', 'p.png', 'image/png', 4) RETURNING id`, [w.assignee.id]))[0].id as string;
+    expect((await read(w.agents.manager, w)).comments[0]!.authorPhotoUrl).toBeNull();
+    await t.db.query('UPDATE employees SET photo_file_id = $1 WHERE id = $2', [fileId, w.assignee.employeeId]);
+    expect((await read(w.agents.manager, w)).comments[0]!.authorPhotoUrl).toBe(`/api/employees/${w.assignee.employeeId}/photo?v=${fileId}`);
+  });
+
 
   describe('Writing and reading', () => {
     it('lets the parties write and read: the assignee, whoever gave the task, and a follower', async () => {

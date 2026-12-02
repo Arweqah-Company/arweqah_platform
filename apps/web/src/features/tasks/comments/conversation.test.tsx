@@ -9,7 +9,7 @@ import { Conversation } from './conversation';
 const SARA = '3f2504e0-4f89-41d3-9a0c-0305e82c3301';
 
 const comment = (over: Partial<TaskCommentDto> = {}): TaskCommentDto => ({
-  id: 'c1', parentId: null, author: { id: 'u2', name: 'منى خالد' }, replyTo: null, body: 'مرحبا', mentions: [], files: [], createdAt: '2026-10-28T10:00:00.000Z',
+  id: 'c1', parentId: null, author: { id: 'u2', name: 'منى خالد' }, authorPhotoUrl: null, replyTo: null, body: 'مرحبا', mentions: [], files: [], createdAt: '2026-10-28T10:00:00.000Z',
   isEdited: false, isDeleted: false, mayEdit: false, mayDelete: false, reactions: [], ...over,
 });
 const conversation = (over: Partial<TaskConversationDto> = {}): TaskConversationDto => ({
@@ -54,8 +54,8 @@ describe('Task conversation (FR-66)', () => {
     open();
     expect(await screen.findByText('@سارة أحمد')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /screen\.png/ })).toHaveAttribute('href', '/api/tasks/t1/comments/c1/files/f1');
-    expect(screen.getByText('· معدّل')).toBeInTheDocument();
-    expect(screen.getByText('ردًا على منى خالد')).toBeInTheDocument();
+    expect(screen.getByText(/معدّل/)).toBeInTheDocument();
+    expect(screen.getByText(/ردًا على منى خالد/)).toBeInTheDocument();
     expect(screen.getByText('حُذف هذا التعليق')).toBeInTheDocument();
     expect(screen.getByText('علي حسن').closest('ul')).toHaveClass('border-s-2');
   });
@@ -144,5 +144,23 @@ describe('Task conversation reactions (FR-206)', () => {
     await waitFor(() => expect(calls).toContainEqual({ method: 'PUT', path: 'reaction:c1', body: { reaction: 'love' } }));
     fireEvent.click(await screen.findByRole('button', { name: /حب من سارة أحمد/ }));
     await waitFor(() => expect(calls).toContainEqual({ method: 'DELETE', path: 'reaction:c1', body: null }));
+  });
+});
+
+describe('Task comments look like the ticket conversation (FR-256)', () => {
+  it('shows the author’s picture beside the bubble, on a labelled white panel, with icon buttons and a red delete', async () => {
+    serve(conversation({ comments: [comment({ id: 'c1', authorPhotoUrl: '/api/employees/e1/photo?v=1', mayEdit: true, mayDelete: true })] }));
+    open();
+    expect(await screen.findByRole('region', { name: 'التعليقات' })).toBeInTheDocument();
+    expect(document.querySelector('img[src="/api/employees/e1/photo?v=1"]')).not.toBeNull();
+    expect(screen.getByRole('button', { name: 'تعديل' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'حذف' }).className).toContain('text-danger-text');
+  });
+
+  it('shows a deleted comment as a line in the bubble with no buttons', async () => {
+    serve(conversation({ comments: [comment({ id: 'c1', isDeleted: true, body: '', mayDelete: true })] }));
+    open();
+    expect(await screen.findByText(/تم حذف هذا التعليق|حُذف/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'حذف' })).not.toBeInTheDocument();
   });
 });
