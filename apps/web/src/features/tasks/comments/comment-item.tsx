@@ -1,5 +1,5 @@
 import type { TaskCommentDto, TaskConversationDto } from '@arweqah-platform/shared';
-import { MessageSquareReply, Pencil, Trash2 } from 'lucide-react';
+import { MessageSquareReply, PenLine } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
@@ -8,6 +8,7 @@ import { CommentPost, ConfirmDialog, FileChip, MentionedText, RowAction } from '
 import { CommentComposer } from './comment-composer';
 import { CommentReactions } from './comment-reactions';
 import { commentFileUrl, useDeleteComment } from './comments.api';
+import { TrashBin } from '@/shared/ui/trash-bin-icon';
 
 interface Props {
   taskId: string;
@@ -35,8 +36,8 @@ function Actions({ comment, conversation, onReply, onEdit, onDelete }: { comment
   return (
     <div className="flex">
       {conversation.can.reply && !comment.isDeleted && <RowAction label={t('comments.reply')} icon={MessageSquareReply} onClick={onReply} />}
-      {comment.mayEdit && <RowAction label={t('comments.edit')} icon={Pencil} onClick={onEdit} />}
-      {comment.mayDelete && <RowAction label={t('comments.delete')} icon={Trash2} onClick={onDelete} danger />}
+      {comment.mayEdit && <RowAction label={t('comments.edit')} icon={PenLine} onClick={onEdit} />}
+      {comment.mayDelete && <RowAction label={t('comments.delete')} icon={TrashBin} onClick={onDelete} danger />}
     </div>
   );
 }

@@ -1,5 +1,5 @@
 import { CorePermission, type JobTitleDto } from '@arweqah-platform/shared';
-import { IdCard, Pencil, Plus, Trash2 } from 'lucide-react';
+import { IdCard, PenLine, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Can } from '@/core/permissions/can';
@@ -8,6 +8,7 @@ import { Badge, Button, RowAction } from '@/shared/ui';
 import type { DetailsContext } from './details-tabs';
 import { titleName } from './org-model';
 import { UnitCode } from './unit-badges';
+import { TrashBin } from '@/shared/ui/trash-bin-icon';
 
 type Open = { kind: 'add' } | { kind: 'card' | 'edit' | 'delete'; title: JobTitleDto } | null;
 
@@ -28,8 +29,8 @@ function TitleRow({ title, onOpen }: { title: JobTitleDto; onOpen: (open: Open) 
       </div>
       <div className="flex shrink-0">
         <RowAction label={`${t('actions.openCard')}: ${name}`} icon={IdCard} onClick={() => onOpen({ kind: 'card', title })} />
-        <Can adminMode permission={CorePermission.JobTitlesUpdate}><RowAction label={`${tc('actions.edit')}: ${name}`} icon={Pencil} onClick={() => onOpen({ kind: 'edit', title })} /></Can>
-        <Can adminMode permission={CorePermission.JobTitlesDelete}><RowAction label={`${tc('actions.delete')}: ${name}`} icon={Trash2} danger onClick={() => onOpen({ kind: 'delete', title })} /></Can>
+        <Can adminMode permission={CorePermission.JobTitlesUpdate}><RowAction label={`${tc('actions.edit')}: ${name}`} icon={PenLine} onClick={() => onOpen({ kind: 'edit', title })} /></Can>
+        <Can adminMode permission={CorePermission.JobTitlesDelete}><RowAction label={`${tc('actions.delete')}: ${name}`} icon={TrashBin} danger onClick={() => onOpen({ kind: 'delete', title })} /></Can>
       </div>
     </li>
   );

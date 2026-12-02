@@ -1,5 +1,5 @@
 import { CorePermission, EVAL_TEAM_SCOPES, EVAL_TEAM_STATUSES, type CycleStage, type TeamEvaluationPageDto, type TeamEvaluationRowDto } from '@arweqah-platform/shared';
-import { CalendarCheck, Eye, Pencil, Users } from 'lucide-react';
+import { CalendarCheck, Eye, PenLine, Users } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ExchangeButtons } from '@/shared/data-exchange/exchange-buttons';
@@ -29,7 +29,7 @@ function RowOpen({ row, onOpen, onMilestones }: { row: TeamEvaluationRowDto; onO
   const write = !row.block;
   return (
     <>
-      <RowAction label={`${t(write ? 'team.evaluate' : 'team.view')}: ${row.name}`} icon={write ? Pencil : Eye} onClick={() => onOpen(row)} />
+      <RowAction label={`${t(write ? 'team.evaluate' : 'team.view')}: ${row.name}`} icon={write ? PenLine : Eye} onClick={() => onOpen(row)} />
       <Can permission={CorePermission.PerformanceMilestoneView}><RowAction label={`${t('team.milestones')}: ${row.name}`} icon={CalendarCheck} onClick={() => onMilestones(row)} /></Can>
     </>
   );

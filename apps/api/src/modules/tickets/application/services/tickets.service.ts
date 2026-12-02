@@ -155,7 +155,7 @@ export class TicketsService {
       const patch = { lastActivityAt: now, ...own, ...(senderAnswersClosing && !confirming ? { ...nextState('sender_reply', found.status), closeRequestedAt: null } : {}) };
       // With the confirmation the closing writes the state itself (one change, one revision check), after the reply is in the history.
       if (!confirming) await this.patchOrFail(found, patch, tx);
-      await this.tickets.appendEvent({ ticketId: id, type: 'reply', actorUserId: userId, body: input.body, fileIds: input.fileIds, ...resolved }, tx);
+      await this.tickets.appendEvent({ ticketId: id, type: 'reply', actorUserId: userId, body: input.body || null, fileIds: input.fileIds, ...resolved }, tx);
       if (confirming) confirmed = await this.lifecycle.confirmWithin(found, { actorUserId: userId, rating: input.rating }, tx, own);
       await this.replyNotices.send({ ...resolved, ticket: found, actorUserId: userId, audience }, tx);
     });

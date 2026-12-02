@@ -16,6 +16,8 @@ interface Props {
   label: string;
   /** A shorter drop box for composers. */
   compact?: boolean;
+  /** Only a paperclip icon to pick with (comments and replies), the chosen files listed beside it. */
+  icon?: boolean;
   /** Told when a file starts and stops uploading, so the form around the box can wait for it before it sends (a file still on its way is not in the list yet). */
   onBusyChange?: (busy: boolean) => void;
   /** Nothing can be chosen or taken out (the form is being sent: a file chosen now would not be in what is sent). */
@@ -74,7 +76,7 @@ function ChosenFile({ file, thumb, onOpen, onRemove, locked }: { file: FileDto; 
 }
 
 /** Picks files, uploads each as soon as it is chosen, and lists them (a thumbnail that opens full size, and a remove button) so the right one can be checked before sending. The caller keeps the ids. */
-export function FileAttachments({ files, onChange, max, label, compact, onBusyChange, locked = false }: Props) {
+export function FileAttachments({ files, onChange, max, label, compact, icon, onBusyChange, locked = false }: Props) {
   const { t } = useTranslation();
   const maxBytes = useMaxUploadBytes();
   const thumbs = useThumbnails();
@@ -83,12 +85,14 @@ export function FileAttachments({ files, onChange, max, label, compact, onBusyCh
   return (
     <div className="flex flex-col gap-2">
       {error && <Alert>{error}</Alert>}
-      <FileDropzone multiple compact={compact} label={label} maxBytes={maxBytes} busy={busy} disabled={locked || files.length >= max} hint={t('attachments.hint')} onFiles={(picked) => void pick(picked)} />
-      {files.length > 0 && (
-        <ul className="flex flex-wrap gap-3 pt-1">
-          {files.map((f) => <ChosenFile key={f.id} file={f} thumb={thumbs.of(f.id)} onOpen={() => setOpened(f)} onRemove={() => remove(f)} locked={locked} />)}
-        </ul>
-      )}
+      <div className={icon ? 'flex flex-wrap items-start gap-3' : 'contents'}>
+        <FileDropzone multiple compact={compact} icon={icon} label={label} maxBytes={maxBytes} busy={busy} disabled={locked || files.length >= max} hint={t('attachments.hint')} onFiles={(picked) => void pick(picked)} />
+        {files.length > 0 && (
+          <ul className="flex flex-wrap gap-3 pt-1">
+            {files.map((f) => <ChosenFile key={f.id} file={f} thumb={thumbs.of(f.id)} onOpen={() => setOpened(f)} onRemove={() => remove(f)} locked={locked} />)}
+          </ul>
+        )}
+      </div>
       {opened && <FilePreviewDialog file={previewable(opened)} onClose={() => setOpened(null)} />}
     </div>
   );

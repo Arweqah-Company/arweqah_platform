@@ -1,5 +1,5 @@
 import { CorePermission } from '@arweqah-platform/shared';
-import { Hash, Link2, Pencil, Plus } from 'lucide-react';
+import { Hash, Link2, PenLine, Plus } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Can } from '@/core/permissions/can';
 import { Alert, Badge, Button, ProgressSplit, type SplitPart } from '@/shared/ui';
@@ -43,7 +43,7 @@ function Actions({ node, tree, page }: DetailsContext) {
   const open = (action: 'edit' | 'mode') => () => page.setDialog({ kind: 'unit', action, nodeId: node.id });
   return (
     <div className="flex flex-wrap gap-2">
-      <Can adminMode permission={CorePermission.OrgUnitUpdate}><Button size="sm" variant="secondary" onClick={open('edit')}><Pencil className="size-4" aria-hidden />{t('actions.edit')}</Button></Can>
+      <Can adminMode permission={CorePermission.OrgUnitUpdate}><Button size="sm" variant="secondary" onClick={open('edit')}><PenLine className="size-4" aria-hidden />{t('actions.edit')}</Button></Can>
       {canHaveChildren(tree, node.levelKey) && <Can adminMode permission={CorePermission.OrgUnitCreate}><Button size="sm" variant="secondary" onClick={() => page.setDialog({ kind: 'add', parentId: node.id })}><Plus className="size-4" aria-hidden />{t('actions.addUnder')}</Button></Can>}
       <Can adminMode permission={CorePermission.OrgUnitShare}><Button size="sm" variant="secondary" onClick={open('mode')}><Link2 className="size-4" aria-hidden />{t('actions.changeMode')}</Button></Can>
     </div>

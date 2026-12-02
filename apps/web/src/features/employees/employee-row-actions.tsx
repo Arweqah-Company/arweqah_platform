@@ -5,7 +5,7 @@ import { toast } from 'sonner';
 import { useCanEditEmployee } from './form/use-self-service';
 import { Can } from '@/core/permissions/can';
 import { errorMessage } from '@/shared/lib/error-message';
-import { Eye, Pencil, Power, PowerOff } from 'lucide-react';
+import { Eye, PenLine, Power, PowerOff } from 'lucide-react';
 import { ConfirmDialog, RowAction } from '@/shared/ui';
 import { ImpersonateAction } from '@/core/impersonation/impersonate-action';
 import { useSetActive } from './api';
@@ -30,7 +30,7 @@ export function EmployeeRowActions({ employee: e, onQuickOpen }: { employee: Emp
   return (
     <>
       {e.canOpen && (e.openAs === 'dialog' ? <RowAction label={tc('actions.view')} icon={Eye} onClick={() => onQuickOpen(e.id)} /> : <RowAction label={tc('actions.view')} icon={Eye} to={`/employees/${e.id}`} />)}
-      {canEdit(e.isOwn) && <RowAction label={tc('actions.edit')} icon={Pencil} to={`/employees/${e.id}/edit`} />}
+      {canEdit(e.isOwn) && <RowAction label={tc('actions.edit')} icon={PenLine} to={`/employees/${e.id}/edit`} />}
       <ImpersonateAction as="row" userId={e.userId} name={e.fullName} isActive={e.isActive} />
       <Can permission={P.EmployeesDeactivate}>
         {e.isActive ? (

@@ -1,5 +1,5 @@
 import { CorePermission, type NoticeChannelCode, type NoticeChannelDto } from '@arweqah-platform/shared';
-import { Pencil, Plus, Power, PowerOff, Trash2, Users, Waypoints } from 'lucide-react';
+import { PenLine, Plus, Power, PowerOff, Users, Waypoints } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Can } from '@/core/permissions/can';
@@ -13,6 +13,7 @@ import { ChannelFormDialog } from './channel-form-dialog';
 import { filterChannels, useChannelColumns, useChannelExportColumns, useChannelFilterFields } from './channels-model';
 import { SettingsCard } from './settings-card';
 import { WritersDialog } from './writers-dialog';
+import { TrashBin } from '@/shared/ui/trash-bin-icon';
 
 interface RowProps { channel: NoticeChannelDto; open: () => void; rename: () => void; run: (kind: ChannelCommand['kind']) => void }
 
@@ -22,9 +23,9 @@ function RowActions({ channel, open, rename, run }: RowProps) {
   return (
     <>
       <RowAction label={t('channels.writersAction')} icon={Users} onClick={open} />
-      {channel.canRename && <Can permission={CorePermission.NoticesChannelAdd}><RowAction label={t('channels.rename')} icon={Pencil} onClick={rename} /></Can>}
+      {channel.canRename && <Can permission={CorePermission.NoticesChannelAdd}><RowAction label={t('channels.rename')} icon={PenLine} onClick={rename} /></Can>}
       {channel.canToggle && <Can permission={CorePermission.NoticesChannelRemove}><RowAction label={t(channel.isActive ? 'channels.disableAction' : 'channels.enableAction')} icon={channel.isActive ? PowerOff : Power} onClick={() => run('toggle')} /></Can>}
-      {channel.canToggle && <Can permission={CorePermission.NoticesChannelRemove}><RowAction danger label={t(channel.canDelete ? 'channels.deleteAction' : 'channels.deleteBlocked')} icon={Trash2} disabled={!channel.canDelete} onClick={() => run('delete')} /></Can>}
+      {channel.canToggle && <Can permission={CorePermission.NoticesChannelRemove}><RowAction danger label={t(channel.canDelete ? 'channels.deleteAction' : 'channels.deleteBlocked')} icon={TrashBin} disabled={!channel.canDelete} onClick={() => run('delete')} /></Can>}
     </>
   );
 }

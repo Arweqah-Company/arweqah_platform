@@ -1,10 +1,11 @@
 import { CorePermission, type OrgTreeDto } from '@arweqah-platform/shared';
-import { ArrowRightLeft, Eye, Hash, Link2, Pencil, Plus, Trash2 } from 'lucide-react';
+import { ArrowRightLeft, Eye, Hash, Link2, PenLine, Plus } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Can } from '@/core/permissions/can';
 import { RowAction } from '@/shared/ui';
 import { canHaveChildren, nodeName, type OrgNode } from './org-model';
 import type { OrgDialog } from './use-org-page';
+import { TrashBin } from '@/shared/ui/trash-bin-icon';
 
 interface Props {
   tree: OrgTreeDto;
@@ -26,9 +27,9 @@ export function UnitRowActions({ tree, node, onSelect, onDialog }: Props) {
       {canHaveChildren(tree, node.levelKey) && <Can adminMode permission={CorePermission.OrgUnitCreate}><RowAction label={`${t('actions.addUnder')}: ${label}`} icon={Plus} onClick={() => onDialog({ kind: 'add', parentId: node.id })} /></Can>}
       <Can adminMode permission={CorePermission.OrgUnitShare}><RowAction label={`${t('actions.changeMode')}: ${label}`} icon={Link2} onClick={open('mode')} /></Can>
       {node.code === null && <Can adminMode permission={CorePermission.OrgUnitUpdate}><RowAction label={`${t('actions.setCode')}: ${label}`} icon={Hash} onClick={open('code')} /></Can>}
-      <Can adminMode permission={CorePermission.OrgUnitUpdate}><RowAction label={`${tc('actions.edit')}: ${label}`} icon={Pencil} onClick={open('edit')} /></Can>
+      <Can adminMode permission={CorePermission.OrgUnitUpdate}><RowAction label={`${tc('actions.edit')}: ${label}`} icon={PenLine} onClick={open('edit')} /></Can>
       {node.levelKey !== 'sector' && <Can adminMode permission={CorePermission.OrgUnitMove}><RowAction label={`${t('actions.move')}: ${label}`} icon={ArrowRightLeft} onClick={open('move')} /></Can>}
-      <Can adminMode permission={CorePermission.OrgUnitDelete}><RowAction label={`${tc('actions.delete')}: ${label}`} icon={Trash2} danger onClick={open('delete')} /></Can>
+      <Can adminMode permission={CorePermission.OrgUnitDelete}><RowAction label={`${tc('actions.delete')}: ${label}`} icon={TrashBin} danger onClick={open('delete')} /></Can>
     </>
   );
 }

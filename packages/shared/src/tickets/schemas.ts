@@ -104,7 +104,10 @@ export type CreateTicketInput = z.infer<typeof createTicketSchema>;
 /** The sender's stars for how the ticket was handled, given when they confirm its closing (FR-251): 1 to 5, optional. */
 export const TICKET_RATING_MAX = 5;
 export const ticketRatingSchema = z.number().int().min(1).max(TICKET_RATING_MAX);
-export const ticketReplySchema = z.strictObject({ body: z.string().trim().min(1).max(MAX_TICKET_TEXT), fileIds, parentEventId: z.uuid().optional(), confirmClose: z.boolean().optional(), rating: ticketRatingSchema.optional() });
+/** A reply is text, files, or both: the text may be empty only when files go with it. */
+export const ticketReplySchema = z
+  .strictObject({ body: z.string().trim().max(MAX_TICKET_TEXT), fileIds, parentEventId: z.uuid().optional(), confirmClose: z.boolean().optional(), rating: ticketRatingSchema.optional() })
+  .refine((reply) => reply.body.length > 0 || reply.fileIds.length > 0, { path: ['body'], message: 'Write a reply or attach a file.' });
 export type TicketReplyInput = z.infer<typeof ticketReplySchema>;
 
 /** The new text of one's own reply (its files stay as they are). Mentions follow the same `{{mention:<user id>}}` rule. */

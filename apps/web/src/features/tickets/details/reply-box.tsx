@@ -26,7 +26,7 @@ function useReply({ ticketId, answering, onDone }: Props) {
   const [files, setFiles] = useState<FileDto[]>([]);
   const [rating, setRating] = useState<number | null>(null);
   const send = async (confirmClose = false) => {
-    if (!body.trim() || reply.isPending) return;
+    if (!(body.trim() || files.length) || reply.isPending) return;
     try {
       await reply.mutateAsync({ body: encodeMentions(body, picked), fileIds: files.map((f) => f.id), parentEventId: answering?.id, ...(confirmClose ? { confirmClose: true, ...(rating !== null && { rating }) } : {}) });
       setBody('');
@@ -49,7 +49,7 @@ type Sending = ReturnType<typeof useReply>;
 function ReplyButtons({ r, offersConfirm, answering, onDone }: { r: Sending; offersConfirm: boolean; answering: boolean; onDone?: () => void }) {
   const { t } = useTranslation('tickets');
   const { t: tc } = useTranslation();
-  const blocked = r.reply.isPending || !r.body.trim();
+  const blocked = r.reply.isPending || !(r.body.trim() || r.files.length);
   return (
     <div className="flex gap-2">
       {answering && <Button type="button" variant="ghost" onClick={onDone}>{tc('actions.cancel')}</Button>}
@@ -85,7 +85,7 @@ export function ReplyBox(props: Props) {
       {r.reply.isError && <Alert>{errorMessage(tc, r.reply.error)}</Alert>}
       <span className="text-sm font-medium">{label}</span>
       <MentionTextarea usePeople={useTicketMentionables} scopeId={props.ticketId} listLabel={t('reply.mentionList')} label={label} mayMention={mayMention} maxLength={MAX_TICKET_TEXT} value={r.body} onChange={r.setBody} onPick={r.pick} onSubmit={() => void r.send()} />
-      <FileAttachments compact files={r.files} onChange={r.setFiles} max={MAX_TICKET_FILES} label={t('details.attachments')} />
+      <FileAttachments icon files={r.files} onChange={r.setFiles} max={MAX_TICKET_FILES} label={t('details.attachments')} />
       {offersConfirm && <ConfirmExtras r={r} />}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <span className="text-xs text-muted">{mayMention ? t('reply.hint') : t('details.shortcut')}</span>

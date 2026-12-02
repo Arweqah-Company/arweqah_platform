@@ -1,4 +1,4 @@
-import type { LucideIcon } from 'lucide-react';
+import { PenLine, type LucideIcon } from 'lucide-react';
 import { Link } from 'react-router';
 import { cn } from '../lib/cn';
 import { Button } from './button';
@@ -8,7 +8,8 @@ import { Button } from './button';
  * screen reader; a `to` makes it a link (view, edit pages), otherwise it is a button.
  */
 export function RowAction({ label, icon: Icon, to, onClick, danger, disabled }: { label: string; icon: LucideIcon; to?: string; onClick?: () => void; danger?: boolean; disabled?: boolean }) {
-  const className = cn(danger && 'text-danger-text hover:bg-danger-50');
+  // Edit is always the pen-with-line icon in the link color and delete the red bin, the same on every screen.
+  const className = cn(danger && 'text-danger-text hover:bg-danger-50', Icon === PenLine && 'text-link');
   const icon = <Icon className="size-5" aria-hidden />;
   if (to) {
     return (

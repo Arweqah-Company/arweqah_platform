@@ -1,5 +1,5 @@
 import { CorePermission, type TaskTagAdminDto } from '@arweqah-platform/shared';
-import { Pencil, Tag, Trash2 } from 'lucide-react';
+import { PenLine, Tag } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
@@ -12,6 +12,7 @@ import { useListPage } from '@/shared/lib/use-list-page';
 import { Badge, Button, ConfirmDialog, DataTable, EmptyState, ListToolbar, PageHeader, RowAction, type FilterField } from '@/shared/ui';
 import { useRemoveTag, useTags } from '../api';
 import { TagDialog } from './tag-dialog';
+import { TrashBin } from '@/shared/ui/trash-bin-icon';
 
 /** Each department keeps its own tags for tasks ("reports", "meetings"); a department that has none yet shows an empty list. */
 export function TagsPage() {
@@ -58,8 +59,8 @@ export function TagsPage() {
         onRowClick={canUpdate ? (x) => setEditing({ tag: x }) : undefined}
         actions={(x) => (
           <>
-            <Can permission={CorePermission.TasksTagUpdate}><RowAction label={tc('actions.edit')} icon={Pencil} onClick={() => setEditing({ tag: x })} /></Can>
-            <Can permission={CorePermission.TasksTagDelete}><RowAction label={tc('actions.delete')} icon={Trash2} danger onClick={() => setDeleting(x)} /></Can>
+            <Can permission={CorePermission.TasksTagUpdate}><RowAction label={tc('actions.edit')} icon={PenLine} onClick={() => setEditing({ tag: x })} /></Can>
+            <Can permission={CorePermission.TasksTagDelete}><RowAction label={tc('actions.delete')} icon={TrashBin} danger onClick={() => setDeleting(x)} /></Can>
           </>
         )}
         empty={<EmptyState icon={Tag} title={list.narrowed ? t('noMatches') : t('tags.empty')} description={list.narrowed ? undefined : t('tags.emptyHint')} />}

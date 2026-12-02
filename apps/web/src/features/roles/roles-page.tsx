@@ -1,5 +1,5 @@
 import { CorePermission, type RoleDto } from '@arweqah-platform/shared';
-import { Pencil, RefreshCw, Trash2 } from 'lucide-react';
+import { PenLine, RefreshCw } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
@@ -15,6 +15,7 @@ import { useDeleteRole, useRoles, useSyncAutoRoles } from './api';
 import { RoleEditor } from './role-editor';
 import { isDerivedRole, roleKind } from './role-kind';
 import { matchesRoleFilters, roleExportColumns, roleFilterFields, roleOriginLabel } from './roles-list';
+import { TrashBin } from '@/shared/ui/trash-bin-icon';
 
 /** The roles list: its new-role and refresh buttons sit above the table, and a row opens the editor. */
 function RolesTab() {
@@ -69,8 +70,8 @@ function RolesTab() {
         onRowClick={canUpdate ? (r) => setEditing({ role: r }) : undefined}
         actions={(r) => (
           <>
-            <Can permission={CorePermission.RolesUpdate}><RowAction label={tc('actions.edit')} icon={Pencil} onClick={() => setEditing({ role: r })} /></Can>
-            {!r.isSystem && !isDerivedRole(r) && <Can permission={CorePermission.RolesDelete}><RowAction label={tc('actions.delete')} icon={Trash2} danger onClick={() => void onDelete(r)} /></Can>}
+            <Can permission={CorePermission.RolesUpdate}><RowAction label={tc('actions.edit')} icon={PenLine} onClick={() => setEditing({ role: r })} /></Can>
+            {!r.isSystem && !isDerivedRole(r) && <Can permission={CorePermission.RolesDelete}><RowAction label={tc('actions.delete')} icon={TrashBin} danger onClick={() => void onDelete(r)} /></Can>}
           </>
         )}
         columns={[

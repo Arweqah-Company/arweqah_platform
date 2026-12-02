@@ -1,7 +1,8 @@
-import { Plus, Trash2 } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Button } from './button';
 import { RowAction } from './row-action';
+import { TrashBin } from './trash-bin-icon';
 
 /** A block of an editor: a heading, its rows, and the «add» button beneath them. */
 export function EditorBlock({ title, hint, onAdd, addLabel, children }: { title: string; hint?: string; onAdd?: () => void; addLabel?: string; children: ReactNode }) {
@@ -22,7 +23,7 @@ export function EditorRow({ children, onRemove, removeLabel }: { children: React
   return (
     <div className="flex flex-wrap items-end gap-3 rounded-2xl border border-neutral-200 bg-neutral-50 p-3">
       <div className="grid min-w-0 flex-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">{children}</div>
-      {onRemove && <RowAction label={removeLabel ?? ''} icon={Trash2} danger onClick={onRemove} />}
+      {onRemove && <RowAction label={removeLabel ?? ''} icon={TrashBin} danger onClick={onRemove} />}
     </div>
   );
 }

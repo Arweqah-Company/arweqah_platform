@@ -2,7 +2,7 @@ import { formatDateTime } from '@/shared/lib/format-date';
 import type { TourStepSettingDto } from '@arweqah-platform/shared';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ArrowDown, ArrowUp, Compass, Eye, EyeOff, Pencil, Undo2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, Compass, Eye, EyeOff, PenLine, Undo2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Can } from '@/core/permissions/can';
 import { ExchangeButtons } from '@/shared/data-exchange/exchange-buttons';
@@ -94,7 +94,7 @@ export function TourStepsTab() {
             <Can permission={TOUR_KEYS.toggle}>
               <RowAction label={t(x.enabled ? 'settings.disable' : 'settings.enable')} icon={x.enabled ? EyeOff : Eye} onClick={() => void toggle(x)} />
             </Can>
-            <RowAction label={tc('actions.edit')} icon={Pencil} onClick={() => setOpen(x.key)} />
+            <RowAction label={tc('actions.edit')} icon={PenLine} onClick={() => setOpen(x.key)} />
             <Can permission={TOUR_KEYS.reset}>{x.customised && <RowAction label={t('settings.reset.confirm')} icon={Undo2} danger onClick={() => setResetting(x)} />}</Can>
           </>
         )}

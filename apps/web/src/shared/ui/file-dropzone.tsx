@@ -1,4 +1,4 @@
-import { FileUp } from 'lucide-react';
+import { FileUp, Paperclip } from 'lucide-react';
 import { useId, useState, type DragEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert } from './alert';
@@ -15,6 +15,8 @@ interface Props {
   disabled?: boolean;
   /** A shorter box for composers (a reply, a comment); the look is the same. */
   compact?: boolean;
+  /** Only the paperclip icon, for the line of a comment or a reply: the same checks, drop and keyboard, the limit in its tooltip. */
+  icon?: boolean;
   /** Replaces «Drop the file here, or click to browse» (e.g. «Drop the picture here…»). */
   prompt?: string;
   /** An extra line under the limit (what kind of file, how many rows). */
@@ -75,6 +77,11 @@ function boxClass(dragging: boolean, compact: boolean, off: boolean): string {
   return `flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed px-4 text-center text-sm text-muted transition-colors focus-within:border-link focus-within:ring-4 focus-within:ring-link/15 ${size} ${state} ${lock}`;
 }
 
+function iconClass(dragging: boolean, off: boolean): string {
+  const state = dragging ? 'border-link bg-petrol-50' : 'border-neutral-200 hover:bg-neutral-100';
+  return `grid size-10 shrink-0 cursor-pointer place-items-center rounded-full border border-dashed text-link transition-colors focus-within:border-link focus-within:ring-4 focus-within:ring-link/15 ${state} ${off ? 'cursor-not-allowed opacity-60' : ''}`;
+}
+
 function DropzoneText({ busy, multiple, compact, prompt, hint, maxBytes }: Pick<Props, 'busy' | 'multiple' | 'compact' | 'prompt' | 'hint' | 'maxBytes'>) {
   const { t } = useTranslation();
   const idle = prompt ?? t(multiple ? 'dropzone.promptMany' : 'dropzone.promptOne');
@@ -95,14 +102,14 @@ function DropzoneText({ busy, multiple, compact, prompt, hint, maxBytes }: Pick<
 export function FileDropzone(props: Props) {
   const { t } = useTranslation();
   const id = useId();
-  const { onFiles, accept, multiple, maxBytes, busy, disabled, compact, label } = props;
+  const { onFiles, accept, multiple, maxBytes, busy, disabled, compact, icon, label } = props;
   const off = Boolean(busy || disabled);
   const { dragging, problem, box, take } = useDropzone({ onFiles, accept, multiple: Boolean(multiple), maxBytes, off });
 
   return (
     <div className="flex flex-col gap-2">
-      <label htmlFor={id} {...box} className={boxClass(dragging, Boolean(compact), off)}>
-        <DropzoneText {...props} />
+      <label htmlFor={id} {...box} title={icon ? `${label}${maxBytes ? ` · ${t('dropzone.limit', { mb: maxBytes / 1024 / 1024 })}` : ''}` : undefined} className={icon ? iconClass(dragging, off) : boxClass(dragging, Boolean(compact), off)}>
+        {icon ? <Paperclip className="size-5" aria-hidden /> : <DropzoneText {...props} />}
         <input
           id={id}
           type="file"

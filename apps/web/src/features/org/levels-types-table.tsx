@@ -1,9 +1,10 @@
-import { Plus, Trash2 } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useLiveError } from '@/shared/lib/live-validation';
 import { useAutoEnglish } from '@/shared/lib/use-auto-english';
 import { Button, DataTable, Input, RowAction, type Column } from '@/shared/ui';
 import { arabicNameProblem, englishNameProblem, type LevelsDraft, type TypeDraft } from './levels-draft';
+import { TrashBin } from '@/shared/ui/trash-bin-icon';
 
 interface Props {
   draft: LevelsDraft;
@@ -50,7 +51,7 @@ export function LevelsTypesTable({ draft, onPatch, onAdd, onRemove }: Props) {
         rows={draft.types}
         rowKey={(row) => row.key}
         columns={columns}
-        actions={(row) => (row.isBuiltIn ? <span className="px-2 text-xs text-muted">{t('levels.builtIn')}</span> : <RowAction label={`${t('levels.remove')}: ${row.nameAr || t('levels.newType')}`} icon={Trash2} danger disabled={row.unitsCount > 0} onClick={() => onRemove(row.key)} />)}
+        actions={(row) => (row.isBuiltIn ? <span className="px-2 text-xs text-muted">{t('levels.builtIn')}</span> : <RowAction label={`${t('levels.remove')}: ${row.nameAr || t('levels.newType')}`} icon={TrashBin} danger disabled={row.unitsCount > 0} onClick={() => onRemove(row.key)} />)}
       />
       <Button variant="secondary" size="sm" className="self-start" onClick={onAdd}><Plus className="size-4" aria-hidden />{t('levels.add')}</Button>
     </section>

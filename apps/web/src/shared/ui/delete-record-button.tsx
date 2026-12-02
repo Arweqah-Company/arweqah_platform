@@ -1,10 +1,10 @@
-import { Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { errorMessage } from '../lib/error-message';
 import { Button } from './button';
 import { ConfirmDialog } from './confirm-dialog';
+import { TrashBin } from './trash-bin-icon';
 
 interface DeleteRecordButtonProps {
   label: string;
@@ -37,7 +37,7 @@ export function DeleteRecordButton({ label, title, description, done, onDelete, 
   };
   return (
     <>
-      <Button variant="danger" onClick={() => setOpen(true)}><Trash2 className="size-4" aria-hidden />{label}</Button>
+      <Button variant="danger" onClick={() => setOpen(true)}><TrashBin className="size-4" aria-hidden />{label}</Button>
       <ConfirmDialog open={open} onOpenChange={setOpen} title={title} description={description} confirmLabel={label} tone="danger" busy={busy} onConfirm={confirm} />
     </>
   );

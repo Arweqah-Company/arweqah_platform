@@ -1,5 +1,5 @@
 import { CorePermission, TASK_STATUSES, type TaskDto, type TaskStatus } from '@arweqah-platform/shared';
-import { Archive, Check, Clock, Eye, EyeOff, Pencil, RotateCcw, ThumbsDown, UserPlus, X } from 'lucide-react';
+import { Archive, Check, Clock, Eye, EyeOff, PenLine, RotateCcw, ThumbsDown, UserPlus, X } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
@@ -97,7 +97,7 @@ export function TaskActions({ task, today }: { task: TaskDto; today: string }) {
     { kind: 'object', allowed: a.object, icon: ThumbsDown, variant: 'secondary' },
     { kind: 'answer', allowed: a.answerObjection, icon: Check, variant: 'secondary' },
     { kind: 'time', allowed: a.logTime, icon: Clock, variant: 'secondary' },
-    { kind: 'edit', allowed: a.edit, icon: Pencil, variant: 'secondary' },
+    { kind: 'edit', allowed: a.edit, icon: PenLine, variant: 'secondary' },
   ];
   return (
     <div className="flex flex-wrap items-end gap-2">

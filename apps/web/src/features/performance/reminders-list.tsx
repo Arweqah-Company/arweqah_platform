@@ -1,5 +1,5 @@
 import { CorePermission, type ReminderDto } from '@arweqah-platform/shared';
-import { BellRing, Pencil, Plus, Power, PowerOff, Trash2 } from 'lucide-react';
+import { BellRing, PenLine, Plus, Power, PowerOff } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
@@ -12,6 +12,7 @@ import { useRemoveReminder, useUpdateReminder } from './api';
 import { reminderColumns, reminderExportColumns, reminderFilters } from './reminder-columns';
 import { ReminderDialog } from './reminder-dialog';
 import { titleOf } from './reminder-text';
+import { TrashBin } from '@/shared/ui/trash-bin-icon';
 
 /** The row actions of a reminder: change it, switch it on or off, delete it. */
 function ReminderActions({ reminder, onEdit, onRemove }: { reminder: ReminderDto; onEdit: () => void; onRemove: () => void }) {
@@ -21,9 +22,9 @@ function ReminderActions({ reminder, onEdit, onRemove }: { reminder: ReminderDto
   const toggle = () => update.mutate({ ...reminder, on: !reminder.on }, { onSuccess: () => toast.success(t(reminder.on ? 'reminders.stopped' : 'reminders.started')), onError: () => toast.error(t('reminders.failed')) });
   return (
     <Can permission={CorePermission.PerformanceRemindersManage}>
-      <RowAction label={`${t('reminders.edit')}: ${name}`} icon={Pencil} onClick={onEdit} />
+      <RowAction label={`${t('reminders.edit')}: ${name}`} icon={PenLine} onClick={onEdit} />
       <RowAction label={`${t(reminder.on ? 'reminders.stop' : 'reminders.start')}: ${name}`} icon={reminder.on ? PowerOff : Power} onClick={toggle} />
-      <RowAction label={`${t('reminders.remove')}: ${name}`} icon={Trash2} danger onClick={onRemove} />
+      <RowAction label={`${t('reminders.remove')}: ${name}`} icon={TrashBin} danger onClick={onRemove} />
     </Can>
   );
 }

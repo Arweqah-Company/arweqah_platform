@@ -1,5 +1,5 @@
 import type { EmployeeDto } from '@arweqah-platform/shared';
-import { Camera, Trash2 } from 'lucide-react';
+import { Camera } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
@@ -8,6 +8,7 @@ import { Button, ConfirmDialog, SectionCard } from '@/shared/ui';
 import { useRemovePhoto } from './api';
 import { EmployeeAvatar } from './employee-avatar';
 import { PhotoDialog } from './photo-dialog';
+import { TrashBin } from '@/shared/ui/trash-bin-icon';
 
 /** The employee's picture at the top of their page, with the buttons to change or remove it where the API says the record is in reach of the photo key (FR-91): a key held at «own» shows them on one's own page only. */
 export function PhotoSection({ employee }: { employee: EmployeeDto }) {
@@ -21,7 +22,7 @@ export function PhotoSection({ employee }: { employee: EmployeeDto }) {
         {employee.canChangePhoto && (<>
           <div className="flex flex-wrap gap-2">
             <Button variant="secondary" onClick={() => setDialog('change')}><Camera className="size-4" aria-hidden />{t(employee.photoFileId ? 'photo.change' : 'photo.add')}</Button>
-            {employee.photoFileId && <Button variant="ghost" onClick={() => setDialog('remove')}><Trash2 className="size-4" aria-hidden />{t('photo.remove')}</Button>}
+            {employee.photoFileId && <Button variant="ghost" onClick={() => setDialog('remove')}><TrashBin className="size-4" aria-hidden />{t('photo.remove')}</Button>}
           </div>
           {dialog === 'change' && <PhotoDialog employeeId={employee.id} open onOpenChange={(open) => !open && setDialog(null)} />}
           <ConfirmDialog
