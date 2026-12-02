@@ -628,7 +628,7 @@
     "selected_other": "{{count}} تذكرة محددة",
     "archiveSelected": "أرشفة المحدد",
     "clearSelection": "إلغاء التحديد",
-    "selectCard": "تحديد التذكرة «{{title}}» للأرشفة"
+    "selectCard": "تحديد للأرشفة"
   },
   "rating": {
     "label": "كيف تقيّم معالجة هذه التذكرة؟",

@@ -592,7 +592,7 @@
     "selected_other": "{{count}} tickets selected",
     "archiveSelected": "Archive selected",
     "clearSelection": "Clear selection",
-    "selectCard": "Select ticket «{{title}}» to archive"
+    "selectCard": "Select to archive"
   },
   "rating": {
     "label": "How do you rate how this ticket was handled?",
