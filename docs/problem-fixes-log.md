@@ -9,6 +9,6 @@ Every run of «Solve with Claude» (a problem report fixed, explained or stopped
 ## Summaries
 
 ### 2026-12-02 09:50 — TKT-000046 — Problem report (no valid result)
-- Outcome: failed (dry_run); dev PR #<x>, live PR -
+- Outcome: failed (dry_run); dev PR #241, live PR -
 - Problem: _Not stated._
 - Fix: _Not stated._
