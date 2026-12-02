@@ -136,6 +136,19 @@ jobs:
           # an error field (or no answer at all) shows only in the raw text.
           cli=/home/runner/.local/bin/claude
           if [ -x "$cli" ]; then
+            # The committed (trusted) project settings, hook and CLAUDE.md, copied into a second empty folder: the action runs the CLI inside the
+            # repository, so a ping that fails only there points at them. Taken with git show, never from the working tree.
+            repo=$PWD
+            project=$(mktemp -d)
+            mkdir -p "$project/.claude" "$project/scripts"
+            git -C "$repo" show HEAD:.claude/settings.json > "$project/.claude/settings.json" || true
+            git -C "$repo" show HEAD:scripts/claude-task-reminder.sh > "$project/scripts/claude-task-reminder.sh" || true
+            git -C "$repo" show HEAD:CLAUDE.md > "$project/CLAUDE.md" || true
+            (cd "$project" && status=0 && timeout 60 "$cli" -p ping --max-turns 1 --output-format json > /tmp/claude-cli.out 2> /tmp/claude-cli.err || status=$?
+              echo "cli in project settings exit=${status}"
+              head -c 300 /tmp/claude-cli.out | tr '\n' ' ' | sed 's/^/  stdout start: /'; echo
+              tail -c 500 /tmp/claude-cli.out | tr '\n' ' ' | sed 's/^/  stdout end: /'; echo
+              head -c 500 /tmp/claude-cli.err | tr '\n' ' ' | sed 's/^/  stderr: /'; echo)
             cd "$(mktemp -d)"
             echo "cli version: $("$cli" --version 2>&1 | head -c 100)"
             for model in default claude-opus-5-5 claude-sonnet-5-5; do
