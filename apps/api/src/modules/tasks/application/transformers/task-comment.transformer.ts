@@ -31,6 +31,7 @@ export class TaskCommentTransformer {
       id: row.id,
       parentId: row.parentId,
       author: { id: row.authorUserId, name: row.authorName },
+      authorPhotoUrl: row.authorEmployeeId && row.authorPhotoFileId ? `/api/employees/${row.authorEmployeeId}/photo?v=${row.authorPhotoFileId}` : null,
       replyTo: row.replyToUserId ? { id: row.replyToUserId, name: row.replyToName ?? '' } : null,
       ...(deleted ? { body: '', mentions: [], files: [] } : this.content(row, parts)),
       createdAt: row.createdAt.toISOString(),

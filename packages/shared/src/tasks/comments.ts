@@ -81,6 +81,8 @@ export interface TaskCommentDto {
   id: string;
   parentId: string | null;
   author: CommentPersonDto;
+  /** Where the author's picture is served (their employee photo), null when they have none (FR-256). */
+  authorPhotoUrl: string | null;
   /** The person this reply answers (a reply to a reply points at the first comment, naming who it answers). */
   replyTo: CommentPersonDto | null;
   /** The text with `{{mention:id}}` tokens; empty for a deleted comment. */
