@@ -22,7 +22,8 @@
       "account": "حسابي",
       "tickets": "التذاكر",
       "tasks": "المهام",
-      "career": "الملف المهني"
+      "career": "الملف المهني",
+      "projects": "إدارة المشاريع"
     },
     "profile": "الملف الشخصي",
     "directory": "فريقي",
@@ -53,7 +54,14 @@
     "lockedHint": "اقرأ مسارك الوظيفي وأقرّ به أولًا",
     "performanceCycle": "دورة التقييم",
     "performanceTeam": "تقييم فريقي",
-    "performanceCalibration": "المعايرة والاعتماد"
+    "performanceCalibration": "المعايرة والاعتماد",
+    "projects": "المشاريع",
+    "portfolios": "المحافظ",
+    "projectDocuments": "المسندات",
+    "stageLists": "قوائم المراحل",
+    "expenseItems": "بنود المصروفات",
+    "projectRoles": "الأدوار والصلاحيات",
+    "clients": "العملاء"
   },
   "actions": {
     "save": "حفظ",
@@ -221,7 +229,9 @@
     "TASK_COMMENT_EDIT_EXPIRED": "انتهت مهلة تعديل التعليق أو حذفه.",
     "TASK_COMMENT_CLOSED": "محادثة هذه المهمة مغلقة.",
     "TASK_COMMENT_ALREADY_DELETED": "حُذف هذا التعليق من قبل.",
-    "TASK_COMMENT_FILE_INVALID": "تعذّر إرفاق أحد الملفات: ارفعه أولًا بنفسك ولا تكرره."
+    "TASK_COMMENT_FILE_INVALID": "تعذّر إرفاق أحد الملفات: ارفعه أولًا بنفسك ولا تكرره.",
+    "CLIENT_NAME_TAKEN": "يوجد عميل بهذا الاسم.",
+    "CLIENT_IN_USE": "لا يُحذف عميل له مشاريع: انقل مشاريعه إلى عميل آخر أولًا."
   },
   "scope": {
     "own": "سجله فقط",

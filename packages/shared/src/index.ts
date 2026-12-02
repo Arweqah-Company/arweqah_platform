@@ -22,6 +22,7 @@ export * from './files/preview';
 export * from './files/schemas';
 export * from './lookups/schemas';
 export * from './companies/schemas';
+export * from './clients/schemas';
 export * from './org/schemas';
 export * from './org/levels-and-rules';
 export * from './org/org-units';

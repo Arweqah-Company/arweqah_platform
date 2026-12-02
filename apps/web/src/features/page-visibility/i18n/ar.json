@@ -48,6 +48,13 @@
     "performance-calibration": "المعايرة والاعتماد",
     "geoip-settings": "مواقع العناوين",
     "github-settings": "ربط GitHub (الحل التلقائي)",
-    "problem-report-settings": "بلاغات المشاكل (الإعدادات)"
+    "problem-report-settings": "بلاغات المشاكل (الإعدادات)",
+    "clients": "العملاء",
+    "projects": "المشاريع",
+    "portfolios": "المحافظ",
+    "project-documents": "المسندات",
+    "stage-lists": "قوائم المراحل",
+    "expense-items": "بنود المصروفات",
+    "project-roles": "أدوار المشاريع"
   }
 }

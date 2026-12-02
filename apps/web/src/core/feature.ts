@@ -3,7 +3,7 @@ import type { LucideIcon } from 'lucide-react';
 import type { ComponentType } from 'react';
 import type { RouteObject } from 'react-router';
 
-export type NavGroupId = 'people' | 'career' | 'tasks' | 'tickets' | 'notices' | 'administration' | 'account';
+export type NavGroupId = 'people' | 'career' | 'tasks' | 'tickets' | 'notices' | 'projects' | 'administration' | 'account';
 
 export interface NavItem {
   to: string;

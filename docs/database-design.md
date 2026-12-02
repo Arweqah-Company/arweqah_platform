@@ -1584,6 +1584,19 @@ erDiagram
   users ||--o{ notice_settings : "updated_by"
 ```
 
+### 12. Project management (phase 1)
+
+```mermaid
+erDiagram
+  clients {
+    uuid id PK
+    varchar name UK "unique among the live rows"
+    varchar email
+    varchar phone
+    timestamptz deleted_at
+  }
+```
+
 ## Part 2 — What each table does
 
 ### 1. Identity and sign-in
@@ -1765,3 +1778,9 @@ erDiagram
 | `notice_recipients` | A person the notice reached (`notice_id` + `user_id` unique): when, whether and when they read it, the version they acknowledged, whether they joined the audience after the publication, and the version they were notified about. |
 | `notice_attachments` | The files of one version (links to `files`). |
 | `notice_settings` | One row (id 1): how many people each delivery batch reaches and the minutes between batches. |
+
+### 12. Project management (phase 1)
+
+| Table | What it does |
+|---|---|
+| `clients` | The owner parties of projects (FR-258): `name` (unique among the live rows, compared without case or edge spaces), an optional e-mail and phone, soft-deleted. A client with projects is not deleted. Its people are the stakeholders of each project (phase 2), not contacts here. |

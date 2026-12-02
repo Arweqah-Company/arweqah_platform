@@ -1,0 +1,39 @@
+{
+  "title": "Clients",
+  "description": "The owner parties of projects: ministries, authorities and companies.",
+  "new": "Add client",
+  "newHint": "A client is shared by every project; its people are added per project.",
+  "edit": "Edit client",
+  "name": "Client name",
+  "namePlaceholder": "Name of the party",
+  "email": "E-mail",
+  "phone": "Phone number",
+  "projects": "Projects",
+  "noProjects": "No projects.",
+  "emailInvalid": "Enter a valid e-mail address.",
+  "saved": "Client saved.",
+  "deleted": "Client deleted.",
+  "deleteTitle": "Delete the client?",
+  "deleteBody": "“{{name}}” will be deleted. A client with projects cannot be deleted.",
+  "searchLabel": "Search clients",
+  "searchPlaceholder": "Search by name, e-mail or phone",
+  "empty": "No clients yet.",
+  "filters": {
+    "hasProjects": "Projects",
+    "with": "Has projects",
+    "without": "No projects"
+  },
+  "tour": {
+    "clients": {
+      "title": "Clients",
+      "body": "The owner parties of your projects with their e-mail, phone and number of projects. Click a client to see its projects.",
+      "can": {
+        "create": "Add a new client",
+        "update": "Edit a client",
+        "delete": "Delete a client that has no projects",
+        "import": "Import clients from a file",
+        "export": "Export the list of clients"
+      }
+    }
+  }
+}

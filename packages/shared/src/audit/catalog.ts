@@ -3,7 +3,7 @@
  * screens show the text below and the category it belongs to, never the name. One list drives the API (filter by category,
  * search by text) and the web (labels, filter options).
  */
-export const AUDIT_CATEGORIES = ['sign_in', 'employees', 'organization', 'access', 'tickets', 'tasks', 'notices', 'settings', 'other'] as const;
+export const AUDIT_CATEGORIES = ['sign_in', 'employees', 'organization', 'access', 'tickets', 'tasks', 'notices', 'projects', 'settings', 'other'] as const;
 export type AuditCategory = (typeof AUDIT_CATEGORIES)[number];
 
 export const AUDIT_CATEGORY_LABELS: Record<AuditCategory, { ar: string; en: string }> = {
@@ -14,6 +14,7 @@ export const AUDIT_CATEGORY_LABELS: Record<AuditCategory, { ar: string; en: stri
   tickets: { ar: 'التذاكر', en: 'Tickets' },
   tasks: { ar: 'المهام', en: 'Tasks' },
   notices: { ar: 'التعاميم والسياسات', en: 'Notices and policies' },
+  projects: { ar: 'إدارة المشاريع', en: 'Project management' },
   settings: { ar: 'إعدادات النظام', en: 'System settings' },
   other: { ar: 'أخرى', en: 'Other' },
 };
@@ -226,10 +227,13 @@ export const AUDIT_ACTIONS: Record<string, AuditAction> = {
   'tour.step_edited': a('settings', 'عدّل خطوة في جولة الترحيب', 'Edited a welcome-tour step'),
   'tour.step_reset': a('settings', 'أعاد خطوة في جولة الترحيب إلى نصّها الأصلي', 'Reset a welcome-tour step to its default wording'),
   'tour.reordered': a('settings', 'غيّر ترتيب خطوات جولة الترحيب', 'Reordered the welcome-tour steps'),
+  'client.created': a('projects', 'أضاف عميلًا', 'Added a client'),
+  'client.updated': a('projects', 'عدّل عميلًا', 'Edited a client'),
+  'client.deleted': a('projects', 'حذف عميلًا', 'Deleted a client'),
   'list.settings_updated': a('settings', 'عدّل أعمدة قائمة وفلاترها', 'Edited a list’s columns and filters'),
 };
 
-const PREFIX_CATEGORY: Record<string, AuditCategory> = { auth: 'sign_in', employee: 'employees', profile: 'employees', company: 'organization', org: 'organization', role: 'access', role_group: 'access', user_group: 'access', permissions: 'access', ticket: 'tickets', task: 'tasks', tasks: 'tasks', notice: 'notices', integration: 'settings', list: 'settings', template: 'settings', tour: 'settings' };
+const PREFIX_CATEGORY: Record<string, AuditCategory> = { auth: 'sign_in', employee: 'employees', profile: 'employees', company: 'organization', org: 'organization', role: 'access', role_group: 'access', user_group: 'access', permissions: 'access', ticket: 'tickets', task: 'tasks', tasks: 'tasks', notice: 'notices', client: 'projects', project: 'projects', portfolio: 'projects', project_document: 'projects', stage_list: 'projects', expense_item: 'projects', project_role: 'projects', integration: 'settings', list: 'settings', template: 'settings', tour: 'settings' };
 
 /** The category of an action; one the list does not know yet falls back to its first word, then to "other". */
 export function categoryOfAction(action: string): AuditCategory {

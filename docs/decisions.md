@@ -2,6 +2,15 @@
 
 Short records of choices that are not obvious from the code. Newest first.
 
+## 2026-12-03 — Project management, phase 1: the seven pages of the menu (FR-258…)
+
+| # | Decision | Why | Revisit when |
+|---|---|---|---|
+| 610 | **Project management is built in two phases (owner): phase 1 = the seven pages of the menu «Project management» with their permissions in the system permissions page; phase 2 = the inside of a project with its tabs and the owner's portal.** Phase 1 pages: Projects, Portfolios, Document types, Stage lists, Expense items, Roles and permissions, Clients. A project is not opened in phase 1 (edit and delete only); the portfolio page shows every figure with progress and spending at zero until phase 2. | The owner's order: the lists and catalogs first, the project interior after them; each phase ships on its own (rule 18). | Phase 2 starts. |
+| 611 | **One API module and one web feature per page (`clients`, `projects`, `portfolios`, `project-documents`, `stage-lists`, `expense-items`, `project-roles`), each with its own permissions file and i18n; the audit category `projects` and the nav group `projects` are shared.** | The pages are independent; one module per page keeps the folders by kind (module-architecture), the permission files and i18n namespaces apart, and lets the pages be built and reviewed one by one. The plan's §9 named `modules/projects` + `modules/clients`; the split is finer, the rules are the same. | A page needs to share services with another (then they merge into one module). |
+| 612 | **The keys of phase 1 live in `CorePermission` like every page (`clients.*`, `projects.*`, `portfolios.*`, `project_documents.*`, `stage_lists.*`, `expense_items.*`, `project_roles.*`), grouped under the module label «Project management» in the roles and permissions pages; the clients keys have the single scope `all`.** | Same convention as tasks, tickets and notices; the administrator role receives them at the next seed (`catalog.all()`). | The scopes of projects and portfolios are decided (own / unit and below / all). |
+| 613 | **A client is only a name, an e-mail and a phone number (unique name, compared without case or edge spaces); its people are the stakeholders of each project (phase 2).** A client with projects is not deleted (`CLIENT_IN_USE`, 422); until the projects module exists `ClientProjectsPort` is served by a stand-in that returns no projects. | The owner's description (FR-258); decision 13 of the plan (no contacts on the client). | Projects are built (the port gets its real adapter). |
+
 ## 2026-12-03 — CodeRabbit on release PR #245 (FR-251, FR-252, FR-257)
 
 | # | Decision | Why | Revisit when |

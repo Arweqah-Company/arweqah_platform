@@ -22,7 +22,8 @@
       "account": "My account",
       "tickets": "Tickets",
       "tasks": "Tasks",
-      "career": "Career file"
+      "career": "Career file",
+      "projects": "Project management"
     },
     "profile": "Profile",
     "directory": "My team",
@@ -53,7 +54,14 @@
     "lockedHint": "Read and acknowledge your career path first",
     "performanceCycle": "Evaluation cycle",
     "performanceTeam": "Team evaluation",
-    "performanceCalibration": "Calibration and approval"
+    "performanceCalibration": "Calibration and approval",
+    "projects": "Projects",
+    "portfolios": "Portfolios",
+    "projectDocuments": "Document types",
+    "stageLists": "Stage lists",
+    "expenseItems": "Expense items",
+    "projectRoles": "Roles and permissions",
+    "clients": "Clients"
   },
   "actions": {
     "save": "Save",
@@ -221,7 +229,9 @@
     "TASK_COMMENT_EDIT_EXPIRED": "The time to edit or delete the comment has passed.",
     "TASK_COMMENT_CLOSED": "The conversation of this task is closed.",
     "TASK_COMMENT_ALREADY_DELETED": "This comment was already deleted.",
-    "TASK_COMMENT_FILE_INVALID": "A file could not be attached: upload it yourself first and do not repeat it."
+    "TASK_COMMENT_FILE_INVALID": "A file could not be attached: upload it yourself first and do not repeat it.",
+    "CLIENT_NAME_TAKEN": "A client with this name already exists.",
+    "CLIENT_IN_USE": "A client with projects cannot be deleted: move its projects to another client first."
   },
   "scope": {
     "own": "Own record only",
