@@ -75,12 +75,24 @@ describe('Moving a card between the columns: the sender (FR-227)', () => {
     server.use(answers('w/confirm-close', calls), answers('w/decline-close', calls));
     await openBoard([ticketItem('w', 3, 'close_requested')]);
     await chooseOption(await menuOf(3), 'closed');
-    fireEvent.click(within(await screen.findByRole('dialog', { name: 'تأكيد تنفيذ الطلب' })).getByRole('button', { name: 'تأكيد وإغلاق' }));
-    await waitFor(() => expect(calls).toHaveLength(1));
+    const closing = await screen.findByRole('dialog', { name: 'تأكيد تنفيذ الطلب' });
+    expect(within(closing).getByRole('button', { name: 'تأكيد وإغلاق' })).toBeDisabled(); // stars first, or «skip»
+    fireEvent.click(within(closing).getByLabelText('4 من 5 نجوم'));
+    fireEvent.click(within(closing).getByRole('button', { name: 'تأكيد وإغلاق' }));
+    await waitFor(() => expect(calls).toEqual([{ rating: 4 }]));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     await chooseOption(await menuOf(3), 'open');
     fireEvent.click(within(await screen.findByRole('dialog', { name: 'رفض الإغلاق' })).getByRole('button', { name: 'إعادة فتحها' }));
     await waitFor(() => expect(calls).toHaveLength(2));
+  });
+
+  it('closes without stars when the sender skips the rating (FR-251)', async () => {
+    const calls: unknown[] = [];
+    server.use(answers('w/confirm-close', calls));
+    await openBoard([ticketItem('w', 3, 'close_requested')]);
+    await chooseOption(await menuOf(3), 'closed');
+    fireEvent.click(within(await screen.findByRole('dialog', { name: 'تأكيد تنفيذ الطلب' })).getByRole('button', { name: 'تخطي التقييم' }));
+    await waitFor(() => expect(calls).toEqual([{}]));
   });
 
   it('reopens a closed ticket the person sent', async () => {

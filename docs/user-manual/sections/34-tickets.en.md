@@ -31,6 +31,9 @@ A ticket is the official way to ask another department for something: you choose
 | Confirm it was done | The sender confirms and the ticket is closed | `tickets.confirm_close` (Approve the closing of a ticket) |
 | Not done yet | The sender rejects the closing; the ticket returns to the department | `tickets.decline_close` (Reject the closing of a ticket) |
 | Send the reply and confirm the closing | In the reply box of a ticket waiting for your confirmation: sends your reply and closes the ticket in one step (a plain «Send the reply» returns the ticket to «open», as a note under the box says) | `tickets.reply` (Reply to and handle tickets) and `tickets.confirm_close` (Approve the closing of a ticket), both |
+| Rate the ticket in stars | When you **confirm it was done** (from the ticket page, by moving the card to «Closed» on the Kanban board, or with «Send the reply and confirm the closing») five stars appear; pick the number and press **Confirm and close**, or **Skip the rating** to close without one (optional). Only the sender rates; a ticket closed automatically or «without carrying out» has no rating. The stars go to whoever last held the ticket, else to the department. (Table view: open the ticket by clicking the row, then confirm on its page.) | `tickets.rate` (Rate how a ticket was handled, in stars, when confirming its closing) |
+| See the rating | On a closed ticket the **Sender's rating** card shows the sender and the department the stars, whom they are for, and that person's (or the department's) average with the number of rated tickets | `tickets.rating_view` (See the stars of a ticket and the average of the person it went to) |
+| Delete my reply | The **Delete** button under your reply (while the ticket takes replies), after a confirmation; its text and files are removed and its place stays, saying «This comment was deleted», so the replies under it stay | `tickets.reply_delete` (Delete my own reply in a ticket (while it takes replies)) |
 | Close without carrying out | The department closes it, explaining why | `tickets.close_without_execution` (Close a ticket without executing it) |
 | Reopen | The sender reopens a closed ticket within the allowed days | `tickets.reopen` (Reopen a closed ticket) |
 | Delete | Hides a ticket and its replies from everyone after a confirmation (any status); the record stays in the database and the audit log says who deleted it. Shown as a **trash icon on the row** of the list and as a button on the ticket's page, where your scope reaches the ticket's department; with the key at the narrowest scope («own») you delete only the tickets **you sent** | `tickets.delete` (Delete a ticket); not held by the «Employee» role, held by the head role of every unit for its unit and below |
@@ -156,6 +159,8 @@ The owner can send to Claude an open ticket of one of the types the administrato
 The administrator sets this in **Settings → Problem reports → Automatic fix** and **Settings → GitHub** (see the Settings page).
 
 ### Workflow
+
+**How the page reads:** the conversation comes first, each reply like a comment on a post (the writer's picture beside a bubble; under it the reactions, **Reply**, **Edit** and **Delete** for whoever may), then the reply box, and last the **ticket history** (every step, opened from its button). Clicking the **name of an attached file** opens it in a viewing window (images, PDF, Word, Excel); the small download icon beside it saves the file.
 
 **What happens when someone raises a ticket**
 

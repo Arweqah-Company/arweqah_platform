@@ -134,7 +134,14 @@
     "sent": "The reply was sent.",
     "closedNote": "The ticket is closed and takes no new replies.",
     "sendAndConfirm": "Send the reply and confirm the closing",
-    "confirmNote": "This ticket waits for your confirmation. «Send the reply» alone returns it to «open» and cancels the closing request; «Send the reply and confirm the closing» sends your reply and closes it."
+    "confirmNote": "This ticket waits for your confirmation. «Send the reply» alone returns it to «open» and cancels the closing request; «Send the reply and confirm the closing» sends your reply and closes it.",
+    "delete": "Delete",
+    "deleteTitle": "Delete this reply?",
+    "deleteText": "Its text and files are removed; its place stays, saying «This comment was deleted», so the replies under it stay.",
+    "deleted": "This comment was deleted.",
+    "deletedDone": "The reply was deleted.",
+    "answerShort": "Reply",
+    "editShort": "Edit"
   },
   "card": {
     "label": "The ticket"
@@ -586,5 +593,16 @@
     "archiveSelected": "Archive selected",
     "clearSelection": "Clear selection",
     "selectCard": "Select ticket «{{title}}» to archive"
+  },
+  "rating": {
+    "label": "How do you rate how this ticket was handled?",
+    "hint": "Optional: pick the stars and press «Confirm and close», or «Skip the rating» to close it without one.",
+    "skip": "Skip the rating",
+    "heading": "The sender’s rating",
+    "of": "{{stars}} of 5",
+    "ratedUser": "For the person in charge: {{name}}",
+    "ratedDesk": "For the department (no one person took it)",
+    "average": "Average rating: {{average}} of 5 ({{count}} rated tickets)",
+    "replyHint": "Rate how the ticket was handled (optional):"
   }
 }

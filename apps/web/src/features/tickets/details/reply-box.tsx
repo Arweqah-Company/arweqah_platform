@@ -5,7 +5,7 @@ import { toast } from 'sonner';
 import { usePermissions } from '@/core/permissions/can';
 import { errorMessage } from '@/shared/lib/error-message';
 import { encodeMentions, type Mentioned } from '@/shared/lib/mention-text';
-import { Alert, Button, FileAttachments, MentionTextarea } from '@/shared/ui';
+import { Alert, Button, FileAttachments, MentionTextarea, StarPicker } from '@/shared/ui';
 import { useTicketMentionables, useTicketReply } from '../api';
 
 interface Props {
@@ -24,13 +24,15 @@ function useReply({ ticketId, answering, onDone }: Props) {
   const [body, setBody] = useState('');
   const [picked, setPicked] = useState<Mentioned[]>([]);
   const [files, setFiles] = useState<FileDto[]>([]);
+  const [rating, setRating] = useState<number | null>(null);
   const send = async (confirmClose = false) => {
     if (!body.trim() || reply.isPending) return;
     try {
-      await reply.mutateAsync({ body: encodeMentions(body, picked), fileIds: files.map((f) => f.id), parentEventId: answering?.id, ...(confirmClose ? { confirmClose: true } : {}) });
+      await reply.mutateAsync({ body: encodeMentions(body, picked), fileIds: files.map((f) => f.id), parentEventId: answering?.id, ...(confirmClose ? { confirmClose: true, ...(rating !== null && { rating }) } : {}) });
       setBody('');
       setPicked([]);
       setFiles([]);
+      setRating(null);
       toast.success(t('reply.sent'));
       onDone?.();
     } catch {
@@ -38,7 +40,7 @@ function useReply({ ticketId, answering, onDone }: Props) {
     }
   };
   const pick = (person: Mentioned) => setPicked((all) => (all.some((p) => p.id === person.id) ? all : [...all, person]));
-  return { reply, body, setBody, files, setFiles, send, pick };
+  return { reply, body, setBody, files, setFiles, send, pick, rating, setRating };
 }
 
 type Sending = ReturnType<typeof useReply>;
@@ -57,6 +59,18 @@ function ReplyButtons({ r, offersConfirm, answering, onDone }: { r: Sending; off
   );
 }
 
+/** What goes with «send and confirm the closing»: the note about it and, for whoever may rate, the optional stars. */
+function ConfirmExtras({ r }: { r: Sending }) {
+  const { t } = useTranslation('tickets');
+  const { can } = usePermissions();
+  return (
+    <>
+      <p className="text-xs text-muted">{t('reply.confirmNote')}</p>
+      {can(CorePermission.TicketsRate) && <StarPicker label={t('rating.replyHint')} value={r.rating} onChange={r.setRating} disabled={r.reply.isPending} />}
+    </>
+  );
+}
+
 /** Answer on a ticket, or on one of its replies, with files; `@` offers people to mention and Ctrl+Enter sends. */
 export function ReplyBox(props: Props) {
   const { t } = useTranslation('tickets');
@@ -72,7 +86,7 @@ export function ReplyBox(props: Props) {
       <span className="text-sm font-medium">{label}</span>
       <MentionTextarea usePeople={useTicketMentionables} scopeId={props.ticketId} listLabel={t('reply.mentionList')} label={label} mayMention={mayMention} maxLength={MAX_TICKET_TEXT} value={r.body} onChange={r.setBody} onPick={r.pick} onSubmit={() => void r.send()} />
       <FileAttachments compact files={r.files} onChange={r.setFiles} max={MAX_TICKET_FILES} label={t('details.attachments')} />
-      {offersConfirm && <p className="text-xs text-muted">{t('reply.confirmNote')}</p>}
+      {offersConfirm && <ConfirmExtras r={r} />}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <span className="text-xs text-muted">{mayMention ? t('reply.hint') : t('details.shortcut')}</span>
         <ReplyButtons r={r} offersConfirm={offersConfirm} answering={!!props.answering} onDone={props.onDone} />

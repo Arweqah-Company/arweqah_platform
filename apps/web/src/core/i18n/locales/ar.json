@@ -456,6 +456,7 @@
     "notPreviewable": "لا يمكن عرض هذا النوع من الملفات هنا. نزّله لفتحه.",
     "download": "تنزيل",
     "viewNamed": "عرض {{name}}",
+    "downloadNamed": "تنزيل {{name}}",
     "zoom": {
       "label": "تكبير الصورة وتصغيرها",
       "in": "تكبير",
@@ -491,5 +492,9 @@
   "treeSelect": {
     "back": "الرجوع من {{name}}",
     "open": "فتح ما بداخل {{name}}"
+  },
+  "rating": {
+    "stars": "{{count}} من 5 نجوم",
+    "of": "{{value}} من {{max}} نجوم"
   }
 }

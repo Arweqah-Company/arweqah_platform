@@ -3,6 +3,7 @@ export const TICKET_AUDIT = {
   created: 'ticket.created',
   replied: 'ticket.replied',
   replyEdited: 'ticket.reply_edited',
+  replyDeleted: 'ticket.reply_deleted',
   closeRequested: 'ticket.close_requested',
   closeDeclined: 'ticket.close_declined',
   confirmed: 'ticket.confirmed',

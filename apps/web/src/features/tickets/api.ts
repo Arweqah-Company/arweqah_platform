@@ -52,6 +52,9 @@ function useConversationMutation<TIn>(ticketId: string, send: (input: TIn) => Pr
 export const useEditTicketReply = (id: string) =>
   useConversationMutation(id, ({ eventId, ...body }: EditTicketReplyInput & { eventId: string }) => apiClient.request<TicketDto>(`/tickets/${id}/events/${eventId}`, { method: 'PATCH', body }));
 
+/** Deletes one's own reply; its place stays (FR-252). */
+export const useDeleteReply = (id: string) => useConversationMutation(id, (eventId: string) => apiClient.request<TicketDto>(`/tickets/${id}/events/${eventId}`, { method: 'DELETE' }));
+
 export const useReactToReply = (id: string) =>
   useConversationMutation(id, ({ eventId, ...body }: ReactionInput & { eventId: string }) => apiClient.request<TicketDto>(`/tickets/${id}/events/${eventId}/reaction`, { method: 'PUT', body }));
 
@@ -59,7 +62,7 @@ export const useUnreactToReply = (id: string) =>
   useConversationMutation(id, (eventId: string) => apiClient.request<TicketDto>(`/tickets/${id}/events/${eventId}/reaction`, { method: 'DELETE' }));
 
 export type TicketAction = 'request-close' | 'confirm-close' | 'decline-close' | 'close-without-execution' | 'reopen';
-export const useTicketAction = (id: string) => useTicketMutation((input: { action: TicketAction; message?: string }) => apiClient.post<TicketDto>(`/tickets/${id}/${input.action}`, { message: input.message || undefined }));
+export const useTicketAction = (id: string) => useTicketMutation((input: { action: TicketAction; message?: string; rating?: number }) => apiClient.post<TicketDto>(`/tickets/${id}/${input.action}`, { message: input.message || undefined, rating: input.rating }));
 
 /** Who the ticket may be handed to (inside the reach of the reassign key), by what was typed. */
 export const useTicketAssignees = (ticketId: string, search: string) =>

@@ -2,6 +2,15 @@
 
 Short records of choices that are not obvious from the code. Newest first.
 
+## 2026-12-02 — Stars on closing, social-style replies, delete a reply (FR-251…FR-255)
+
+| # | Decision | Why | Revisit when |
+|---|---|---|---|
+| 604 | **The sender rates a closing with 1–5 stars, optional, kept in `ticket_ratings` (one per ticket).** Only the sender's confirmation carries stars (the button, the Kanban move and «send and confirm»); `rating` is validated 1..5 (400), refused without the key `tickets.rate` (403) or with anything but a confirmation (422), and saved in the same transaction as the confirmation. `rated_user_id` = the assignee at that moment, null for the department only; the average is taken over the same person (or the same department's unassigned tickets). `tickets.rating_view` decides who sees it (sender and unit side). The table view has no move, a row opens the page, so it uses the page's window. No notice is sent for the stars. | The owner asked for it on every ticket and type, and wanted the person in charge to see their value; the session of questions fixed who rates, optional, how the value is computed, whom it goes to. | the owner wants a comment with the stars, a notice to the person, or stars on other closings |
+| 605 | **Deleting a reply is a soft delete that keeps its place.** `DELETE /tickets/:id/events/:eventId` (key `tickets.reply_delete`, author only, ticket must take replies) sets `ticket_events.deleted_at`, clears the text and removes mentions, files and reactions. | The answers under it must keep their parent; no time limit, unlike the edit's 15 minutes, as on social platforms. | the owner wants a time limit or a trash for moderators |
+| 606 | **Comments are laid out like social posts and the history goes last.** `Entry` = picture + bubble + a row of reactions and text buttons (Reply, Edit, Delete); the event carries `actorPhotoUrl`, `isDeleted`, `mayDelete`; `TicketHistory` renders after the reply box. | Owner's request. | |
+| 607 | **`FileChip` opens the viewing window on the name; download is its own icon.** Shared component, so tasks and notices change with tickets. | Owner's request: a click should view, not download. | |
+
 ## 2026-12-01 — A failed Claude call is named as such
 
 | # | Decision | Why | Revisit when |

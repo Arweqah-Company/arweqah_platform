@@ -781,6 +781,7 @@ erDiagram
     uuid reply_to_user_id FK
     timestamp_with_time_zone created_at
     timestamp_with_time_zone edited_at
+    timestamp_with_time_zone deleted_at
   }
   ticket_event_mentions {
     uuid event_id PK,FK
@@ -799,6 +800,15 @@ erDiagram
     integer max_per_hour
     uuid updated_by
     timestamp_with_time_zone updated_at
+  }
+  ticket_ratings {
+    uuid id PK
+    uuid ticket_id FK,UK
+    uuid rater_user_id FK
+    uuid rated_user_id FK
+    uuid desk_id FK
+    smallint stars
+    timestamp_with_time_zone created_at
   }
   ticket_archives {
     uuid ticket_id PK,FK
@@ -864,6 +874,10 @@ erDiagram
   files ||--o{ ticket_attachments : "file_id"
   ticket_types ||--o{ problem_report_settings : "ticket_type_id"
   ticket_types ||--o| problem_fix_ticket_types : "ticket_type_id"
+  tickets ||--o| ticket_ratings : "ticket_id"
+  users ||--o{ ticket_ratings : "rater_user_id"
+  users ||--o{ ticket_ratings : "rated_user_id"
+  org_nodes ||--o{ ticket_ratings : "desk_id"
   tickets ||--o{ ticket_archives : "ticket_id"
   users ||--o{ ticket_archives : "user_id"
   tickets ||--o{ problem_fix_runs : "ticket_id"
@@ -1659,8 +1673,9 @@ erDiagram
 | `ticket_types` | Kinds of ticket per desk (names ar / en, instructions for the sender ar / en, due days, personal flag). |
 | `ticket_type_handlers` | The employees of the unit who answer the tickets of a type (one or more; with several, the first to reply takes the ticket). |
 | `tickets` | The ticket: sender, desk, type, title, details, priority, needed-by date, assignee, status, close reason, response and activity timestamps, reopen count, `deleted_at` (the delete button hides the ticket, never erases it). |
-| `ticket_events` | Timeline of a ticket: answers, status changes, assignment, close and reopen. `edited_at` is set when the author changes the text of their own reply (within 15 minutes). |
+| `ticket_events` | Timeline of a ticket: answers, status changes, assignment, close and reopen. `edited_at` is set when the author changes the text of their own reply (within 15 minutes); `deleted_at` when the author deletes it (the row stays, its text and files go). |
 | `ticket_attachments` | Files attached to a ticket (links to `files`). |
+| `ticket_ratings` | The stars (1 to 5) the sender gave a ticket when confirming its closing (FR-251): one per ticket, who gave them, whom they are for (`rated_user_id`, null = the department only) and the department. |
 | `ticket_archives` | A person's own archive mark on a closed ticket (FR-233): `archived_at` when they archived it, `restored_at` when they took it back (the platform's days start again from a restore); no row = the automatic rule (closed longer ago than `ticket_settings.archive_after_days`). One row per ticket and person (`PK` both), removed with the ticket or the user and dropped for every person when the ticket is reopened. |
 | `ticket_settings` | One row (`id` = 1) for the tickets module: `archive_after_days`, after how many days a closed ticket leaves every list (30 at first, never below the longest reopen window of a department). |
 | `problem_report_settings` | One row (`id` = 1): the «report a problem» button's switch, the ticket type reports become (`ticket_type_id`, cleared if the type is deleted), whether the AI analyses a report and sees its screenshot, and the reports one employee may send an hour. |

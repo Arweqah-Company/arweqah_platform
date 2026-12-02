@@ -36,6 +36,8 @@ export abstract class TicketRepository {
   abstract reactableEvent(ticketId: string, eventId: string): Promise<ReplyRecord | null>;
   /** Replaces the text of a reply, marks it edited, and sets the people it names to exactly `mentionIds`. */
   abstract editReply(eventId: string, edit: ReplyEdit, tx: TransactionContext): Promise<void>;
+  /** Deletes a reply for good in all but its place: clears the text, the people it names, its files and its reactions, and marks when (FR-252). */
+  abstract deleteReply(eventId: string, at: Date, tx: TransactionContext): Promise<void>;
   /** A file attached to this ticket (to authorize its download), or null. */
   abstract attachedFile(ticketId: string, fileId: string): Promise<boolean>;
   abstract filterOptions(viewer: TicketViewer): Promise<FilterOptionsRows>;

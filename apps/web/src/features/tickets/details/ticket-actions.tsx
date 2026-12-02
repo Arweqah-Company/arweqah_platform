@@ -5,7 +5,7 @@ import { useNavigate } from 'react-router';
 import { toast } from 'sonner';
 import { usePermissions } from '@/core/permissions/can';
 import { errorMessage } from '@/shared/lib/error-message';
-import { Alert, Button, DeleteRecordButton, Dialog, FormField, Textarea } from '@/shared/ui';
+import { Alert, Button, DeleteRecordButton, Dialog, FormField, StarPicker, Textarea } from '@/shared/ui';
 import { useDeleteTicket, useTicketAction, type TicketAction } from '../api';
 import { ACTION_KEY } from '../board/ticket-moves';
 import { ChooseHandlerDialog } from './choose-handler-dialog';
@@ -19,9 +19,12 @@ export function ActionDialog({ ticketId, action, onClose }: { ticketId: string; 
   const { t: tc } = useTranslation();
   const run = useTicketAction(ticketId);
   const [message, setMessage] = useState('');
-  const submit = async () => {
+  const [rating, setRating] = useState<number | null>(null);
+  const { can } = usePermissions();
+  const rates = action === 'confirm-close' && can(CorePermission.TicketsRate);
+  const submit = async (stars: number | null) => {
     try {
-      await run.mutateAsync({ action, message });
+      await run.mutateAsync({ action, message, rating: stars ?? undefined });
       toast.success(t(`actions.${action}.done`));
       onClose();
     } catch {
@@ -32,10 +35,13 @@ export function ActionDialog({ ticketId, action, onClose }: { ticketId: string; 
     <Dialog open onOpenChange={(open) => !open && onClose()} title={t(`actions.${action}.title`)} description={t(`actions.${action}.description`)}>
       <div className="flex flex-col gap-4">
         {run.isError && <Alert>{errorMessage(tc, run.error)}</Alert>}
+        {rates && <StarPicker label={t('rating.label')} value={rating} onChange={setRating} disabled={run.isPending} />}
+        {rates && <p className="-mt-2 text-xs text-muted">{t('rating.hint')}</p>}
         <FormField label={t('actions.message')}>{(p) => <Textarea {...p} rows={3} maxLength={5000} value={message} onChange={(e) => setMessage(e.target.value)} />}</FormField>
         <div className="flex justify-end gap-2">
           <Button variant="secondary" onClick={onClose}>{tc('actions.cancel')}</Button>
-          <Button variant={DANGER.includes(action) ? 'danger' : 'primary'} disabled={run.isPending} onClick={() => void submit()}>{t(`actions.${action}.confirm`)}</Button>
+          {rates && <Button variant="secondary" disabled={run.isPending} onClick={() => void submit(null)}>{t('rating.skip')}</Button>}
+          <Button variant={DANGER.includes(action) ? 'danger' : 'primary'} disabled={run.isPending || (rates && rating === null)} onClick={() => void submit(rating)}>{t(`actions.${action}.confirm`)}</Button>
         </div>
       </div>
     </Dialog>

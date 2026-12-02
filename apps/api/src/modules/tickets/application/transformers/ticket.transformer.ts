@@ -8,6 +8,7 @@ import {
   type TicketDto,
   type TicketEventDto,
   type TicketListItemDto,
+  type TicketRatingDto,
   type TicketRelation,
   type TicketTypeDto,
 } from '@arweqah-platform/shared';
@@ -20,6 +21,7 @@ import type { AttachmentRow, MentionRow, DeskRecord, DepartmentFacts, TicketEven
 export interface ConversationViewer {
   userId: string;
   canEditReply: boolean;
+  canDeleteReply: boolean;
   reactions: Map<string, ReactionSummaryDto[]>;
 }
 
@@ -28,6 +30,15 @@ export interface DeskNames {
   nameEn: string;
   pathAr: string;
   pathEn: string;
+}
+
+/** Where the author's picture is served (their employee photo), or null when they have none. A deleted reply's files, mentions and reactions are removed with it, so only its text needs hiding. */
+const photoUrl = (e: TicketEventRow): string | null => (e.actorEmployeeId && e.actorPhotoFileId ? `/api/employees/${e.actorEmployeeId}/photo?v=${e.actorPhotoFileId}` : null);
+
+/** What the viewer may do to a reply now: only its author, only a live (not deleted) reply of a ticket that takes replies, and each with its key (the edit also within its minutes). */
+function replyAbilities(e: TicketEventRow, viewer: ConversationViewer & { mayReply: boolean; now: Date }): Pick<TicketEventDto, 'mayEdit' | 'mayDelete'> {
+  const live = e.deletedAt === null && e.type === 'reply' && e.actorUserId === viewer.userId && viewer.mayReply;
+  return { mayEdit: live && viewer.canEditReply && withinReplyEditWindow(e.createdAt, viewer.now), mayDelete: live && viewer.canDeleteReply };
 }
 
 const NO_NAMES: DeskNames = { nameAr: '', nameEn: '', pathAr: '', pathEn: '' };
@@ -61,7 +72,7 @@ export class TicketTransformer {
     };
   }
 
-  toDetail(input: { archived: boolean; canArchive: boolean; row: TicketRow; desk: DeskNames | undefined; relations: TicketRelation[]; events: TicketEventRow[]; attachments: AttachmentRow[]; mentions: MentionRow[]; conversation: ConversationViewer; now: Date; handlers?: { id: string; name: string }[]; canReassign?: boolean; canDelete?: boolean; canChooseHandler?: boolean }): TicketDto {
+  toDetail(input: { archived: boolean; canArchive: boolean; row: TicketRow; desk: DeskNames | undefined; relations: TicketRelation[]; events: TicketEventRow[]; attachments: AttachmentRow[]; mentions: MentionRow[]; conversation: ConversationViewer; rating: TicketRatingDto | null; now: Date; handlers?: { id: string; name: string }[]; canReassign?: boolean; canDelete?: boolean; canChooseHandler?: boolean }): TicketDto {
     const { row, relations, now } = input;
     const left = reopenDaysLeft(row.status, row.closedAt, row.deskReopenWindowDays, now);
     const abilities = abilitiesFor(relations, row.status, left, { canReassign: input.canReassign, canDelete: input.canDelete, canChooseHandler: input.canChooseHandler });
@@ -77,23 +88,27 @@ export class TicketTransformer {
       closedAt: row.closedAt?.toISOString() ?? null,
       archived: input.archived,
       canArchive: input.canArchive,
+      rating: input.rating,
     };
   }
 
   private toEvent(e: TicketEventRow, attachments: AttachmentRow[], mentions: MentionRow[], viewer: ConversationViewer & { mayReply: boolean; now: Date }): TicketEventDto {
+    const deleted = e.deletedAt !== null;
     const files: TicketAttachmentDto[] = attachments.filter((a) => a.eventId === e.id).map(({ fileId, originalName, contentType, size }) => ({ fileId, originalName, contentType, size }));
     return {
       id: e.id,
       type: e.type,
       actor: e.actorUserId ? { id: e.actorUserId, name: e.actorName ?? '' } : null,
-      body: e.body,
+      body: deleted ? null : e.body,
       parentId: e.parentEventId,
       replyTo: e.replyToUserId ? { id: e.replyToUserId, name: e.replyToName ?? '' } : null,
       mentions: mentions.filter((m) => m.eventId === e.id).map((m) => ({ id: m.userId, name: m.name })),
       attachments: files,
       createdAt: e.createdAt.toISOString(),
       isEdited: e.editedAt !== null,
-      mayEdit: e.type === 'reply' && e.actorUserId === viewer.userId && viewer.canEditReply && viewer.mayReply && withinReplyEditWindow(e.createdAt, viewer.now),
+      ...replyAbilities(e, viewer),
+      isDeleted: deleted,
+      actorPhotoUrl: photoUrl(e),
       reactions: viewer.reactions.get(e.id) ?? [],
     };
   }
