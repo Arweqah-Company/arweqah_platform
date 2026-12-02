@@ -70,7 +70,7 @@ function BubbleBody({ ticketId, event, editing, onDone }: { ticketId: string; ev
 /** The bubble: header, then body. */
 function Bubble(props: { ticketId: string; event: TicketEventDto; editing: boolean; onDone: () => void }) {
   return (
-    <div className="rounded-2xl rounded-ss-sm border border-neutral-200 bg-white px-4 py-3 shadow-sm shadow-ink/5">
+    <div className="rounded-2xl rounded-ss-sm border border-neutral-200 bg-neutral-50 px-4 py-3">
       <BubbleHeader event={props.event} />
       <BubbleBody {...props} />
     </div>
