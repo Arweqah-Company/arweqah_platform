@@ -61,4 +61,12 @@ describe('Deleting one’s own reply in a ticket (FR-252)', () => {
     await remove(w.agents.assignee, w, sent.id).expect(422);
     expect(((await w.agents.assignee.get(`/api/tickets/${w.ticket.id}`).expect(200)).body as TicketDto).events.find((e) => e.id === sent.id)!.mayDelete).toBe(false);
   });
+
+  it('accepts a reply that is only a file (no text), and refuses one with neither text nor file (FR-257)', async () => {
+    const w = await ticketWorld(t);
+    const file = (await w.agents.assignee.post('/api/files').attach('file', Buffer.from('a,b\n1,2'), 'rows.csv').expect(201)).body as { id: string };
+    const posted = (await w.agents.assignee.post(`/api/tickets/${w.ticket.id}/replies`).send({ body: '', fileIds: [file.id] }).expect(201)).body as TicketDto;
+    expect(posted.events.at(-1)).toMatchObject({ type: 'reply', body: null, attachments: [expect.objectContaining({ originalName: 'rows.csv' })] });
+    await w.agents.assignee.post(`/api/tickets/${w.ticket.id}/replies`).send({ body: '  ', fileIds: [] }).expect(400);
+  });
 });

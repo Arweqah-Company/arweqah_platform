@@ -1,6 +1,5 @@
 import { formatDateTime } from '@/shared/lib/format-date';
 import { auditActionText, CorePermission, type AssignmentField, type EmployeeAssignmentDto, type EmployeeChangeDto } from '@arweqah-platform/shared';
-import { Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
@@ -8,6 +7,7 @@ import { usePermissions } from '@/core/permissions/can';
 import { errorMessage } from '@/shared/lib/error-message';
 import { Badge, ConfirmDialog, DataTable, RowAction, SectionCard } from '@/shared/ui';
 import { useCancelAssignment, useEmployeeAssignments, useEmployeeChanges } from './api';
+import { TrashBin } from '@/shared/ui/trash-bin-icon';
 
 const FIELD_ORDER: AssignmentField[] = ['org_node', 'job_title', 'manager'];
 const STATUS_TONE = { current: 'success', pending: 'warning', past: 'neutral' } as const;
@@ -46,7 +46,7 @@ function PlacementTimeline({ employeeId }: { employeeId: string }) {
             { header: t('history.reason'), cell: (r) => r.reason },
             { header: t('history.by'), cell: (r) => r.createdByName ?? '—' },
           ]}
-          actions={(r) => canCancel && r.status === 'pending' && <RowAction label={t('history.cancelChange')} icon={Trash2} danger onClick={() => setToCancel(r)} />}
+          actions={(r) => canCancel && r.status === 'pending' && <RowAction label={t('history.cancelChange')} icon={TrashBin} danger onClick={() => setToCancel(r)} />}
         />
       </div>
       <ConfirmDialog

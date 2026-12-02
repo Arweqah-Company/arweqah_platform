@@ -1,6 +1,6 @@
 import { AUDIT_DELETE_LIMIT, AUDIT_PROTECTED_ACTIONS, CorePermission, type AuditLogDto, type DeleteAuditEntriesResultDto } from '@arweqah-platform/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Trash2, TriangleAlert } from 'lucide-react';
+import { TriangleAlert } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
@@ -8,6 +8,7 @@ import { apiClient } from '@/core/api/api-client';
 import { Can, usePermissions } from '@/core/permissions/can';
 import { errorMessage } from '@/shared/lib/error-message';
 import { Alert, Button, ConfirmDialog, RowAction } from '@/shared/ui';
+import { TrashBin } from '@/shared/ui/trash-bin-icon';
 
 /** Entries that record a deletion or a broken chain are kept: they take no box and no delete icon (FR-246). */
 export const isDeletable = (entry: AuditLogDto): boolean => !AUDIT_PROTECTED_ACTIONS.includes(entry.action);
@@ -73,7 +74,7 @@ export function AuditRowDelete({ entry }: { entry: AuditLogDto }) {
   const toggle = (value: boolean) => { setFailure(null); setOpen(value); };
   return (
     <Can permission={CorePermission.AuditDelete}>
-      <RowAction label={t('delete.row')} icon={Trash2} danger onClick={() => toggle(true)} />
+      <RowAction label={t('delete.row')} icon={TrashBin} danger onClick={() => toggle(true)} />
       <ConfirmDialog open={open} onOpenChange={toggle} tone="danger" busy={one.isPending} title={t('delete.titleOne')} description={t('delete.descriptionOne')} confirmLabel={t('delete.confirm')} onConfirm={confirm}>
         <Warning />
         {failure && <Alert tone="danger">{failure}</Alert>}
@@ -107,7 +108,7 @@ export function AuditDeleteBar({ selection }: { selection: AuditSelection }) {
   return (
     <div role="region" aria-label={t('delete.barLabel')} className="mb-3 flex flex-wrap items-center gap-3 rounded-2xl border border-danger-text/30 bg-danger-50 px-4 py-2 text-sm">
       <span role="status">{t('delete.selected', { count })}</span>
-      <Button size="sm" variant="danger" onClick={() => toggle(true)}><Trash2 className="size-4" aria-hidden />{t('delete.selectedButton')}</Button>
+      <Button size="sm" variant="danger" onClick={() => toggle(true)}><TrashBin className="size-4" aria-hidden />{t('delete.selectedButton')}</Button>
       <Button size="sm" variant="ghost" onClick={selection.clear}>{t('delete.clear')}</Button>
       <ConfirmDialog
         open={open}

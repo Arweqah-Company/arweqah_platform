@@ -1,5 +1,5 @@
 import { CATALOG_KINDS, CATALOG_POINTS_MAX, CATALOG_TITLE_MIN, CorePermission, type CatalogItemDto, type CatalogKind } from '@arweqah-platform/shared';
-import { ListPlus, Plus, Trash2 } from 'lucide-react';
+import { ListPlus, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
@@ -10,6 +10,7 @@ import { matchesText } from '@/shared/lib/text-match';
 import { useListPage } from '@/shared/lib/use-list-page';
 import { Alert, Badge, Button, ConfirmDialog, DataTable, Dialog, DialogFooter, EmptyState, FormField, Input, ListToolbar, RowAction, Select, type Column } from '@/shared/ui';
 import { useAddItem, useRemoveItem } from './api';
+import { TrashBin } from '@/shared/ui/trash-bin-icon';
 
 /** The new item: its name (three characters or more), its kind and its points (1 to 10, two to start with); a refused value is said in one sentence as it is typed. */
 function AddDialog({ onClose }: { onClose: () => void }) {
@@ -68,7 +69,7 @@ export function CatalogTable({ items, caps }: { items: CatalogItemDto[]; caps: {
         rows={rows}
         rowKey={(i) => i.id}
         toolbar={<ListToolbar listKey="performance-catalog" {...list.toolbar({ label: t('catalog.searchLabel'), placeholder: t('catalog.searchPlaceholder') }, fields)} actions={<><ExchangeButtons permissions={{ export: CorePermission.PerformanceCatalogExport }} exporting={exporting} /><Can permission={CorePermission.PerformanceCatalogManage}><Button variant="secondary" onClick={() => setAdding(true)}><Plus className="size-4" aria-hidden />{t('catalog.add')}</Button></Can></>} />}
-        actions={(i) => <Can permission={CorePermission.PerformanceCatalogManage}><RowAction label={`${t('catalog.remove')}: ${i.title}`} icon={Trash2} danger onClick={() => setRemoving(i)} /></Can>}
+        actions={(i) => <Can permission={CorePermission.PerformanceCatalogManage}><RowAction label={`${t('catalog.remove')}: ${i.title}`} icon={TrashBin} danger onClick={() => setRemoving(i)} /></Can>}
         empty={<EmptyState icon={ListPlus} title={list.narrowed ? t('catalog.noMatches') : t('catalog.empty')} />}
         columns={columns}
       />

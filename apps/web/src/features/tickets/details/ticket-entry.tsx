@@ -1,5 +1,5 @@
 import { CorePermission, isReactableEvent, type ReactionKey, type TicketEventDto } from '@arweqah-platform/shared';
-import { MessageSquareReply, Pencil, Trash2 } from 'lucide-react';
+import { MessageSquareReply, PenLine } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
@@ -8,6 +8,7 @@ import { CommentPost, ConfirmDialog, MentionedText, ReactionBar, RowAction } fro
 import { useDeleteReply, useReactToReply, useUnreactToReply } from '../api';
 import { TicketFiles } from './ticket-files';
 import { ReplyEditor } from './ticket-reply-editor';
+import { TrashBin } from '@/shared/ui/trash-bin-icon';
 
 interface EntryProps {
   ticketId: string;
@@ -34,8 +35,8 @@ function ActionRow({ ticketId, event, canAnswer, onAnswer, onEdit, onDelete }: E
     <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 px-1">
       {isReactableEvent(event) && <Reactions ticketId={ticketId} event={event} />}
       {canAnswer && onAnswer && <RowAction label={t('reply.answer')} icon={MessageSquareReply} onClick={onAnswer} />}
-      {event.mayEdit && <RowAction label={t('reply.edit')} icon={Pencil} onClick={onEdit} />}
-      {event.mayDelete && <RowAction label={t('reply.delete')} icon={Trash2} onClick={onDelete} danger />}
+      {event.mayEdit && <RowAction label={t('reply.edit')} icon={PenLine} onClick={onEdit} />}
+      {event.mayDelete && <RowAction label={t('reply.delete')} icon={TrashBin} onClick={onDelete} danger />}
     </div>
   );
 }

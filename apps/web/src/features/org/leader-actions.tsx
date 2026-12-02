@@ -1,5 +1,5 @@
 import { CorePermission, type OrgNodeLeaderDto } from '@arweqah-platform/shared';
-import { CalendarX2, Trash2 } from 'lucide-react';
+import { CalendarX2 } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
@@ -10,6 +10,7 @@ import { useLiveError, useRules } from '@/shared/lib/live-validation';
 import { Alert, Button, ConfirmDialog, DateInput, Dialog, DialogFooter, FormField, RowAction, Textarea } from '@/shared/ui';
 import { useEndLeader, useRemoveLeader } from './api';
 import { REASON_MIN } from './leader-rules';
+import { TrashBin } from '@/shared/ui/trash-bin-icon';
 
 /** Ending a leader that is in force: the last day (today or later) and the reason. */
 function EndLeaderDialog({ nodeId, leader, onClose }: { nodeId: string; leader: OrgNodeLeaderDto; onClose: () => void }) {
@@ -76,7 +77,7 @@ export function LeaderActions({ nodeId, leader }: { nodeId: string; leader: OrgN
       <Can adminMode permission={CorePermission.OrgLeadersManage}>
         {leader.status === 'current'
           ? <RowAction label={`${t('leaders.end')}: ${leader.employeeName}`} icon={CalendarX2} onClick={() => setOpen('end')} />
-          : <RowAction label={`${t('leaders.remove')}: ${leader.employeeName}`} icon={Trash2} danger onClick={() => setOpen('remove')} />}
+          : <RowAction label={`${t('leaders.remove')}: ${leader.employeeName}`} icon={TrashBin} danger onClick={() => setOpen('remove')} />}
       </Can>
       {open === 'end' && <EndLeaderDialog nodeId={nodeId} leader={leader} onClose={close} />}
       {open === 'remove' && <RemoveLeaderDialog nodeId={nodeId} leader={leader} onClose={close} />}

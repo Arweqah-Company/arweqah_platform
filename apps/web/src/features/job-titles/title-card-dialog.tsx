@@ -1,6 +1,6 @@
 import { CorePermission, type JobTitleCardDto } from '@arweqah-platform/shared';
 import { formatNumber } from '@/shared/lib/format-number';
-import { Pencil } from 'lucide-react';
+import { PenLine } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Can, usePermissions } from '@/core/permissions/can';
@@ -49,7 +49,7 @@ function ContentSection({ card, onEdit }: { card: JobTitleCardDto; onEdit: () =>
     <section aria-labelledby="card-content" className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 id="card-content" className="text-sm font-bold">{t('card.content')}</h3>
-        <Can adminMode permission={CorePermission.OrgTitlesEditContent}><Button size="sm" variant="secondary" onClick={onEdit}><Pencil className="size-4" aria-hidden />{t('card.editContent')}</Button></Can>
+        <Can adminMode permission={CorePermission.OrgTitlesEditContent}><Button size="sm" variant="secondary" onClick={onEdit}><PenLine className="size-4" aria-hidden />{t('card.editContent')}</Button></Can>
       </div>
       {empty ? <p className="rounded-2xl border border-dashed border-neutral-500 px-4 py-3 text-sm text-muted">{t('card.contentEmpty')}</p> : blocks.map((b) => b.lines.length > 0 && <div key={b.id}><h4 className="mb-1 text-xs font-medium text-muted">{t(`card.${b.id}`)}</h4><LineList items={b.lines} /></div>)}
     </section>

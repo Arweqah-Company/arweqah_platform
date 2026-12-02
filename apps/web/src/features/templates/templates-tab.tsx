@@ -1,6 +1,6 @@
 import { formatDateTime } from '@/shared/lib/format-date';
 import type { TemplateDto, TemplateKind } from '@arweqah-platform/shared';
-import { FileText, Pencil, Undo2 } from 'lucide-react';
+import { FileText, PenLine, Undo2 } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
@@ -58,7 +58,7 @@ export function TemplatesTab({ kind }: { kind: TemplateKind }) {
         onRowClick={(x) => setOpen(x.key)}
         actions={(x) => (
           <>
-            <RowAction label={tc('actions.edit')} icon={Pencil} onClick={() => setOpen(x.key)} />
+            <RowAction label={tc('actions.edit')} icon={PenLine} onClick={() => setOpen(x.key)} />
             <Can permission={keys.reset}>{x.status !== 'default' && <RowAction label={t('actions.reset')} icon={Undo2} danger onClick={() => setResetting(x)} />}</Can>
           </>
         )}

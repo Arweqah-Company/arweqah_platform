@@ -1,5 +1,5 @@
 import { CorePermission, type OrgCharter } from '@arweqah-platform/shared';
-import { FileText, Pencil } from 'lucide-react';
+import { FileText, PenLine } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Can } from '@/core/permissions/can';
@@ -15,7 +15,7 @@ const LISTS = ['outputs', 'inScope', 'outOfScope', 'limits'] as const;
 /** A charter with no text at all counts as «no charter yet». */
 export const isEmptyCharter = (charter: OrgCharter | null): boolean => !charter || (!charter.purpose.ar && !charter.purpose.en && LISTS.every((k) => charter[k].ar.length === 0 && charter[k].en.length === 0));
 
-function WriteButton({ onClick, label, icon: Icon }: { onClick: () => void; label: string; icon: typeof Pencil }) {
+function WriteButton({ onClick, label, icon: Icon }: { onClick: () => void; label: string; icon: typeof PenLine }) {
   return (
     <Can adminMode permission={CorePermission.OrgCharterEdit}>
       <Button size="sm" variant="secondary" className="self-start" onClick={onClick}><Icon className="size-4" aria-hidden />{label}</Button>
@@ -35,7 +35,7 @@ function CharterView({ charter, onEdit }: { charter: OrgCharter; onEdit: () => v
         const lines = pickLines(charter[key], ar);
         return <section key={key}><h3 className="mb-1 text-sm font-bold">{t(`charter.${key}`)}</h3>{lines.length > 0 ? <LineList items={lines} /> : <p className="text-sm text-muted">{t('charter.sectionEmpty')}</p>}</section>;
       })}
-      <WriteButton onClick={onEdit} label={t('charter.edit')} icon={Pencil} />
+      <WriteButton onClick={onEdit} label={t('charter.edit')} icon={PenLine} />
     </div>
   );
 }
@@ -52,7 +52,7 @@ export function CharterTab({ node }: DetailsContext) {
   return (
     <>
       {isEmptyCharter(charter)
-        ? <EmptyState icon={FileText} title={t('charter.emptyTitle')} description={t('charter.emptyHint')} action={<WriteButton onClick={() => setEditing(true)} label={t('charter.write')} icon={Pencil} />} />
+        ? <EmptyState icon={FileText} title={t('charter.emptyTitle')} description={t('charter.emptyHint')} action={<WriteButton onClick={() => setEditing(true)} label={t('charter.write')} icon={PenLine} />} />
         : <CharterView charter={charter as OrgCharter} onEdit={() => setEditing(true)} />}
       {editing && <CharterDialog node={node} charter={charter} onClose={() => setEditing(false)} />}
     </>

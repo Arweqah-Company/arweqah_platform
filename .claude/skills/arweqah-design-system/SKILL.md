@@ -269,3 +269,5 @@ Report what was checked and any deviation; fix deviations before calling the ste
 
 ## Locked fields and placeholders (FR-202, FR-204)
 A field the person may not change is dashed and dim (`read-only:` / `disabled:` in `controlBase`) with a `LockMark` beside its label (`FormField locked={reason}`); never a sentence repeated under each field: one notice above the form says how many fields are open. A placeholder is `neutral-500` italic (never the colour of a value) and an example number is a pattern (`+9665XXXXXXXX`), not a full number. A page opens at its top (`useScrollToTop`).
+
+- **Edit and delete icons are one pair everywhere:** edit = lucide `PenLine` (pen with a line, link color, set by `RowAction`), delete = `TrashBin` (`shared/ui/trash-bin-icon`: tapered bin, wide lid, no inner lines) with `danger` (red). Never `Pencil`, `Trash2` or another bin.

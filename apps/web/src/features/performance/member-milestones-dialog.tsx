@@ -1,5 +1,5 @@
 import { CorePermission, type MilestoneRowDto } from '@arweqah-platform/shared';
-import { Pencil } from 'lucide-react';
+import { PenLine } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Can } from '@/core/permissions/can';
@@ -17,7 +17,7 @@ export function MemberMilestonesDialog({ employeeId, name, onClose }: { employee
     <Dialog open onOpenChange={(o) => !o && onClose()} title={t('milestones.memberTitle', { name })} description={t('milestones.memberHint')} wide>
       {query.isError && <Alert tone="danger">{t('milestones.loadFailed')}</Alert>}
       {query.data && (
-        <MilestoneTable items={query.data.items} action={(m) => m.state !== 'skipped' && <Can permission={CorePermission.PerformanceMilestoneRecord}><RowAction label={`${t(m.record ? 'milestones.edit' : 'milestones.record')}: ${t(`milestones.names.${m.key}`)}`} icon={Pencil} onClick={() => setEditing(m)} /></Can>} />
+        <MilestoneTable items={query.data.items} action={(m) => m.state !== 'skipped' && <Can permission={CorePermission.PerformanceMilestoneRecord}><RowAction label={`${t(m.record ? 'milestones.edit' : 'milestones.record')}: ${t(`milestones.names.${m.key}`)}`} icon={PenLine} onClick={() => setEditing(m)} /></Can>} />
       )}
       <DialogFooter><Button variant="secondary" onClick={onClose}>{t('close')}</Button></DialogFooter>
       {editing && <MilestoneFormDialog employeeId={employeeId} row={editing} onClose={() => setEditing(null)} />}

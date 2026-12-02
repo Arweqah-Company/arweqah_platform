@@ -1,6 +1,6 @@
 import { CorePermission, type TemplatesDto } from '@arweqah-platform/shared';
 import type { TFunction } from 'i18next';
-import { FileStack, FileUp, Pencil, Plus, Trash2 } from 'lucide-react';
+import { FileStack, FileUp, PenLine, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
@@ -16,6 +16,7 @@ import { FiscalEditorDialog } from './fiscal-editor-dialog';
 import { ScaleEditorDialog } from './scale-editor-dialog';
 import { StageEditorDialog } from './stage-editor-dialog';
 import { templateRows, type TemplateRow } from './template-rows';
+import { TrashBin } from '@/shared/ui/trash-bin-icon';
 
 /** The name of a part: «المرحلة 1 التأسيس», «سلم الدرجات» or «بطاقة السنة المالية». */
 const partName = (t: TFunction<'performance'>, r: TemplateRow): string => (r.kind === 'stage' ? t('templates.stage', { stage: r.stage, name: r.template?.name || t(`readiness.names.${r.stage}`) }) : t(`templates.kinds.${r.kind}`));
@@ -55,8 +56,8 @@ function TemplateActions({ row, name, onEdit, onRemove }: { row: TemplateRow; na
   const { t } = useTranslation('performance');
   return (
     <Can permission={CorePermission.PerformanceTemplateEdit}>
-      <RowAction label={`${t(row.have ? 'templates.edit' : 'templates.add')}: ${name}`} icon={row.have ? Pencil : Plus} onClick={onEdit} />
-      {row.have && row.kind === 'stage' && <RowAction label={`${t('templates.remove')}: ${name}`} icon={Trash2} danger onClick={onRemove} />}
+      <RowAction label={`${t(row.have ? 'templates.edit' : 'templates.add')}: ${name}`} icon={row.have ? PenLine : Plus} onClick={onEdit} />
+      {row.have && row.kind === 'stage' && <RowAction label={`${t('templates.remove')}: ${name}`} icon={TrashBin} danger onClick={onRemove} />}
     </Can>
   );
 }

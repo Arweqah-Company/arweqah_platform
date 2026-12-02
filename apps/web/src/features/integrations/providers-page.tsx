@@ -1,6 +1,6 @@
 import { formatDateTime } from '@/shared/lib/format-date';
 import { type IntegrationKind, type ProviderDto } from '@arweqah-platform/shared';
-import { CircleHelp, FlaskConical, Pencil, Plug, Power, PowerOff } from 'lucide-react';
+import { CircleHelp, FlaskConical, PenLine, Plug, Power, PowerOff } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
@@ -67,7 +67,7 @@ export function ProvidersPage({ kind }: { kind: IntegrationKind }) {
         actions={(p) => (
           <>
             <RowAction label={t('help.open')} icon={CircleHelp} onClick={() => setModal({ type: 'help', providerKey: p.providerKey })} />
-            <RowAction label={tc('actions.edit')} icon={Pencil} onClick={() => setModal({ type: 'edit', providerKey: p.providerKey })} />
+            <RowAction label={tc('actions.edit')} icon={PenLine} onClick={() => setModal({ type: 'edit', providerKey: p.providerKey })} />
             <Can permission={keys.test}>{p.status !== 'incomplete' && <RowAction label={t('test.open')} icon={FlaskConical} onClick={() => setModal({ type: 'test', providerKey: p.providerKey })} />}</Can>
             <Can permission={keys.activate}>
               {p.isActive ? (
