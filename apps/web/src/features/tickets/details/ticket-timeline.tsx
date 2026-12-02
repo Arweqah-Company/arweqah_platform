@@ -15,7 +15,7 @@ export function TicketTimeline({ ticket }: { ticket: TicketDto }) {
   const [answering, setAnswering] = useState<string | null>(null);
   const answersOf = (id: string) => ticket.events.filter((e) => e.parentId === id);
   return (
-    <section aria-label={t('timeline.heading')} className="flex flex-col gap-4 rounded-[var(--radius-panel)] border border-link/20 bg-petrol-50 p-4 sm:p-6">
+    <section aria-label={t('timeline.heading')} className="flex flex-col gap-4 rounded-[var(--radius-panel)] border border-beige-300 bg-beige-100 p-4 sm:p-6">
       <h2 className="text-sm font-bold text-muted">{t('timeline.heading')}</h2>
       <ol className="flex flex-col gap-5">
         {ticket.events.filter((e) => inConversation(e) && !e.parentId).map((e) => (
