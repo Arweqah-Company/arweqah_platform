@@ -11,8 +11,9 @@ export class TypeOrmTicketRatingRepository extends TicketRatingRepository {
     super();
   }
 
-  async save(rating: NewRating, tx: TransactionContext): Promise<void> {
-    await managerOf(tx, this.ds.manager).getRepository(TicketRating).createQueryBuilder().insert().values(rating).orIgnore().execute();
+  async save(rating: NewRating, tx: TransactionContext): Promise<boolean> {
+    const result = await managerOf(tx, this.ds.manager).getRepository(TicketRating).createQueryBuilder().insert().values(rating).orIgnore().returning('id').execute();
+    return result.raw.length > 0;
   }
 
   /** The average is a set-based aggregate over every rating of the same person (or of the department's unassigned ones), so it is raw SQL. */

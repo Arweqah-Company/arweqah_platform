@@ -2,6 +2,12 @@
 
 Short records of choices that are not obvious from the code. Newest first.
 
+## 2026-12-03 — CodeRabbit on release PR #245 (FR-251, FR-252, FR-257)
+
+| # | Decision | Why | Revisit when |
+|---|---|---|---|
+| 609 | **Of 16 comments, 10 were real and fixed, 6 answered.** Fixed (each with a test that failed before): the stars go to whoever the same reply made handler (`by.alongside.assigneeUserId`); the closing audit names `stars` only when `TicketRatingRepository.save` stored them (returns boolean); `editReply` writes only while `deleted_at IS NULL` and the edit stops with 404 (no notices) when a delete won the race; «skip the rating» in the reply box; a spinner while the icon picker uploads; the ticket-type buttons use `RowAction`; the outsider test asserts 404 directly; the stale «name downloads / View button» text in the skill and both manuals; `--model` in the problem-fix probe. Answered, not applied: the four `bg-white` comments (`white` is a themed token in this system, it follows dark mode), the ticket title inside the archive checkbox label (the owner asked for exactly «تحديد للأرشفة»), `ListChecks` on «edit content» (a different action from edit, `PenLine` stays for edit). | Rule 16: each comment is checked against the code and these documents, a real one gets a failing test first. | A reviewer rule contradicts an owner decision again. |
+
 ## 2026-12-02 — Stars on closing, social-style replies, delete a reply (FR-251…FR-255)
 
 | # | Decision | Why | Revisit when |

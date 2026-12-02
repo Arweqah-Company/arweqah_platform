@@ -1,4 +1,4 @@
-import { FileUp, Paperclip } from 'lucide-react';
+import { FileUp, Loader2, Paperclip } from 'lucide-react';
 import { useId, useState, type DragEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert } from './alert';
@@ -82,6 +82,18 @@ function iconClass(dragging: boolean, off: boolean): string {
   return `grid size-10 shrink-0 cursor-pointer place-items-center rounded-full border border-dashed text-link transition-colors focus-within:border-link focus-within:ring-4 focus-within:ring-link/15 ${state} ${off ? 'cursor-not-allowed opacity-60' : ''}`;
 }
 
+/** The paperclip; while a file is on its way a spinner and the «uploading» message (read out, and in the tooltip) take its place. */
+function IconMark({ busy }: { busy: boolean }) {
+  const { t } = useTranslation();
+  if (!busy) return <Paperclip className="size-5" aria-hidden />;
+  return (
+    <span role="status" className="grid place-items-center">
+      <Loader2 className="size-5 animate-spin" aria-hidden />
+      <span className="sr-only">{t('dropzone.busy')}</span>
+    </span>
+  );
+}
+
 function DropzoneText({ busy, multiple, compact, prompt, hint, maxBytes }: Pick<Props, 'busy' | 'multiple' | 'compact' | 'prompt' | 'hint' | 'maxBytes'>) {
   const { t } = useTranslation();
   const idle = prompt ?? t(multiple ? 'dropzone.promptMany' : 'dropzone.promptOne');
@@ -109,7 +121,7 @@ export function FileDropzone(props: Props) {
   return (
     <div className="flex flex-col gap-2">
       <label htmlFor={id} {...box} title={icon ? `${label}${maxBytes ? ` · ${t('dropzone.limit', { mb: maxBytes / 1024 / 1024 })}` : ''}` : undefined} className={icon ? iconClass(dragging, off) : boxClass(dragging, Boolean(compact), off)}>
-        {icon ? <Paperclip className="size-5" aria-hidden /> : <DropzoneText {...props} />}
+        {icon ? <IconMark busy={Boolean(busy)} /> : <DropzoneText {...props} />}
         <input
           id={id}
           type="file"

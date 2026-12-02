@@ -1,6 +1,9 @@
 import type { TicketDto } from '@arweqah-platform/shared';
 import { describe, expect, it } from 'vitest';
 import type { TestAgent } from './factories/factories';
+import { TicketRepository } from '../src/modules/tickets/domain/contracts/ticket.repository';
+import { TicketLifecycleService } from '../src/modules/tickets/application/services/ticket-lifecycle.service';
+import { TransactionRunner } from '../src/common/application/transaction-runner';
 import { ticketWorld } from './helpers/ticket-world';
 import { useTestApp } from './setup/test-app';
 
@@ -24,7 +27,7 @@ describe('Stars when the sender confirms a closing (FR-251)', () => {
     expect(closed.status).toBe('closed');
     expect(closed.rating).toMatchObject({ stars: 4, average: 4, count: 1, ratedUser: { id: w.assignee.id } });
     expect((await seenBy(w.agents.assignee, w)).rating).toMatchObject({ stars: 4, ratedUser: { id: w.assignee.id } });
-    expect((await seenBy(w.agents.colleague, w).catch(() => null))).toBeNull(); // outside the ticket: 404 → no rating leaks
+    await w.agents.colleague.get(`/api/tickets/${w.ticket.id}`).expect(404); // outside the ticket: no rating leaks
   });
 
   it('averages every rating of the same person (one decimal)', async () => {
@@ -91,5 +94,30 @@ describe('Stars when the sender confirms a closing (FR-251)', () => {
     await w.agents.assignee.post(`/api/tickets/${w.ticket.id}/close-without-execution`).send({ rating: 5 }).expect(400);
     await w.agents.assignee.post(`/api/tickets/${w.ticket.id}/close-without-execution`).send({}).expect(200);
     expect((await seenBy(w.agents.sender, w)).rating).toBeNull();
+  });
+
+  it('keeps the first rating, and the closing audit names the stars only when they were stored (FR-251)', async () => {
+    const w = await ticketWorld(t);
+    await w.agents.assignee.post(`/api/tickets/${w.ticket.id}/replies`).send({ body: 'ok' }).expect(201);
+    await askToClose(w);
+    await confirm(w.agents.sender, w, { rating: 5 }).expect(200);
+    await w.agents.sender.post(`/api/tickets/${w.ticket.id}/reopen`).send({}).expect(200);
+    await askToClose(w);
+    await confirm(w.agents.sender, w, { rating: 1 }).expect(200);
+    expect((await seenBy(w.agents.sender, w)).rating).toMatchObject({ stars: 5 });
+    await expect.poll(async () => (await t.db.query(`SELECT changes FROM audit_logs WHERE action = 'ticket.confirmed' AND entity_id = $1 ORDER BY created_at`, [w.ticket.id])).length).toBe(2);
+    const audits = (await t.db.query(`SELECT changes FROM audit_logs WHERE action = 'ticket.confirmed' AND entity_id = $1 ORDER BY created_at`, [w.ticket.id])) as { changes: { stars?: number } }[];
+    expect(audits.map((a) => a.changes.stars)).toEqual([5, undefined]);
+  });
+
+  it('files the stars under the person the reply just made the handler of the ticket', async () => {
+    const w = await ticketWorld(t);
+    await askToClose(w);
+    await t.db.query('UPDATE tickets SET assignee_user_id = NULL WHERE id = $1', [w.ticket.id]);
+    const found = (await t.db.query('SELECT revision FROM tickets WHERE id = $1', [w.ticket.id]))[0] as { revision: number };
+    const row = (await t.app.get(TicketRepository).find(w.ticket.id)) as NonNullable<Awaited<ReturnType<TicketRepository['find']>>>;
+    expect(found.revision).toBe(row.revision);
+    await t.app.get(TransactionRunner).run((tx) => t.app.get(TicketLifecycleService).confirmWithin(row, { actorUserId: w.sender.id, rating: 4 }, tx, { assigneeUserId: w.assignee.id }));
+    expect((await seenBy(w.agents.sender, w)).rating).toMatchObject({ stars: 4, ratedUser: { id: w.assignee.id } });
   });
 });

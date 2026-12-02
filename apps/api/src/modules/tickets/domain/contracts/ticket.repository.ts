@@ -35,7 +35,8 @@ export abstract class TicketRepository {
   /** An entry of this ticket that carries a message and takes reactions (a reply, a request to close, a refusal, a closing without execution), or null. */
   abstract reactableEvent(ticketId: string, eventId: string): Promise<ReplyRecord | null>;
   /** Replaces the text of a reply, marks it edited, and sets the people it names to exactly `mentionIds`. */
-  abstract editReply(eventId: string, edit: ReplyEdit, tx: TransactionContext): Promise<void>;
+  /** Writes the new text and mentions only while the reply is live; false when it was deleted meanwhile (nothing is written). */
+  abstract editReply(eventId: string, edit: ReplyEdit, tx: TransactionContext): Promise<boolean>;
   /** Deletes a reply for good in all but its place: clears the text, the people it names, its files and its reactions, and marks when (FR-252). */
   abstract deleteReply(eventId: string, at: Date, tx: TransactionContext): Promise<void>;
   /** A file attached to this ticket (to authorize its download), or null. */

@@ -145,7 +145,7 @@ jobs:
             git -C "$repo" show HEAD:.claude/settings.json > "$project/.claude/settings.json" || true
             git -C "$repo" show HEAD:scripts/claude-task-reminder.sh > "$project/scripts/claude-task-reminder.sh" || true
             git -C "$repo" show HEAD:CLAUDE.md > "$project/CLAUDE.md" || true
-            (cd "$project" && status=0 && timeout 60 "$cli" -p ping --max-turns 1 --output-format json > /tmp/claude-cli.out 2> /tmp/claude-cli.err || status=$?
+            (cd "$project" && status=0 && timeout 60 "$cli" -p ping --model claude-sonnet-5-5 --max-turns 1 --output-format json > /tmp/claude-cli.out 2> /tmp/claude-cli.err || status=$?
               echo "cli in project settings exit=${status}"
               head -c 300 /tmp/claude-cli.out | tr '\n' ' ' | sed 's/^/  stdout start: /'; echo
               tail -c 500 /tmp/claude-cli.out | tr '\n' ' ' | sed 's/^/  stdout end: /'; echo
