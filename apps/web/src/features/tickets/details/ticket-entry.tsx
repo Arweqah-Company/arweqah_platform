@@ -1,11 +1,11 @@
 import { formatDateTime } from '@/shared/lib/format-date';
 import { CorePermission, isReactableEvent, type ReactionKey, type TicketEventDto } from '@arweqah-platform/shared';
+import { MessageSquareReply, Pencil, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { cn } from '@/shared/lib/cn';
 import { errorMessage } from '@/shared/lib/error-message';
-import { Avatar, ConfirmDialog, MentionedText, ReactionBar } from '@/shared/ui';
+import { Avatar, ConfirmDialog, MentionedText, ReactionBar, RowAction } from '@/shared/ui';
 import { useDeleteReply, useReactToReply, useUnreactToReply } from '../api';
 import { TicketFiles } from './ticket-files';
 import { ReplyEditor } from './ticket-reply-editor';
@@ -28,17 +28,15 @@ function Reactions({ ticketId, event }: { ticketId: string; event: TicketEventDt
   return <ReactionBar reactions={event.reactions} permission={CorePermission.TicketsReplyReact} onReact={(reaction: ReactionKey) => react.mutate({ eventId: event.id, reaction }, { onError: fail })} onRemove={() => unreact.mutate(event.id, { onError: fail })} />;
 }
 
-const LINK = 'rounded-md px-1 py-0.5 text-xs font-bold text-muted hover:text-link focus-visible:outline-2 focus-visible:outline-offset-2';
-
-/** Under the bubble, like a social post: the reactions, then «Reply», «Edit» and «Delete» for whoever may. */
+/** Under the bubble, like a social post: the reactions, then «Reply», «Edit» and «Delete» (red) as icons for whoever may. */
 function ActionRow({ ticketId, event, canAnswer, onAnswer, onEdit, onDelete }: EntryProps & { onEdit: () => void; onDelete: () => void }) {
   const { t } = useTranslation('tickets');
   return (
-    <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 px-2">
+    <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 px-1">
       {isReactableEvent(event) && <Reactions ticketId={ticketId} event={event} />}
-      {canAnswer && onAnswer && <button type="button" className={LINK} aria-label={t('reply.answer')} onClick={onAnswer}>{t('reply.answerShort')}</button>}
-      {event.mayEdit && <button type="button" className={LINK} aria-label={t('reply.edit')} onClick={onEdit}>{t('reply.editShort')}</button>}
-      {event.mayDelete && <button type="button" className={cn(LINK, 'hover:text-danger-text')} onClick={onDelete}>{t('reply.delete')}</button>}
+      {canAnswer && onAnswer && <RowAction label={t('reply.answer')} icon={MessageSquareReply} onClick={onAnswer} />}
+      {event.mayEdit && <RowAction label={t('reply.edit')} icon={Pencil} onClick={onEdit} />}
+      {event.mayDelete && <RowAction label={t('reply.delete')} icon={Trash2} onClick={onDelete} danger />}
     </div>
   );
 }
