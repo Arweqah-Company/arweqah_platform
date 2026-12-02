@@ -65,8 +65,10 @@ test.describe('Tickets (FR-36 … FR-41)', () => {
     await confirmInDialog(page, 'طلب الإغلاق');
     await expect(page.getByText('بانتظار تأكيد الإغلاق').first()).toBeVisible();
     await page.getByRole('button', { name: 'تأكيد التنفيذ' }).click();
+    await page.getByRole('dialog').getByLabel('4 من 5 نجوم').check({ force: true }); // the stars of the closing (FR-251)
     await confirmInDialog(page, 'تأكيد وإغلاق');
     await expect(page.getByText('مغلقة').first()).toBeVisible();
+    await expect(page.getByRole('img', { name: '4 من 5 نجوم' })).toBeVisible(); // the sender's rating card
     await expect(page.getByText(/يمكنك إعادة الفتح خلال/)).toBeVisible();
     await page.getByRole('button', { name: 'إعادة فتح' }).click();
     await confirmInDialog(page, 'إعادة الفتح');
