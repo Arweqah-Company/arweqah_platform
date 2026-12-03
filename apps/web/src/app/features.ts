@@ -17,6 +17,13 @@ import { notificationsFeature } from '@/features/notifications';
 import { listSettingsFeature } from '@/features/list-settings';
 import { jobTitlesFeature } from '@/features/job-titles';
 import { noticesFeature } from '@/features/notices';
+import { clientsFeature } from '@/features/clients';
+import { projectDocumentsFeature } from '@/features/project-documents';
+import { stageListsFeature } from '@/features/stage-lists';
+import { portfoliosFeature } from '@/features/portfolios';
+import { projectsFeature } from '@/features/projects';
+import { projectRolesFeature } from '@/features/project-roles';
+import { expenseItemsFeature } from '@/features/expense-items';
 import { orgFeature } from '@/features/org';
 import { performanceFeature } from '@/features/performance';
 import { permissionsFeature } from '@/features/permissions';
@@ -41,6 +48,13 @@ export const FEATURES: FeatureModule[] = [
   tasksFeature,
   ticketsFeature,
   noticesFeature,
+  clientsFeature,
+  projectDocumentsFeature,
+  stageListsFeature,
+  portfoliosFeature,
+  projectsFeature,
+  projectRolesFeature,
+  expenseItemsFeature,
   rolesFeature,
   exceptionsFeature,
   permissionsFeature,

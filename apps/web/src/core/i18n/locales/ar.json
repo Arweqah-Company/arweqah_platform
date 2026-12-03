@@ -22,7 +22,8 @@
       "account": "حسابي",
       "tickets": "التذاكر",
       "tasks": "المهام",
-      "career": "الملف المهني"
+      "career": "الملف المهني",
+      "projects": "إدارة المشاريع"
     },
     "profile": "الملف الشخصي",
     "directory": "فريقي",
@@ -53,7 +54,14 @@
     "lockedHint": "اقرأ مسارك الوظيفي وأقرّ به أولًا",
     "performanceCycle": "دورة التقييم",
     "performanceTeam": "تقييم فريقي",
-    "performanceCalibration": "المعايرة والاعتماد"
+    "performanceCalibration": "المعايرة والاعتماد",
+    "projects": "المشاريع",
+    "portfolios": "المحافظ",
+    "projectDocuments": "المسندات",
+    "stageLists": "قوائم المراحل",
+    "expenseItems": "بنود المصروفات",
+    "projectRoles": "الأدوار والصلاحيات",
+    "clients": "العملاء"
   },
   "actions": {
     "save": "حفظ",
@@ -221,7 +229,29 @@
     "TASK_COMMENT_EDIT_EXPIRED": "انتهت مهلة تعديل التعليق أو حذفه.",
     "TASK_COMMENT_CLOSED": "محادثة هذه المهمة مغلقة.",
     "TASK_COMMENT_ALREADY_DELETED": "حُذف هذا التعليق من قبل.",
-    "TASK_COMMENT_FILE_INVALID": "تعذّر إرفاق أحد الملفات: ارفعه أولًا بنفسك ولا تكرره."
+    "TASK_COMMENT_FILE_INVALID": "تعذّر إرفاق أحد الملفات: ارفعه أولًا بنفسك ولا تكرره.",
+    "CLIENT_NAME_TAKEN": "يوجد عميل بهذا الاسم.",
+    "CLIENT_IN_USE": "لا يُحذف عميل له مشاريع: انقل مشاريعه إلى عميل آخر أولًا.",
+    "PROJECT_DOCUMENT_NAME_TAKEN": "يوجد مسند بهذا الاسم في القسم نفسه.",
+    "PROJECT_DOCUMENT_IN_USE": "لا يُحذف مسند تستعمله المشاريع.",
+    "STAGE_ITEM_NAME_TAKEN": "يوجد بند بهذا الاسم في المرحلة نفسها.",
+    "STAGE_ITEM_DOCUMENT_UNKNOWN": "المسند المختار غير موجود في أنواع المسندات.",
+    "PROJECT_ROLE_NAME_TAKEN": "يوجد دور بهذا الاسم.",
+    "PROJECT_ROLE_SYSTEM": "الدور المزروع يمكن تغيير اسمه لكن لا يُحذف.",
+    "PROJECT_ROLE_IN_USE": "لا يُحذف دور يحمله أعضاء في المشاريع.",
+    "EXPENSE_NAME_TAKEN": "الاسم موجود في المستوى نفسه.",
+    "EXPENSE_NODE_HAS_CHILDREN": "لا يُحذف: تحته {{count}} عنصر. احذفها أو انقلها أولًا.",
+    "EXPENSE_NODE_IN_USE": "لا يُحذف: مستخدم في {{projects}} مشروع (ميزانية {{budget}} ومصروف {{spent}}).",
+    "EXPENSE_PARENT_NOT_ALLOWED": "لا يُضاف شيء تحت بند: المجموعة تحت طابع والبند تحت مجموعة.",
+    "PROJECT_CODE_TAKEN": "يوجد مشروع بهذا الرمز.",
+    "PROJECT_CLIENT_UNKNOWN": "العميل المختار غير موجود.",
+    "PROJECT_PORTFOLIO_UNKNOWN": "المحفظة المختارة غير موجودة.",
+    "PROJECT_MANAGER_UNKNOWN": "مدير المشروع المختار غير موجود.",
+    "PORTFOLIO_ALREADY_DESIGNATED": "هذه الوحدة محفظة بالفعل.",
+    "PORTFOLIO_UNIT_UNKNOWN": "الوحدة المختارة غير موجودة.",
+    "PORTFOLIO_IN_USE": "لا يُنهى تعيين محفظة فيها مشاريع.",
+    "PORTFOLIO_MANAGER_EXISTS": "هذا الشخص مدير في المحفظة بالفعل.",
+    "PORTFOLIO_PERSON_UNKNOWN": "الشخص المختار غير موجود."
   },
   "scope": {
     "own": "سجله فقط",

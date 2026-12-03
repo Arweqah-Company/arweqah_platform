@@ -1,0 +1,97 @@
+import { Injectable } from '@nestjs/common';
+import { EventEmitter2 } from '@nestjs/event-emitter';
+import type { ProjectDto, ProjectOptionsDto, ProjectsQuery, UpsertProjectInput } from '@arweqah-platform/shared';
+import { TransactionRunner } from '../../../../common/application/transaction-runner';
+import { NotFoundError } from '../../../../common/domain/domain-error';
+import { PeopleLookupService } from '../../../../core/access/application/people-lookup.service';
+import { AUDIT_EVENT, type AuditEvent } from '../../../../core/audit/application/audit.events';
+import { ClientsService } from '../../../clients/application/services/clients.service';
+import { PortfoliosService } from '../../../portfolios/application/services/portfolios.service';
+import { ProjectRepository } from '../../domain/contracts/project.repository';
+import { ProjectClientUnknownError, ProjectCodeTakenError, ProjectManagerUnknownError, ProjectPortfolioUnknownError } from '../../domain/errors/project.errors';
+import type { ProjectView } from '../../domain/types/project.types';
+import { PROJECT_AUDIT } from '../messages/project.messages';
+import { matchesProject, toProjectDto, type ProjectNames } from '../transformers/project.transformer';
+
+const person = (p: { nameAr: string; nameEn: string }) => ({ nameAr: p.nameAr, nameEn: p.nameEn });
+
+/** The projects of phase 1: the list with its filters, and add / edit / delete. The interior of a project (phase 2) is not here. */
+@Injectable()
+export class ProjectsService {
+  constructor(
+    private readonly repo: ProjectRepository,
+    private readonly clients: ClientsService,
+    private readonly portfolios: PortfoliosService,
+    private readonly people: PeopleLookupService,
+    private readonly tx: TransactionRunner,
+    private readonly events: EventEmitter2,
+  ) {}
+
+  async list(query: ProjectsQuery): Promise<ProjectDto[]> {
+    const { q, health, ...plain } = query;
+    const rows = await this.repo.list(plain);
+    const dtos = await this.present(rows);
+    return dtos.filter((d) => matchesProject(d, q) && (!health || d.health === health));
+  }
+
+  async options(): Promise<ProjectOptionsDto> {
+    const [clients, portfolios, rows] = await Promise.all([this.clients.options(), this.portfolios.options(), this.repo.list({})]);
+    const ids = [...new Set(rows.flatMap((r) => (r.managerUserId ? [r.managerUserId] : [])))];
+    const managers = [...(await this.people.describe(ids)).values()].map((p) => ({ userId: p.id, nameAr: p.nameAr, nameEn: p.nameEn }));
+    return { clients, portfolios, managers };
+  }
+
+  searchPeople(search?: string) {
+    return this.people.search(search);
+  }
+
+  async create(input: UpsertProjectInput, actorId: string): Promise<ProjectDto> {
+    await this.assertValid(input);
+    const id = await this.tx.run((tx) => this.repo.insert(input, tx));
+    this.audit(actorId, PROJECT_AUDIT.created, id, { name: input.name });
+    return this.get(id);
+  }
+
+  async update(id: string, input: UpsertProjectInput, actorId: string): Promise<ProjectDto> {
+    await this.require(id);
+    await this.assertValid(input, id);
+    await this.tx.run((tx) => this.repo.update(id, input, tx));
+    this.audit(actorId, PROJECT_AUDIT.updated, id, { name: input.name });
+    return this.get(id);
+  }
+
+  async remove(id: string, actorId: string): Promise<void> {
+    await this.require(id);
+    await this.tx.run((tx) => this.repo.softDelete(id, tx));
+    this.audit(actorId, PROJECT_AUDIT.deleted, id, {});
+  }
+
+  private async assertValid(input: UpsertProjectInput, exceptId?: string): Promise<void> {
+    if (input.zohoCode && (await this.repo.codeTaken(input.zohoCode, exceptId))) throw new ProjectCodeTakenError();
+    if (input.clientId && !(await this.clients.options()).some((c) => c.id === input.clientId)) throw new ProjectClientUnknownError();
+    if (input.portfolioId && !(await this.portfolios.options()).some((p) => p.id === input.portfolioId)) throw new ProjectPortfolioUnknownError();
+    if (input.managerUserId && !(await this.people.describe([input.managerUserId])).has(input.managerUserId)) throw new ProjectManagerUnknownError();
+  }
+
+  private async get(id: string): Promise<ProjectDto> {
+    const [dto] = await this.present([await this.require(id)]);
+    return dto as ProjectDto;
+  }
+
+  private async require(id: string): Promise<ProjectView> {
+    const project = await this.repo.find(id);
+    if (!project) throw new NotFoundError('Project', id);
+    return project;
+  }
+
+  private async present(rows: ProjectView[]): Promise<ProjectDto[]> {
+    const [clients, portfolios, managers] = await Promise.all([this.clients.options(), this.portfolios.options(), this.people.describe(rows.flatMap((r) => (r.managerUserId ? [r.managerUserId] : [])))]);
+    const names: ProjectNames = { clients: new Map(clients.map((c) => [c.id, c.name])), portfolios: new Map(portfolios.map((p) => [p.id, person(p)])), managers: new Map([...managers].map(([id, p]) => [id, person(p)])) };
+    return rows.map((r) => toProjectDto(r, names));
+  }
+
+  private audit(actorId: string, action: string, entityId: string, changes: Record<string, unknown>): void {
+    const event: AuditEvent = { actorId, action, entityType: 'project', entityId, changes };
+    this.events.emit(AUDIT_EVENT, event);
+  }
+}

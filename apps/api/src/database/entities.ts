@@ -48,6 +48,13 @@ import { PERFORMANCE_TEMPLATE_ENTITIES } from '../modules/performance/domain/ent
 import { CAREER_REQUEST_ENTITIES } from '../modules/career-profile/domain/entities/career-requests.entities';
 import { CAREER_CONTENT_ENTITIES } from '../modules/career-profile/domain/entities/career-profile.entities';
 import { NOTICE_ENTITIES } from '../modules/notices/domain/entities/notice.entities';
+import { CLIENT_ENTITIES } from '../modules/clients/domain/entities/client.entity';
+import { STAGE_LIST_ENTITIES } from '../modules/stage-lists/domain/entities/stage-template.entity';
+import { PORTFOLIO_ENTITIES } from '../modules/portfolios/domain/entities/portfolio.entity';
+import { PROJECT_ROLE_ENTITIES } from '../modules/project-roles/domain/entities/project-role.entity';
+import { PROJECT_ENTITIES } from '../modules/projects/domain/entities/project.entity';
+import { PROJECT_DOCUMENT_ENTITIES } from '../modules/project-documents/domain/entities/project-document-type.entity';
+import { EXPENSE_ENTITIES } from '../modules/expense-items/domain/entities/expense-category.entity';
 import { TicketRating } from '../modules/tickets/domain/entities/ticket-rating.entity';
 import { TicketArchive, TicketSettings } from '../modules/tickets/domain/entities/ticket-archive.entities';
 import { ProblemFixRun } from '../modules/tickets/domain/entities/problem-fix-run.entity';
@@ -109,6 +116,13 @@ export const ENTITIES = [
   ProblemFixTicketType,
   ProblemFixRun,
   ...NOTICE_ENTITIES,
+  ...CLIENT_ENTITIES,
+  ...PROJECT_DOCUMENT_ENTITIES,
+  ...STAGE_LIST_ENTITIES,
+  ...PORTFOLIO_ENTITIES,
+  ...PROJECT_ROLE_ENTITIES,
+  ...PROJECT_ENTITIES,
+  ...EXPENSE_ENTITIES,
   ...TASK_ENTITIES,
   ...TASK_COMMENT_ENTITIES,
   ...TOUR_ENTITIES,

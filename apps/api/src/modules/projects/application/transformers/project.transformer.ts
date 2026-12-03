@@ -1,0 +1,39 @@
+import type { ProjectDto } from '@arweqah-platform/shared';
+import type { ProjectView } from '../../domain/types/project.types';
+
+export interface ProjectNames {
+  clients: Map<string, string>;
+  portfolios: Map<string, { nameAr: string; nameEn: string }>;
+  managers: Map<string, { nameAr: string; nameEn: string }>;
+}
+
+/** Progress and plan are zero until the project interior exists (phase 2), so every project is «on track». */
+export function toProjectDto(p: ProjectView, names: ProjectNames): ProjectDto {
+  const client = p.clientId ? names.clients.get(p.clientId) : undefined;
+  const portfolio = p.portfolioId ? names.portfolios.get(p.portfolioId) : undefined;
+  const manager = p.managerUserId ? names.managers.get(p.managerUserId) : undefined;
+  return {
+    id: p.id,
+    name: p.name,
+    zohoCode: p.zohoCode,
+    client: p.clientId && client ? { id: p.clientId, name: client } : null,
+    portfolio: p.portfolioId && portfolio ? { id: p.portfolioId, ...portfolio } : null,
+    manager: p.managerUserId && manager ? { userId: p.managerUserId, ...manager } : null,
+    startDate: p.startDate,
+    endDate: p.endDate,
+    stage: p.stage,
+    progress: 0,
+    planned: 0,
+    health: 'on_track',
+  };
+}
+
+const norm = (v: string) => v.toLowerCase();
+
+/** The text search of the list: the project's name and code and the names of its client, portfolio and manager. */
+export function matchesProject(dto: ProjectDto, term: string | undefined): boolean {
+  if (!term) return true;
+  const needle = norm(term.trim());
+  const haystack = [dto.name, dto.zohoCode, dto.client?.name, dto.portfolio?.nameAr, dto.portfolio?.nameEn, dto.manager?.nameAr, dto.manager?.nameEn];
+  return haystack.some((v) => !!v && norm(v).includes(needle));
+}

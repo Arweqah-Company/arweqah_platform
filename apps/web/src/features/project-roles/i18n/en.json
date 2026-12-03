@@ -1,0 +1,39 @@
+{
+  "title": "Roles and permissions",
+  "description": "The team roles granted per project. The keys of each role appear as the sections of a project are built.",
+  "add": "New role",
+  "new": "New role",
+  "rename": "Rename the role",
+  "name": "Role name",
+  "namePlaceholder": "Example: Quality supervisor",
+  "nameRequired": "The role name is required",
+  "keysAfterSave": "The keys are set after saving, from the list generated from the sections of a project.",
+  "members": "Members",
+  "keys": "Keys",
+  "summary": "{{members}} members · {{keys}}/{{total}}",
+  "added": "Role added.",
+  "renamed": "Role renamed.",
+  "deleted": "Role deleted.",
+  "deleteTitle": "Delete the role?",
+  "deleteBody": "«{{name}}» will be deleted. A seeded role, or a role held by members in projects, cannot be deleted.",
+  "searchLabel": "Search the roles",
+  "searchPlaceholder": "Search by role name",
+  "noRoles": "No role matches.",
+  "keysTitle": "Role keys",
+  "keysOf": "Keys of «{{name}}»",
+  "scopeNote": "These are the team keys inside a project. The permissions given to employees from the platform are set on the permissions page in System administration.",
+  "openPermissions": "Open the permissions page",
+  "keysEmptyTitle": "The keys appear as the sections of a project are built",
+  "keysEmptyBody": "A role's keys are generated from the sections of a project and are added to this card when they are built.",
+  "tour": {
+    "project-roles": {
+      "title": "Roles and permissions",
+      "body": "The team roles granted per project. Pick a role in the list to see its keys.",
+      "can": {
+        "create": "Add a new role",
+        "rename": "Rename a role",
+        "delete": "Delete a role that no member holds and that was not seeded"
+      }
+    }
+  }
+}

@@ -50,7 +50,7 @@ describe('Audit log: a click on a row opens its entry, and the actions column sa
     );
     renderPage(<AuditPage />);
     const tabs = await screen.findByRole('tablist', { name: 'وحدات النظام' });
-    expect(within(tabs).getAllByRole('tab').map((t) => t.textContent)).toEqual(['الكل', 'الدخول والأمان', 'الموظفون', 'الهيكل التنظيمي والشركات', 'الأدوار والصلاحيات', 'التذاكر', 'المهام', 'التعاميم والسياسات', 'إعدادات النظام', 'أخرى']);
+    expect(within(tabs).getAllByRole('tab').map((t) => t.textContent)).toEqual(['الكل', 'الدخول والأمان', 'الموظفون', 'الهيكل التنظيمي والشركات', 'الأدوار والصلاحيات', 'التذاكر', 'المهام', 'التعاميم والسياسات', 'إدارة المشاريع', 'إعدادات النظام', 'أخرى']);
     expect(within(tabs).getByRole('tab', { name: 'الكل' })).toHaveAttribute('aria-selected', 'true');
     expect(asked.at(-1)?.has('category')).toBe(false);
     fireEvent.click(within(tabs).getByRole('tab', { name: 'التذاكر' }));

@@ -1584,6 +1584,87 @@ erDiagram
   users ||--o{ notice_settings : "updated_by"
 ```
 
+### 12. Project management (phase 1)
+
+```mermaid
+erDiagram
+  clients {
+    uuid id PK
+    varchar name UK "unique among the live rows"
+    varchar email
+    varchar phone
+    timestamptz deleted_at
+  }
+  project_document_types {
+    uuid id PK
+    smallint main_section "0..10, fixed sections"
+    int seq "number inside the section, never reused"
+    varchar name UK "unique per main section among live rows"
+    varchar description
+    boolean required
+    timestamptz deleted_at
+  }
+  project_stage_templates {
+    uuid id PK
+    smallint stage UK "0..4, the five stages; unique with name among live rows"
+    varchar name UK
+    varchar link_kind "none, document or condition"
+    varchar link_ref "document code (no FK) or condition key"
+    int seq "order inside the stage"
+    timestamptz deleted_at
+  }
+  portfolios {
+    uuid id PK
+    uuid org_node_id FK,UK "the unit designated as a portfolio; unique among live rows"
+    timestamptz deleted_at
+  }
+  portfolio_extra_managers {
+    uuid id PK
+    uuid portfolio_id FK,UK
+    uuid user_id FK,UK "one row per person per portfolio"
+    varchar role "manager or operations"
+  }
+  projects {
+    uuid id PK
+    varchar name
+    varchar zoho_code UK "unique among live rows when set"
+    uuid manager_user_id FK
+    uuid portfolio_id FK
+    uuid client_id FK
+    date start_date
+    date end_date
+    smallint stage "0..4"
+    timestamptz deleted_at
+  }
+  portfolios ||--o{ projects : "gathers"
+  clients ||--o{ projects : "owns"
+  users ||--o{ projects : "manages"
+  org_nodes ||--o| portfolios : "designated as"
+  portfolios ||--o{ portfolio_extra_managers : "extra managers"
+  users ||--o{ portfolio_extra_managers : "manages"
+  project_roles {
+    uuid id PK
+    varchar name UK "unique among the live rows"
+    boolean is_system "the eight seeded roles: renamed, never deleted"
+    timestamptz deleted_at
+  }
+  project_role_keys {
+    uuid role_id PK,FK
+    varchar permission_key PK "team key of the role (phase 2)"
+  }
+  project_roles ||--o{ project_role_keys : "has"
+  expense_categories {
+    uuid id PK
+    uuid parent_id FK "self: stamp -> group -> item"
+    smallint level "1 stamp, 2 group, 3 item; never changes"
+    varchar name UK "unique per parent among live rows"
+    int seq "position among the siblings, never reused"
+    varchar code UK "1, 1.3, 1.3.2"
+    timestamptz deleted_at
+  }
+  expense_categories ||--o{ expense_categories : "parent_id"
+```
+
 ## Part 2 — What each table does
 
 ### 1. Identity and sign-in
@@ -1765,3 +1846,17 @@ erDiagram
 | `notice_recipients` | A person the notice reached (`notice_id` + `user_id` unique): when, whether and when they read it, the version they acknowledged, whether they joined the audience after the publication, and the version they were notified about. |
 | `notice_attachments` | The files of one version (links to `files`). |
 | `notice_settings` | One row (id 1): how many people each delivery batch reaches and the minutes between batches. |
+
+### 12. Project management (phase 1)
+
+| Table | What it does |
+|---|---|
+| `clients` | The owner parties of projects (FR-258): `name` (unique among the live rows, compared without case or edge spaces), an optional e-mail and phone, soft-deleted. A client with projects is not deleted. Its people are the stakeholders of each project (phase 2), not contacts here. |
+| `project_document_types` | The catalog of the document types uploaded inside every project (FR-259): `main_section` (0…10, the eleven fixed sections), `seq` (the number inside the section; with `main_section` it is the code `3.4` and is unique even across deleted rows, so a code is never reused), `name` (unique inside its section among the live rows, compared without case or edge spaces), an optional `description`, and `required`. Seeded once with the owner's 54 types. |
+| `project_stage_templates` | The items of the five stage lists of a project (FR-260): `stage` (0 setup … 4 closing), `name` (unique inside its stage among the live rows), `link_kind` (`none`, `document` or `condition`) with `link_ref` (the document type code such as `0.1`, stored as text, not a foreign key, so a catalog row is not tied to it; or a condition key such as `plan`) and `seq` (order inside the stage; a new item goes last). Seeded once with the owner's 21 items. |
+| `portfolios` | The organization units designated as portfolios (FR-263): `org_node_id` (unique among the live rows). The portfolio's name, path and head come from the unit itself, so nothing is copied here. Ending a designation soft-deletes the row. |
+| `portfolio_extra_managers` | People added as manager or operations manager of one portfolio (FR-263): `portfolio_id`, `user_id` (unique together) and `role`. They take that role's permissions on the portfolio and its projects; their title in the organization does not change. |
+| `projects` | The projects (FR-264): `name`, an optional unique `zoho_code`, the manager (a user), the `portfolio_id` and `client_id` (restricted: a portfolio or client with projects is not removed), the planned `start_date` and `end_date` and the `stage` (0 setup … 4 closing). Phase 1 holds only this; the interior of a project (contract, plan, budget…) comes with phase 2. |
+| `project_roles` | The team roles granted per project to members (FR-262): `name` (unique among the live rows, compared without case or edge spaces) and `is_system` (the eight roles seeded once: they can be renamed but never deleted). A role held by a project member cannot be deleted (checked through a port until the project team exists). |
+| `project_role_keys` | The team keys of a role (FR-262): one row per (`role_id`, `permission_key`). Empty in phase 1: the keys are generated from the sections of a project in phase 2. Deleted with its role. |
+| `expense_categories` | The expense catalog shared by every project (FR-261), one table for the three levels: `parent_id` (self FK; null for a stamp), `level` (1 stamp, 2 group, 3 item; fixed when created), `name` (unique among the live siblings: per parent, and among the stamps), `seq` (position among the siblings, never reused after a delete) and `code` (`1`, `1.3`, `1.3.2`, unique, built from the parent's code and `seq`; shown in the export only). Seeded once with the owner's 3 stamps, 31 groups and 70 items. A group with no items is itself selectable. |

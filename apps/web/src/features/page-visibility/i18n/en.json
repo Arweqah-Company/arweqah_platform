@@ -48,6 +48,13 @@
     "performance-calibration": "Calibration and approval",
     "geoip-settings": "Address locations",
     "github-settings": "GitHub connection (automatic fix)",
-    "problem-report-settings": "Problem report settings"
+    "problem-report-settings": "Problem report settings",
+    "clients": "Clients",
+    "projects": "Projects",
+    "portfolios": "Portfolios",
+    "project-documents": "Document types",
+    "stage-lists": "Stage lists",
+    "expense-items": "Expense items",
+    "project-roles": "Project roles"
   }
 }

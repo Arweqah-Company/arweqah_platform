@@ -1,0 +1,23 @@
+export interface ProjectView {
+  id: string;
+  name: string;
+  zohoCode: string | null;
+  managerUserId: string | null;
+  portfolioId: string | null;
+  clientId: string | null;
+  startDate: string | null;
+  endDate: string | null;
+  stage: number;
+}
+
+export type ProjectWrite = Omit<ProjectView, 'id' | 'stage'>;
+
+/** The filters the repository applies itself (the plain ones). */
+export interface ProjectFilter {
+  portfolioId?: string;
+  stage?: number;
+  managerId?: string;
+  clientId?: string;
+  startFrom?: string;
+  startTo?: string;
+}

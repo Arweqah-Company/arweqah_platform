@@ -31,6 +31,7 @@ export { MentionedText } from './mentioned-text';
 export { ZoomableImage } from './zoomable-image';
 export { CORNER_BUTTON } from './corner-button';
 export { DialogToolsProvider, useDialogTools } from './dialog-tools';
+export { SaveBar } from './save-bar';
 export { FileChip } from './file-chip';
 export { FilePreviewDialog, type PreviewableFile } from './file-preview-dialog';
 export { FileDropzone, checkFiles } from './file-dropzone';

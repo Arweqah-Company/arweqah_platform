@@ -1,0 +1,41 @@
+import { expect, test } from '@playwright/test';
+import { BasePage } from '../pages/base.page';
+import { adminModeOnViaApi } from '../support/admin-mode';
+import { ADMIN_STATE } from '../support/fixtures';
+import { uniqueTag } from '../support/org-data';
+
+class Screen extends BasePage {}
+test.use({ storageState: ADMIN_STATE });
+test.beforeEach(async ({ page }) => adminModeOnViaApi(page));
+
+test.describe('Project roles: the team roles granted per project (FR-262)', () => {
+  test('is accessible, shows the eight seeded roles, and adds, renames and deletes a role', async ({ page }, testInfo) => {
+    const name = `دور ${uniqueTag('roles')}`;
+    await page.goto('/projects/roles');
+    await expect(page.getByRole('heading', { level: 1, name: 'الأدوار والصلاحيات' })).toBeVisible();
+    await expect(page.getByText('مدير مشروع').first()).toBeVisible();
+    await expect(page.getByText('تظهر المفاتيح مع بناء أقسام المشروع')).toBeVisible();
+    await new Screen(page).expectNoSeriousA11yIssues();
+    // On a phone the table is cards (no rows): the page and its accessibility are checked there, the add / edit / delete journey on the desktop.
+    if (testInfo.project.name === 'mobile') return;
+
+    await page.getByRole('button', { name: 'دور جديد' }).click();
+    const dialog = page.getByRole('dialog', { name: 'دور جديد' });
+    await expect(dialog.getByRole('button', { name: 'حفظ' })).toBeDisabled();
+    await dialog.getByLabel('اسم الدور *').fill(name);
+    await dialog.getByRole('button', { name: 'حفظ' }).click();
+    await expect(page.getByText('أُضيف الدور.')).toBeVisible();
+    await expect(page.getByRole('heading', { name: `مفاتيح «${name}»` })).toBeVisible();
+    await expect(page.getByText('0 أعضاء · 0/0').first()).toBeVisible();
+
+    await page.getByRole('button', { name: `تعديل ${name}` }).click();
+    const edit = page.getByRole('dialog', { name: 'تغيير اسم الدور' });
+    await edit.getByLabel('اسم الدور *').fill(`${name} 2`);
+    await edit.getByRole('button', { name: 'حفظ' }).click();
+    await expect(page.getByText('تغيّر اسم الدور.')).toBeVisible();
+
+    await page.getByRole('button', { name: `حذف ${name} 2` }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'حذف' }).click();
+    await expect(page.getByText('حُذف الدور.')).toBeVisible();
+  });
+});
