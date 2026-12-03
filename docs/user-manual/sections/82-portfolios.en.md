@@ -2,6 +2,8 @@
 
 The units designated as portfolios: each has a manager (the unit's head), an operations manager and the numbers of its projects. A portfolio is designated from this page without changing the organization structure.
 
+![Portfolios](../images/en/37-portfolios.png)
+
 ### Who sees it
 
 - **View permission:** `portfolios.view`. Everyone who holds it sees the list of portfolios; its numbers (projects, progress, value, spending) need `portfolios.stats`, and opening a portfolio page needs `portfolios.details`.

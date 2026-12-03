@@ -2,6 +2,8 @@
 
 The types of documents uploaded inside every project, in eleven main sections, with the required ones marked. The code (such as 3.4) is made by the system.
 
+![Document types](../images/en/39-project-documents.png)
+
 ### Who sees it
 
 - **View permission:** `project_documents.view`. Everyone who holds it sees the list of types and the details of each.

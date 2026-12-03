@@ -2,6 +2,8 @@
 
 The roles granted to the members of every project (eight seeded roles). A role has a name and keys that appear as the project sections are built. The access scope and the keys of the module's pages are set on the permissions page of system administration.
 
+![Roles and permissions](../images/en/42-project-roles.png)
+
 ### Who sees it
 
 - **View permission:** `project_roles.view`. Everyone who holds it sees the roles and the number of members of each.

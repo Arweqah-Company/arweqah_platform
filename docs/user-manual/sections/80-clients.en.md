@@ -2,6 +2,8 @@
 
 The owner parties of projects (a ministry, an authority…). A client has a name, an e-mail and a phone number; its people are recorded as stakeholders inside each project.
 
+![Clients](../images/en/38-clients.png)
+
 ### Who sees it
 
 - **View permission:** `clients.view`. Everyone who holds it sees the list of clients and each client's details.

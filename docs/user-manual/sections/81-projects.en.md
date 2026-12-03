@@ -2,6 +2,8 @@
 
 Every project with its client, portfolio, manager, stage and status. In this phase the basic project data is managed; the inside of a project (plan, contract, budget…) comes later.
 
+![Projects](../images/en/36-projects.png)
+
 ### Who sees it
 
 - **View permission:** `projects.view`. Everyone who holds it sees the list of projects and the data of any project by clicking its row.
