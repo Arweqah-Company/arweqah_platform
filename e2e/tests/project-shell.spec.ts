@@ -36,9 +36,9 @@ test.describe('Inside a project: the page, the tabs, the team, the stages, the s
     const id = await projectOfAdmin(page, `مشروع ${uniqueTag('settings')}`);
     await page.goto(`/projects/${id}/settings`);
     await expect(page.getByRole('tab', { name: 'الفريق والأدوار' })).toBeVisible();
-    await expect(page.getByRole('table').first()).toBeVisible();
     await new Screen(page).expectNoSeriousA11yIssues();
     if (testInfo.project.name === 'mobile') return;
+    await expect(page.getByRole('table').first()).toBeVisible();
 
     await page.getByRole('tab', { name: 'المراحل والقوائم' }).click();
     const stage = page.getByRole('region', { name: 'التأسيس' });

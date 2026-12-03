@@ -8,6 +8,7 @@ import { matchesText } from '@/shared/lib/text-match';
 import { DataTable, ListToolbar, type Column } from '@/shared/ui';
 import { useProjectActivity } from '../../api';
 import { useProjectKeys } from '../project-access';
+import { useTableView } from '../use-table-view';
 import { PROJECT_KEYS } from '../project-keys';
 import { useStageNames } from '../stages/stage-names';
 
@@ -25,6 +26,7 @@ export function useActivityText() {
 export function LogTab({ projectId }: { projectId: string }) {
   const { t, i18n } = useTranslation('projects');
   const { can } = useProjectKeys(projectId);
+  const tableView = useTableView();
   const log = useProjectActivity(projectId, true);
   const text = useActivityText();
   const [term, setTerm] = useState('');
@@ -41,7 +43,7 @@ export function LogTab({ projectId }: { projectId: string }) {
       <h2 className="text-lg font-bold">{t('settings.tab.log')}</h2>
       <DataTable<ProjectActivityDto>
         caption={t('settings.tab.log')}
-        view="table"
+        view={tableView}
         toolbar={<ListToolbar search={{ value: term, onChange: setTerm, label: t('log.searchLabel'), placeholder: t('log.searchPlaceholder') }} actions={<ExchangeButtons can={can} permissions={{ export: PROJECT_KEYS.logExport }} exporting={{ columns: exportColumns, filename: 'project-log', pageRows: rows, total: rows.length, loadAll: async () => rows }} />} />}
         rows={rows}
         isLoading={log.isPending}

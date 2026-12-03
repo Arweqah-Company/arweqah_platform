@@ -54,7 +54,7 @@ function BillingForm({ projectId, saved }: { projectId: string; saved: InvoiceSe
             return (
               <li key={id} className="flex items-start justify-between gap-3 rounded-2xl border border-neutral-200 px-3 py-2.5">
                 <span className="flex flex-col gap-1.5">
-                  <span className="flex items-center gap-2"><span className="grid size-6 place-items-center rounded-full bg-neutral-50 text-xs font-bold">{i + 1}</span><b>{stage[lang]}</b></span>
+                  <span className="flex items-center gap-2"><span className="grid size-6 place-items-center rounded-full bg-neutral-50 text-xs font-bold">{i + 1}</span><b>{stage[lang]}</b>{(lang === 'ar' ? stage.noteAr : stage.noteEn) && <span className="text-xs text-muted">{lang === 'ar' ? stage.noteAr : stage.noteEn}</span>}</span>
                   {stage.steps.length > 0 ? <span className="flex flex-wrap gap-1.5 text-xs">{stage.steps.map((step) => <span key={step.ar} className="rounded-full border border-neutral-200 px-2.5 py-0.5">{step[lang]} <em className="not-italic text-muted">{lang === 'ar' ? step.roleAr : step.roleEn}</em></span>)}</span> : <span className="text-xs text-muted">{t('billing.auto')}</span>}
                 </span>
                 {editable && (

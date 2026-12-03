@@ -9,6 +9,7 @@ import { Alert, Avatar, Badge, ConfirmDialog, DataTable, RowAction, type Column 
 import { TrashBin } from '@/shared/ui/trash-bin-icon';
 import { useProjectTeam, useRemoveMember } from '../../api';
 import { useProjectKeys } from '../project-access';
+import { useTableView } from '../use-table-view';
 import { AddMemberRow } from './add-member-row';
 import { EditMemberDialog } from './edit-member-dialog';
 
@@ -19,6 +20,7 @@ export function TeamTab({ projectId }: { projectId: string }) {
   const { t, i18n } = useTranslation('projects');
   const { t: tc } = useTranslation();
   const { can } = useProjectKeys(projectId);
+  const tableView = useTableView();
   const team = useProjectTeam(projectId, true);
   const remove = useRemoveMember(projectId);
   const [editing, setEditing] = useState<ProjectMemberDto | null>(null);
@@ -45,7 +47,7 @@ export function TeamTab({ projectId }: { projectId: string }) {
       {can(key('team_add')) && team.data && <AddMemberRow projectId={projectId} team={team.data} />}
       <DataTable<ProjectMemberDto>
         caption={t('settings.tab.team')}
-        view="table"
+        view={tableView}
         rows={team.data?.members}
         isLoading={team.isPending}
         error={team.error}
