@@ -33,6 +33,18 @@ describe('Portfolios: org units designated as portfolios, with their managers (F
     expect(details.body).toMatchObject({ id: made.body.id, projects: [] });
   });
 
+  it('marks the unit as a portfolio in the organization tree, and clears the mark when the designation ends (FR-263)', async () => {
+    const org = await t.factories.org();
+    const agent = await as([...KEYS, CorePermission.OrgView, CorePermission.OrgViewFull]);
+    type TreeNode = { id: string; portfolioId: string | null };
+    const nodeOf = async () => ((await agent.get('/api/org/tree?view=full').expect(200)).body.nodes as TreeNode[]).find((n) => n.id === org.unitA.id);
+    expect((await nodeOf())?.portfolioId).toBeNull();
+    const made = await agent.post('/api/portfolios').send({ orgNodeId: org.unitA.id }).expect(201);
+    expect((await nodeOf())?.portfolioId).toBe(made.body.id);
+    await agent.delete(`/api/portfolios/${made.body.id}`).expect(204);
+    expect((await nodeOf())?.portfolioId).toBeNull();
+  });
+
   it('ends a designation (204) and then answers 404 for it', async () => {
     const org = await t.factories.org();
     const agent = await as();

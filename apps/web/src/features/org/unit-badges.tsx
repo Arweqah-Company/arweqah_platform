@@ -1,4 +1,4 @@
-import { Building2, Link2 } from 'lucide-react';
+import { Briefcase, Building2, Link2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Badge } from '@/shared/ui';
 import { isScheduled, type OrgNode } from './org-model';
@@ -27,6 +27,12 @@ export function StatusBadges({ node }: { node: OrgNode }) {
   ];
   if (marks.length === 0) return <Badge tone="success">{t('status.inForce')}</Badge>;
   return <span className="inline-flex flex-wrap gap-1">{marks.map((m) => <Badge key={m.key} tone={m.tone}>{t(`status.${m.key}`)}</Badge>)}</span>;
+}
+
+/** Marks a unit that is a portfolio of project management. */
+export function PortfolioBadge({ node }: { node: OrgNode }) {
+  const { t } = useTranslation('org');
+  return node.portfolioId ? <Badge tone="info"><Briefcase className="me-1 size-3" aria-hidden />{t('status.portfolio')}</Badge> : null;
 }
 
 /** A unit code, always left to right. */

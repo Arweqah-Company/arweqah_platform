@@ -1,8 +1,10 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { describe, expect, it, vi } from 'vitest';
+import { CorePermission } from '@arweqah-platform/shared';
+
 import { N, orgNodes, orgTree, treeNode } from '../../../test/org-fixtures';
-import { server } from '../../../test/msw';
+import { me, server } from '../../../test/msw';
 import { renderPage } from '../../../test/render';
 import { chooseOption, optionLabels } from '../../../test/select';
 import { EditUnitDialog } from './edit-unit-dialog';
@@ -61,6 +63,36 @@ describe('Move a unit (FR-31, FR-96)', () => {
     fireEvent.click(move);
     await waitFor(() => expect(onClose).toHaveBeenCalled());
     expect(sent).toEqual([{ parentId: null }]);
+  });
+});
+
+describe('Mark a unit as a project portfolio (FR-263)', () => {
+  it('shows the box only to who may designate, designates on save, and un-designates a portfolio', async () => {
+    server.use(http.get('*/api/employees/managers', () => HttpResponse.json([])));
+    const made = capture('post', '*/api/portfolios');
+    capture('put', '*/api/org/nodes/:id');
+    const removed: string[] = [];
+    server.use(http.delete('*/api/portfolios/:id', ({ params }) => { removed.push(String(params.id)); return new HttpResponse(null, { status: 204 }); }));
+    const { unmount } = renderPage(<EditUnitDialog node={node(N.section)} onClose={vi.fn()} />);
+    await screen.findByLabelText('الاسم بالعربية *');
+    expect(screen.queryByLabelText(/هذه الوحدة محفظة مشاريع/)).not.toBeInTheDocument();
+    unmount();
+    const person = me([{ key: CorePermission.PortfoliosDesignate, scope: 'all' }, { key: CorePermission.PortfoliosUndesignate, scope: 'all' }]);
+    server.use(http.get('*/api/me', () => HttpResponse.json(person)));
+    const onClose = vi.fn();
+    const first = renderPage(<EditUnitDialog node={node(N.section)} onClose={onClose} />);
+    fireEvent.click(await screen.findByLabelText(/هذه الوحدة محفظة مشاريع/));
+    fireEvent.click(screen.getByRole('button', { name: 'حفظ' }));
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(made[0]).toEqual({ orgNodeId: N.section });
+    first.unmount();
+    const portfolio = { ...node(N.section), portfolioId: 'pf-1' } as OrgNode;
+    renderPage(<EditUnitDialog node={portfolio} onClose={vi.fn()} />);
+    const box = await screen.findByLabelText(/هذه الوحدة محفظة مشاريع/);
+    expect(box).toBeChecked();
+    fireEvent.click(box);
+    fireEvent.click(screen.getByRole('button', { name: 'حفظ' }));
+    await waitFor(() => expect(removed).toEqual(['pf-1']));
   });
 });
 

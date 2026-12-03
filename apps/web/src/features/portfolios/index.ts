@@ -4,6 +4,8 @@ import { PAGE_MAIN_TARGET, type FeatureModule } from '@/core/feature';
 import ar from './i18n/ar.json';
 import en from './i18n/en.json';
 
+export { useDesignatePortfolio, useUndesignatePortfolio } from './api';
+
 export const portfoliosFeature: FeatureModule = {
   id: 'portfolios',
   routes: [

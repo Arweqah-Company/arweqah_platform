@@ -36,6 +36,7 @@ export const treeNode = (id: string, levelKey: string, parentId: string | null, 
   visibleForCompany: null,
   hasNoLeader: false,
   hasScheduledChange: false,
+  portfolioId: null,
   leaders: [],
   ...extra,
 });

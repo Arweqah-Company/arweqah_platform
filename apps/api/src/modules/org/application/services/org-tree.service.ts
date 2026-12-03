@@ -4,6 +4,7 @@ import { NotFoundError } from '../../../../common/domain/domain-error';
 import type { AccessContext } from '../../../../core/access/domain/access-context';
 import { todayInRiyadh } from '../../../../common/domain/riyadh-date';
 import { EmployeePlacementPort } from '../../domain/contracts/employee-placement.port';
+import { OrgPortfolioFlagsPort } from '../../domain/contracts/org-portfolio-flags.port';
 import { OrgLeaderRepository } from '../../domain/contracts/org-leader.repository';
 import { OrgVersionRepository } from '../../domain/contracts/org-version.repository';
 import { OrgRepository } from '../../domain/contracts/org.repository';
@@ -35,6 +36,8 @@ function subtreeTotals(nodes: readonly NodeView[], direct: ReadonlyMap<string, n
   return totals;
 }
 
+const portfolioOf = (portfolios: ReadonlyMap<string, string>, unitId: string): string | null => portfolios.get(unitId) ?? null;
+
 interface TreeView {
   /** Null = every unit; otherwise the units to show. */
   shown: Set<string> | null;
@@ -47,6 +50,8 @@ interface TreeView {
   scheduled: ReadonlySet<string>;
   /** The leaders and acting leaders in force, by unit. */
   leaders: ReadonlyMap<string, OrgTreeLeaderDto[]>;
+  /** Unit id → portfolio id for the units designated as portfolios. */
+  portfolios: ReadonlyMap<string, string>;
 }
 
 /** What a unit says about itself, apart from the people and titles. */
@@ -80,6 +85,7 @@ export class OrgTreeService {
     private readonly leaderRows: OrgLeaderRepository,
     private readonly leaders: OrgLeadersService,
     private readonly versions: OrgVersionRepository,
+    private readonly portfolioFlags: OrgPortfolioFlagsPort,
   ) {}
 
   async tree(ctx: AccessContext, query: OrgTreeQuery): Promise<OrgTreeDto> {
@@ -92,6 +98,7 @@ export class OrgTreeService {
       company: full ? null : company,
       noLeader,
       scheduled: await this.versions.scheduledNodeIds(todayInRiyadh()),
+      portfolios: await this.portfolioFlags.portfolioByUnit(),
       leaders: await this.leaders.currentByNode(),
     });
     const { levels, rules } = await this.levels.list();
@@ -138,6 +145,7 @@ export class OrgTreeService {
       visibleForCompany: view.compared ? view.compared.has(n.id) : null,
       hasNoLeader: lacking.has(n.id),
       hasScheduledChange: view.scheduled.has(n.id),
+      portfolioId: portfolioOf(view.portfolios, n.id),
       leaders: view.leaders.get(n.id) ?? [],
     }));
   }

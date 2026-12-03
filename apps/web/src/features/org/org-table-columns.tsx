@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { cn } from '@/shared/lib/cn';
 import { Badge, ToneBadge, type Column } from '@/shared/ui';
 import { nodeName, toneOfLevel, type OrgModel, type UnitRowData } from './org-model';
-import { ModeBadge, StatusBadges, UnitCode } from './unit-badges';
+import { ModeBadge, PortfolioBadge, StatusBadges, UnitCode } from './unit-badges';
 
 /** How far a unit is indented by its depth (logical padding, so it follows the reading direction). */
 const INDENT = ['', 'ps-4', 'ps-8', 'ps-12', 'ps-16', 'ps-20', 'ps-24'];
@@ -40,7 +40,7 @@ export function useOrgColumns({ model, selectedId, onSelect }: ColumnOptions): C
     },
     { id: 'code', header: t('table.code'), cell: ({ node }) => (node.code ? <UnitCode code={node.code} /> : <Badge tone="warning">{t('table.noCode')}</Badge>) },
     { id: 'level', header: t('table.type'), cell: (row) => <ToneBadge tone={toneOfLevel(model.levelById.get(row.node.levelId))}>{levelName(row)}</ToneBadge> },
-    { id: 'mode', header: t('table.mode'), cell: ({ node }) => <ModeBadge node={node} /> },
+    { id: 'mode', header: t('table.mode'), cell: ({ node }) => <span className="inline-flex flex-wrap items-center gap-1.5"><ModeBadge node={node} /><PortfolioBadge node={node} /></span> },
     { id: 'leader', header: t('table.leader'), cell: ({ node }) => node.managerName ?? (node.hasNoLeader ? <Badge tone="danger">{t('status.noLeader')}</Badge> : <span className="text-muted">—</span>) },
     { id: 'employees', header: t('table.employees'), cell: ({ node }) => <span dir="ltr">{model.counts.get(node.id) ?? 0}</span> },
     { id: 'titles', header: t('table.titles'), cell: ({ node }) => <span dir="ltr">{node.titles.length}</span> },
