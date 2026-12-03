@@ -14,7 +14,7 @@ export function usePortfolioName(): (p: PortfolioDto) => string {
 }
 
 export const managersOf = (p: PortfolioDto, role: PortfolioManagerRole): PortfolioManagerDto[] => p.managers.filter((m) => m.role === role);
-const names = (list: PortfolioManagerDto[]) => list.map((m) => m.name).join('، ') || '—';
+const names = (list: PortfolioManagerDto[]) => list.map((m) => m.name).join(', ') || '—';
 const managerKey = (m: PortfolioManagerDto) => m.userId ?? m.employeeId ?? m.name;
 
 /** The filter of the list: the portfolio head (every person who manages one). */
