@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ExchangeButtons } from '@/shared/data-exchange/exchange-buttons';
 import { formatDateTime } from '@/shared/lib/format-date';
+import type { ExportColumn } from '@/shared/data-exchange/types';
 import { useListPage } from '@/shared/lib/use-list-page';
 import { Badge, Button, ConfirmDialog, DataTable, DetailsDialog, ListToolbar, type FilterField } from '@/shared/ui';
 import { useProject, useStakeholders } from '../../api';
@@ -19,7 +20,6 @@ import { StakeholderFormDialog } from './stakeholder-form-dialog';
 /** The «Stakeholders» tab: the people of the owner party in this project, with search, an access filter, table or cards, export, and the actions each person's state allows. */
 export function StakeholdersTab({ projectId }: { projectId: string }) {
   const { t } = useTranslation('projects');
-  const { can } = useProjectKeys(projectId);
   const list = useListPage('project-stakeholders');
   const rows = useStakeholders(projectId, { q: list.term || undefined, ...list.filters.values }, true);
   const project = useProject(projectId);
@@ -27,14 +27,8 @@ export function StakeholdersTab({ projectId }: { projectId: string }) {
   const { run, confirm } = useStakeholderActions(projectId, setOpen);
   const { columns, exportColumns } = useStakeholderColumns();
   const data = rows.data ?? [];
-  const confirming = open?.kind === 'confirm' ? open : null;
   const filters: FilterField[] = [{ id: 'access', label: t('stake.accessColumn'), type: 'select', options: STAKEHOLDER_ACCESS.map((a) => ({ value: a, label: t(`stake.accessOption.${a}`) })) }];
-  const actions = (
-    <>
-      <ExchangeButtons can={can} permissions={{ export: PROJECT_KEYS.stakeExport }} exporting={{ columns: exportColumns, filename: 'stakeholders', pageRows: data, total: data.length, loadAll: async () => data }} />
-      {can(PROJECT_KEYS.stakeCreate) && <Button onClick={() => setOpen({ kind: 'form', item: null })}><Plus className="size-4" aria-hidden />{t('stake.add')}</Button>}
-    </>
-  );
+  const actions = <ToolbarActions projectId={projectId} rows={data} exportColumns={exportColumns} onAdd={() => setOpen({ kind: 'form', item: null })} />;
   return (
     <section aria-label={t('shell.tab.stake')} className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -55,7 +49,7 @@ export function StakeholdersTab({ projectId }: { projectId: string }) {
         columns={columns}
       />
       <StakeholderWindows projectId={projectId} clientName={project.data?.client?.name ?? null} open={open} setOpen={setOpen} />
-      <ConfirmDialog open={!!confirming} onOpenChange={(o) => !o && setOpen(null)} tone={confirming?.action === 'regenerate' ? 'primary' : 'danger'} title={confirming ? t(`stake.confirm.${confirming.action}.title`) : ''} description={confirming ? t(`stake.confirm.${confirming.action}.body`, { name: confirming.item.name }) : ''} confirmLabel={confirming ? t(`stake.confirm.${confirming.action}.action`) : ''} onConfirm={async () => { if (confirming) await confirm(confirming.action, confirming.item); }} />
+      <ConfirmWindow open={open} setOpen={setOpen} confirm={confirm} />
     </section>
   );
 }
@@ -82,4 +76,23 @@ function StakeholderView({ item, onClose }: { item: StakeholderDto; onClose: () 
       onClose={onClose}
     />
   );
+}
+
+function ToolbarActions({ projectId, rows, exportColumns, onAdd }: { projectId: string; rows: StakeholderDto[]; exportColumns: ExportColumn<StakeholderDto>[]; onAdd: () => void }) {
+  const { t } = useTranslation('projects');
+  const { can } = useProjectKeys(projectId);
+  return (
+    <>
+      <ExchangeButtons can={can} permissions={{ export: PROJECT_KEYS.stakeExport }} exporting={{ columns: exportColumns, filename: 'stakeholders', pageRows: rows, total: rows.length, loadAll: async () => rows }} />
+      {can(PROJECT_KEYS.stakeCreate) && <Button onClick={onAdd}><Plus className="size-4" aria-hidden />{t('stake.add')}</Button>}
+    </>
+  );
+}
+
+/** Delete, withdraw access and regenerate the password each ask first. */
+function ConfirmWindow({ open, setOpen, confirm }: { open: StakeholderOpen; setOpen: (o: StakeholderOpen) => void; confirm: (action: 'delete' | 'revoke' | 'regenerate', item: StakeholderDto) => Promise<void> }) {
+  const { t } = useTranslation('projects');
+  const confirming = open?.kind === 'confirm' ? open : null;
+  const text = (part: string) => (confirming ? t(`stake.confirm.${confirming.action}.${part}`, { name: confirming.item.name }) : '');
+  return <ConfirmDialog open={!!confirming} onOpenChange={(o) => !o && setOpen(null)} tone={confirming?.action === 'regenerate' ? 'primary' : 'danger'} title={text('title')} description={text('body')} confirmLabel={text('action')} onConfirm={async () => { if (confirming) await confirm(confirming.action, confirming.item); }} />;
 }
