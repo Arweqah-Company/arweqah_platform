@@ -110,5 +110,35 @@
       "deleted": "Deleted items",
       "details": "Project details"
     }
-  }
+  },
+  "team": {
+    "member": "Member",
+    "role": "Role",
+    "startsOn": "Starts on",
+    "employee": "Employee",
+    "add": "Add member",
+    "added": "The member was added to the team.",
+    "changed": "The member's role was changed.",
+    "removed": "The member was removed from the team.",
+    "empty": "No team members yet.",
+    "editTitle": "Edit the role of {{name}}",
+    "removeAction": "Remove",
+    "removeTitle": "Remove a member",
+    "removeBody": "“{{name}}” will be removed from the project team.",
+    "readOnly": "Your role in this project does not allow adding or editing members."
+  },
+  "log": {
+    "who": "By",
+    "what": "Event",
+    "when": "When",
+    "searchLabel": "Search the log",
+    "searchPlaceholder": "Search by name or event",
+    "empty": "No events yet.",
+    "event": {
+      "member_added": "Added “{{name}}” to the team as “{{role}}”",
+      "member_changed": "Changed the role of “{{name}}” to “{{role}}”",
+      "member_removed": "Removed “{{name}}” from the team"
+    }
+  },
+  "noSettingsAccess": "Your role in this project gives no settings tab."
 }

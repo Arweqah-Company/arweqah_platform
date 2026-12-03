@@ -2,9 +2,21 @@ import { forwardRef, Module, OnModuleInit } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { AccessModule } from '../../core/access/access.module';
 import { PermissionCatalog } from '../../core/access/application/permission-catalog';
+import { ProjectRolesModule } from '../project-roles/project-roles.module';
 import { ClientsModule } from '../clients/clients.module';
 import { PortfoliosModule } from '../portfolios/portfolios.module';
+import { ProjectAccessService } from './application/services/project-access.service';
+import { ProjectActivityService } from './application/services/project-activity.service';
+import { ProjectTeamService } from './application/services/project-team.service';
 import { ProjectsService } from './application/services/projects.service';
+import { ProjectActivityRepository } from './domain/contracts/project-activity.repository';
+import { ProjectMemberRepository } from './domain/contracts/project-member.repository';
+import { ProjectActivity } from './domain/entities/project-activity.entity';
+import { ProjectMember } from './domain/entities/project-member.entity';
+import { ProjectRoleUsageAdapter } from './infrastructure/adapters/project-role-usage.adapter';
+import { TypeOrmProjectActivityRepository } from './infrastructure/repositories/typeorm-project-activity.repository';
+import { TypeOrmProjectMemberRepository } from './infrastructure/repositories/typeorm-project-member.repository';
+import { ProjectTeamController } from './presentation/controllers/project-team.controller';
 import { ProjectContractRepository } from './domain/contracts/project-contract.repository';
 import { ProjectRepository } from './domain/contracts/project.repository';
 import { ProjectContract } from './domain/entities/project-contract.entity';
@@ -18,10 +30,10 @@ import { ProjectsController } from './presentation/controllers/projects.controll
 
 /** The projects: the «Projects» page of the project management menu (phase 1: the list and the form; the interior comes in phase 2). It answers the clients and portfolios modules about their projects. */
 @Module({
-  imports: [TypeOrmModule.forFeature([Project, ProjectContract]), AccessModule, forwardRef(() => ClientsModule), forwardRef(() => PortfoliosModule)],
-  controllers: [ProjectsController],
-  providers: [ProjectsService, ProjectClientsUsageAdapter, ProjectPortfolioStatsAdapter, { provide: ProjectRepository, useClass: TypeOrmProjectRepository }, { provide: ProjectContractRepository, useClass: TypeOrmProjectContractRepository }],
-  exports: [ProjectClientsUsageAdapter, ProjectPortfolioStatsAdapter],
+  imports: [TypeOrmModule.forFeature([Project, ProjectContract, ProjectMember, ProjectActivity]), AccessModule, forwardRef(() => ClientsModule), forwardRef(() => PortfoliosModule), forwardRef(() => ProjectRolesModule)],
+  controllers: [ProjectsController, ProjectTeamController],
+  providers: [ProjectsService, ProjectTeamService, ProjectAccessService, ProjectActivityService, ProjectRoleUsageAdapter, { provide: ProjectMemberRepository, useClass: TypeOrmProjectMemberRepository }, { provide: ProjectActivityRepository, useClass: TypeOrmProjectActivityRepository }, ProjectClientsUsageAdapter, ProjectPortfolioStatsAdapter, { provide: ProjectRepository, useClass: TypeOrmProjectRepository }, { provide: ProjectContractRepository, useClass: TypeOrmProjectContractRepository }],
+  exports: [ProjectClientsUsageAdapter, ProjectPortfolioStatsAdapter, ProjectRoleUsageAdapter],
 })
 export class ProjectsModule implements OnModuleInit {
   constructor(private readonly catalog: PermissionCatalog) {}

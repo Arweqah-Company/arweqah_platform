@@ -12,8 +12,10 @@ import { ProjectRepository } from '../../domain/contracts/project.repository';
 import { ProjectClientUnknownError, ProjectCodeTakenError, ProjectContractValueLockedError, ProjectManagerUnknownError, ProjectPortfolioUnknownError } from '../../domain/errors/project.errors';
 import type { ProjectView } from '../../domain/types/project.types';
 import { PROJECT_AUDIT } from '../messages/project.messages';
+import { ProjectTeamService } from './project-team.service';
 import { matchesProject, toProjectDto, type ProjectNames } from '../transformers/project.transformer';
 
+const today = () => new Date().toISOString().slice(0, 10);
 const person = (p: { nameAr: string; nameEn: string }) => ({ nameAr: p.nameAr, nameEn: p.nameEn });
 
 /** The projects of phase 1: the list with its filters, and add / edit / delete. The interior of a project (phase 2) is not here. */
@@ -25,6 +27,7 @@ export class ProjectsService {
     private readonly clients: ClientsService,
     private readonly portfolios: PortfoliosService,
     private readonly people: PeopleLookupService,
+    private readonly team: ProjectTeamService,
     private readonly tx: TransactionRunner,
     private readonly events: EventEmitter2,
   ) {}
@@ -58,6 +61,7 @@ export class ProjectsService {
     const id = await this.tx.run(async (tx) => {
       const created = await this.repo.insert(data, tx);
       if (contract) await this.contracts.save(created, contract, tx);
+      await this.team.ensureManager(created, data.managerUserId, data.startDate ?? today(), tx);
       return created;
     });
     this.audit(actorId, PROJECT_AUDIT.created, id, { name: input.name });
@@ -72,6 +76,7 @@ export class ProjectsService {
     await this.tx.run(async (tx) => {
       await this.repo.update(id, data, tx);
       if (contract) await this.contracts.save(id, contract, tx);
+      await this.team.ensureManager(id, data.managerUserId, today(), tx);
     });
     this.audit(actorId, PROJECT_AUDIT.updated, id, { name: input.name });
     return this.get(id);

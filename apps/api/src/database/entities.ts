@@ -52,7 +52,9 @@ import { CLIENT_ENTITIES } from '../modules/clients/domain/entities/client.entit
 import { STAGE_LIST_ENTITIES } from '../modules/stage-lists/domain/entities/stage-template.entity';
 import { PORTFOLIO_ENTITIES } from '../modules/portfolios/domain/entities/portfolio.entity';
 import { PROJECT_ROLE_ENTITIES } from '../modules/project-roles/domain/entities/project-role.entity';
+import { ProjectActivity } from '../modules/projects/domain/entities/project-activity.entity';
 import { ProjectContract } from '../modules/projects/domain/entities/project-contract.entity';
+import { ProjectMember } from '../modules/projects/domain/entities/project-member.entity';
 import { PROJECT_ENTITIES } from '../modules/projects/domain/entities/project.entity';
 import { PROJECT_DOCUMENT_ENTITIES } from '../modules/project-documents/domain/entities/project-document-type.entity';
 import { EXPENSE_ENTITIES } from '../modules/expense-items/domain/entities/expense-category.entity';
@@ -124,6 +126,8 @@ export const ENTITIES = [
   ...PROJECT_ROLE_ENTITIES,
   ...PROJECT_ENTITIES,
   ProjectContract,
+  ProjectMember,
+  ProjectActivity,
   ...EXPENSE_ENTITIES,
   ...TASK_ENTITIES,
   ...TASK_COMMENT_ENTITIES,

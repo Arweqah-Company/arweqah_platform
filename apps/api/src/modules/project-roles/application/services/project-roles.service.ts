@@ -27,6 +27,11 @@ export class ProjectRolesService {
     return Promise.all((await this.repo.list()).map((r) => this.toDto(r)));
   }
 
+  /** The seeded role that comes first is the project manager's: it is given to a project's manager automatically. */
+  async managerRoleId(): Promise<string | null> {
+    return (await this.repo.list()).find((r) => r.isSystem)?.id ?? null;
+  }
+
   async create(name: string, actorId: string): Promise<ProjectRoleDto> {
     if (await this.repo.nameTaken(name)) throw new ProjectRoleNameTakenError();
     const id = await this.tx.run((tx) => this.repo.insert(name, false, tx));

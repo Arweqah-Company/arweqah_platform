@@ -1,4 +1,4 @@
-import type { PortfolioPersonDto, ProjectDto, ProjectOptionsDto, UpsertProjectInput } from '@arweqah-platform/shared';
+import type { AddMemberInput, EditMemberInput, PortfolioPersonDto, ProjectAccessDto, ProjectActivityDto, ProjectDto, ProjectOptionsDto, ProjectTeamDto, UpsertProjectInput } from '@arweqah-platform/shared';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '@/core/api/api-client';
 
@@ -25,3 +25,23 @@ export const useDeleteProject = () => useProjectMutation((id: string) => apiClie
 
 /** One project for its page (the hero and the details). */
 export const useProject = (id: string | undefined) => useQuery({ queryKey: ['projects', 'one', id], enabled: !!id, queryFn: () => apiClient.get<ProjectDto>(`/projects/${id}`) });
+
+/** What the signed-in person may do inside this project (the keys of their team role there). */
+export const useProjectAccess = (id: string | undefined) => useQuery({ queryKey: ['projects', 'access', id], enabled: !!id, queryFn: () => apiClient.get<ProjectAccessDto>(`/projects/${id}/access`) });
+export const useProjectTeam = (id: string, enabled: boolean) => useQuery({ queryKey: ['projects', 'team', id], enabled, queryFn: () => apiClient.get<ProjectTeamDto>(`/projects/${id}/members`) });
+export const useProjectActivity = (id: string, enabled: boolean) => useQuery({ queryKey: ['projects', 'activity', id], enabled, queryFn: () => apiClient.get<ProjectActivityDto[]>(`/projects/${id}/activity`) });
+
+/** A team change reads the team again, then the project log and the person's own access (they may have changed their own role) are read again. */
+function useTeamMutation<TIn>(projectId: string, fn: (input: TIn) => Promise<unknown>) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: fn,
+    onSuccess: () => {
+      return Promise.all([client.invalidateQueries({ queryKey: ['projects', 'team', projectId] }), client.invalidateQueries({ queryKey: ['projects', 'activity', projectId] }), client.invalidateQueries({ queryKey: ['projects', 'access', projectId] }), client.invalidateQueries({ queryKey: ['project-roles'] })]);
+    },
+  });
+}
+
+export const useAddMember = (projectId: string) => useTeamMutation(projectId, (input: AddMemberInput) => apiClient.post<ProjectTeamDto>(`/projects/${projectId}/members`, input));
+export const useEditMember = (projectId: string) => useTeamMutation(projectId, ({ id, ...input }: EditMemberInput & { id: string }) => apiClient.put<ProjectTeamDto>(`/projects/${projectId}/members/${id}`, input));
+export const useRemoveMember = (projectId: string) => useTeamMutation(projectId, (id: string) => apiClient.delete(`/projects/${projectId}/members/${id}`));
