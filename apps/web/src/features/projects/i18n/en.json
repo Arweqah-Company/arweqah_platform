@@ -158,7 +158,9 @@
       "stakeholder_access_revoked": "Withdrew the access of “{{name}}” to the link",
       "stakeholder_password_regenerated": "Regenerated the password of “{{name}}”",
       "file_added": "Added “{{name}}” to the document “{{document}}”",
-      "file_deleted": "Deleted “{{name}}”"
+      "file_deleted": "Deleted “{{name}}”",
+      "plan_saved": "The plan was saved ({{count}} rows)",
+      "plan_progress_updated": "Progress of “{{name}}” updated from {{from}}% to {{to}}%"
     }
   },
   "noSettingsAccess": "Your role in this project gives no settings tab.",
@@ -369,5 +371,53 @@
   "owner": {
     "title": "Owner party",
     "soon": "The owner link and its settings are built with the owner portal. Until then the stakeholders' data is managed from the «Stakeholders» tab."
+  },
+  "plan": {
+    "empty": "This project has no plan yet.",
+    "search": "Search the plan",
+    "expandAll": "Expand all",
+    "collapseAll": "Collapse all",
+    "expand": "Expand “{{name}}”",
+    "collapse": "Collapse “{{name}}”",
+    "milestone": "Milestone",
+    "complete": "“{{name}}” is complete",
+    "progressOf": "Progress of “{{name}}”",
+    "markedDone": "Marked complete",
+    "markedOpen": "Progress set back to 0%",
+    "progressSet": "Progress updated to {{n}}%",
+    "views": {
+      "label": "Plan view",
+      "all": "Full plan",
+      "deliverables": "Deliverables",
+      "late": "Late",
+      "owner": "With the owner",
+      "mine": "Assigned to me"
+    },
+    "stats": {
+      "title": "Plan figures",
+      "progress": "Plan progress",
+      "activities": "Activities",
+      "activitiesHint": "{{done}} done · {{late}} late",
+      "milestone": "Nearest milestone",
+      "end": "Plan end against project end",
+      "over": "Passes the project end {{end}} by {{n}} days",
+      "withProject": "Ends with the project",
+      "spare": "{{n}} days to spare"
+    },
+    "col": {
+      "item": "Item",
+      "assignee": "In charge",
+      "start": "Planned start",
+      "end": "Planned end",
+      "days": "Days",
+      "progress": "Progress",
+      "status": "Status"
+    },
+    "status": {
+      "not_started": "Not started",
+      "in_progress": "In progress",
+      "done": "Done",
+      "late": "Late"
+    }
   }
 }

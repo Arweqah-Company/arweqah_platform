@@ -158,7 +158,9 @@
       "stakeholder_access_revoked": "سُحب وصول «{{name}}» إلى الرابط",
       "stakeholder_password_regenerated": "أُعيد توليد كلمة سر «{{name}}»",
       "file_added": "أُضيف «{{name}}» إلى الوثيقة «{{document}}»",
-      "file_deleted": "حُذف «{{name}}»"
+      "file_deleted": "حُذف «{{name}}»",
+      "plan_saved": "حُفظت الخطة ({{count}} صف)",
+      "plan_progress_updated": "حُدّث إنجاز «{{name}}» من {{from}}% إلى {{to}}%"
     }
   },
   "noSettingsAccess": "دورك في هذا المشروع لا يتيح أي تبويب من الإعدادات.",
@@ -369,5 +371,53 @@
   "owner": {
     "title": "الجهة المالكة",
     "soon": "يُبنى رابط الجهة المالكة وإعداداته مع بوابة الجهة المالكة. إلى ذلك الحين تُدار بيانات أصحاب المصلحة من تبويب «أصحاب المصلحة»."
+  },
+  "plan": {
+    "empty": "لا خطة لهذا المشروع بعد.",
+    "search": "بحث في الخطة",
+    "expandAll": "توسيع الكل",
+    "collapseAll": "طي الكل",
+    "expand": "فتح «{{name}}»",
+    "collapse": "طي «{{name}}»",
+    "milestone": "معلم",
+    "complete": "«{{name}}» مكتمل",
+    "progressOf": "إنجاز «{{name}}»",
+    "markedDone": "تم تعليمه مكتملًا",
+    "markedOpen": "أُعيد إنجازه إلى 0%",
+    "progressSet": "تم تحديث الإنجاز إلى {{n}}%",
+    "views": {
+      "label": "عرض الخطة",
+      "all": "الخطة الكاملة",
+      "deliverables": "المخرجات",
+      "late": "المتأخر",
+      "owner": "لدى الجهة",
+      "mine": "المسند لي"
+    },
+    "stats": {
+      "title": "أرقام الخطة",
+      "progress": "إنجاز الخطة",
+      "activities": "الأنشطة",
+      "activitiesHint": "{{done}} مكتمل · {{late}} متأخر",
+      "milestone": "أقرب معلم",
+      "end": "نهاية الخطة مقابل نهاية المشروع",
+      "over": "تتجاوز نهاية المشروع {{end}} بـ {{n}} يوم",
+      "withProject": "تنتهي مع المشروع",
+      "spare": "فائض {{n}} يوم"
+    },
+    "col": {
+      "item": "البند",
+      "assignee": "المسؤول",
+      "start": "بداية مخططة",
+      "end": "نهاية مخططة",
+      "days": "المدة",
+      "progress": "الإنجاز",
+      "status": "الحالة"
+    },
+    "status": {
+      "not_started": "لم يبدأ",
+      "in_progress": "قيد التنفيذ",
+      "done": "مكتمل",
+      "late": "متأخر"
+    }
   }
 }

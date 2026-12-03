@@ -13,7 +13,7 @@ export interface ProjectTab {
 
 export const PROJECT_TABS: ProjectTab[] = [
   { id: 'overview', labelKey: 'shell.tab.overview', built: true, permission: CorePermission.ProjectsOverviewView, fixed: true },
-  { id: 'plan', labelKey: 'shell.tab.plan', built: false },
+  { id: 'plan', labelKey: 'shell.tab.plan', built: true, permission: CorePermission.ProjectsPlanView },
   { id: 'requests', labelKey: 'shell.tab.requests', built: false },
   { id: 'files', labelKey: 'shell.tab.files', built: true, permission: CorePermission.ProjectsFilesView },
   { id: 'payments', labelKey: 'shell.tab.payments', built: false },

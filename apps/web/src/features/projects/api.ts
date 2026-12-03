@@ -1,4 +1,4 @@
-import type { DeletedItemDto, InvoiceSettingsDto, ProjectSettingsInput, ProjectFilesDto, StakeholderDto, StakeholderInput, StakeholderPasswordDto, MoveStageResultDto, ProjectStagesDto, SkipItemInput, UpsertStageListInput, AddMemberInput, EditMemberInput, PortfolioPersonDto, ProjectAccessDto, ProjectActivityDto, ProjectDto, ProjectOptionsDto, ProjectTeamDto, UpsertProjectInput } from '@arweqah-platform/shared';
+import type { PlanDto, DeletedItemDto, InvoiceSettingsDto, ProjectSettingsInput, ProjectFilesDto, StakeholderDto, StakeholderInput, StakeholderPasswordDto, MoveStageResultDto, ProjectStagesDto, SkipItemInput, UpsertStageListInput, AddMemberInput, EditMemberInput, PortfolioPersonDto, ProjectAccessDto, ProjectActivityDto, ProjectDto, ProjectOptionsDto, ProjectTeamDto, UpsertProjectInput } from '@arweqah-platform/shared';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '@/core/api/api-client';
 
@@ -144,3 +144,17 @@ export function useRestoreItem(projectId: string) {
 
 /** «Required» of one document type for this project only. */
 export const useSetRequired = (projectId: string) => useFilesMutation(projectId, ({ code, required }: { code: string; required: boolean }) => apiClient.put(`/projects/${projectId}/files/documents/${code}/required`, { required }));
+
+export const usePlan = (projectId: string, enabled: boolean) => useQuery({ queryKey: ['projects', 'plan', projectId], enabled, queryFn: () => apiClient.get<PlanDto>(`/projects/${projectId}/plan`) });
+
+/** The progress of one item with nothing under it: saved at once; the answer is the plan with its totals. */
+export function useSetPlanProgress(projectId: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ itemId, progress }: { itemId: string; progress: number }) => apiClient.put<PlanDto>(`/projects/${projectId}/plan/items/${itemId}/progress`, { progress }),
+    onSuccess: (plan) => {
+      client.setQueryData(['projects', 'plan', projectId], plan);
+      return client.invalidateQueries({ queryKey: ['projects', 'activity', projectId] });
+    },
+  });
+}

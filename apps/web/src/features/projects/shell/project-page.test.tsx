@@ -46,7 +46,7 @@ describe('The project page (FR-265)', () => {
   });
 
   it('a link to a tab that is not built goes to the overview', async () => {
-    open('/projects/p1/plan');
+    open('/projects/p1/payments');
     expect(await screen.findByRole('heading', { level: 1, name: 'مشروع التمكين' })).toBeInTheDocument();
     expect(await screen.findByRole('link', { name: 'نظرة عامة' })).toHaveAttribute('aria-current', 'page');
   });
