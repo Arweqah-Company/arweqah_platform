@@ -1,5 +1,5 @@
-import type { PlanItemInput, PlanItemStatus, PlanRowDto } from '@arweqah-platform/shared';
-import type { PlanItemView } from '../types/project-plan.types';
+/** The rules of the plan tree, shared by the API (when a plan is saved and read) and the screen (while a plan is being edited), so both give the same numbering, totals and verdicts. */
+import type { PlanItemInput, PlanItemStatus, PlanRowDto, PlanStoredItem } from './plan';
 
 /** What is wrong with a plan being saved: the first row, a level that skips, a level deeper than the project's last level, a leaf without dates or with the end before the start. */
 export type PlanProblem = { code: 'PLAN_FIRST_LEVEL' | 'PLAN_LEVEL_SKIP' | 'PLAN_LEVEL_TOO_DEEP' | 'PLAN_DATES_REQUIRED' | 'PLAN_DATES_ORDER'; row: number };
@@ -72,13 +72,13 @@ function totalOf(row: PlanRowDto, leaves: PlanRowDto[]): void {
 }
 
 /** What a leaf with both dates adds: its days and its status. */
-function leafFacts(item: PlanItemView, leaf: boolean, today: string): Pick<PlanRowDto, 'days' | 'status'> {
+function leafFacts(item: PlanStoredItem, leaf: boolean, today: string): Pick<PlanRowDto, 'days' | 'status'> {
   if (!leaf || !item.start || !item.end) return { days: 0, status: null };
   return { days: dayNumber(item.end) - dayNumber(item.start) + 1, status: statusOf({ progress: item.progress, start: item.start, end: item.end }, today) };
 }
 
 /** One stored row as the screen shows it, with its numbering; a parent's totals are filled in after. */
-function toRow(item: PlanItemView, leaf: boolean, wbs: string, facts: { today: string; person: Person | undefined }): PlanRowDto {
+function toRow(item: PlanStoredItem, leaf: boolean, wbs: string, facts: { today: string; person: Person | undefined }): PlanRowDto {
   return {
     id: item.id, parentId: item.parentId, level: item.level, wbs, name: item.name, leaf,
     start: leaf ? item.start : null, end: leaf ? item.end : null, progress: leaf ? item.progress : 0,
@@ -88,7 +88,7 @@ function toRow(item: PlanItemView, leaf: boolean, wbs: string, facts: { today: s
 }
 
 /** The rows as the screen shows them: numbering (1, 1.1, 1.1.1), leaves, a parent's totals from its leaves, and the status of each leaf. */
-export function computeRows(items: PlanItemView[], today: string, people: Map<string, Person>): PlanRowDto[] {
+export function computeRows(items: PlanStoredItem[], today: string, people: Map<string, Person>): PlanRowDto[] {
   const counters = [0, 0, 0, 0];
   const rows = items.map((item, index) => {
     counters[item.level] = (counters[item.level] ?? 0) + 1;

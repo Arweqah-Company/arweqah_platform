@@ -5,16 +5,16 @@ import { useTestApp } from './setup/test-app';
 
 const UNKNOWN = '00000000-0000-4000-8000-000000000999';
 const row = (level: number, name: string, extra: Record<string, unknown> = {}) => ({ level, name, ...extra });
-const leaf = (level: number, name: string, start: string, end: string, extra: Record<string, unknown> = {}) => row(level, name, { start, end, ...extra });
+const leaf = (level: number, name: string, dates: [start: string, end: string], extra: Record<string, unknown> = {}) => row(level, name, { start: dates[0], end: dates[1], ...extra });
 const PLAN: SavePlanInput = {
   items: [
     row(0, 'المرحلة الأولى: التأسيس'),
     row(1, 'دليل تأسيس وحدات المشاركة'),
     row(2, 'صياغة الدليل'),
-    leaf(3, 'جمع المتطلبات', '2026-11-24', '2026-11-30', { progress: 100 }),
-    leaf(3, 'كتابة المسودة', '2026-12-01', '2026-12-10', { progress: 40 }),
+    leaf(3, 'جمع المتطلبات', ['2026-11-24', '2026-11-30'], { progress: 100 }),
+    leaf(3, 'كتابة المسودة', ['2026-12-01', '2026-12-10'], { progress: 40 }),
     row(2, 'المراجعة والاعتماد'),
-    leaf(3, 'اعتماد الجهة المالكة', '2026-12-15', '2026-12-22', { milestone: true }),
+    leaf(3, 'اعتماد الجهة المالكة', ['2026-12-15', '2026-12-22'], { milestone: true }),
   ],
 } as unknown as SavePlanInput;
 
@@ -49,23 +49,23 @@ describe('Project plan: the tree, the totals and the progress (FR-266)', () => {
     expect((await put([row(1, 'ليس مرحلة')]).expect(422)).body).toMatchObject({ code: 'PLAN_FIRST_LEVEL', details: { row: 1 } });
     expect((await put([row(0, 'أ'), row(2, 'قفز')]).expect(422)).body.code).toBe('PLAN_LEVEL_SKIP');
     expect((await put([row(0, 'أ'), row(1, 'ب')]).expect(422)).body.code).toBe('PLAN_DATES_REQUIRED');
-    expect((await put([row(0, 'أ'), leaf(1, 'ب', '2026-12-05', '2026-12-01')]).expect(422)).body.code).toBe('PLAN_DATES_ORDER');
+    expect((await put([row(0, 'أ'), leaf(1, 'ب', ['2026-12-05', '2026-12-01'])]).expect(422)).body.code).toBe('PLAN_DATES_ORDER');
     await put([row(0, '')]).expect(400);
     await put([{ ...row(0, 'أ'), extra: 1 }]).expect(400);
-    await put([leaf(0, 'أ', '2026/12/01', '2026-12-05')]).expect(400);
+    await put([leaf(0, 'أ', ['2026/12/01', '2026-12-05'])]).expect(400);
   });
 
   it('FR-266: the last level of the project is enforced: with «general activity» a fourth level is refused (422)', async () => {
     const { agent, base } = await world();
     await agent.put(`${base}/settings`).send({ planLastLevel: 2, hiddenSections: [] }).expect(204);
     expect((await agent.put(`${base}/plan`).send(PLAN).expect(422)).body.code).toBe('PLAN_LEVEL_TOO_DEEP');
-    await agent.put(`${base}/plan`).send({ items: [row(0, 'أ'), row(1, 'ب'), leaf(2, 'ج', '2026-12-01', '2026-12-05')] }).expect(200);
+    await agent.put(`${base}/plan`).send({ items: [row(0, 'أ'), row(1, 'ب'), leaf(2, 'ج', ['2026-12-01', '2026-12-05'])] }).expect(200);
   });
 
   it('FR-266: the person in charge must be on the team (422), and shows by name', async () => {
     const { agent, base, manager } = await world();
     const stranger = await t.factories.user();
-    const body = (who: string) => ({ items: [row(0, 'أ'), leaf(1, 'ب', '2026-12-01', '2026-12-05', { assigneeUserId: who })] });
+    const body = (who: string) => ({ items: [row(0, 'أ'), leaf(1, 'ب', ['2026-12-01', '2026-12-05'], { assigneeUserId: who })] });
     expect((await agent.put(`${base}/plan`).send(body(stranger.id)).expect(422)).body.code).toBe('PROJECT_PLAN_ASSIGNEE_NOT_MEMBER');
     const saved = (await agent.put(`${base}/plan`).send(body(manager.id)).expect(200)).body as PlanDto;
     expect(saved.rows[1]?.assignee?.userId).toBe(manager.id);

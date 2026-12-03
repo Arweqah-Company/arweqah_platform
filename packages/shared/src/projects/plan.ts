@@ -53,3 +53,16 @@ export interface PlanDto {
   /** Today (Riyadh) the statuses were computed for. */
   today: string;
 }
+
+/** A plan item as stored: what the rules need to number and total the tree. */
+export interface PlanStoredItem {
+  id: string;
+  parentId: string | null;
+  level: number;
+  name: string;
+  start: string | null;
+  end: string | null;
+  progress: number;
+  assigneeUserId: string | null;
+  milestone: boolean;
+}

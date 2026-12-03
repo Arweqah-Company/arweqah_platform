@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
-import { projectKeyOf, type PlanDto, type PlanProgressInput, type SavePlanInput } from '@arweqah-platform/shared';
+import { checkPlan, computeRows, isLeaf, parentIndexes, projectKeyOf, type PlanDto, type PlanProgressInput, type SavePlanInput } from '@arweqah-platform/shared';
 import { TransactionRunner } from '../../../../common/application/transaction-runner';
 import { NotFoundError } from '../../../../common/domain/domain-error';
 import { todayInRiyadh } from '../../../../common/domain/riyadh-date';
@@ -9,7 +9,6 @@ import { ProjectMemberRepository } from '../../domain/contracts/project-member.r
 import { ProjectPlanRepository } from '../../domain/contracts/project-plan.repository';
 import { ProjectRepository } from '../../domain/contracts/project.repository';
 import { ProjectPlanAssigneeError, ProjectPlanInvalidError, ProjectPlanItemNotLeafError } from '../../domain/errors/project.errors';
-import { checkPlan, computeRows, isLeaf, parentIndexes } from '../../domain/rules/plan-tree';
 import type { PlanItemWrite } from '../../domain/types/project-plan.types';
 import { PROJECT_AUDIT, PROJECT_LOG } from '../messages/project.messages';
 import { ProjectAccessService } from './project-access.service';
