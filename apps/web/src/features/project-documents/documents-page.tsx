@@ -32,7 +32,7 @@ export function DocumentsPage() {
   const rows = narrowDocuments(documents.data, list.term, { section: list.filters.values.section, required: list.filters.values.required }, sectionName);
   return (
     <>
-      <PageHeader title={t('title')} description={t('description')} actions={<Can permission={CorePermission.ProjectDocumentsCreate}><Button onClick={() => setOpen({ kind: 'edit', document: null })}><Plus className="size-4" aria-hidden />{t('add')}</Button></Can>} />
+      <PageHeader title={t('title')} description={t('subtitle')} actions={<Can permission={CorePermission.ProjectDocumentsCreate}><Button onClick={() => setOpen({ kind: 'edit', document: null })}><Plus className="size-4" aria-hidden />{t('add')}</Button></Can>} />
       <DataTable<ProjectDocumentDto>
         listKey="project-documents"
         caption={t('title')}

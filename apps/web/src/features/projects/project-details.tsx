@@ -2,7 +2,7 @@ import { CorePermission, type ProjectDto } from '@arweqah-platform/shared';
 import { useTranslation } from 'react-i18next';
 import { Can } from '@/core/permissions/can';
 import { Badge, Button, DetailsDialog } from '@/shared/ui';
-import { useStageLabel } from './project-list';
+import { HEALTH_TONE, useStageLabel } from './project-list';
 
 /** A project's facts (its interior comes in phase 2): code, client, portfolio, manager, dates and stage. */
 export function ProjectDetails({ project, onEdit, onClose }: { project: ProjectDto; onEdit: () => void; onClose: () => void }) {
@@ -22,7 +22,7 @@ export function ProjectDetails({ project, onEdit, onClose }: { project: ProjectD
         [t('start'), project.startDate ? <span dir="ltr">{project.startDate}</span> : null],
         [t('end'), project.endDate ? <span dir="ltr">{project.endDate}</span> : null],
         [t('stage'), stage(project.stage)],
-        [t('health'), <Badge tone="success">{t(`healthOf.${project.health}`)}</Badge>],
+        [t('health'), <Badge tone={HEALTH_TONE[project.health]}>{t(`healthOf.${project.health}`)}</Badge>],
       ]}
       onClose={onClose}
       footer={<Can permission={CorePermission.ProjectsUpdate}><Button onClick={onEdit}>{tc('actions.edit')}</Button></Can>}

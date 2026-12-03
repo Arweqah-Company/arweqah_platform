@@ -4,7 +4,7 @@ import type { ExportColumn } from '@/shared/data-exchange/types';
 import { formatNumber } from '@/shared/lib/format-number';
 import { Badge, type Column, type FilterField } from '@/shared/ui';
 
-const HEALTH_TONE = { on_track: 'success', at_risk: 'warning', off_track: 'danger' } as const;
+export const HEALTH_TONE = { on_track: 'success', at_risk: 'warning', off_track: 'danger' } as const;
 
 const pick = (lang: string, p: { nameAr: string; nameEn: string } | null | undefined) => (p ? (lang === 'ar' ? p.nameAr : p.nameEn) || p.nameAr : '—');
 
