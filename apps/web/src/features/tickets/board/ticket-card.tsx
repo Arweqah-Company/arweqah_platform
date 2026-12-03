@@ -49,7 +49,7 @@ export function TicketCard({ ticket, targets, onMove, selection }: Props) {
       <TicketCardBody ticket={ticket} />
       {ticket.canArchive && (
         <div className="mt-2 flex items-center justify-between gap-2 border-t border-neutral-200 pt-2">
-          {selection && <label className="flex items-center gap-2 text-xs text-muted"><input type="checkbox" className="size-5 accent-petrol-800" checked={selection.selected} onChange={selection.onToggle} />{t('archive.selectCard', { title: ticket.title })}</label>}
+          {selection && <label className="flex items-center gap-2 text-xs text-muted"><input type="checkbox" className="size-5 accent-petrol-800" checked={selection.selected} onChange={selection.onToggle} />{t('archive.selectCard')}</label>}
           <span className="ms-auto"><TicketRowArchive ticket={ticket} archived={false} /></span>
         </div>
       )}

@@ -6,7 +6,9 @@ import { TransactionRunner, type TransactionContext } from '../../../../common/a
 import { AUDIT_EVENT, type AuditEvent } from '../../../../core/audit/application/audit.events';
 import { JobScheduler } from '../../../../core/messaging/application/outbox';
 import { TicketArchiveRepository } from '../../domain/contracts/ticket-archive.repository';
+import { TicketRatingRepository } from '../../domain/contracts/ticket-rating.repository';
 import { TicketRepository } from '../../domain/contracts/ticket.repository';
+import { ForbiddenError } from '../../../../common/domain/domain-error';
 import { ReopenWindowExpiredError, TicketRevisionConflictError, TicketStateInvalidError } from '../../domain/errors/ticket.errors';
 import { abilitiesFor, nextState, reopenDaysLeft, type TicketAction } from '../../domain/rules/ticket-lifecycle.rules';
 import type { TicketPatch, TicketRow, TicketViewer } from '../../domain/types/ticket.types';
@@ -16,6 +18,12 @@ import { TicketNotifier } from './ticket-notifier.service';
 
 /** The actions a person asks for (the automatic closing is separate). */
 export type PersonAction = 'request_close' | 'close_without_execution' | 'confirm_close' | 'decline_close' | 'reopen';
+
+/** What a person adds to an action: a message, and (when confirming a closing) the stars they give (FR-251). */
+export interface ActionExtras {
+  message?: string;
+  rating?: number;
+}
 
 const ABILITY: Record<PersonAction, keyof TicketAbilitiesDto> = {
   request_close: 'requestClose',
@@ -50,6 +58,7 @@ export class TicketLifecycleService {
   constructor(
     private readonly tickets: TicketRepository,
     private readonly archives: TicketArchiveRepository,
+    private readonly ratings: TicketRatingRepository,
     private readonly policy: TicketAccessPolicy,
     private readonly notifier: TicketNotifier,
     private readonly scheduler: JobScheduler,
@@ -58,7 +67,7 @@ export class TicketLifecycleService {
     private readonly events: EventEmitter2,
   ) {}
 
-  async act(viewer: TicketViewer, id: string, action: PersonAction, message?: string): Promise<void> {
+  async act(viewer: TicketViewer, id: string, action: PersonAction, extras: ActionExtras = {}): Promise<void> {
     const userId = viewer.userId;
     const row = await this.tickets.find(id);
     const relations = this.policy.assertCanView(viewer, row);
@@ -67,14 +76,22 @@ export class TicketLifecycleService {
     if (!abilitiesFor(relations, found.status, left)[ABILITY[action]]) {
       throw action === 'reopen' && found.status === 'closed' ? new ReopenWindowExpiredError() : new TicketStateInvalidError(action, found.status);
     }
-    await this.apply(found, action, userId, message ?? null);
+    this.assertMayRate(viewer, action === 'confirm_close', extras.rating, found.status);
+    await this.apply(found, action, { actorUserId: userId, message: extras.message ?? null, rating: extras.rating });
+  }
+
+  /** Stars go with the sender's confirmation only, and need the key to rate. */
+  assertMayRate(viewer: TicketViewer, confirming: boolean, rating: number | undefined, status: TicketRow['status']): void {
+    if (rating === undefined) return;
+    if (!confirming) throw new TicketStateInvalidError('rate', status);
+    if (!viewer.canRate) throw new ForbiddenError();
   }
 
   /** Called by the job scheduled when closing was requested; does nothing if the ticket moved on since. */
   async autoClose(ticketId: string, closeRequestedAt: string): Promise<void> {
     const row = await this.tickets.find(ticketId);
     if (!row || row.status !== 'close_requested' || row.closeRequestedAt?.toISOString() !== closeRequestedAt) return;
-    await this.apply(row, 'auto_close', null, null);
+    await this.apply(row, 'auto_close', { actorUserId: null, message: null });
   }
 
   /** Tells the unit about tickets that have been quiet for too long, once per quiet period. */
@@ -93,17 +110,17 @@ export class TicketLifecycleService {
    * The sender's reply that also confirms the closing: runs inside the transaction of the reply, so the reply and the closing are saved together or not at all.
    * `alongside` is what the reply itself writes (taking the ticket as its handler, the first answer); the closing keeps its own state fields. The caller has checked the sender, the state and the key; the returned function writes the audit entry once the transaction has committed.
    */
-  confirmWithin(row: TicketRow, actorUserId: string, tx: TransactionContext, alongside: TicketPatch = {}): Promise<() => void> {
-    return this.applyIn(row, 'confirm_close', { actorUserId, message: null, alongside }, tx);
+  confirmWithin(row: TicketRow, by: { actorUserId: string; rating?: number }, tx: TransactionContext, alongside: TicketPatch = {}): Promise<() => void> {
+    return this.applyIn(row, 'confirm_close', { ...by, message: null, alongside }, tx);
   }
 
-  private async apply(row: TicketRow, action: TicketAction, actorUserId: string | null, message: string | null): Promise<void> {
-    const audit = await this.tx.run((tx) => this.applyIn(row, action, { actorUserId, message }, tx));
+  private async apply(row: TicketRow, action: TicketAction, by: { actorUserId: string | null; message: string | null; rating?: number }): Promise<void> {
+    const audit = await this.tx.run((tx) => this.applyIn(row, action, by, tx));
     audit();
   }
 
   /** The change of state, its event, the auto-closing job and the notice, in the given transaction; returns the audit writer to call after it commits. */
-  private async applyIn(row: TicketRow, action: TicketAction, by: { actorUserId: string | null; message: string | null; alongside?: TicketPatch }, tx: TransactionContext): Promise<() => void> {
+  private async applyIn(row: TicketRow, action: TicketAction, by: { actorUserId: string | null; message: string | null; rating?: number; alongside?: TicketPatch }, tx: TransactionContext): Promise<() => void> {
     const { actorUserId, message } = by;
     const next = nextState(action, row.status);
     if (!next) throw new TicketStateInvalidError(action, row.status);
@@ -113,9 +130,11 @@ export class TicketLifecycleService {
     if (!changed) throw new TicketRevisionConflictError();
     await this.tickets.appendEvent({ ticketId: row.id, type: outcome.event, actorUserId, body: message, fileIds: [] }, tx);
     await this.schedule(row, action, now, tx);
+    // The person rated is whoever holds the ticket after this very change (the reply may have just claimed it).
+    const rated = by.rating !== undefined && actorUserId ? await this.ratings.save({ ticketId: row.id, raterUserId: actorUserId, ratedUserId: by.alongside?.assigneeUserId ?? row.assigneeUserId, deskId: row.deskId, stars: by.rating }, tx) : false;
     if (action === 'reopen') await this.archives.clearFor(row.id, tx); // a reopened ticket is back in everyone's lists (FR-233)
     if (outcome.notice) await this.notifier.send({ kind: outcome.notice.kind, ticket: row, recipients: this.recipients(row, outcome.notice.to), email: outcome.notice.email, actorUserId, tx });
-    return () => this.audit(actorUserId, outcome.audit, row.id, { from: row.status, to: next.status });
+    return () => this.audit(actorUserId, outcome.audit, row.id, { from: row.status, to: next.status, ...(rated && { stars: by.rating }) });
   }
 
   private patchFor(action: TicketAction, next: NonNullable<ReturnType<typeof nextState>>, now: Date): TicketPatch {

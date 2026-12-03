@@ -130,6 +130,10 @@ export interface TicketEventRow {
   replyToName: string | null;
   createdAt: Date;
   editedAt: Date | null;
+  deletedAt: Date | null;
+  /** The author's employee picture (the `files` id behind it) and the employee id the picture is served under. */
+  actorEmployeeId: string | null;
+  actorPhotoFileId: string | null;
 }
 
 /** A reply as the edit needs it: who wrote it, when, and what it says. */
@@ -191,6 +195,10 @@ export interface TicketViewer {
   canMention: boolean;
   /** Whether the person's role has the key to edit their own reply. */
   canEditReply: boolean;
+  /** Whether the person holds the key to delete their own reply (FR-252), to give stars when confirming a closing and to see the stars (FR-251). */
+  canDeleteReply: boolean;
+  canRate: boolean;
+  canViewRating: boolean;
   /** Whether the person's role has the key to confirm a closing (it lets the sender's reply confirm it too). */
   canConfirmClose: boolean;
   /** Whether the person's role has the key to export the ticket list (it lets the list carry each ticket's text). */

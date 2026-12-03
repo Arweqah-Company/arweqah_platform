@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
-import { riyadhToday, type CreateTicketInput, type Paginated, type TicketDto, type TicketFilterOptionsDto, type PersonRefDto, type TicketRelation, type TicketReplyInput, type TicketsPageDto, type TicketsQuery } from '@arweqah-platform/shared';
+import { riyadhToday, type CreateTicketInput, type Paginated, type TicketDto, type TicketFilterOptionsDto, type PersonRefDto, type TicketRatingDto, type TicketRelation, type TicketReplyInput, type TicketsPageDto, type TicketsQuery } from '@arweqah-platform/shared';
 import { Clock } from '../../../../common/application/clock';
 import { TransactionRunner } from '../../../../common/application/transaction-runner';
 import { ForbiddenError } from '../../../../common/domain/domain-error';
@@ -33,6 +33,7 @@ import { earliestNeededBy, resolveNeededBy } from '../../domain/rules/working-da
 import type { DeskRecord, DepartmentFacts, TicketRow, TicketViewer, TypeRecord } from '../../domain/types/ticket.types';
 import { TICKET_AUDIT } from '../messages/ticket.messages';
 import { TicketAccessPolicy } from '../policies/ticket-access.policy';
+import { TicketRatingRepository } from '../../domain/contracts/ticket-rating.repository';
 import { TicketReplyPolicy } from '../policies/ticket-reply.policy';
 import { TicketTransformer, type DeskNames } from '../transformers/ticket.transformer';
 import { TicketArchiveService } from './ticket-archive.service';
@@ -59,6 +60,7 @@ export class TicketsService {
     private readonly replyNotices: TicketReplyNotices,
     private readonly lifecycle: TicketLifecycleService,
     private readonly archive: TicketArchiveService,
+    private readonly ratings: TicketRatingRepository,
     private readonly reactions: ReactionsService,
     private readonly fixes: ProblemFixService,
     private readonly tx: TransactionRunner,
@@ -108,7 +110,15 @@ export class TicketsService {
     const [attachments, mentions, names, reactions] = await Promise.all([this.tickets.attachments(ids), this.tickets.mentions(ids), this.deskNames([found.deskId]), this.reactions.summaries('ticket_event', ids, viewer.userId)]);
     const handlers = await this.unclaimedHandlers(found);
     const archived = await this.archive.isArchived(id, viewer.userId, await this.archive.afterDays());
-    return this.transformer.toDetail({ archived, canArchive: this.canArchive(viewer, found, archived), row: found, desk: names.get(found.deskId), relations, events, attachments, mentions, conversation: { userId: viewer.userId, canEditReply: viewer.canEditReply, reactions }, handlers, now: this.clock.now(), canReassign: this.policy.reassignReach(viewer, found) !== null, canDelete: this.policy.mayDelete(viewer, found), canChooseHandler: this.policy.mayChooseHandler(viewer, found) });
+    return this.transformer.toDetail({ archived, canArchive: this.canArchive(viewer, found, archived), row: found, desk: names.get(found.deskId), relations, events, attachments, mentions, rating: await this.ratingFor(viewer, relations, found), conversation: { userId: viewer.userId, canEditReply: viewer.canEditReply, canDeleteReply: viewer.canDeleteReply, reactions }, handlers, now: this.clock.now(), canReassign: this.policy.reassignReach(viewer, found) !== null, canDelete: this.policy.mayDelete(viewer, found), canChooseHandler: this.policy.mayChooseHandler(viewer, found) });
+  }
+
+  /** The sender's stars of a closed ticket, for the sender and the unit side when they hold the key to see them (FR-251). */
+  private async ratingFor(viewer: TicketViewer, relations: TicketRelation[], row: TicketRow): Promise<TicketRatingDto | null> {
+    if (!viewer.canViewRating || row.status !== 'closed' || !relations.some((r) => r === 'sender' || r === 'assignee' || r === 'manager' || r === 'desk')) return null;
+    const found = await this.ratings.summary(row.id);
+    if (!found) return null;
+    return { stars: found.stars, ratedUser: found.ratedUserId ? { id: found.ratedUserId, name: found.ratedUserName ?? '' } : null, average: found.average, count: found.count };
   }
 
   /** In the archive the key to restore decides, outside it the key to archive (and only a closed ticket takes it). */
@@ -145,8 +155,8 @@ export class TicketsService {
       const patch = { lastActivityAt: now, ...own, ...(senderAnswersClosing && !confirming ? { ...nextState('sender_reply', found.status), closeRequestedAt: null } : {}) };
       // With the confirmation the closing writes the state itself (one change, one revision check), after the reply is in the history.
       if (!confirming) await this.patchOrFail(found, patch, tx);
-      await this.tickets.appendEvent({ ticketId: id, type: 'reply', actorUserId: userId, body: input.body, fileIds: input.fileIds, ...resolved }, tx);
-      if (confirming) confirmed = await this.lifecycle.confirmWithin(found, userId, tx, own);
+      await this.tickets.appendEvent({ ticketId: id, type: 'reply', actorUserId: userId, body: input.body || null, fileIds: input.fileIds, ...resolved }, tx);
+      if (confirming) confirmed = await this.lifecycle.confirmWithin(found, { actorUserId: userId, rating: input.rating }, tx, own);
       await this.replyNotices.send({ ...resolved, ticket: found, actorUserId: userId, audience }, tx);
     });
     this.audit(userId, TICKET_AUDIT.replied, id, { files: input.fileIds.length, mentions: resolved.mentionIds.length, answer: resolved.parentEventId !== null });
@@ -156,9 +166,13 @@ export class TicketsService {
 
   /** «Send the reply and confirm the closing»: the sender of a ticket waiting for their confirmation (even when they also sit on the unit's side), and only with the key to confirm. */
   private confirmsClosing(viewer: TicketViewer, input: TicketReplyInput, senderAnswersClosing: boolean, ticket: TicketRow): boolean {
-    if (!input.confirmClose) return false;
+    if (!input.confirmClose) {
+      this.lifecycle.assertMayRate(viewer, false, input.rating, ticket.status);
+      return false;
+    }
     if (!senderAnswersClosing) throw new TicketStateInvalidError('confirm_close', ticket.status);
     if (!viewer.canConfirmClose) throw new ForbiddenError();
+    this.lifecycle.assertMayRate(viewer, true, input.rating, ticket.status);
     return true;
   }
 

@@ -6,6 +6,8 @@ Click any task in the list to open its page. The page shows what the task is, wh
 
 - **View permission:** `tasks.view` («View my tasks and task details»), scope own. You need to be related to the task: assignee, the person who gave it, approver, reviewer, follower, or a manager whose team includes the assignee.
 - **The conversation** needs `tasks.comment_view` («Read the comments of a task»). The Employee role holds all the comment keys except «delete anybody's comment» and the comment rules.
+
+**How comments look:** the same as ticket replies: the writer's picture beside a grey bubble (name, time, text, files), under it the reactions and the **Reply**, **Edit** and **Delete** (red) icons for whoever may, answers under a side line, all on a white panel. A deleted comment keeps its place, saying «This comment was deleted».
 - A task outside your reach is shown as «not found».
 - A colleague who has an open task in the same category, or a person mentioned with `@`, sees only the task number, title and conversation, nothing else.
 
@@ -148,7 +150,7 @@ The task keeps the life described in the «My tasks» page (statuses and moves).
 
 ### Business rules
 
-- **Files of a task (FR-212, FR-213, FR-214):** the **Files** section lists two groups: **Work files** (reference files the giver attaches when making the task or later: PowerPoint, Excel, Word, PDF, pictures) and **Delivery files** (what the person doing the task hands in). Each file shows its name (it downloads), a **View** button (opens inside the system), who added it and when. Anyone who sees the task sees its files; the file keys only decide who may add or remove. A task finished, rejected or archived accepts no new file and no removal. Adding and removing are written in the history («Work files added», «Delivery files added», «File removed») and in the audit log (counts only). A file must be one you uploaded yourself.
+- **Files of a task (FR-212, FR-213, FR-214):** the **Files** section lists two groups: **Work files** (reference files the giver attaches when making the task or later: PowerPoint, Excel, Word, PDF, pictures) and **Delivery files** (what the person doing the task hands in). Each file shows its name (click it to open inside the system) and a download icon beside it, who added it and when. Anyone who sees the task sees its files; the file keys only decide who may add or remove. A task finished, rejected or archived accepts no new file and no removal. Adding and removing are written in the history («Work files added», «Delivery files added», «File removed») and in the audit log (counts only). A file must be one you uploaded yourself.
 - The page shows: status, priority and marks (urgent, overdue, stale, objected), who gave the task, the reviewer, the approver, logged time against the estimate, repetition, followers, and the history of events (created, edited, status changed, approved, rejected, resubmitted, objection, archived, restored, ownership moved, time logged). (FR-48)
 - A banner appears for an archived task, for an open objection (with the date it lapses), and for a task waiting for approval (with the approver's name).
 - **Who may do what in the conversation** is decided by two things together: your role must hold the key of the action, **and** your relation to the task must be switched on for that action in the company's table («Who does what in task comments», see the Task policies section). You may have several relations at once; one is enough. (FR-66)

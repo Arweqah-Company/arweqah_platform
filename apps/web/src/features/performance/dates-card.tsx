@@ -1,6 +1,6 @@
 import { formatDate } from '@/shared/lib/format-date';
 import { CorePermission, type CycleDate } from '@arweqah-platform/shared';
-import { Pencil } from 'lucide-react';
+import { PenLine } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Can } from '@/core/permissions/can';
@@ -18,7 +18,7 @@ export function DatesCard({ dates }: { dates: CycleDate[] }) {
     return {
       key: d.key,
       cells: [d.to ? t('dates.range', { from: day(d.from), to: day(d.to) }) : day(d.from), name],
-      action: <Can permission={CorePermission.PerformanceCycleManage}><RowAction label={t('dates.editLabel', { name })} icon={Pencil} onClick={() => setEditing(d)} /></Can>,
+      action: <Can permission={CorePermission.PerformanceCycleManage}><RowAction label={t('dates.editLabel', { name })} icon={PenLine} onClick={() => setEditing(d)} /></Can>,
     };
   });
   return (

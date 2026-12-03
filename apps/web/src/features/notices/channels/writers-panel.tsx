@@ -1,6 +1,6 @@
 import { formatDate } from '@/shared/lib/format-date';
 import { CorePermission, type NoticeChannelDto, type NoticeWriterDto } from '@arweqah-platform/shared';
-import { Plus, Trash2, Users } from 'lucide-react';
+import { Plus, Users } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
@@ -13,6 +13,7 @@ import { matchesText } from '@/shared/lib/text-match';
 import { Avatar, Button, ConfirmDialog, DataTable, EmptyState, ListToolbar, RowAction, type Column } from '@/shared/ui';
 import { useRemoveWriter } from '../api';
 import { useNoticeWords } from '../shared/notice-ui';
+import { TrashBin } from '@/shared/ui/trash-bin-icon';
 
 function useColumns(): Column<NoticeWriterDto>[] {
   const { t } = useTranslation('notices');
@@ -79,7 +80,7 @@ export function WritersPanel({ channel, onAdd }: { channel: NoticeChannelDto; on
         rowKey={(w) => w.userId}
         view={list.view}
         toolbar={<ListToolbar {...list.toolbar({ label: t('channels.search'), placeholder: t('channels.search') }, fields)} actions={<><ExchangeButtons permissions={{ export: CorePermission.NoticesChannelsExport }} exporting={{ columns: exportColumns, filename: `notice-writers-${channel.code}`, pageRows: rows, total: rows.length, loadAll: () => Promise.resolve(rows) }} />{add}</>} />}
-        actions={(w) => (w.canRemove ? <Can permission={CorePermission.NoticesWriterRemove}><RowAction danger label={t('channels.remove')} icon={Trash2} onClick={() => setRemoving(w)} /></Can> : null)}
+        actions={(w) => (w.canRemove ? <Can permission={CorePermission.NoticesWriterRemove}><RowAction danger label={t('channels.remove')} icon={TrashBin} onClick={() => setRemoving(w)} /></Can> : null)}
         empty={<EmptyState icon={Users} title={list.narrowed ? t('noMatches') : t('channels.noWriters')} action={add} />}
       />
       {removing && <RemoveWriter channel={channel} writer={removing} onClose={() => setRemoving(null)} />}

@@ -14,9 +14,10 @@ import { TicketReassignService } from '../../application/services/ticket-reassig
 import { TicketHandlerChoiceService } from '../../application/services/ticket-handler-choice.service';
 import { TicketReactionsService } from '../../application/services/ticket-reactions.service';
 import { TicketReplyEditService } from '../../application/services/ticket-reply-edit.service';
+import { TicketReplyDeleteService } from '../../application/services/ticket-reply-delete.service';
 import { TicketsService } from '../../application/services/tickets.service';
 import { sendOpenedFile, sendPreviewStream } from '../../../../core/files/presentation/send-file';
-import { AttachmentParam, ChooseHandlerBody, CreateTicketBody, EditTicketReplyBody, EventParam, ReactionBody, ReassignTicketBody, TicketActionBody, MentionablesQueryDto, TicketReplyBody, TicketsQueryDto } from '../dtos/tickets.dtos';
+import { AttachmentParam, ChooseHandlerBody, CreateTicketBody, EditTicketReplyBody, EventParam, ReactionBody, ReassignTicketBody, TicketActionBody, TicketConfirmCloseBody, MentionablesQueryDto, TicketReplyBody, TicketsQueryDto } from '../dtos/tickets.dtos';
 
 /**
  * Every action has its own key (the Employee role holds them); on top of that, what else a person sees or does with a ticket
@@ -34,6 +35,7 @@ export class TicketsController {
     private readonly chooser: TicketHandlerChoiceService,
     private readonly remover: TicketDeleteService,
     private readonly replyEditor: TicketReplyEditService,
+    private readonly replyDeleter: TicketReplyDeleteService,
     private readonly reactions: TicketReactionsService,
   ) {}
 
@@ -87,6 +89,14 @@ export class TicketsController {
     return this.tickets.get(viewerOf(ctx), id);
   }
 
+  /** Deletes one's own reply, keeping its place (the service checks the author and that the ticket takes replies). */
+  @Delete(':id/events/:eventId')
+  @RequirePermission(CorePermission.TicketsReplyDelete)
+  async deleteReply(@Access() ctx: AccessContext, @Param() { id, eventId }: EventParam): Promise<TicketDto> {
+    await this.replyDeleter.delete(viewerOf(ctx), id, eventId);
+    return this.tickets.get(viewerOf(ctx), id);
+  }
+
   @Put(':id/events/:eventId/reaction')
   @RequirePermission(CorePermission.TicketsReplyReact)
   async react(@Access() ctx: AccessContext, @Param() { id, eventId }: EventParam, @Body() body: ReactionBody): Promise<TicketDto> {
@@ -111,7 +121,7 @@ export class TicketsController {
   @Post(':id/confirm-close')
   @HttpCode(200)
   @RequirePermission(CorePermission.TicketsConfirmClose)
-  confirmClose(@Access() ctx: AccessContext, @Param() { id }: IdParam, @Body() body: TicketActionBody): Promise<TicketDto> {
+  confirmClose(@Access() ctx: AccessContext, @Param() { id }: IdParam, @Body() body: TicketConfirmCloseBody): Promise<TicketDto> {
     return this.act(ctx, id, 'confirm_close', body);
   }
 
@@ -179,8 +189,8 @@ export class TicketsController {
     sendPreviewStream(res, file, stream);
   }
 
-  private async act(ctx: AccessContext, id: string, action: PersonAction, body: TicketActionBody): Promise<TicketDto> {
-    await this.lifecycle.act(viewerOf(ctx), id, action, body.message);
+  private async act(ctx: AccessContext, id: string, action: PersonAction, body: { message?: string; rating?: number }): Promise<TicketDto> {
+    await this.lifecycle.act(viewerOf(ctx), id, action, { message: body.message, rating: body.rating });
     return this.tickets.get(viewerOf(ctx), id);
   }
 }

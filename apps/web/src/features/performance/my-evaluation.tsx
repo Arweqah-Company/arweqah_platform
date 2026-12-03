@@ -1,6 +1,6 @@
 import { formatDate } from '@/shared/lib/format-date';
 import type { MyEvaluationDto } from '@arweqah-platform/shared';
-import { Clock, Lock, Pencil } from 'lucide-react';
+import { Clock, Lock, PenLine } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert, Badge, Button } from '@/shared/ui';
@@ -45,7 +45,7 @@ function StatusCard({ mine, evaluation, onEdit }: { mine: MyEvaluationDto; evalu
         <p className="text-sm text-muted">{sent ? t('self.status.sent.body', { manager: evaluation.managerName ?? t('self.status.noManager') }) : t('self.status.none.body', { date: mine.cycle?.selfDeadline ? formatDate(mine.cycle.selfDeadline) : t('self.status.noDate') })}</p>
       </div>
       <Badge tone={sent ? 'success' : 'warning'}>{t(`self.status.${state}.badge`)}</Badge>
-      {evaluation.editable && <Button onClick={onEdit}><Pencil className="size-4" aria-hidden />{t(sent ? 'self.edit' : 'self.start')}</Button>}
+      {evaluation.editable && <Button onClick={onEdit}><PenLine className="size-4" aria-hidden />{t(sent ? 'self.edit' : 'self.start')}</Button>}
     </div>
   );
 }

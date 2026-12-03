@@ -12,7 +12,7 @@ export function CommentReactions({ taskId, comment }: { taskId: string; comment:
   const unreact = useUnreactToComment(taskId);
   const fail = (error: unknown) => toast.error(errorMessage(tc, error));
   return (
-    <div className="mt-2">
+    <div>
       <ReactionBar reactions={comment.reactions} permission={CorePermission.TasksCommentReact} onReact={(reaction: ReactionKey) => react.mutate({ id: comment.id, reaction }, { onError: fail })} onRemove={() => unreact.mutate(comment.id, { onError: fail })} />
     </div>
   );

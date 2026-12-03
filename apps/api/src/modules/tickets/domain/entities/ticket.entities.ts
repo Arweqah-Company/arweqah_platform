@@ -232,6 +232,10 @@ export class TicketEvent {
   @Column({ name: 'edited_at', type: 'timestamptz', nullable: true })
   editedAt: Date | null;
 
+  /** When the author deleted the reply (null = never): the row stays so the answers under it keep their place; the text and files are cleared (FR-252). */
+  @Column({ name: 'deleted_at', type: 'timestamptz', nullable: true })
+  deletedAt: Date | null;
+
   @ManyToOne('Ticket', { onDelete: 'CASCADE' })
   @JoinColumn({ name: 'ticket_id', foreignKeyConstraintName: 'FK_ticket_events_ticket' })
   private readonly ticketFk?: unknown;

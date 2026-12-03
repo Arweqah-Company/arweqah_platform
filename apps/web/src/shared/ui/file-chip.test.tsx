@@ -1,6 +1,6 @@
 import JSZip from 'jszip';
 import writeXlsxFile from 'write-excel-file/universal';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { server } from '../../../test/msw';
@@ -15,14 +15,15 @@ describe('FileChip: a «View» button beside every attached file (FR-128)', () =
   });
   afterEach(() => vi.restoreAllMocks());
 
-  it('keeps the name as the download link and opens an image in a window inside the system', async () => {
+  it('opens a click on the name in a window inside the system, and keeps the download one icon away', async () => {
     server.use(http.get('*/api/tickets/t1/attachments/f1/preview', () => HttpResponse.arrayBuffer(new ArrayBuffer(4), { headers: { 'Content-Type': 'image/png' } })));
     render(<FileChip file={file()} />);
-    expect(screen.getByRole('link', { name: 'screen.png' })).toHaveAttribute('href', '/api/tickets/t1/attachments/f1');
+    expect(screen.queryByRole('link', { name: 'screen.png' })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'تنزيل screen.png' })).toHaveAttribute('href', '/api/tickets/t1/attachments/f1');
     fireEvent.click(screen.getByRole('button', { name: 'عرض screen.png' }));
     const dialog = await screen.findByRole('dialog');
     await waitFor(() => expect(dialog.querySelector('img')).toHaveAttribute('src', 'blob:preview'));
-    expect(screen.getByRole('link', { name: /تنزيل/ })).toHaveAttribute('href', '/api/tickets/t1/attachments/f1');
+    expect(within(dialog).getByRole('link', { name: /تنزيل/ })).toHaveAttribute('href', '/api/tickets/t1/attachments/f1');
   });
 
   it('shows a PDF in a frame', async () => {

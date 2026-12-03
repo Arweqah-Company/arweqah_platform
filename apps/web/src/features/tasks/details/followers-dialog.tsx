@@ -1,4 +1,3 @@
-import { Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
@@ -6,6 +5,7 @@ import { errorMessage } from '@/shared/lib/error-message';
 import { useDebounced } from '@/shared/lib/use-debounced';
 import { Alert, Combobox, Dialog, FormField, RowAction } from '@/shared/ui';
 import { useAddFollower, useFollowerCandidates, useRemoveFollower, useTaskFollowers } from '../api';
+import { TrashBin } from '@/shared/ui/trash-bin-icon';
 
 /** Who follows this task: choose a colleague to add (searched on the server from the first letter), and remove a follower with the trash icon. */
 export function FollowersDialog({ taskId, open, onOpenChange }: { taskId: string; open: boolean; onOpenChange: (open: boolean) => void }) {
@@ -37,7 +37,7 @@ export function FollowersDialog({ taskId, open, onOpenChange }: { taskId: string
           {(followers.data ?? []).map((f) => (
             <li key={f.userId} className="flex items-center justify-between gap-3 rounded-2xl border border-neutral-200 px-4 py-2 text-sm">
               <span>{f.name}</span>
-              <RowAction label={t('followersDialog.remove', { name: f.name })} icon={Trash2} danger onClick={() => void run(() => remove.mutateAsync(f.userId), t('followersDialog.removed'))} />
+              <RowAction label={t('followersDialog.remove', { name: f.name })} icon={TrashBin} danger onClick={() => void run(() => remove.mutateAsync(f.userId), t('followersDialog.removed'))} />
             </li>
           ))}
           {followers.isSuccess && followers.data.length === 0 && <li className="text-sm text-muted">{t('followersDialog.none')}</li>}

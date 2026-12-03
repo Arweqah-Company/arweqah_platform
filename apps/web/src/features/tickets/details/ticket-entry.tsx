@@ -1,15 +1,14 @@
-import { formatDateTime } from '@/shared/lib/format-date';
 import { CorePermission, isReactableEvent, type ReactionKey, type TicketEventDto } from '@arweqah-platform/shared';
-import { MessageSquareReply, Pencil } from 'lucide-react';
+import { MessageSquareReply, PenLine } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { cn } from '@/shared/lib/cn';
 import { errorMessage } from '@/shared/lib/error-message';
-import { MentionedText, ReactionBar, RowAction } from '@/shared/ui';
-import { useReactToReply, useUnreactToReply } from '../api';
+import { CommentPost, ConfirmDialog, MentionedText, ReactionBar, RowAction } from '@/shared/ui';
+import { useDeleteReply, useReactToReply, useUnreactToReply } from '../api';
 import { TicketFiles } from './ticket-files';
 import { ReplyEditor } from './ticket-reply-editor';
+import { TrashBin } from '@/shared/ui/trash-bin-icon';
 
 interface EntryProps {
   ticketId: string;
@@ -20,40 +19,54 @@ interface EntryProps {
   nested?: boolean;
 }
 
-/** The reactions under a reply: the chips and the picker; a refusal shows as a message. */
+/** The chips of reactions and their picker; a refusal shows as a message. */
 function Reactions({ ticketId, event }: { ticketId: string; event: TicketEventDto }) {
   const { t: tc } = useTranslation();
   const react = useReactToReply(ticketId);
   const unreact = useUnreactToReply(ticketId);
   const fail = (error: unknown) => toast.error(errorMessage(tc, error));
-  return <div className="mt-2"><ReactionBar reactions={event.reactions} permission={CorePermission.TicketsReplyReact} onReact={(reaction: ReactionKey) => react.mutate({ eventId: event.id, reaction }, { onError: fail })} onRemove={() => unreact.mutate(event.id, { onError: fail })} /></div>;
+  return <ReactionBar reactions={event.reactions} permission={CorePermission.TicketsReplyReact} onReact={(reaction: ReactionKey) => react.mutate({ eventId: event.id, reaction }, { onError: fail })} onRemove={() => unreact.mutate(event.id, { onError: fail })} />;
 }
 
-/** Who, what and when of an entry, with the «edited» mark and the edit and answer buttons of a reply. */
-function EntryHeader({ event, canAnswer, onAnswer, onEdit }: { event: TicketEventDto; canAnswer: boolean; onAnswer?: () => void; onEdit: () => void }) {
+/** Under the bubble, like a social post: the reactions, then «Reply», «Edit» and «Delete» (red) as icons for whoever may. */
+function ActionRow({ ticketId, event, canAnswer, onAnswer, onEdit, onDelete }: EntryProps & { onEdit: () => void; onDelete: () => void }) {
   const { t } = useTranslation('tickets');
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
-      <span className="font-medium text-fg">{event.actor?.name ?? t('timeline.system')} <span className="font-normal text-muted">· {t(`events.${event.type}`)}{event.replyTo && ` · ${t('reply.inReplyTo', { name: event.replyTo.name })}`}</span></span>
-      <span className="flex items-center gap-1">
-        {event.isEdited && <span>{t('reply.edited')}</span>}
-        <time dateTime={event.createdAt}>{formatDateTime(event.createdAt)}</time>
-        {event.mayEdit && <RowAction label={t('reply.edit')} icon={Pencil} onClick={onEdit} />}
-        {canAnswer && onAnswer && <RowAction label={t('reply.answer')} icon={MessageSquareReply} onClick={onAnswer} />}
-      </span>
+    <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 px-1">
+      {isReactableEvent(event) && <Reactions ticketId={ticketId} event={event} />}
+      {canAnswer && onAnswer && <RowAction label={t('reply.answer')} icon={MessageSquareReply} onClick={onAnswer} />}
+      {event.mayEdit && <RowAction label={t('reply.edit')} icon={PenLine} onClick={onEdit} />}
+      {event.mayDelete && <RowAction label={t('reply.delete')} icon={TrashBin} onClick={onDelete} danger />}
     </div>
   );
 }
 
-/** One entry of the conversation: its header, its text (or the box that edits it) and files, and for a reply its reactions. */
-export function Entry({ ticketId, event, canAnswer, onAnswer, nested }: EntryProps) {
-  const [editing, setEditing] = useState(false);
+/** The text of an entry (or the box that edits it) and its files. */
+function EntryBody({ ticketId, event, editing, onDone }: { ticketId: string; event: TicketEventDto; editing: boolean; onDone: () => void }) {
   return (
-    <div id={`event-${event.id}`} className={cn('rounded-2xl border p-4', 'border-neutral-200 bg-white', nested && 'bg-neutral-50')}>
-      <EntryHeader event={event} canAnswer={canAnswer} onAnswer={onAnswer} onEdit={() => setEditing(true)} />
-      {editing ? <ReplyEditor ticketId={ticketId} event={event} onDone={() => setEditing(false)} /> : event.body && <div className="mt-2"><MentionedText body={event.body} people={event.mentions} /></div>}
+    <>
+      {editing ? <ReplyEditor ticketId={ticketId} event={event} onDone={onDone} /> : event.body && <div className="mt-1"><MentionedText body={event.body} people={event.mentions} /></div>}
       <TicketFiles ticketId={ticketId} event={event} />
-      {isReactableEvent(event) && <Reactions ticketId={ticketId} event={event} />}
-    </div>
+    </>
+  );
+}
+
+/** One entry of the conversation, laid out like a comment on a social post (the shared `CommentPost`). */
+export function Entry(props: EntryProps) {
+  const { ticketId, event, nested } = props;
+  const { t } = useTranslation('tickets');
+  const { t: tc } = useTranslation();
+  const [editing, setEditing] = useState(false);
+  const [confirming, setConfirming] = useState(false);
+  const remove = useDeleteReply(ticketId);
+  const confirmDelete = () => remove.mutate(event.id, { onSuccess: () => { setConfirming(false); toast.success(t('reply.deletedDone')); }, onError: (error) => toast.error(errorMessage(tc, error)) });
+  const meta = [t(`events.${event.type}`), event.replyTo && t('reply.inReplyTo', { name: event.replyTo.name })].filter(Boolean).join(' · ');
+  return (
+    <>
+      <CommentPost id={`event-${event.id}`} name={event.actor?.name ?? t('timeline.system')} photoUrl={event.actorPhotoUrl} nested={nested} meta={meta} at={event.createdAt} edited={event.isEdited && t('reply.edited')} deletedText={event.isDeleted && t('reply.deleted')} footer={!event.isDeleted && <ActionRow {...props} onEdit={() => setEditing(true)} onDelete={() => setConfirming(true)} />}>
+        <EntryBody ticketId={ticketId} event={event} editing={editing} onDone={() => setEditing(false)} />
+      </CommentPost>
+      <ConfirmDialog open={confirming} onOpenChange={setConfirming} tone="danger" title={t('reply.deleteTitle')} description={t('reply.deleteText')} confirmLabel={t('reply.delete')} busy={remove.isPending} onConfirm={confirmDelete} />
+    </>
   );
 }

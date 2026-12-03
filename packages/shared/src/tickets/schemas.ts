@@ -101,7 +101,13 @@ export type CreateTicketInput = z.infer<typeof createTicketSchema>;
 
 /** A reply, or (with `parentEventId`) an answer to one. People are named in the text as `{{mention:<user id>}}` (see `mentionedIn`). */
 /** `confirmClose`: the sender of a ticket that waits for their confirmation sends this reply and confirms the closing in the same step (without it, the sender's reply returns the ticket to «open»). */
-export const ticketReplySchema = z.strictObject({ body: z.string().trim().min(1).max(MAX_TICKET_TEXT), fileIds, parentEventId: z.uuid().optional(), confirmClose: z.boolean().optional() });
+/** The sender's stars for how the ticket was handled, given when they confirm its closing (FR-251): 1 to 5, optional. */
+export const TICKET_RATING_MAX = 5;
+export const ticketRatingSchema = z.number().int().min(1).max(TICKET_RATING_MAX);
+/** A reply is text, files, or both: the text may be empty only when files go with it. */
+export const ticketReplySchema = z
+  .strictObject({ body: z.string().trim().max(MAX_TICKET_TEXT), fileIds, parentEventId: z.uuid().optional(), confirmClose: z.boolean().optional(), rating: ticketRatingSchema.optional() })
+  .refine((reply) => reply.body.length > 0 || reply.fileIds.length > 0, { path: ['body'], message: 'Write a reply or attach a file.' });
 export type TicketReplyInput = z.infer<typeof ticketReplySchema>;
 
 /** The new text of one's own reply (its files stay as they are). Mentions follow the same `{{mention:<user id>}}` rule. */
@@ -122,6 +128,10 @@ export type ChooseHandlerInput = z.infer<typeof chooseHandlerSchema>;
 
 export const ticketActionSchema = z.strictObject({ message: z.string().trim().max(MAX_TICKET_TEXT).optional() });
 export type TicketActionInput = z.infer<typeof ticketActionSchema>;
+
+/** Confirming the closing: the optional message and the optional stars (FR-251). */
+export const ticketConfirmCloseSchema = ticketActionSchema.extend({ rating: ticketRatingSchema.optional() });
+export type TicketConfirmCloseInput = z.infer<typeof ticketConfirmCloseSchema>;
 
 /** How the ticket lists are ordered: by the last activity (the default) or by when the ticket was sent. */
 export const TICKET_SORT_KEYS = ['activity', 'created'] as const;
@@ -321,6 +331,21 @@ export interface TicketEventDto {
   mayEdit: boolean;
   /** The reactions on this reply (only replies carry any). */
   reactions: ReactionSummaryDto[];
+  /** The picture of whoever wrote it (their employee photo), when they have one (FR-253). */
+  actorPhotoUrl: string | null;
+  /** The author deleted this reply: its text and files are gone, its place stays so the answers under it stay (FR-252). */
+  isDeleted: boolean;
+  /** This person may delete this reply now: their own, and the ticket takes replies, and they hold the key. */
+  mayDelete: boolean;
+}
+
+/** What the sender gave a closed ticket and what the person it went to has on average (FR-251). `ratedUser` is null when it went to the department only. */
+export interface TicketRatingDto {
+  stars: number;
+  ratedUser: PersonRefDto | null;
+  /** The average stars of everything rated for the same person (or, with no person, for the same department), one decimal. */
+  average: number;
+  count: number;
 }
 
 /** How a person is related to a ticket: sender, assignee, manager of its desk, handler through the reply scope (`desk`), in sight through the view scope (`team`), or named with @ in a reply (`mentioned`: reads and answers, nothing more). */
@@ -355,6 +380,8 @@ export interface TicketDto extends TicketListItemDto {
   closedAt: string | null;
   /** The ticket is in this viewer's archive now (FR-233). */
   archived: boolean;
+  /** The sender's stars, for those who may see them (the sender and the unit side holding `tickets.rating_view`); null when none was given (FR-251). */
+  rating: TicketRatingDto | null;
 }
 
 export interface TicketsPageDto extends Paginated<TicketListItemDto> {

@@ -9,6 +9,7 @@ import {
   editTicketReplySchema,
   reactionInputSchema,
   ticketActionSchema,
+  ticketConfirmCloseSchema,
   ticketDeskSettingsSchema,
   ticketFiguresQuerySchema,
   ticketMentionablesQuerySchema,
@@ -23,6 +24,7 @@ export class EditTicketReplyBody extends createZodDto(editTicketReplySchema) {}
 export class ReactionBody extends createZodDto(reactionInputSchema) {}
 export class MentionablesQueryDto extends createZodDto(ticketMentionablesQuerySchema) {}
 export class TicketActionBody extends createZodDto(ticketActionSchema) {}
+export class TicketConfirmCloseBody extends createZodDto(ticketConfirmCloseSchema) {}
 export class TicketsQueryDto extends createZodDto(ticketsQuerySchema) {}
 export class ArchiveClosedBody extends createZodDto(archiveClosedSchema) {}
 export class TicketArchiveSettingsBody extends createZodDto(ticketArchiveSettingsSchema) {}

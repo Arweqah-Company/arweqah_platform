@@ -141,6 +141,14 @@ export class TicketReplyTargetInvalidError extends BusinessRuleError {
 }
 
 /** A reply that does not exist in this ticket (or is not a reply): "not found", whoever asks. */
+/** Only the author may delete a reply (FR-252). */
+export class TicketReplyDeleteNotAllowedError extends ForbiddenError {
+  override readonly code = 'TICKET_REPLY_DELETE_NOT_ALLOWED';
+  constructor() {
+    super('Only the author may delete a reply');
+  }
+}
+
 export class TicketReplyNotFoundError extends NotFoundError {
   constructor() {
     super('Reply');

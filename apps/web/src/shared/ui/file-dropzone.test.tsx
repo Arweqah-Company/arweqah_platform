@@ -48,3 +48,20 @@ describe('FileDropzone is the one place a file is picked (standing rule 6)', () 
     expect(acceptsFile(pdf)).toBe(true);
   });
 });
+
+describe('FileDropzone icon mode (comments and replies)', () => {
+  it('shows that an upload is under way (a spinner and the busy message) while the icon is locked', () => {
+    render(<FileDropzone icon busy label="إرفاق ملفات" onFiles={() => undefined} />);
+    expect(screen.getByLabelText('إرفاق ملفات')).toBeDisabled();
+    expect(screen.getByRole('status')).toHaveTextContent('جارٍ الرفع…');
+  });
+
+  it('shows only the paperclip, still picks and checks files, and keeps the limit in the tooltip', () => {
+    const onFiles = vi.fn();
+    render(<FileDropzone icon label="إرفاق ملفات" maxBytes={5 * MB} onFiles={onFiles} />);
+    expect(screen.queryByText('أسقط الملف هنا، أو انقر للتصفح')).toBeNull();
+    expect(screen.getByLabelText('إرفاق ملفات').closest('label')).toHaveAttribute('title', expect.stringContaining('إرفاق ملفات'));
+    fireEvent.change(screen.getByLabelText('إرفاق ملفات'), { target: { files: [csv] } });
+    expect(onFiles).toHaveBeenCalledWith([csv]);
+  });
+});

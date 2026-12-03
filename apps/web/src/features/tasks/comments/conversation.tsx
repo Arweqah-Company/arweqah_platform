@@ -3,7 +3,7 @@ import { Lock } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { errorMessage } from '@/shared/lib/error-message';
-import { Alert } from '@/shared/ui';
+import { Alert, CommentPanel } from '@/shared/ui';
 import { CommentComposer } from './comment-composer';
 import { CommentItem } from './comment-item';
 import { useConversation } from './comments.api';
@@ -17,11 +17,11 @@ function Thread({ taskId, conversation }: { taskId: string; conversation: TaskCo
   const item = (comment: TaskCommentDto) => <CommentItem key={comment.id} taskId={taskId} conversation={conversation} comment={comment} replying={replyingTo === comment.id} onReply={() => setReplyingTo(comment.id)} onDone={() => setReplyingTo(null)} />;
   if (roots.length === 0) return <p className="rounded-2xl border border-dashed border-neutral-200 p-6 text-center text-sm text-muted">{t('comments.empty')}</p>;
   return (
-    <ol className="flex flex-col gap-3">
+    <ol className="flex flex-col gap-5">
       {roots.map((root) => (
-        <li key={root.id} className="flex flex-col gap-2">
+        <li key={root.id} className="flex flex-col gap-3">
           <ul className="contents">{item(root)}</ul>
-          {answersOf(root).length > 0 && <ul className="ms-6 flex flex-col gap-2 border-s-2 border-neutral-200 ps-3">{answersOf(root).map(item)}</ul>}
+          {answersOf(root).length > 0 && <ul className="ms-5 flex flex-col gap-3 border-s-2 border-neutral-200 ps-4 sm:ms-12">{answersOf(root).map(item)}</ul>}
         </li>
       ))}
     </ol>
@@ -40,7 +40,7 @@ export function Conversation({ taskId }: { taskId: string }) {
     <div className="flex flex-col gap-4">
       {conversation.locked && <Alert tone="info"><span className="inline-flex items-center gap-2"><Lock className="size-4" aria-hidden />{t('comments.locked')}</span></Alert>}
       {conversation.isOutsider && <Alert tone="info">{t('comments.outsider')}</Alert>}
-      <Thread taskId={taskId} conversation={conversation} />
+      <CommentPanel label={t('comments.title')}><Thread taskId={taskId} conversation={conversation} /></CommentPanel>
       {conversation.can.write && <div className="rounded-2xl border border-neutral-200 bg-white p-4"><CommentComposer taskId={taskId} conversation={conversation} target={{ type: 'new' }} /></div>}
       {!conversation.can.write && !conversation.locked && <p className="text-sm text-muted">{t('comments.readOnly')}</p>}
     </div>

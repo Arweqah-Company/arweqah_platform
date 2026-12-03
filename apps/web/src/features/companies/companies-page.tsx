@@ -8,11 +8,12 @@ import { ExchangeButtons } from '@/shared/data-exchange/exchange-buttons';
 import type { ExportColumn } from '@/shared/data-exchange/types';
 import { useListPage } from '@/shared/lib/use-list-page';
 import { matchesText } from '@/shared/lib/text-match';
-import { Pencil, Trash2 } from 'lucide-react';
+import { PenLine } from 'lucide-react';
 import { Badge, Button, ConfirmDialog, DataTable, ListToolbar, PageHeader, RowAction, type FilterField } from '@/shared/ui';
 import { useCompanies, useDeleteCompany } from './api';
 import { useCompaniesImport } from './companies-import';
 import { CompanyDialog } from './company-dialog';
+import { TrashBin } from '@/shared/ui/trash-bin-icon';
 
 export function CompaniesPage() {
   const { t, i18n } = useTranslation('companies');
@@ -71,8 +72,8 @@ export function CompaniesPage() {
         onRowClick={canUpdate ? (c) => setEditing({ company: c }) : undefined}
         actions={(c) => (
           <>
-            <Can permission={CorePermission.CompaniesUpdate}><RowAction label={tc('actions.edit')} icon={Pencil} onClick={() => setEditing({ company: c })} /></Can>
-            <Can permission={CorePermission.CompaniesDelete}><RowAction label={tc('actions.delete')} icon={Trash2} danger onClick={() => setDeleting(c)} /></Can>
+            <Can permission={CorePermission.CompaniesUpdate}><RowAction label={tc('actions.edit')} icon={PenLine} onClick={() => setEditing({ company: c })} /></Can>
+            <Can permission={CorePermission.CompaniesDelete}><RowAction label={tc('actions.delete')} icon={TrashBin} danger onClick={() => setDeleting(c)} /></Can>
           </>
         )}
         columns={[

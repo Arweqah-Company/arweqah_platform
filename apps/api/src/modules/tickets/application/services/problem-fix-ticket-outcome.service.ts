@@ -35,7 +35,7 @@ export class ProblemFixTicketOutcome {
     const viewer = viewerOf(ctx);
     try {
       if (done.asksToClose) {
-        await this.lifecycle.act(viewer, run.ticketId, 'request_close', ticketComment(done.comment || STOPPED_COMMENT.noText, await this.starterName(run)));
+        await this.lifecycle.act(viewer, run.ticketId, 'request_close', { message: ticketComment(done.comment || STOPPED_COMMENT.noText, await this.starterName(run)) });
       } else if (done.outcome === 'needs_human' || done.outcome === 'failed') {
         await this.tickets.reply(viewer, run.ticketId, { body: STOPPED_COMMENT.ar, fileIds: [] });
       }

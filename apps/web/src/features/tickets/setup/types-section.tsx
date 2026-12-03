@@ -1,14 +1,15 @@
 import { CorePermission, type TicketDeskDto, type TicketTypeDto } from '@arweqah-platform/shared';
-import { Pencil, Plus, Trash2 } from 'lucide-react';
+import { PenLine, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { Can } from '@/core/permissions/can';
 import { errorMessage } from '@/shared/lib/error-message';
 import { listNames } from '@/shared/lib/list-names';
-import { Badge, Button, ConfirmDialog, SectionCard } from '@/shared/ui';
+import { Badge, Button, ConfirmDialog, RowAction, SectionCard } from '@/shared/ui';
 import { useRemoveType } from '../api';
 import { TypeDialog } from './type-dialog';
+import { TrashBin } from '@/shared/ui/trash-bin-icon';
 
 /** The kinds of ticket this department takes: name, who handles it, how long it usually takes. */
 export function TypesSection({ desk }: { desk: TicketDeskDto }) {
@@ -39,8 +40,8 @@ export function TypesSection({ desk }: { desk: TicketDeskDto }) {
                 <span className="text-xs text-muted">{x.handlers.length ? t('setup.type.handledBy', { names: listNames(x.handlers.map((h) => h.name), i18n.language) }) : t('setup.type.noAssignee')} · {t('setup.type.days', { count: x.dueDays ?? desk.settings.defaultDueDays })}</span>
               </span>
               <span className="flex gap-1">
-                <Can permission={CorePermission.TicketsTypeUpdate}><Button size="icon" variant="ghost" aria-label={t('setup.type.edit', { name: ar ? x.nameAr : x.nameEn })} onClick={() => setEditing(x)}><Pencil className="size-4" aria-hidden /></Button></Can>
-                <Can permission={CorePermission.TicketsTypeDelete}><Button size="icon" variant="ghost" className="text-danger-text" aria-label={t('setup.type.remove', { name: ar ? x.nameAr : x.nameEn })} onClick={() => setRemoving(x)}><Trash2 className="size-4" aria-hidden /></Button></Can>
+                <Can permission={CorePermission.TicketsTypeUpdate}><RowAction label={t('setup.type.edit', { name: ar ? x.nameAr : x.nameEn })} icon={PenLine} onClick={() => setEditing(x)} /></Can>
+                <Can permission={CorePermission.TicketsTypeDelete}><RowAction danger label={t('setup.type.remove', { name: ar ? x.nameAr : x.nameEn })} icon={TrashBin} onClick={() => setRemoving(x)} /></Can>
               </span>
             </li>
           ))}

@@ -1,11 +1,11 @@
 import { formatDate } from '@/shared/lib/format-date';
-import { Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { useMe } from '@/core/auth/session';
 import { errorMessage } from '@/shared/lib/error-message';
 import { Badge, RowAction } from '@/shared/ui';
 import { useRemoveTrustedDevice, useTrustedDevices } from './api';
+import { TrashBin } from '@/shared/ui/trash-bin-icon';
 
 /** Browsers the person trusts after the code step that follows a Microsoft sign-in; shown only while the administrator allows it (or while some exist). */
 export function TrustedDevicesSection() {
@@ -37,7 +37,7 @@ export function TrustedDevicesSection() {
                 <p className="flex items-center gap-2 font-medium">{d.label || t('sessions.unknownDevice')}{d.current && <Badge tone="info">{t('trusted.thisBrowser')}</Badge>}</p>
                 <p className="text-xs text-muted">{t('trusted.until', { date: day(d.expiresAt) })}</p>
               </div>
-              <RowAction label={t('trusted.remove')} icon={Trash2} danger onClick={() => void take(d.id)} />
+              <RowAction label={t('trusted.remove')} icon={TrashBin} danger onClick={() => void take(d.id)} />
             </li>
           ))}
         </ul>

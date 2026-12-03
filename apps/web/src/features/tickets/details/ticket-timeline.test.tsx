@@ -7,7 +7,7 @@ import { renderPage } from '../../../../test/render';
 import { TicketTimeline } from './ticket-timeline';
 
 const SARA = '3f2504e0-4f89-41d3-9a0c-0305e82c3301';
-const event = (over: Partial<TicketEventDto>): TicketEventDto => ({ id: 'e', type: 'reply', actor: { id: 'u2', name: 'منى خالد' }, body: 'نص', parentId: null, replyTo: null, mentions: [], attachments: [], createdAt: '2026-10-28T10:00:00.000Z', isEdited: false, mayEdit: false, reactions: [], ...over });
+const event = (over: Partial<TicketEventDto>): TicketEventDto => ({ id: 'e', type: 'reply', actor: { id: 'u2', name: 'منى خالد' }, body: 'نص', parentId: null, replyTo: null, mentions: [], attachments: [], createdAt: '2026-10-28T10:00:00.000Z', isEdited: false, mayEdit: false, mayDelete: false, isDeleted: false, actorPhotoUrl: null, reactions: [], ...over });
 const ticket = (events: TicketEventDto[], reply = true): TicketDto => ({ id: 't1', abilities: { reply }, events } as unknown as TicketDto);
 
 function serve(keys: string[], calls: unknown[] = []) {
@@ -61,7 +61,7 @@ describe('Ticket timeline: answers to replies, mentions and files (FR-128)', () 
     serve([]);
     renderPage(<TicketTimeline ticket={ticket([event({ id: 'e1', attachments: [{ fileId: 'f1', originalName: 'screen.png', contentType: 'image/png', size: 5 }] })])} />);
     expect(await screen.findByRole('button', { name: 'عرض screen.png' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'screen.png' })).toHaveAttribute('href', '/api/tickets/t1/attachments/f1');
+    expect(screen.getByRole('link', { name: 'تنزيل screen.png' })).toHaveAttribute('href', '/api/tickets/t1/attachments/f1');
   });
 });
 
@@ -101,7 +101,7 @@ describe('Ticket timeline: editing one\'s own reply (FR-205)', () => {
     renderPage(<TicketTimeline ticket={ticket([event({ id: 'e1', mayEdit: true, isEdited: true }), event({ id: 'e2', body: 'ردّ غيري' })])} />);
     await screen.findByText('ردّ غيري');
     expect(screen.getAllByRole('button', { name: 'تعديل ردّي' })).toHaveLength(1);
-    expect(screen.getByText('معدّل')).toBeInTheDocument();
+    expect(screen.getByText(/معدّل/)).toBeInTheDocument();
   });
 
   it('edits in place: the text is in the box, the change is sent with Ctrl+Enter, and the box closes', async () => {
@@ -187,5 +187,37 @@ describe('Ticket timeline: reactions on replies (FR-206)', () => {
     renderPage(<TicketTimeline ticket={ticket([event({ id: 'e1' })])} />);
     await screen.findByText('نص');
     expect(screen.queryByRole('button', { name: 'تفاعل' })).not.toBeInTheDocument();
+  });
+});
+
+describe('Ticket timeline: a comment like a social post (FR-252, FR-253)', () => {
+  it('shows the author’s picture beside the bubble, and «Reply», «Edit», «Delete» only where the API allows', async () => {
+    serve([CorePermission.TicketsCommentReply]);
+    renderPage(<TicketTimeline ticket={ticket([event({ id: 'e1', mayEdit: true, mayDelete: true, actorPhotoUrl: '/api/employees/x/photo?v=1' }), event({ id: 'e2', body: 'ردّ غيري' })])} />);
+    await screen.findByText('ردّ غيري');
+    expect(screen.getAllByRole('button', { name: 'حذف' })).toHaveLength(1);
+    expect(screen.getAllByRole('button', { name: 'تعديل ردّي' })).toHaveLength(1);
+    expect(await screen.findAllByRole('button', { name: 'ردّ على هذا الردّ' })).toHaveLength(2);
+    expect(document.querySelector('img[src="/api/employees/x/photo?v=1"]')).not.toBeNull();
+  });
+
+  it('deletes after a confirmation, and says so on a deleted reply while the answers under it stay', async () => {
+    let deleted = 0;
+    serve([CorePermission.TicketsCommentReply]);
+    server.use(http.delete('*/api/tickets/t1/events/e1', () => { deleted += 1; return HttpResponse.json({ id: 't1' }); }));
+    renderPage(<TicketTimeline ticket={ticket([event({ id: 'e1', mayDelete: true })])} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'حذف' }));
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'حذف' }));
+    await waitFor(() => expect(deleted).toBe(1));
+  });
+
+  it('shows a deleted reply as «This comment was deleted» with no buttons, and keeps its answers', async () => {
+    serve([CorePermission.TicketsCommentReply]);
+    const gone = event({ id: 'e1', isDeleted: true, body: null });
+    const answer = event({ id: 'e2', parentId: 'e1', body: 'رد باقٍ' });
+    renderPage(<TicketTimeline ticket={ticket([gone, answer])} />);
+    expect(await screen.findByText('تم حذف هذا التعليق.')).toBeInTheDocument();
+    expect(screen.getByText('رد باقٍ')).toBeInTheDocument();
+    expect(await screen.findAllByRole('button', { name: 'ردّ على هذا الردّ' })).toHaveLength(1); // only the live one
   });
 });

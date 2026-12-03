@@ -175,7 +175,8 @@ export class TypeOrmTicketRepository extends TicketRepository {
 
   async events(ticketId: string): Promise<TicketEventRow[]> {
     return this.ds.query(
-      `SELECT ev.id, ev.type, ev.actor_user_id AS "actorUserId", COALESCE(e.full_name, u.name) AS "actorName", ev.body, ev.created_at AS "createdAt", ev.edited_at AS "editedAt",
+      `SELECT ev.id, ev.type, ev.actor_user_id AS "actorUserId", COALESCE(e.full_name, u.name) AS "actorName", ev.body, ev.created_at AS "createdAt", ev.edited_at AS "editedAt", ev.deleted_at AS "deletedAt",
+              e.id AS "actorEmployeeId", e.photo_file_id AS "actorPhotoFileId",
               ev.parent_event_id AS "parentEventId", ev.reply_to_user_id AS "replyToUserId", COALESCE(re.full_name, ru.name) AS "replyToName"
        FROM ticket_events ev LEFT JOIN users u ON u.id = ev.actor_user_id LEFT JOIN employees e ON e.user_id = u.id AND e.deleted_at IS NULL
        LEFT JOIN users ru ON ru.id = ev.reply_to_user_id LEFT JOIN employees re ON re.user_id = ru.id AND re.deleted_at IS NULL
@@ -208,23 +209,34 @@ export class TypeOrmTicketRepository extends TicketRepository {
   }
 
   async reply(ticketId: string, eventId: string): Promise<ReplyRecord | null> {
-    const rows = await this.ds.query(`SELECT id, actor_user_id AS "actorUserId", created_at AS "createdAt" FROM ticket_events WHERE ticket_id = $1 AND id = $2 AND type = 'reply'`, [ticketId, eventId]);
+    const rows = await this.ds.query(`SELECT id, actor_user_id AS "actorUserId", created_at AS "createdAt" FROM ticket_events WHERE ticket_id = $1 AND id = $2 AND type = 'reply' AND deleted_at IS NULL`, [ticketId, eventId]);
     return rows[0] ?? null;
   }
 
   async reactableEvent(ticketId: string, eventId: string): Promise<ReplyRecord | null> {
     const rows = await this.ds.query(
-      `SELECT id, actor_user_id AS "actorUserId", created_at AS "createdAt" FROM ticket_events WHERE ticket_id = $1 AND id = $2 AND type = ANY($3) AND btrim(coalesce(body, '')) <> ''`,
+      `SELECT id, actor_user_id AS "actorUserId", created_at AS "createdAt" FROM ticket_events WHERE ticket_id = $1 AND id = $2 AND type = ANY($3) AND deleted_at IS NULL AND btrim(coalesce(body, '')) <> ''`,
       [ticketId, eventId, [...TICKET_REACTABLE_EVENTS]],
     );
     return rows[0] ?? null;
   }
 
-  async editReply(eventId: string, edit: ReplyEdit, tx: TransactionContext): Promise<void> {
+  async editReply(eventId: string, edit: ReplyEdit, tx: TransactionContext): Promise<boolean> {
     const m = this.m(tx);
-    await m.query('UPDATE ticket_events SET body = $2, edited_at = $3 WHERE id = $1', [eventId, edit.body, edit.editedAt]);
+    // Only while the reply is still live: a delete that committed after the edit read it wins (its text and mentions stay cleared).
+    const live = await m.query('UPDATE ticket_events SET body = $2, edited_at = $3 WHERE id = $1 AND deleted_at IS NULL RETURNING id', [eventId, edit.body, edit.editedAt]);
+    if (returnedRows<{ id: string }>(live).length === 0) return false;
     await m.query('DELETE FROM ticket_event_mentions WHERE event_id = $1 AND NOT (user_id = ANY($2))', [eventId, edit.mentionIds]);
     for (const userId of edit.mentionIds) await m.query('INSERT INTO ticket_event_mentions (event_id, user_id) VALUES ($1, $2) ON CONFLICT DO NOTHING', [eventId, userId]);
+    return true;
+  }
+
+  async deleteReply(eventId: string, at: Date, tx: TransactionContext): Promise<void> {
+    const m = this.m(tx);
+    await m.query('UPDATE ticket_events SET body = NULL, deleted_at = $2 WHERE id = $1', [eventId, at]);
+    await m.query('DELETE FROM ticket_event_mentions WHERE event_id = $1', [eventId]);
+    await m.query('DELETE FROM ticket_attachments WHERE event_id = $1', [eventId]);
+    await m.query("DELETE FROM conversation_reactions WHERE target_type = 'ticket_event' AND target_id = $1", [eventId]);
   }
 
   async attachedFile(ticketId: string, fileId: string): Promise<boolean> {

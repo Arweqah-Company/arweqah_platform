@@ -32,6 +32,40 @@ describe('Reply and confirm the closing in one step (FR-186)', () => {
     expect(posted[0]).toMatchObject({ body: 'أؤكد الإغلاق', confirmClose: true });
   });
 
+  it('sends the stars with «send and confirm» when the person holds the rating key, and none when they pick none (FR-251)', async () => {
+    const posted = serve(['tickets.reply', 'tickets.confirm_close', 'tickets.rate']);
+    renderPage(<ReplyBox ticketId="t1" confirming />);
+    await write('شكرًا');
+    fireEvent.click(await screen.findByLabelText('5 من 5 نجوم'));
+    fireEvent.click(await screen.findByRole('button', { name: 'إرسال الردّ وتأكيد الإغلاق' }));
+    await vi.waitFor(() => expect(posted).toHaveLength(1));
+    expect(posted[0]).toMatchObject({ confirmClose: true, rating: 5 });
+    await write('مرة أخرى');
+    fireEvent.click(await screen.findByRole('button', { name: 'إرسال الردّ وتأكيد الإغلاق' }));
+    await vi.waitFor(() => expect(posted).toHaveLength(2));
+    expect(posted[1]).not.toHaveProperty('rating');
+  });
+
+  it('lets the sender take the stars back with «skip the rating» and sends the reply without them', async () => {
+    const posted = serve(['tickets.reply', 'tickets.confirm_close', 'tickets.rate']);
+    renderPage(<ReplyBox ticketId="t1" confirming />);
+    await write('شكرًا');
+    expect(screen.queryByRole('button', { name: 'تخطي التقييم' })).not.toBeInTheDocument();
+    fireEvent.click(await screen.findByLabelText('3 من 5 نجوم'));
+    fireEvent.click(await screen.findByRole('button', { name: 'تخطي التقييم' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'إرسال الردّ وتأكيد الإغلاق' }));
+    await vi.waitFor(() => expect(posted).toHaveLength(1));
+    expect(posted[0]).toMatchObject({ body: 'شكرًا', confirmClose: true });
+    expect(posted[0]).not.toHaveProperty('rating');
+  });
+
+  it('shows no stars without the rating key', async () => {
+    serve(['tickets.reply', 'tickets.confirm_close']);
+    renderPage(<ReplyBox ticketId="t1" confirming />);
+    await screen.findByRole('button', { name: 'إرسال الردّ وتأكيد الإغلاق' });
+    expect(screen.queryByLabelText('5 من 5 نجوم')).not.toBeInTheDocument();
+  });
+
   it('keeps the plain send as it was: no confirmClose in the request', async () => {
     const posted = serve(['tickets.reply', 'tickets.confirm_close']);
     renderPage(<ReplyBox ticketId="t1" confirming />);

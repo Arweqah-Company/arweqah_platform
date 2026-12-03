@@ -1,6 +1,6 @@
 import { formatDate } from '@/shared/lib/format-date';
 import { CorePermission, type AccessExceptionDto } from '@arweqah-platform/shared';
-import { CalendarClock, Trash2 } from 'lucide-react';
+import { CalendarClock } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
@@ -13,6 +13,7 @@ import { Badge, ConfirmDialog, DataTable, ListToolbar, RowAction } from '@/share
 import { useExceptions, useRevokeException } from './api';
 import { ExpiryDialog } from './expiry-dialog';
 import { daysLeft, exceptionExportColumns, exceptionFilterFields, keyOf, matchesExceptionFilters, refOf, targetName } from './exceptions-list';
+import { TrashBin } from '@/shared/ui/trash-bin-icon';
 
 type Action = { kind: 'expiry' | 'revoke'; item: AccessExceptionDto };
 
@@ -54,7 +55,7 @@ export function ExceptionsTab() {
         actions={(x) => (
           <>
             <Can permission={CorePermission.ExceptionsUpdate}><RowAction label={t('changeEnd')} icon={CalendarClock} onClick={() => setAction({ kind: 'expiry', item: x })} /></Can>
-            <Can permission={CorePermission.ExceptionsRevoke}><RowAction label={t('revoke')} icon={Trash2} danger onClick={() => setAction({ kind: 'revoke', item: x })} /></Can>
+            <Can permission={CorePermission.ExceptionsRevoke}><RowAction label={t('revoke')} icon={TrashBin} danger onClick={() => setAction({ kind: 'revoke', item: x })} /></Can>
           </>
         )}
         columns={[

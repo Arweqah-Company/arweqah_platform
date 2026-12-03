@@ -456,6 +456,7 @@
     "notPreviewable": "This type of file cannot be shown here. Download it to open it.",
     "download": "Download",
     "viewNamed": "View {{name}}",
+    "downloadNamed": "Download {{name}}",
     "zoom": {
       "label": "Zoom the picture",
       "in": "Zoom in",
@@ -491,5 +492,9 @@
   "treeSelect": {
     "back": "Back from {{name}}",
     "open": "Open what is inside {{name}}"
+  },
+  "rating": {
+    "stars": "{{count}} of 5 stars",
+    "of": "{{value}} of {{max}} stars"
   }
 }

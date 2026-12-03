@@ -40,7 +40,7 @@ export class TicketReplyEditService {
     const previous = (await this.tickets.mentions([eventId])).map((m) => m.userId);
     const mentionIds = await this.replyPolicy.mentions(viewer, ticket, input.body, previous);
     await this.tx.run(async (tx) => {
-      await this.tickets.editReply(eventId, { body: input.body, editedAt: now, mentionIds }, tx);
+      if (!(await this.tickets.editReply(eventId, { body: input.body, editedAt: now, mentionIds }, tx))) throw new TicketReplyNotFoundError(); // deleted after it was read: nothing is written, nobody is told
       await this.notices.sendMentions({ ticket, actorUserId: viewer.userId, userIds: mentionIds.filter((id) => !previous.includes(id)), tx });
     });
     const event: AuditEvent = { actorId: viewer.userId, action: TICKET_AUDIT.replyEdited, entityType: 'ticket', entityId: ticketId, changes: { eventId, mentions: mentionIds.length } };

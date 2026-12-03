@@ -49,7 +49,7 @@ export function AppLayout() {
           <AppHeader me={me} accountItems={accountItems} menuOpen={open} onToggleMenu={() => setOpen(!open)} onSignOut={() => void signOut()} />
           <AwaitingNoticesBanner />
           <EvaluationNoticeBanner />
-          <main id="main" className="flex-1 px-1 pb-6 sm:px-2">
+          <main id="main" className="flex-1 px-1 pb-24 sm:px-2">
             <div className="animate-fade-in">
               <CareerGate>
                 <RouteOutlet />

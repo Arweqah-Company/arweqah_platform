@@ -1,5 +1,4 @@
 import { CorePermission, MAX_TASK_FILES, type FileDto, type TaskDto, type TaskFileDto, type TaskFileKind } from '@arweqah-platform/shared';
-import { Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
@@ -8,6 +7,7 @@ import { errorMessage } from '@/shared/lib/error-message';
 import { formatDateTime } from '@/shared/lib/format-date';
 import { Button, ConfirmDialog, FileAttachments, FileChip } from '@/shared/ui';
 import { useAddTaskFiles, useRemoveTaskFile } from '../api';
+import { TrashBin } from '@/shared/ui/trash-bin-icon';
 
 /** One file: its chip (name downloads, «View» opens it inside the system), who handed it in and when, and its remove button for who may. */
 function FileRow({ taskId, file, onRemove }: { taskId: string; file: TaskFileDto; onRemove: (file: TaskFileDto) => void }) {
@@ -18,7 +18,7 @@ function FileRow({ taskId, file, onRemove }: { taskId: string; file: TaskFileDto
       <span className="text-xs text-muted">{t('files.addedBy', { name: file.addedBy.name, date: formatDateTime(file.addedAt) })}</span>
       {file.canRemove && (
         <button type="button" aria-label={t('files.remove', { name: file.name })} title={t('files.removeShort')} className="grid size-7 place-items-center rounded-full text-danger-text hover:bg-danger-50" onClick={() => onRemove(file)}>
-          <Trash2 className="size-4" aria-hidden />
+          <TrashBin className="size-4" aria-hidden />
         </button>
       )}
     </li>

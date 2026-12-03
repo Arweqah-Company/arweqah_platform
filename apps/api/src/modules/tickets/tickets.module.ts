@@ -32,6 +32,7 @@ import { TicketSummaryService } from './application/services/ticket-summary.serv
 import { TicketSetupService } from './application/services/ticket-setup.service';
 import { TicketReactionsService } from './application/services/ticket-reactions.service';
 import { TicketReplyEditService } from './application/services/ticket-reply-edit.service';
+import { TicketReplyDeleteService } from './application/services/ticket-reply-delete.service';
 import { TicketsService } from './application/services/tickets.service';
 import { TicketAccessPolicy } from './application/policies/ticket-access.policy';
 import { TicketReplyPolicy } from './application/policies/ticket-reply.policy';
@@ -56,6 +57,8 @@ import { TicketSummaryController } from './presentation/controllers/ticket-summa
 import { TicketsController } from './presentation/controllers/tickets.controller';
 import { TicketArchiveController, TicketArchiveSettingsController } from './presentation/controllers/ticket-archive.controller';
 import { TicketArchiveService } from './application/services/ticket-archive.service';
+import { TicketRatingRepository } from './domain/contracts/ticket-rating.repository';
+import { TypeOrmTicketRatingRepository } from './infrastructure/repositories/typeorm-ticket-rating.repository';
 import { TicketArchiveRepository } from './domain/contracts/ticket-archive.repository';
 import { TypeOrmTicketArchiveRepository } from './infrastructure/repositories/typeorm-ticket-archive.repository';
 
@@ -72,6 +75,7 @@ import { TypeOrmTicketArchiveRepository } from './infrastructure/repositories/ty
     TicketsService,
     TicketArchiveService,
     { provide: TicketArchiveRepository, useClass: TypeOrmTicketArchiveRepository },
+    { provide: TicketRatingRepository, useClass: TypeOrmTicketRatingRepository },
     ProblemReportService,
     ProblemReportSettingsService,
     ProblemReportAnalyzer,
@@ -96,6 +100,7 @@ import { TypeOrmTicketArchiveRepository } from './infrastructure/repositories/ty
     TicketReplyPolicy,
     TicketReplyNotices,
     TicketReplyEditService,
+    TicketReplyDeleteService,
     TicketReactionsService,
     TicketTransformer,
     TicketJobs,
