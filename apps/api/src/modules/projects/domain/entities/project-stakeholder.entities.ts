@@ -18,6 +18,10 @@ export class ProjectStakeholder extends SoftDeletableEntity {
   @Column({ type: 'varchar', length: 30, nullable: true })
   phone: string | null;
 
+  /** Who deleted it (for the «Deleted items» tab). */
+  @Column({ name: 'deleted_by', type: 'uuid', nullable: true })
+  deletedBy: string | null;
+
   @ManyToOne('Project', { onDelete: 'CASCADE' })
   @JoinColumn({ name: 'project_id', foreignKeyConstraintName: 'FK_project_stakeholders_project' })
   project?: unknown;

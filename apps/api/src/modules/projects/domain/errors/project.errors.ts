@@ -118,3 +118,10 @@ export class ProjectFileKindError extends BusinessRuleError {
     super('A link has no preview or download here');
   }
 }
+
+export class ProjectRestoreConflictError extends ConflictError {
+  override readonly code = 'PROJECT_RESTORE_CONFLICT';
+  constructor() {
+    super('Another stakeholder of the project now has this e-mail');
+  }
+}

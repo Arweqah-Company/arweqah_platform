@@ -62,7 +62,7 @@ export class ProjectStakeholdersService {
     await this.guard(projectId, actorId, KEY.delete);
     const found = await this.require(projectId, id);
     await this.tx.run(async (tx) => {
-      await this.repo.softDelete(id, tx);
+      await this.repo.softDelete(id, actorId, tx);
       await this.log.record({ projectId, actorUserId: actorId, action: PROJECT_LOG.stakeholderDeleted, params: { name: found.name } }, tx);
     });
     this.audit(actorId, PROJECT_AUDIT.stakeholderDeleted, projectId, { stakeholderId: id });

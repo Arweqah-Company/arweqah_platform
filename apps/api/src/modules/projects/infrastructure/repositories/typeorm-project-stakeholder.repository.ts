@@ -1,15 +1,17 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { In, Repository } from 'typeorm';
+import { In, IsNull, Not, Repository } from 'typeorm';
 import type { StakeholderAccess } from '@arweqah-platform/shared';
 import type { TransactionContext } from '../../../../common/domain/transaction-context';
 import { managerOf } from '../../../../common/infrastructure/typeorm-transaction-runner';
 import { likeContains } from '../../../../common/infrastructure/sql-like';
-import { ProjectStakeholderRepository } from '../../domain/contracts/project-stakeholder.repository';
+import { ProjectStakeholderRepository, type DeletedRow } from '../../domain/contracts/project-stakeholder.repository';
 import { ProjectStakeholder, ProjectStakeholderAccess } from '../../domain/entities/project-stakeholder.entities';
 import type { AccessChange, StakeholderView, StakeholderWrite } from '../../domain/types/project-stakeholder.types';
 
 const toView = (s: ProjectStakeholder, a: ProjectStakeholderAccess | undefined): StakeholderView => ({ id: s.id, projectId: s.projectId, name: s.name, email: s.email, phone: s.phone, access: (a?.status as StakeholderAccess | undefined) ?? 'none', lastLoginAt: a?.lastLoginAt ?? null });
+
+const toDeleted = (s: ProjectStakeholder): DeletedRow => ({ id: s.id, name: s.name, email: s.email, deletedBy: s.deletedBy, deletedAt: s.deletedAt as Date });
 
 @Injectable()
 export class TypeOrmProjectStakeholderRepository extends ProjectStakeholderRepository {
@@ -48,8 +50,26 @@ export class TypeOrmProjectStakeholderRepository extends ProjectStakeholderRepos
     await managerOf(tx, this.repo.manager).getRepository(ProjectStakeholder).update({ id }, data);
   }
 
-  async softDelete(id: string, tx: TransactionContext): Promise<void> {
-    await managerOf(tx, this.repo.manager).softDelete(ProjectStakeholder, id);
+  async softDelete(id: string, actorId: string, tx: TransactionContext): Promise<void> {
+    const manager = managerOf(tx, this.repo.manager);
+    await manager.update(ProjectStakeholder, { id }, { deletedBy: actorId });
+    await manager.softDelete(ProjectStakeholder, id);
+  }
+
+  async deleted(projectId: string): Promise<DeletedRow[]> {
+    const rows = await this.repo.find({ where: { projectId, deletedAt: Not(IsNull()) }, withDeleted: true, order: { deletedAt: 'DESC' } });
+    return rows.map(toDeleted);
+  }
+
+  async findDeleted(projectId: string, id: string): Promise<DeletedRow | null> {
+    const row = await this.repo.findOne({ where: { id, projectId, deletedAt: Not(IsNull()) }, withDeleted: true });
+    return row ? toDeleted(row) : null;
+  }
+
+  async restore(id: string, tx: TransactionContext): Promise<void> {
+    const manager = managerOf(tx, this.repo.manager);
+    await manager.restore(ProjectStakeholder, id);
+    await manager.update(ProjectStakeholder, { id }, { deletedBy: null });
   }
 
   async setAccess({ stakeholderId, actorId, status, passwordHash }: AccessChange, tx: TransactionContext): Promise<void> {

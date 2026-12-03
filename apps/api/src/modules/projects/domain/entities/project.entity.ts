@@ -32,6 +32,14 @@ export class Project extends SoftDeletableEntity {
   @Column({ type: 'smallint', default: 0 })
   stage: number;
 
+  /** 3 = detailed activity is the last plan level (the default), 2 = general activity. */
+  @Column({ name: 'plan_last_level', type: 'smallint', default: 3 })
+  planLastLevel: number;
+
+  /** The sections hidden for this project (overview and settings are never hidden). */
+  @Column({ name: 'hidden_sections', type: 'jsonb', default: () => "'[]'" })
+  hiddenSections: string[];
+
   @ManyToOne('User', { onDelete: 'SET NULL' })
   @JoinColumn({ name: 'manager_user_id', foreignKeyConstraintName: 'FK_projects_manager' })
   manager?: unknown;

@@ -8,9 +8,11 @@ export interface ProjectView {
   startDate: string | null;
   endDate: string | null;
   stage: number;
+  planLastLevel: 3 | 2;
+  hiddenSections: string[];
 }
 
-export type ProjectWrite = Omit<ProjectView, 'id' | 'stage'>;
+export type ProjectWrite = Omit<ProjectView, 'id' | 'stage' | 'planLastLevel' | 'hiddenSections'>;
 
 /** The filters the repository applies itself (the plain ones). */
 export interface ProjectFilter {

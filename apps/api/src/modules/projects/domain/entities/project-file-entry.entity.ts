@@ -27,6 +27,10 @@ export class ProjectFileEntry extends SoftDeletableEntity {
   @Column({ name: 'added_by', type: 'uuid', nullable: true })
   addedBy: string | null;
 
+  /** Who deleted it (for the «Deleted items» tab). */
+  @Column({ name: 'deleted_by', type: 'uuid', nullable: true })
+  deletedBy: string | null;
+
   @ManyToOne('Project', { onDelete: 'CASCADE' })
   @JoinColumn({ name: 'project_id', foreignKeyConstraintName: 'FK_project_file_entries_project' })
   project?: unknown;

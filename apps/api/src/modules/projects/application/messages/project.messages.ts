@@ -15,6 +15,9 @@ export const PROJECT_AUDIT = {
   stakeholderRegenerated: 'project.stakeholder_regenerated',
   fileAdded: 'project.file_added',
   fileDeleted: 'project.file_deleted',
+  settingsChanged: 'project.settings_changed',
+  invoiceChanged: 'project.invoice_path_changed',
+  restored: 'project.item_restored',
 } as const;
 
 /** Codes of the project log lines (the settings → project log tab); the web translates each with its params. */
@@ -36,4 +39,7 @@ export const PROJECT_LOG = {
   passwordRegenerated: 'stakeholder_password_regenerated',
   fileAdded: 'file_added',
   fileDeleted: 'file_deleted',
+  settingsChanged: 'settings_changed',
+  invoiceChanged: 'invoice_path_changed',
+  restored: 'item_restored',
 } as const;

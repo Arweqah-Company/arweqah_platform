@@ -28,6 +28,8 @@ export function toProjectDto(p: ProjectView, names: ProjectNames): ProjectDto {
     endDate: p.endDate,
     contract: toContractDto(contract),
     stage: p.stage,
+    planLastLevel: p.planLastLevel,
+    hiddenSections: p.hiddenSections,
     progress: 0,
     planned: 0,
     health: 'on_track',

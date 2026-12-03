@@ -72,6 +72,10 @@ export interface ProjectDto {
   endDate: string | null;
   contract: ProjectContractDto | null;
   stage: number;
+  /** 3 = detailed activity is the last level (the default), 2 = general activity. */
+  planLastLevel: 3 | 2;
+  /** The sections hidden for this project. */
+  hiddenSections: string[];
   /** Progress and plan are zero until the project interior exists (phase 2); the status follows from their gap. */
   progress: number;
   planned: number;

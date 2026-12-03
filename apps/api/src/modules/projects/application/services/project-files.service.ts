@@ -57,7 +57,7 @@ export class ProjectFilesService {
     await this.guard(projectId, actorId, KEY.delete);
     const entry = await this.require(projectId, entryId);
     await this.tx.run(async (tx) => {
-      await this.repo.softDelete(entryId, tx);
+      await this.repo.softDelete(entryId, actorId, tx);
       await this.log.record({ projectId, actorUserId: actorId, action: PROJECT_LOG.fileDeleted, params: { name: entry.name } }, tx);
     });
     this.audit(actorId, PROJECT_AUDIT.fileDeleted, projectId, { docCode: entry.docCode });

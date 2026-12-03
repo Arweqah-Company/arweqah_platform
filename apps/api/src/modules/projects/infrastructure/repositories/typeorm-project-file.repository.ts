@@ -1,13 +1,15 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { IsNull, Not, Repository } from 'typeorm';
 import type { TransactionContext } from '../../../../common/domain/transaction-context';
 import { managerOf } from '../../../../common/infrastructure/typeorm-transaction-runner';
-import { ProjectFileRepository } from '../../domain/contracts/project-file.repository';
+import { ProjectFileRepository, type DeletedFileRow } from '../../domain/contracts/project-file.repository';
 import { ProjectFileEntry } from '../../domain/entities/project-file-entry.entity';
 import type { FileEntryView, FileEntryWrite } from '../../domain/types/project-file.types';
 
 const toView = (e: ProjectFileEntry): FileEntryView => ({ id: e.id, projectId: e.projectId, docCode: e.docCode, kind: e.kind as 'file' | 'link', fileId: e.fileId, url: e.url, name: e.name, addedBy: e.addedBy, addedAt: e.createdAt });
+
+const toDeleted = (e: ProjectFileEntry): DeletedFileRow => ({ id: e.id, name: e.name, deletedBy: e.deletedBy, deletedAt: e.deletedAt as Date });
 
 @Injectable()
 export class TypeOrmProjectFileRepository extends ProjectFileRepository {
@@ -33,7 +35,25 @@ export class TypeOrmProjectFileRepository extends ProjectFileRepository {
     return (await managerOf(tx, this.repo.manager).getRepository(ProjectFileEntry).save({ projectId, ...data })).id;
   }
 
-  async softDelete(id: string, tx: TransactionContext): Promise<void> {
-    await managerOf(tx, this.repo.manager).softDelete(ProjectFileEntry, id);
+  async softDelete(id: string, actorId: string, tx: TransactionContext): Promise<void> {
+    const manager = managerOf(tx, this.repo.manager);
+    await manager.update(ProjectFileEntry, { id }, { deletedBy: actorId });
+    await manager.softDelete(ProjectFileEntry, id);
+  }
+
+  async deleted(projectId: string): Promise<DeletedFileRow[]> {
+    const rows = await this.repo.find({ where: { projectId, deletedAt: Not(IsNull()) }, withDeleted: true, order: { deletedAt: 'DESC' } });
+    return rows.map(toDeleted);
+  }
+
+  async findDeleted(projectId: string, id: string): Promise<DeletedFileRow | null> {
+    const row = await this.repo.findOne({ where: { id, projectId, deletedAt: Not(IsNull()) }, withDeleted: true });
+    return row ? toDeleted(row) : null;
+  }
+
+  async restore(id: string, tx: TransactionContext): Promise<void> {
+    const manager = managerOf(tx, this.repo.manager);
+    await manager.restore(ProjectFileEntry, id);
+    await manager.update(ProjectFileEntry, { id }, { deletedBy: null });
   }
 }
