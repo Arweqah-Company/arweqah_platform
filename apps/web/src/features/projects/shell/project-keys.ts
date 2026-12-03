@@ -37,5 +37,6 @@ export const PROJECT_KEYS = {
   filesPreview: projectKeyOf('files', 'preview'),
   filesDownload: projectKeyOf('files', 'download'),
   filesDelete: projectKeyOf('files', 'delete'),
+  filesRequired: projectKeyOf('files', 'required'),
   filesExport: projectKeyOf('files', 'export'),
 } as const;

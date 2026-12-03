@@ -14,6 +14,9 @@ export abstract class ProjectFileRepository {
   /** The document types that have at least one live entry. */
   abstract codesWithEntries(projectId: string): Promise<Set<string>>;
   abstract insert(projectId: string, data: FileEntryWrite, tx: TransactionContext): Promise<string>;
+  /** The documents whose «required» was changed for this project (code → required). */
+  abstract requiredOverrides(projectId: string): Promise<Map<string, boolean>>;
+  abstract setRequired(projectId: string, docCode: string, required: boolean, tx: TransactionContext): Promise<void>;
   abstract softDelete(id: string, actorId: string, tx: TransactionContext): Promise<void>;
   abstract deleted(projectId: string): Promise<DeletedFileRow[]>;
   abstract findDeleted(projectId: string, id: string): Promise<DeletedFileRow | null>;

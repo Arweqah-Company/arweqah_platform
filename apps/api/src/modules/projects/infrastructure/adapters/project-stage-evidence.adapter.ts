@@ -19,11 +19,11 @@ export class ProjectStageEvidenceAdapter extends ProjectStageEvidencePort {
   }
 
   async of(projectId: string): Promise<StageEvidence> {
-    const [contract, team, withFiles, documents] = await Promise.all([this.contracts.byProjects([projectId]), this.members.list(projectId), this.files.codesWithEntries(projectId), this.documents.list()]);
+    const [contract, team, withFiles, documents, overrides] = await Promise.all([this.contracts.byProjects([projectId]), this.members.list(projectId), this.files.codesWithEntries(projectId), this.documents.list(), this.files.requiredOverrides(projectId)]);
     const conditions = new Set<string>(['costs']);
     if (contract.has(projectId)) conditions.add('contract');
     if (team.length > 0) conditions.add('team');
-    if (documents.filter((d) => d.required).every((d) => withFiles.has(d.code))) conditions.add('folders');
+    if (documents.filter((d) => overrides.get(d.code) ?? d.required).every((d) => withFiles.has(d.code))) conditions.add('folders');
     return { documents: withFiles, conditions };
   }
 }

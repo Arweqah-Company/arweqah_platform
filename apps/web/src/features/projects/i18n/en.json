@@ -321,7 +321,8 @@
     "added": "{{count}} added to “{{name}}”",
     "deleted": "The file or link was deleted.",
     "deleteTitle": "Delete a file or link",
-    "deleteBody": "“{{name}}” will be deleted."
+    "deleteBody": "“{{name}}” will be deleted.",
+    "requiredSwitch": "Required for this project: {{name}}"
   },
   "details": {
     "levelTitle": "Last level of the plan",

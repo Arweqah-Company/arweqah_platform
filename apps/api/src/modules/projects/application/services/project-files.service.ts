@@ -16,7 +16,7 @@ import { PROJECT_AUDIT, PROJECT_LOG } from '../messages/project.messages';
 import { ProjectAccessService } from './project-access.service';
 import { ProjectActivityService } from './project-activity.service';
 
-const KEY = { view: projectKeyOf('files', 'view'), upload: projectKeyOf('files', 'upload'), link: projectKeyOf('files', 'add_link'), preview: projectKeyOf('files', 'preview'), download: projectKeyOf('files', 'download'), delete: projectKeyOf('files', 'delete') };
+const KEY = { view: projectKeyOf('files', 'view'), upload: projectKeyOf('files', 'upload'), link: projectKeyOf('files', 'add_link'), preview: projectKeyOf('files', 'preview'), download: projectKeyOf('files', 'download'), delete: projectKeyOf('files', 'delete'), required: projectKeyOf('files', 'required') };
 
 /** The files and links under the document types of one project. A file is uploaded first (core files, by its owner), then attached here by its id; reading, previewing and downloading are decided by the caller's team role in this project. */
 @Injectable()
@@ -36,7 +36,8 @@ export class ProjectFilesService {
   async list(projectId: string, actorId: string): Promise<ProjectFilesDto> {
     await this.guard(projectId, actorId, KEY.view);
     const entries = await this.repo.list(projectId);
-    const [documents, stored, people] = await Promise.all([this.documents.list(), this.storedOf(entries), this.people.describe(entries.flatMap((e) => (e.addedBy ? [e.addedBy] : [])))]);
+    const [base, stored, people, overrides] = await Promise.all([this.documents.list(), this.storedOf(entries), this.people.describe(entries.flatMap((e) => (e.addedBy ? [e.addedBy] : []))), this.repo.requiredOverrides(projectId)]);
+    const documents = base.map((d) => ({ ...d, required: overrides.get(d.code) ?? d.required }));
     return { documents, entries: entries.map((e) => this.toDto(e, stored.get(e.fileId ?? ''), people.get(e.addedBy ?? ''))) };
   }
 
@@ -51,6 +52,18 @@ export class ProjectFilesService {
       await this.log.record({ projectId, actorUserId: actorId, action: PROJECT_LOG.fileAdded, params: { name, document: document.name } }, tx);
     });
     this.audit(actorId, PROJECT_AUDIT.fileAdded, projectId, { docCode });
+  }
+
+  /** «Required» of one document type for this project only (the default stays in the document types page). */
+  async setRequired(projectId: string, docCode: string, required: boolean, actorId: string): Promise<void> {
+    await this.guard(projectId, actorId, KEY.required);
+    const document = (await this.documents.list()).find((d) => d.code === docCode);
+    if (!document) throw new ProjectFileDocumentUnknownError();
+    await this.tx.run(async (tx) => {
+      await this.repo.setRequired(projectId, docCode, required, tx);
+      await this.log.record({ projectId, actorUserId: actorId, action: required ? PROJECT_LOG.requiredOn : PROJECT_LOG.requiredOff, params: { document: document.name } }, tx);
+    });
+    this.audit(actorId, PROJECT_AUDIT.requiredChanged, projectId, { docCode, required });
   }
 
   async remove(projectId: string, entryId: string, actorId: string): Promise<void> {

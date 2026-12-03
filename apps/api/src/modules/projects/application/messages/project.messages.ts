@@ -18,6 +18,7 @@ export const PROJECT_AUDIT = {
   settingsChanged: 'project.settings_changed',
   invoiceChanged: 'project.invoice_path_changed',
   restored: 'project.item_restored',
+  requiredChanged: 'project.document_required_changed',
 } as const;
 
 /** Codes of the project log lines (the settings → project log tab); the web translates each with its params. */
@@ -42,4 +43,6 @@ export const PROJECT_LOG = {
   settingsChanged: 'settings_changed',
   invoiceChanged: 'invoice_path_changed',
   restored: 'item_restored',
+  requiredOn: 'document_required_on',
+  requiredOff: 'document_required_off',
 } as const;

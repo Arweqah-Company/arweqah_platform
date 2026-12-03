@@ -4,7 +4,7 @@ import { IsNull, Not, Repository } from 'typeorm';
 import type { TransactionContext } from '../../../../common/domain/transaction-context';
 import { managerOf } from '../../../../common/infrastructure/typeorm-transaction-runner';
 import { ProjectFileRepository, type DeletedFileRow } from '../../domain/contracts/project-file.repository';
-import { ProjectFileEntry } from '../../domain/entities/project-file-entry.entity';
+import { ProjectDocumentRequired, ProjectFileEntry } from '../../domain/entities/project-file-entry.entity';
 import type { FileEntryView, FileEntryWrite } from '../../domain/types/project-file.types';
 
 const toView = (e: ProjectFileEntry): FileEntryView => ({ id: e.id, projectId: e.projectId, docCode: e.docCode, kind: e.kind as 'file' | 'link', fileId: e.fileId, url: e.url, name: e.name, addedBy: e.addedBy, addedAt: e.createdAt });
@@ -13,7 +13,10 @@ const toDeleted = (e: ProjectFileEntry): DeletedFileRow => ({ id: e.id, name: e.
 
 @Injectable()
 export class TypeOrmProjectFileRepository extends ProjectFileRepository {
-  constructor(@InjectRepository(ProjectFileEntry) private readonly repo: Repository<ProjectFileEntry>) {
+  constructor(
+    @InjectRepository(ProjectFileEntry) private readonly repo: Repository<ProjectFileEntry>,
+    @InjectRepository(ProjectDocumentRequired) private readonly requiredRepo: Repository<ProjectDocumentRequired>,
+  ) {
     super();
   }
 
@@ -33,6 +36,14 @@ export class TypeOrmProjectFileRepository extends ProjectFileRepository {
 
   async insert(projectId: string, data: FileEntryWrite, tx: TransactionContext): Promise<string> {
     return (await managerOf(tx, this.repo.manager).getRepository(ProjectFileEntry).save({ projectId, ...data })).id;
+  }
+
+  async requiredOverrides(projectId: string): Promise<Map<string, boolean>> {
+    return new Map((await this.requiredRepo.findBy({ projectId })).map((r) => [r.docCode, r.required]));
+  }
+
+  async setRequired(projectId: string, docCode: string, required: boolean, tx: TransactionContext): Promise<void> {
+    await managerOf(tx, this.repo.manager).getRepository(ProjectDocumentRequired).upsert({ projectId, docCode, required }, ['projectId', 'docCode']);
   }
 
   async softDelete(id: string, actorId: string, tx: TransactionContext): Promise<void> {

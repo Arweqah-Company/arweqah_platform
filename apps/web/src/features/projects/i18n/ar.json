@@ -321,7 +321,8 @@
     "added": "أُضيف {{count}} إلى الوثيقة «{{name}}»",
     "deleted": "حُذف الملف أو الرابط.",
     "deleteTitle": "حذف ملف أو رابط",
-    "deleteBody": "سيُحذف «{{name}}»."
+    "deleteBody": "سيُحذف «{{name}}».",
+    "requiredSwitch": "إلزامي للمشروع: {{name}}"
   },
   "details": {
     "levelTitle": "آخر مستوى في الخطة",

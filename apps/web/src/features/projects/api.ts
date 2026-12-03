@@ -141,3 +141,6 @@ export function useRestoreItem(projectId: string) {
     onSuccess: () => Promise.all(['deleted', 'files', 'stakeholders', 'activity', 'stages'].map((k) => client.invalidateQueries({ queryKey: ['projects', k, projectId] }))),
   });
 }
+
+/** «Required» of one document type for this project only. */
+export const useSetRequired = (projectId: string) => useFilesMutation(projectId, ({ code, required }: { code: string; required: boolean }) => apiClient.put(`/projects/${projectId}/files/documents/${code}/required`, { required }));

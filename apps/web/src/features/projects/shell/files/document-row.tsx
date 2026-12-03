@@ -1,7 +1,10 @@
 import type { ProjectDocumentDto, ProjectFileEntryDto } from '@arweqah-platform/shared';
 import { ChevronDown, FileUp } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { Badge, RowAction } from '@/shared/ui';
+import { toast } from 'sonner';
+import { errorMessage } from '@/shared/lib/error-message';
+import { Badge, RowAction, Switch } from '@/shared/ui';
+import { useSetRequired } from '../../api';
 import { useProjectKeys } from '../project-access';
 import { PROJECT_KEYS } from '../project-keys';
 import { EntryRow } from './entry-row';
@@ -28,6 +31,20 @@ function CountBadge({ shown, total, filtering, onToggle }: Pick<Props, 'shown' |
   return <button type="button" onClick={onToggle}><Badge tone="success">{label}</Badge></button>;
 }
 
+function RequiredSwitch({ projectId, document: d }: { projectId: string; document: ProjectDocumentDto }) {
+  const { t } = useTranslation('projects');
+  const { t: tc } = useTranslation();
+  const set = useSetRequired(projectId);
+  const change = async (required: boolean) => {
+    try {
+      await set.mutateAsync({ code: d.code, required });
+    } catch (error) {
+      toast.error(errorMessage(tc, error));
+    }
+  };
+  return <Switch label={t('files.requiredSwitch', { name: d.name })} checked={d.required} disabled={set.isPending} onChange={change} />;
+}
+
 export function DocumentRow({ projectId, document: d, shown, total, filtering, open, by, onToggle, onAdd, onDelete }: Props) {
   const { t } = useTranslation('projects');
   const { can } = useProjectKeys(projectId);
@@ -45,6 +62,7 @@ export function DocumentRow({ projectId, document: d, shown, total, filtering, o
           </span>
         </span>
         <span className="flex items-center gap-1">
+          {can(PROJECT_KEYS.filesRequired) && <RequiredSwitch projectId={projectId} document={d} />}
           <CountBadge shown={shown} total={total} filtering={filtering} onToggle={onToggle} />
           {canAdd && <RowAction label={t('files.addIcon')} icon={FileUp} onClick={onAdd} />}
         </span>

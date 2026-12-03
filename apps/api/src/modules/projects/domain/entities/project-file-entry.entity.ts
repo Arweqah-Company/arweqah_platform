@@ -1,4 +1,4 @@
-import { Column, Entity, Index, JoinColumn, ManyToOne } from 'typeorm';
+import { Column, Entity, Index, JoinColumn, ManyToOne, PrimaryColumn } from 'typeorm';
 import { SoftDeletableEntity } from '../../../../common/domain/base.entity';
 
 /** A file or a link added under a document type of one project (the Files tab). A file points to the stored file of the core files module; a deleted entry stays (soft) so it can be restored from the settings. */
@@ -38,4 +38,21 @@ export class ProjectFileEntry extends SoftDeletableEntity {
   @ManyToOne('StoredFile', { onDelete: 'RESTRICT' })
   @JoinColumn({ name: 'file_id', foreignKeyConstraintName: 'FK_project_file_entries_file' })
   file?: unknown;
+}
+
+/** «Required» of a document type changed for one project only (the page of document types keeps the default for every project). No row = the default. */
+@Entity('project_document_required')
+export class ProjectDocumentRequired {
+  @PrimaryColumn({ name: 'project_id', type: 'uuid' })
+  projectId: string;
+
+  @PrimaryColumn({ name: 'doc_code', type: 'varchar', length: 10 })
+  docCode: string;
+
+  @Column({ type: 'boolean' })
+  required: boolean;
+
+  @ManyToOne('Project', { onDelete: 'CASCADE' })
+  @JoinColumn({ name: 'project_id', foreignKeyConstraintName: 'FK_project_document_required_project' })
+  project?: unknown;
 }

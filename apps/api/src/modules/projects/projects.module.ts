@@ -23,7 +23,7 @@ import { ProjectStageEvidencePort } from './domain/contracts/project-stage-evide
 import { ProjectStageRepository } from './domain/contracts/project-stage.repository';
 import { ProjectMemberRepository } from './domain/contracts/project-member.repository';
 import { ProjectActivity } from './domain/entities/project-activity.entity';
-import { ProjectFileEntry } from './domain/entities/project-file-entry.entity';
+import { ProjectDocumentRequired, ProjectFileEntry } from './domain/entities/project-file-entry.entity';
 import { ProjectInvoiceSettings } from './domain/entities/project-invoice-settings.entity';
 import { ProjectStakeholder, ProjectStakeholderAccess } from './domain/entities/project-stakeholder.entities';
 import { ProjectStageCheck, ProjectStageExtraItem, ProjectStageSkip } from './domain/entities/project-stage.entities';
@@ -54,7 +54,7 @@ import { ProjectsController } from './presentation/controllers/projects.controll
 
 /** The projects: the «Projects» page of the project management menu (phase 1: the list and the form; the interior comes in phase 2). It answers the clients and portfolios modules about their projects. */
 @Module({
-  imports: [TypeOrmModule.forFeature([Project, ProjectContract, ProjectMember, ProjectActivity, ProjectStageCheck, ProjectStageSkip, ProjectStageExtraItem, ProjectStakeholder, ProjectStakeholderAccess, ProjectFileEntry, ProjectInvoiceSettings]), AccessModule, forwardRef(() => ClientsModule), forwardRef(() => PortfoliosModule), forwardRef(() => ProjectRolesModule), StageListsModule, ProjectDocumentsModule],
+  imports: [TypeOrmModule.forFeature([Project, ProjectContract, ProjectMember, ProjectActivity, ProjectStageCheck, ProjectStageSkip, ProjectStageExtraItem, ProjectStakeholder, ProjectStakeholderAccess, ProjectFileEntry, ProjectDocumentRequired, ProjectInvoiceSettings]), AccessModule, forwardRef(() => ClientsModule), forwardRef(() => PortfoliosModule), forwardRef(() => ProjectRolesModule), StageListsModule, ProjectDocumentsModule],
   controllers: [ProjectsController, ProjectTeamController, ProjectStagesController, ProjectStakeholdersController, ProjectFilesController, ProjectSettingsController],
   providers: [ProjectsService, ProjectSettingsService, { provide: ProjectInvoiceSettingsRepository, useClass: TypeOrmProjectInvoiceSettingsRepository }, ProjectFilesService, { provide: ProjectFileRepository, useClass: TypeOrmProjectFileRepository }, ProjectStakeholdersService, { provide: ProjectStakeholderRepository, useClass: TypeOrmProjectStakeholderRepository }, ProjectStagesService, { provide: ProjectStageRepository, useClass: TypeOrmProjectStageRepository }, { provide: ProjectStageEvidencePort, useClass: ProjectStageEvidenceAdapter }, ProjectTeamService, ProjectAccessService, ProjectActivityService, ProjectRoleUsageAdapter, { provide: ProjectMemberRepository, useClass: TypeOrmProjectMemberRepository }, { provide: ProjectActivityRepository, useClass: TypeOrmProjectActivityRepository }, ProjectClientsUsageAdapter, ProjectPortfolioStatsAdapter, { provide: ProjectRepository, useClass: TypeOrmProjectRepository }, { provide: ProjectContractRepository, useClass: TypeOrmProjectContractRepository }],
   exports: [ProjectClientsUsageAdapter, ProjectPortfolioStatsAdapter, ProjectRoleUsageAdapter],

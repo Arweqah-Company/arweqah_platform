@@ -56,7 +56,7 @@ import { ProjectActivity } from '../modules/projects/domain/entities/project-act
 import { ProjectContract } from '../modules/projects/domain/entities/project-contract.entity';
 import { ProjectStageCheck, ProjectStageExtraItem, ProjectStageSkip } from '../modules/projects/domain/entities/project-stage.entities';
 import { ProjectStakeholder, ProjectStakeholderAccess } from '../modules/projects/domain/entities/project-stakeholder.entities';
-import { ProjectFileEntry } from '../modules/projects/domain/entities/project-file-entry.entity';
+import { ProjectDocumentRequired, ProjectFileEntry } from '../modules/projects/domain/entities/project-file-entry.entity';
 import { ProjectInvoiceSettings } from '../modules/projects/domain/entities/project-invoice-settings.entity';
 import { ProjectMember } from '../modules/projects/domain/entities/project-member.entity';
 import { PROJECT_ENTITIES } from '../modules/projects/domain/entities/project.entity';
@@ -138,6 +138,7 @@ export const ENTITIES = [
   ProjectStakeholder,
   ProjectStakeholderAccess,
   ProjectFileEntry,
+  ProjectDocumentRequired,
   ProjectInvoiceSettings,
   ...EXPENSE_ENTITIES,
   ...TASK_ENTITIES,

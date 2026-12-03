@@ -52,7 +52,7 @@ export function StagesTab({ projectId }: { projectId: string }) {
               {s.stage === data.current && <MoveStageButton projectId={projectId} stages={data} />}
             </span>
           </div>
-          <ProgressBar value={s.total ? (s.done / s.total) * 100 : 0} label={names(s.stage)} className="w-full" />
+          <div className="flex items-center gap-2"><ProgressBar tone="green" value={s.total ? (s.done / s.total) * 100 : 0} label={names(s.stage)} className="w-full" /><span dir="ltr" className="text-xs text-muted">{formatNumber(s.total ? Math.round((s.done / s.total) * 100) : 0)}%</span></div>
           <div className="flex flex-col gap-2">
             {s.items.map((item) => <StageItemRow key={item.id} projectId={projectId} item={item} onSkip={(i) => setOpen({ kind: 'skip', item: i })} onEdit={(i) => setOpen({ kind: 'extra', stage: s.stage, item: i })} onDelete={(i) => setOpen({ kind: 'delete', item: i })} />)}
             {s.items.length === 0 && <p className="text-sm text-muted">{t('stages.noItems')}</p>}

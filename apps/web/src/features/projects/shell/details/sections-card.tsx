@@ -2,6 +2,7 @@ import { HIDEABLE_PROJECT_SECTIONS, type ProjectDto } from '@arweqah-platform/sh
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { errorMessage } from '@/shared/lib/error-message';
+import { Switch } from '@/shared/ui';
 import { useSaveProjectSettings } from '../../api';
 import { useProjectKeys } from '../project-access';
 import { PROJECT_KEYS } from '../project-keys';
@@ -32,10 +33,10 @@ export function SectionsCard({ project }: { project: ProjectDto }) {
       <ul className="grid gap-2 sm:grid-cols-2">
         {HIDEABLE_PROJECT_SECTIONS.map((id) => (
           <li key={id}>
-            <label className="flex min-h-11 items-center justify-between gap-3 rounded-xl border border-neutral-200 px-3">
+            <div className="flex min-h-11 items-center justify-between gap-3 rounded-xl border border-neutral-200 px-3">
               <span>{label(id)}</span>
-              <input type="checkbox" className="size-5 accent-petrol-800" checked={!hidden.has(id)} disabled={!can(PROJECT_KEYS.sections) || save.isPending} onChange={(e) => toggle(id, e.target.checked)} />
-            </label>
+              <Switch label={label(id)} checked={!hidden.has(id)} disabled={!can(PROJECT_KEYS.sections) || save.isPending} onChange={(on) => toggle(id, on)} />
+            </div>
           </li>
         ))}
       </ul>

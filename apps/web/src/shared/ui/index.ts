@@ -49,6 +49,7 @@ export { KanbanColumn } from './kanban-column';
 export { Tabs, tabId, type TabItem } from './tabs';
 export { Turnstile } from './turnstile';
 export { Avatar } from './avatar';
+export { Switch } from './switch';
 export { SegmentedControl, type SegmentChoice } from './segmented-control';
 export { LineList } from './line-list';
 export { LocalizedLinesField } from './localized-lines-field';

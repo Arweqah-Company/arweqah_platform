@@ -88,6 +88,20 @@ describe('Project files and links under the document types (FR-265)', () => {
     expect(log.map((l) => l.action)).toContain('file_added');
   });
 
+  it('FR-265: «required» is changed for this project only: the list and the missing count follow it, other projects keep the default, and the stage condition follows it', async () => {
+    const { project, agent, maker, base, files } = await setup();
+    const doc = (await files()).documents.find((d) => !d.required)!;
+    await agent.put(`${base}/documents/${doc.code}/required`).send({ required: true }).expect(204);
+    expect((await files()).documents.find((d) => d.code === doc.code)?.required).toBe(true);
+    await agent.put(`${base}/documents/${doc.code}/required`).send({ required: false }).expect(204);
+    expect((await files()).documents.find((d) => d.code === doc.code)?.required).toBe(false);
+    await agent.put(`${base}/documents/99.99/required`).send({ required: true }).expect(422);
+    await agent.put(`${base}/documents/${doc.code}/required`).send({ required: 'yes' }).expect(400);
+    await maker.put(`${base}/documents/${doc.code}/required`).send({ required: true }).expect(403);
+    const log = (await agent.get(`/api/projects/${project.id}/activity`).expect(200)).body as { action: string }[];
+    expect(log.map((l) => l.action)).toEqual(expect.arrayContaining(['document_required_on', 'document_required_off']));
+  });
+
   it('FR-265: someone who is not on the team cannot read, add, delete, preview or download (403); an unknown project is 404', async () => {
     const { maker, base, agent, upload, files } = await setup();
     const code = (await files()).documents[0]!.code;

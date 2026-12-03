@@ -13,6 +13,7 @@ import { PROJECT_KEYS } from '../project-keys';
 import { AccessBadge } from './access-badge';
 import { PasswordDialog } from './password-dialog';
 import { StakeholderActions } from './stakeholder-actions';
+import { useStakeholdersImport } from './stakeholders-import';
 import { useStakeholderColumns } from './stakeholder-columns';
 import { useStakeholderActions, type StakeholderOpen } from './use-stakeholder-actions';
 import { StakeholderFormDialog } from './stakeholder-form-dialog';
@@ -81,9 +82,10 @@ function StakeholderView({ item, onClose }: { item: StakeholderDto; onClose: () 
 function ToolbarActions({ projectId, rows, exportColumns, onAdd }: { projectId: string; rows: StakeholderDto[]; exportColumns: ExportColumn<StakeholderDto>[]; onAdd: () => void }) {
   const { t } = useTranslation('projects');
   const { can } = useProjectKeys(projectId);
+  const importing = useStakeholdersImport(projectId);
   return (
     <>
-      <ExchangeButtons can={can} permissions={{ export: PROJECT_KEYS.stakeExport }} exporting={{ columns: exportColumns, filename: 'stakeholders', pageRows: rows, total: rows.length, loadAll: async () => rows }} />
+      <ExchangeButtons can={can} permissions={{ export: PROJECT_KEYS.stakeExport, import: PROJECT_KEYS.stakeImport }} importing={importing} exporting={{ columns: exportColumns, filename: 'stakeholders', pageRows: rows, total: rows.length, loadAll: async () => rows }} />
       {can(PROJECT_KEYS.stakeCreate) && <Button onClick={onAdd}><Plus className="size-4" aria-hidden />{t('stake.add')}</Button>}
     </>
   );

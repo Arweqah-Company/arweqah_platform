@@ -1707,6 +1707,20 @@ erDiagram
     varchar name
     timestamptz deleted_at
   }
+  project_invoice_settings {
+    uuid project_id PK,FK
+    jsonb stage_order "the five stages, each once"
+    date effective_from
+    int issue_days
+    int cert_alert_days
+  }
+  project_document_required {
+    uuid project_id PK,FK
+    varchar doc_code PK
+    boolean required "for this project only"
+  }
+  projects ||--o| project_invoice_settings : "billing path"
+  projects ||--o{ project_document_required : "required override"
   projects ||--o{ project_members : "team"
   project_roles ||--o{ project_members : "role"
   users ||--o{ project_members : "is on"
@@ -1937,12 +1951,14 @@ erDiagram
 | `project_stage_templates` | The items of the five stage lists of a project (FR-260): `stage` (0 setup … 4 closing), `name` (unique inside its stage among the live rows), `link_kind` (`none`, `document` or `condition`) with `link_ref` (the document type code such as `0.1`, stored as text, not a foreign key, so a catalog row is not tied to it; or a condition key such as `plan`) and `seq` (order inside the stage; a new item goes last). Seeded once with the owner's 21 items. |
 | `portfolios` | The organization units designated as portfolios (FR-263): `org_node_id` (unique among the live rows). The portfolio's name, path and head come from the unit itself, so nothing is copied here. Ending a designation soft-deletes the row. |
 | `portfolio_extra_managers` | People added as manager or operations manager of one portfolio (FR-263): `portfolio_id`, `user_id` (unique together) and `role`. They take that role's permissions on the portfolio and its projects; their title in the organization does not change. |
-| `projects` | The projects (FR-264): `name`, an optional unique `zoho_code`, the manager (a user), the `portfolio_id` and `client_id` (restricted: a portfolio or client with projects is not removed), the planned `start_date` and `end_date` and the `stage` (0 setup … 4 closing). Phase 1 holds only this; the interior of a project (contract, plan, budget…) comes with phase 2. |
+| `projects` | The projects (FR-264; FR-265 adds `plan_last_level` (3 detailed activity, 2 general) and `hidden_sections`): `name`, an optional unique `zoho_code`, the manager (a user), the `portfolio_id` and `client_id` (restricted: a portfolio or client with projects is not removed), the planned `start_date` and `end_date` and the `stage` (0 setup … 4 closing). Phase 1 holds only this; the interior of a project (contract, plan, budget…) comes with phase 2. |
 | `project_contracts` | The contract of a project (FR-264), written from the optional «Contract details» box of the project form and edited later in the phase-2 tab «Payments and contract»: one row per project (`project_id` unique, removed with the project), `contract_no`, `signed_on`, `value` before tax (numeric 14,2; once the row exists the API refuses to change it, `PROJECT_CONTRACT_VALUE_LOCKED`: it moves only by an approved change request), `vat_percent` (default 15), `party` and `our_role` (`solo`, `lead_partner`, `partner`). The number and the value are given together or not at all. |
 | `project_members` | The team of a project (FR-265): `project_id`, `user_id` (unique together), the `role_id` of the project role and the day it starts (`starts_on`). The manager joins with the first seeded role when a project is made or the manager changes (and by the migration for projects that existed). |
 | `project_activity` | The project log (FR-265): one row per event on a project: who (`actor_user_id`), a code the screens translate (`action`, e.g. `member_added`) with its `params`, and when. Rows are only added. |
 | `project_stage_checks`, `project_stage_skips`, `project_stage_extra_items` | The stage lists inside one project (FR-265): items marked complete, items skipped (with an optional reason), and exceptional items made for that project alone (a stage, a name and an optional link to a document type or a condition). An item is a stage-list item or an extra; a deleted extra takes its ticks and skips with it. |
 | `project_stakeholders`, `project_stakeholder_access` | The people of the owner party in a project and their access to the owner link (FR-265): name, e-mail (unique among the live ones of the project) and phone; the access row says `on` or `off`, keeps only a scrypt hash of the one-time password and the last sign-in. |
+| `project_invoice_settings` | The billing path of one project (FR-265): the order of the five fixed stages (`stage_order`, each once), the day it is effective from and the two durations; no row = the defaults. |
+| `project_document_required` | «Required» of a document type changed for one project only (FR-265); no row = the default of the document types page. |
 | `project_file_entries` | A file or an https link added under a document type of one project (FR-265): the document type's `doc_code`, the `kind`, the stored file (the core `files` table) or the link, the name, who added it; soft-deleted so it can be restored. |
 | `project_roles` | The team roles granted per project to members (FR-262): `name` (unique among the live rows, compared without case or edge spaces) and `is_system` (the eight roles seeded once: they can be renamed but never deleted). A role held by a project member cannot be deleted (checked through a port until the project team exists). |
 | `project_role_keys` | The team keys of a role (FR-262): one row per (`role_id`, `permission_key`). The keys come from the catalog of team keys of a project (`projects.<section>.<action>`, in `packages/shared`); the seeder gives each seeded role its defaults once, and `project_roles.set_keys` replaces the set. Deleted with its role. |

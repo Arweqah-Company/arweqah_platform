@@ -11,7 +11,7 @@ export function useStakeholderColumns(): { columns: Column<StakeholderDto>[]; ex
   const last = (s: StakeholderDto) => (s.lastLoginAt ? formatDateTime(s.lastLoginAt) : '');
   return {
     columns: [
-      { id: 'name', header: t('stake.name'), cell: (s) => <span className="flex items-center gap-2"><Avatar name={s.name} size="sm" /><b>{s.name}</b></span> },
+      { id: 'name', header: t('stake.name'), cell: (s) => <span className="flex items-center gap-2"><Avatar name={s.name} size="sm" className="bg-orange-700" /><b>{s.name}</b></span> },
       { id: 'email', header: t('stake.email'), cell: (s) => <span dir="ltr">{s.email}</span> },
       { id: 'phone', header: t('stake.phone'), cell: (s) => <span dir="ltr">{s.phone ?? '—'}</span> },
       { id: 'access', header: t('stake.accessColumn'), cell: (s) => <AccessBadge access={s.access} /> },

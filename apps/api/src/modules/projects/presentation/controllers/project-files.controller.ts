@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, HttpCode, Param, Post, Res } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, Param, Post, Put, Res } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import type { Response } from 'express';
 import type { ProjectFilesDto } from '@arweqah-platform/shared';
@@ -9,7 +9,7 @@ import { HiddenWithPage } from '../../../../core/access/presentation/require-per
 import { FilesService } from '../../../../core/files/application/files.service';
 import { sendOpenedFile, sendPreviewStream } from '../../../../core/files/presentation/send-file';
 import { ProjectFilesService } from '../../application/services/project-files.service';
-import { AddFileEntryBody, DocumentParams, EntryParams } from '../dtos/project-files.dtos';
+import { AddFileEntryBody, DocumentParams, EntryParams, RequiredBody } from '../dtos/project-files.dtos';
 
 /** The files tab of a project: decided by the caller's team role in this project. */
 @ApiTags('projects')
@@ -27,6 +27,12 @@ export class ProjectFilesController {
   @HttpCode(204)
   async add(@Param() { id, code }: DocumentParams, @Body() body: AddFileEntryBody, @CurrentUser() user: SessionUser): Promise<void> {
     await this.projectFiles.add(id, code, body, user.id);
+  }
+
+  @Put('documents/:code/required')
+  @HttpCode(204)
+  async setRequired(@Param() { id, code }: DocumentParams, @Body() body: RequiredBody, @CurrentUser() user: SessionUser): Promise<void> {
+    await this.projectFiles.setRequired(id, code, body.required, user.id);
   }
 
   @Delete('entries/:entryId')
