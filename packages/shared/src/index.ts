@@ -28,6 +28,7 @@ export * from './stage-lists/schemas';
 export * from './portfolios/schemas';
 export * from './projects/schemas';
 export * from './projects/team';
+export * from './projects/stages';
 export * from './org/schemas';
 export * from './org/levels-and-rules';
 export * from './org/org-units';

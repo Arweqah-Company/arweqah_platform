@@ -50,6 +50,10 @@ export class TypeOrmProjectRepository extends ProjectRepository {
     await managerOf(tx, this.repo.manager).update(Project, id, data);
   }
 
+  async setStage(id: string, stage: number, tx: TransactionContext): Promise<void> {
+    await managerOf(tx, this.repo.manager).update(Project, { id }, { stage });
+  }
+
   async softDelete(id: string, tx: TransactionContext): Promise<void> {
     await managerOf(tx, this.repo.manager).softDelete(Project, id);
   }

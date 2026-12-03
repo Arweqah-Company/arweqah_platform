@@ -54,6 +54,7 @@ import { PORTFOLIO_ENTITIES } from '../modules/portfolios/domain/entities/portfo
 import { PROJECT_ROLE_ENTITIES } from '../modules/project-roles/domain/entities/project-role.entity';
 import { ProjectActivity } from '../modules/projects/domain/entities/project-activity.entity';
 import { ProjectContract } from '../modules/projects/domain/entities/project-contract.entity';
+import { ProjectStageCheck, ProjectStageExtraItem, ProjectStageSkip } from '../modules/projects/domain/entities/project-stage.entities';
 import { ProjectMember } from '../modules/projects/domain/entities/project-member.entity';
 import { PROJECT_ENTITIES } from '../modules/projects/domain/entities/project.entity';
 import { PROJECT_DOCUMENT_ENTITIES } from '../modules/project-documents/domain/entities/project-document-type.entity';
@@ -128,6 +129,9 @@ export const ENTITIES = [
   ProjectContract,
   ProjectMember,
   ProjectActivity,
+  ProjectStageCheck,
+  ProjectStageSkip,
+  ProjectStageExtraItem,
   ...EXPENSE_ENTITIES,
   ...TASK_ENTITIES,
   ...TASK_COMMENT_ENTITIES,

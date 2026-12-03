@@ -62,3 +62,31 @@ export class ProjectKeyMissingError extends ForbiddenError {
     super('Your role in this project does not allow this');
   }
 }
+
+export class ProjectStageItemsLeftError extends BusinessRuleError {
+  override readonly code = 'PROJECT_STAGE_ITEMS_LEFT';
+  constructor(readonly left: number) {
+    super(`${left} item(s) of the current stage are neither done nor skipped`);
+  }
+}
+
+export class ProjectStageLastError extends BusinessRuleError {
+  override readonly code = 'PROJECT_STAGE_LAST';
+  constructor() {
+    super('The project is already in its last stage');
+  }
+}
+
+export class ProjectStageItemLockedError extends BusinessRuleError {
+  override readonly code = 'PROJECT_STAGE_ITEM_LOCKED';
+  constructor() {
+    super('The item is locked until what it links to exists');
+  }
+}
+
+export class ProjectStageExtraLinkError extends BusinessRuleError {
+  override readonly code = 'PROJECT_STAGE_EXTRA_LINK_UNKNOWN';
+  constructor() {
+    super('The chosen document type does not exist');
+  }
+}
