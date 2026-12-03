@@ -238,7 +238,20 @@
     "STAGE_ITEM_DOCUMENT_UNKNOWN": "The chosen document type does not exist.",
     "PROJECT_ROLE_NAME_TAKEN": "A role with this name already exists.",
     "PROJECT_ROLE_SYSTEM": "A seeded role can be renamed but not deleted.",
-    "PROJECT_ROLE_IN_USE": "A role held by members in projects cannot be deleted."
+    "PROJECT_ROLE_IN_USE": "A role held by members in projects cannot be deleted.",
+    "EXPENSE_NAME_TAKEN": "This name already exists in the same level.",
+    "EXPENSE_NODE_HAS_CHILDREN": "Cannot be deleted: it has {{count}} item(s) under it. Delete or move them first.",
+    "EXPENSE_NODE_IN_USE": "Cannot be deleted: used in {{projects}} project(s) (budget {{budget}} and spent {{spent}}).",
+    "EXPENSE_PARENT_NOT_ALLOWED": "Nothing can be added under an item: a group goes under a stamp and an item under a group.",
+    "PROJECT_CODE_TAKEN": "A project with this code already exists.",
+    "PROJECT_CLIENT_UNKNOWN": "The chosen client does not exist.",
+    "PROJECT_PORTFOLIO_UNKNOWN": "The chosen portfolio does not exist.",
+    "PROJECT_MANAGER_UNKNOWN": "The chosen project manager does not exist.",
+    "PORTFOLIO_ALREADY_DESIGNATED": "This unit is already a portfolio.",
+    "PORTFOLIO_UNIT_UNKNOWN": "The chosen unit does not exist.",
+    "PORTFOLIO_IN_USE": "A portfolio with projects cannot stop being a portfolio.",
+    "PORTFOLIO_MANAGER_EXISTS": "This person is already a manager of the portfolio.",
+    "PORTFOLIO_PERSON_UNKNOWN": "The chosen person does not exist."
   },
   "scope": {
     "own": "Own record only",

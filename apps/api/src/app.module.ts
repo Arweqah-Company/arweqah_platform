@@ -50,6 +50,7 @@ import { StageListsModule } from './modules/stage-lists/stage-lists.module';
 import { PortfoliosModule } from './modules/portfolios/portfolios.module';
 import { ProjectRolesModule } from './modules/project-roles/project-roles.module';
 import { ProjectsModule } from './modules/projects/projects.module';
+import { ExpenseItemsModule } from './modules/expense-items/expense-items.module';
 
 const JSON_LIMIT = '1mb';
 
@@ -98,6 +99,7 @@ const JSON_LIMIT = '1mb';
     PortfoliosModule,
     ProjectRolesModule,
     ProjectsModule,
+    ExpenseItemsModule,
     TourModule,
     CareerProfileModule,
     PerformanceModule,

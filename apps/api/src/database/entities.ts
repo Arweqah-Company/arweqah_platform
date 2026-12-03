@@ -54,6 +54,7 @@ import { PORTFOLIO_ENTITIES } from '../modules/portfolios/domain/entities/portfo
 import { PROJECT_ROLE_ENTITIES } from '../modules/project-roles/domain/entities/project-role.entity';
 import { PROJECT_ENTITIES } from '../modules/projects/domain/entities/project.entity';
 import { PROJECT_DOCUMENT_ENTITIES } from '../modules/project-documents/domain/entities/project-document-type.entity';
+import { EXPENSE_ENTITIES } from '../modules/expense-items/domain/entities/expense-category.entity';
 import { TicketRating } from '../modules/tickets/domain/entities/ticket-rating.entity';
 import { TicketArchive, TicketSettings } from '../modules/tickets/domain/entities/ticket-archive.entities';
 import { ProblemFixRun } from '../modules/tickets/domain/entities/problem-fix-run.entity';
@@ -121,6 +122,7 @@ export const ENTITIES = [
   ...PORTFOLIO_ENTITIES,
   ...PROJECT_ROLE_ENTITIES,
   ...PROJECT_ENTITIES,
+  ...EXPENSE_ENTITIES,
   ...TASK_ENTITIES,
   ...TASK_COMMENT_ENTITIES,
   ...TOUR_ENTITIES,

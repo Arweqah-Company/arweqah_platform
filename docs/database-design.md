@@ -1638,6 +1638,16 @@ erDiagram
     varchar permission_key PK "team key of the role (phase 2)"
   }
   project_roles ||--o{ project_role_keys : "has"
+  expense_categories {
+    uuid id PK
+    uuid parent_id FK "self: stamp -> group -> item"
+    smallint level "1 stamp, 2 group, 3 item; never changes"
+    varchar name UK "unique per parent among live rows"
+    int seq "position among the siblings, never reused"
+    varchar code UK "1, 1.3, 1.3.2"
+    timestamptz deleted_at
+  }
+  expense_categories ||--o{ expense_categories : "parent_id"
 ```
 
 ## Part 2 — What each table does
@@ -1833,3 +1843,4 @@ erDiagram
 | `portfolio_extra_managers` | People added as manager or operations manager of one portfolio (FR-263): `portfolio_id`, `user_id` (unique together) and `role`. They take that role's permissions on the portfolio and its projects; their title in the organization does not change. |
 | `project_roles` | The team roles granted per project to members (FR-262): `name` (unique among the live rows, compared without case or edge spaces) and `is_system` (the eight roles seeded once: they can be renamed but never deleted). A role held by a project member cannot be deleted (checked through a port until the project team exists). |
 | `project_role_keys` | The team keys of a role (FR-262): one row per (`role_id`, `permission_key`). Empty in phase 1: the keys are generated from the sections of a project in phase 2. Deleted with its role. |
+| `expense_categories` | The expense catalog shared by every project (FR-261), one table for the three levels: `parent_id` (self FK; null for a stamp), `level` (1 stamp, 2 group, 3 item; fixed when created), `name` (unique among the live siblings: per parent, and among the stamps), `seq` (position among the siblings, never reused after a delete) and `code` (`1`, `1.3`, `1.3.2`, unique, built from the parent's code and `seq`; shown in the export only). Seeded once with the owner's 3 stamps, 31 groups and 70 items. A group with no items is itself selectable. |

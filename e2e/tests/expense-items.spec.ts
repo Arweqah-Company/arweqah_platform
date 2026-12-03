@@ -1,0 +1,49 @@
+import { expect, test } from '@playwright/test';
+import { BasePage } from '../pages/base.page';
+import { ADMIN_STATE } from '../support/fixtures';
+import { uniqueTag } from '../support/org-data';
+
+class Screen extends BasePage {}
+test.use({ storageState: ADMIN_STATE });
+
+test.describe('Expense items: the catalog of stamps, groups and items (FR-261)', () => {
+  test('is accessible, shows the owner\'s tree, and adds a stamp with a group, then deletes them', async ({ page }) => {
+    const stamp = `طابع ${uniqueTag('exp')}`;
+    await page.goto('/projects/expense-items');
+    await expect(page.getByRole('heading', { level: 1, name: 'بنود المصروفات' })).toBeVisible();
+    await expect(page.getByText('مصاريف ذات طابع تشغيلي').first()).toBeVisible();
+    await expect(page.getByText('بنود مستخدمة في ميزانيات')).toBeVisible();
+    await new Screen(page).expectNoSeriousA11yIssues();
+
+    await page.getByRole('button', { name: 'فتح الكل' }).click();
+    await expect(page.getByText('ضيافة موظفين').first()).toBeVisible();
+    await expect(page.getByText('يُختار مباشرة').first()).toBeVisible();
+
+    await page.getByRole('button', { name: 'طابع جديد' }).click();
+    const dialog = page.getByRole('dialog', { name: 'طابع جديد' });
+    await expect(dialog.getByRole('button', { name: 'حفظ' })).toBeDisabled();
+    await dialog.getByLabel('الاسم *').fill(stamp);
+    await dialog.getByRole('button', { name: 'حفظ' }).click();
+    await expect(page.getByText('تمت الإضافة.')).toBeVisible();
+
+    await page.getByRole('searchbox', { name: 'بحث في أسماء البنود' }).fill(stamp);
+    const row = page.getByRole('row', { name: new RegExp(stamp) });
+    await row.getByRole('button', { name: 'إضافة مجموعة' }).click();
+    const group = page.getByRole('dialog', { name: 'مجموعة جديدة' });
+    await group.getByLabel('الاسم *').fill('مجموعة تجريبية');
+    await group.getByRole('button', { name: 'حفظ' }).click();
+
+    await page.getByRole('searchbox', { name: 'بحث في أسماء البنود' }).fill('مجموعة تجريبية');
+    await page.getByRole('row', { name: /مجموعة تجريبية/ }).getByRole('button', { name: 'حذف' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'حذف' }).click();
+    await expect(page.getByText('حُذف العنصر.')).toBeVisible();
+    await page.getByRole('searchbox', { name: 'بحث في أسماء البنود' }).fill(stamp);
+    await page.getByRole('row', { name: new RegExp(stamp) }).getByRole('button', { name: 'حذف' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'حذف' }).click();
+  });
+
+  test('the welcome tour step shows for a person who can see the page', async ({ page }) => {
+    const steps = (await (await page.request.get('/api/me/tour/general')).json()).steps as { key: string }[];
+    expect(steps.map((s) => s.key)).toContain('expense-items');
+  });
+});

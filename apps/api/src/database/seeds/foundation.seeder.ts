@@ -18,6 +18,7 @@ import { RolesCatalogSeeder } from './roles-catalog.seeder';
 import { ProjectRolesDefaultsService } from '../../modules/project-roles/application/services/project-roles-defaults.service';
 import { ProjectDocumentsDefaultsService } from '../../modules/project-documents/application/services/project-documents-defaults.service';
 import { StageListsDefaultsService } from '../../modules/stage-lists/application/services/stage-lists-defaults.service';
+import { ExpenseItemsDefaultsService } from '../../modules/expense-items/application/services/expense-items-defaults.service';
 import { NoticeChannelService } from '../../modules/notices/application/services/notice-channel.service';
 import { OrgLevelsSeeder } from './org-levels.seeder';
 import { OrgStructureSeeder } from './org-structure.seeder';
@@ -49,6 +50,7 @@ export class FoundationSeeder {
     private readonly projectDocuments: ProjectDocumentsDefaultsService,
     private readonly stageLists: StageListsDefaultsService,
     private readonly projectRoles: ProjectRolesDefaultsService,
+    private readonly expenseItems: ExpenseItemsDefaultsService,
   ) {}
 
   async run(): Promise<void> {
@@ -59,6 +61,7 @@ export class FoundationSeeder {
     await this.projectDocuments.ensure(); // the owner's catalog of project document types (once)
     await this.stageLists.ensure(); // the default items of the five stage lists (once)
     await this.projectRoles.ensure(); // the owner's eight project team roles (once)
+    await this.expenseItems.ensure(); // the owner's expense catalog: stamps, groups and items (once)
     await this.lookups.run();
     await this.orgLevels.run();
     await this.companies.run();

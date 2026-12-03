@@ -238,7 +238,20 @@
     "STAGE_ITEM_DOCUMENT_UNKNOWN": "المسند المختار غير موجود في أنواع المسندات.",
     "PROJECT_ROLE_NAME_TAKEN": "يوجد دور بهذا الاسم.",
     "PROJECT_ROLE_SYSTEM": "الدور المزروع يمكن تغيير اسمه لكن لا يُحذف.",
-    "PROJECT_ROLE_IN_USE": "لا يُحذف دور يحمله أعضاء في المشاريع."
+    "PROJECT_ROLE_IN_USE": "لا يُحذف دور يحمله أعضاء في المشاريع.",
+    "EXPENSE_NAME_TAKEN": "الاسم موجود في المستوى نفسه.",
+    "EXPENSE_NODE_HAS_CHILDREN": "لا يُحذف: تحته {{count}} عنصر. احذفها أو انقلها أولًا.",
+    "EXPENSE_NODE_IN_USE": "لا يُحذف: مستخدم في {{projects}} مشروع (ميزانية {{budget}} ومصروف {{spent}}).",
+    "EXPENSE_PARENT_NOT_ALLOWED": "لا يُضاف شيء تحت بند: المجموعة تحت طابع والبند تحت مجموعة.",
+    "PROJECT_CODE_TAKEN": "يوجد مشروع بهذا الرمز.",
+    "PROJECT_CLIENT_UNKNOWN": "العميل المختار غير موجود.",
+    "PROJECT_PORTFOLIO_UNKNOWN": "المحفظة المختارة غير موجودة.",
+    "PROJECT_MANAGER_UNKNOWN": "مدير المشروع المختار غير موجود.",
+    "PORTFOLIO_ALREADY_DESIGNATED": "هذه الوحدة محفظة بالفعل.",
+    "PORTFOLIO_UNIT_UNKNOWN": "الوحدة المختارة غير موجودة.",
+    "PORTFOLIO_IN_USE": "لا يُنهى تعيين محفظة فيها مشاريع.",
+    "PORTFOLIO_MANAGER_EXISTS": "هذا الشخص مدير في المحفظة بالفعل.",
+    "PORTFOLIO_PERSON_UNKNOWN": "الشخص المختار غير موجود."
   },
   "scope": {
     "own": "سجله فقط",
