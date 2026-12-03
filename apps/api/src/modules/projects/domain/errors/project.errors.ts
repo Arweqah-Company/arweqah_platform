@@ -90,3 +90,17 @@ export class ProjectStageExtraLinkError extends BusinessRuleError {
     super('The chosen document type does not exist');
   }
 }
+
+export class StakeholderEmailTakenError extends ConflictError {
+  override readonly code = 'STAKEHOLDER_EMAIL_TAKEN';
+  constructor() {
+    super('This e-mail already belongs to a stakeholder of the project');
+  }
+}
+
+export class StakeholderAccessStateError extends BusinessRuleError {
+  override readonly code = 'STAKEHOLDER_ACCESS_STATE';
+  constructor(message: string) {
+    super(message);
+  }
+}

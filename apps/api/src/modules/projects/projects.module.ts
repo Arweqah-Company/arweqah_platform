@@ -8,17 +8,22 @@ import { ClientsModule } from '../clients/clients.module';
 import { PortfoliosModule } from '../portfolios/portfolios.module';
 import { ProjectAccessService } from './application/services/project-access.service';
 import { ProjectActivityService } from './application/services/project-activity.service';
+import { ProjectStakeholdersService } from './application/services/project-stakeholders.service';
 import { ProjectStagesService } from './application/services/project-stages.service';
 import { ProjectTeamService } from './application/services/project-team.service';
 import { ProjectsService } from './application/services/projects.service';
 import { ProjectActivityRepository } from './domain/contracts/project-activity.repository';
+import { ProjectStakeholderRepository } from './domain/contracts/project-stakeholder.repository';
 import { ProjectStageEvidencePort } from './domain/contracts/project-stage-evidence.port';
 import { ProjectStageRepository } from './domain/contracts/project-stage.repository';
 import { ProjectMemberRepository } from './domain/contracts/project-member.repository';
 import { ProjectActivity } from './domain/entities/project-activity.entity';
+import { ProjectStakeholder, ProjectStakeholderAccess } from './domain/entities/project-stakeholder.entities';
 import { ProjectStageCheck, ProjectStageExtraItem, ProjectStageSkip } from './domain/entities/project-stage.entities';
 import { ProjectMember } from './domain/entities/project-member.entity';
 import { ProjectStageEvidenceAdapter } from './infrastructure/adapters/project-stage-evidence.adapter';
+import { TypeOrmProjectStakeholderRepository } from './infrastructure/repositories/typeorm-project-stakeholder.repository';
+import { ProjectStakeholdersController } from './presentation/controllers/project-stakeholders.controller';
 import { TypeOrmProjectStageRepository } from './infrastructure/repositories/typeorm-project-stage.repository';
 import { ProjectStagesController } from './presentation/controllers/project-stages.controller';
 import { ProjectRoleUsageAdapter } from './infrastructure/adapters/project-role-usage.adapter';
@@ -38,9 +43,9 @@ import { ProjectsController } from './presentation/controllers/projects.controll
 
 /** The projects: the «Projects» page of the project management menu (phase 1: the list and the form; the interior comes in phase 2). It answers the clients and portfolios modules about their projects. */
 @Module({
-  imports: [TypeOrmModule.forFeature([Project, ProjectContract, ProjectMember, ProjectActivity, ProjectStageCheck, ProjectStageSkip, ProjectStageExtraItem]), AccessModule, forwardRef(() => ClientsModule), forwardRef(() => PortfoliosModule), forwardRef(() => ProjectRolesModule), StageListsModule],
-  controllers: [ProjectsController, ProjectTeamController, ProjectStagesController],
-  providers: [ProjectsService, ProjectStagesService, { provide: ProjectStageRepository, useClass: TypeOrmProjectStageRepository }, { provide: ProjectStageEvidencePort, useClass: ProjectStageEvidenceAdapter }, ProjectTeamService, ProjectAccessService, ProjectActivityService, ProjectRoleUsageAdapter, { provide: ProjectMemberRepository, useClass: TypeOrmProjectMemberRepository }, { provide: ProjectActivityRepository, useClass: TypeOrmProjectActivityRepository }, ProjectClientsUsageAdapter, ProjectPortfolioStatsAdapter, { provide: ProjectRepository, useClass: TypeOrmProjectRepository }, { provide: ProjectContractRepository, useClass: TypeOrmProjectContractRepository }],
+  imports: [TypeOrmModule.forFeature([Project, ProjectContract, ProjectMember, ProjectActivity, ProjectStageCheck, ProjectStageSkip, ProjectStageExtraItem, ProjectStakeholder, ProjectStakeholderAccess]), AccessModule, forwardRef(() => ClientsModule), forwardRef(() => PortfoliosModule), forwardRef(() => ProjectRolesModule), StageListsModule],
+  controllers: [ProjectsController, ProjectTeamController, ProjectStagesController, ProjectStakeholdersController],
+  providers: [ProjectsService, ProjectStakeholdersService, { provide: ProjectStakeholderRepository, useClass: TypeOrmProjectStakeholderRepository }, ProjectStagesService, { provide: ProjectStageRepository, useClass: TypeOrmProjectStageRepository }, { provide: ProjectStageEvidencePort, useClass: ProjectStageEvidenceAdapter }, ProjectTeamService, ProjectAccessService, ProjectActivityService, ProjectRoleUsageAdapter, { provide: ProjectMemberRepository, useClass: TypeOrmProjectMemberRepository }, { provide: ProjectActivityRepository, useClass: TypeOrmProjectActivityRepository }, ProjectClientsUsageAdapter, ProjectPortfolioStatsAdapter, { provide: ProjectRepository, useClass: TypeOrmProjectRepository }, { provide: ProjectContractRepository, useClass: TypeOrmProjectContractRepository }],
   exports: [ProjectClientsUsageAdapter, ProjectPortfolioStatsAdapter, ProjectRoleUsageAdapter],
 })
 export class ProjectsModule implements OnModuleInit {

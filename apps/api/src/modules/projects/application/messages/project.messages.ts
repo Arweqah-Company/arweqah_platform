@@ -7,6 +7,12 @@ export const PROJECT_AUDIT = {
   memberChanged: 'project.member_changed',
   memberRemoved: 'project.member_removed',
   stageMoved: 'project.stage_moved',
+  stakeholderAdded: 'project.stakeholder_added',
+  stakeholderChanged: 'project.stakeholder_changed',
+  stakeholderDeleted: 'project.stakeholder_deleted',
+  stakeholderGranted: 'project.stakeholder_granted',
+  stakeholderRevoked: 'project.stakeholder_revoked',
+  stakeholderRegenerated: 'project.stakeholder_regenerated',
 } as const;
 
 /** Codes of the project log lines (the settings → project log tab); the web translates each with its params. */
@@ -20,4 +26,10 @@ export const PROJECT_LOG = {
   extraChanged: 'stage_extra_changed',
   extraRemoved: 'stage_extra_removed',
   stageMoved: 'stage_moved',
+  stakeholderAdded: 'stakeholder_added',
+  stakeholderChanged: 'stakeholder_changed',
+  stakeholderDeleted: 'stakeholder_deleted',
+  accessGranted: 'stakeholder_access_granted',
+  accessRevoked: 'stakeholder_access_revoked',
+  passwordRegenerated: 'stakeholder_password_regenerated',
 } as const;
