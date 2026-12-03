@@ -91,4 +91,23 @@ test.describe('Inside a project: the page, the tabs, the team, the stages, the s
     await expect(page.getByText(/أُضيف 1 إلى الوثيقة/)).toBeVisible();
     await expect(page.getByText('1 ملف').first()).toBeVisible();
   });
+
+  test('settings: billing path moves a stage, deleted items starts empty, details change the last level and hide a section from the bar', async ({ page }, testInfo) => {
+    const id = await projectOfAdmin(page, `مشروع ${uniqueTag('more')}`);
+    await page.goto(`/projects/${id}/settings?tab=invoice`);
+    await expect(page.getByRole('heading', { name: 'مسار الفوترة' })).toBeVisible();
+    await new Screen(page).expectNoSeriousA11yIssues();
+    if (testInfo.project.name === 'mobile') return;
+
+    await page.getByRole('button', { name: 'تأخير المرحلة' }).first().click();
+    await expect(page.getByText('أُخّرت المرحلة').first()).toBeVisible();
+    await page.getByRole('tab', { name: 'المحذوفات' }).click();
+    await expect(page.getByText('لا محذوفات.')).toBeVisible();
+    await page.getByRole('tab', { name: 'تفاصيل المشروع' }).click();
+    await page.getByRole('button', { name: 'نشاط عام', exact: true }).click();
+    await expect(page.getByText('آخر مستوى: النشاط العام (3 مستويات)').first()).toBeVisible();
+    await page.getByRole('switch', { name: 'الملفات' }).click();
+    await expect(page.getByRole('navigation', { name: 'أقسام المشروع' }).getByRole('link', { name: 'الملفات' })).toHaveCount(0);
+    await new Screen(page).expectNoSeriousA11yIssues();
+  });
 });

@@ -23,6 +23,7 @@ Eleven foldable sections (the document types), each with its documents, a «N fi
 | View | A preview window inside the system | `projects.files.preview` |
 | Download | Downloads the file | `projects.files.download` |
 | Delete | Deletes the file or link after confirming; it can be restored from «Deleted items» | `projects.files.delete` |
+| «Required» switch on a document's row | Makes it required for this project alone, or undoes it; the «required missing» count and the closing-folders condition follow it | `projects.files.required` |
 
 A stage-list item linked to a document stays «locked» until a file or link exists under it, and deleting the last one puts it back to «waiting».
 
@@ -38,6 +39,7 @@ The owner party's people in this project: name, e-mail and phone. The e-mail is 
 | Grant access to the link | Makes a password **shown once**, kept only as a hash | `projects.stake.grant` |
 | Regenerate the password | A new one; the old stops working | `projects.stake.regen` |
 | Withdraw access | Withdraws this person's access only | `projects.stake.revoke` |
+| Import | Fills the list from a file (name and e-mail required), row by row, refusing a repeated e-mail | `projects.stake.import` |
 | Export | Exports the list | `projects.stake.export` |
 
 A person with access carries the «Link disabled» badge until the owner link is switched on, and «Send an invitation» is off until then.
@@ -54,4 +56,4 @@ Seven tabs, of which only the ones your role shows appear.
 | Owner party | A note: built with the owner portal | `tab_client` |
 | Project log | By, event, when; search and export | `tab_log`, `log_export` |
 | Deleted items | The item, section, who deleted it and when, and a «Restore» button | `tab_deleted`, `restore` |
-| Project details | The form's data with «Edit», the «Last level of the plan» (detailed or general activity) and the «Visible sections of this project» | `tab_details`, `plan_last_level`, `sections` |
+| Project details | The form's data with «Edit», the «Last level of the plan» (detailed or general activity) and the «Visible sections of this project» (a switch per section, saved at once) | `tab_details`, `plan_last_level`, `sections` |
