@@ -5,7 +5,7 @@ import { toast } from 'sonner';
 import { useProjectDocuments } from '@/features/project-documents';
 import { errorMessage } from '@/shared/lib/error-message';
 import { useLiveError, useRules } from '@/shared/lib/live-validation';
-import { Alert, Button, Combobox, Dialog, FormField, Input } from '@/shared/ui';
+import { Alert, Combobox, Dialog, FormField, Input, SaveBar } from '@/shared/ui';
 import { useSaveStageItem } from './api';
 import { useStageName } from './stage-list';
 
@@ -71,10 +71,7 @@ export function StageDialog({ item, open, onOpenChange }: Props) {
       <div className="flex flex-col gap-4">
         {save.isError && <Alert>{errorMessage(tc, save.error)}</Alert>}
         <StageFields form={form} setForm={setForm} />
-        <div className="flex justify-end gap-2">
-          <Button variant="secondary" onClick={() => onOpenChange(false)}>{tc('actions.cancel')}</Button>
-          <Button disabled={!valid || save.isPending} onClick={() => void submit()}>{tc('actions.save')}</Button>
-        </div>
+        <SaveBar onCancel={() => onOpenChange(false)} onSave={() => void submit()} disabled={!valid || save.isPending} />
       </div>
     </Dialog>
   );

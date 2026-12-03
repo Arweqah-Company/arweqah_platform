@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { errorMessage } from '@/shared/lib/error-message';
 import { useLiveError, useRules } from '@/shared/lib/live-validation';
-import { Alert, Button, Dialog, FormField, Input } from '@/shared/ui';
+import { Alert, Dialog, FormField, Input, SaveBar } from '@/shared/ui';
 import { useSaveExpenseItem } from './api';
 
 interface Props {
@@ -51,10 +51,7 @@ export function ExpenseDialog(props: Props) {
         {save.isError && <Alert>{errorMessage(tc, save.error)}</Alert>}
         {place.length > 0 && <p className="text-sm text-muted">{t('under', { path: place.join(' › ') })}</p>}
         <FormField label={`${t('nameLabel')} *`} error={live.error}>{(p) => <Input {...p} placeholder={t(`placeholder.${level}`)} onBlur={live.onBlur} value={name} onChange={(e) => setName(e.target.value)} />}</FormField>
-        <div className="flex justify-end gap-2">
-          <Button variant="secondary" onClick={() => onOpenChange(false)}>{tc('actions.cancel')}</Button>
-          <Button disabled={!valid || save.isPending} onClick={() => void submit()}>{tc('actions.save')}</Button>
-        </div>
+        <SaveBar onCancel={() => onOpenChange(false)} onSave={() => void submit()} disabled={!valid || save.isPending} />
       </div>
     </Dialog>
   );

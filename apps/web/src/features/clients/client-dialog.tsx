@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { errorMessage } from '@/shared/lib/error-message';
 import { useLiveError, useRules } from '@/shared/lib/live-validation';
-import { Alert, Button, Dialog, FormField, Input } from '@/shared/ui';
+import { Alert, Dialog, FormField, Input, SaveBar } from '@/shared/ui';
 import { useSaveClient } from './api';
 
 interface Props {
@@ -60,10 +60,7 @@ export function ClientDialog({ client, open, onOpenChange }: Props) {
       <div className="flex flex-col gap-4">
         {save.isError && <Alert>{errorMessage(tc, save.error)}</Alert>}
         <ClientFields form={form} setForm={setForm} />
-        <div className="flex justify-end gap-2">
-          <Button variant="secondary" onClick={() => onOpenChange(false)}>{tc('actions.cancel')}</Button>
-          <Button disabled={!valid || save.isPending} onClick={() => void submit()}>{tc('actions.save')}</Button>
-        </div>
+        <SaveBar onCancel={() => onOpenChange(false)} onSave={() => void submit()} disabled={!valid || save.isPending} />
       </div>
     </Dialog>
   );

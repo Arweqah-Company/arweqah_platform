@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { Can, usePermissions } from '@/core/permissions/can';
 import { ExchangeButtons } from '@/shared/data-exchange/exchange-buttons';
 import { useListPage } from '@/shared/lib/use-list-page';
-import { Button, DataTable, ListToolbar, PageHeader } from '@/shared/ui';
+import { DataTable, PageHeader, ListToolbar, Button } from '@/shared/ui';
 import { useStageLists } from './api';
 import { narrowItems, useLinkText, useStageColumns, useStageFilterFields, useStageName } from './stage-list';
 import { StageRowActions, type StageDialogState } from './stage-row-actions';

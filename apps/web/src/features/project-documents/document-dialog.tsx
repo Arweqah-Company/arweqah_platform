@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { errorMessage } from '@/shared/lib/error-message';
 import { useLiveError, useRules } from '@/shared/lib/live-validation';
-import { Alert, Button, Combobox, Dialog, FormField, Input } from '@/shared/ui';
+import { Alert, Combobox, Dialog, FormField, Input, SaveBar } from '@/shared/ui';
 import { useSaveProjectDocument } from './api';
 import { useSectionName } from './document-list';
 
@@ -65,10 +65,7 @@ export function DocumentDialog({ document, open, onOpenChange }: Props) {
         {save.isError && <Alert>{errorMessage(tc, save.error)}</Alert>}
         {!document && <Alert tone="info">{t('codeHint')}</Alert>}
         <DocumentFields form={form} setForm={setForm} editing={!!document} />
-        <div className="flex justify-end gap-2">
-          <Button variant="secondary" onClick={() => onOpenChange(false)}>{tc('actions.cancel')}</Button>
-          <Button disabled={!valid || save.isPending} onClick={() => void submit()}>{tc('actions.save')}</Button>
-        </div>
+        <SaveBar onCancel={() => onOpenChange(false)} onSave={() => void submit()} disabled={!valid || save.isPending} />
       </div>
     </Dialog>
   );

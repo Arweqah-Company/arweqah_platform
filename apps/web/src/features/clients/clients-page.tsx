@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { Can, usePermissions } from '@/core/permissions/can';
 import { ExchangeButtons } from '@/shared/data-exchange/exchange-buttons';
 import { useListPage } from '@/shared/lib/use-list-page';
-import { Button, DataTable, ListToolbar, PageHeader } from '@/shared/ui';
+import { Button, DataTable, PageHeader, ListToolbar } from '@/shared/ui';
 import { useClients } from './api';
 import { ClientsDialogs } from './clients-dialogs';
 import { ClientRowActions, type ClientDialogState } from './client-row-actions';
