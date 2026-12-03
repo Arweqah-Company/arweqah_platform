@@ -25,6 +25,11 @@ export class ClientsService {
     return clients.map((c) => toClientDto(c, names.get(c.id) ?? []));
   }
 
+  /** Id and name of every client, for the lists that choose one (the project form). */
+  async options(): Promise<{ id: string; name: string }[]> {
+    return (await this.repo.list()).map((c) => ({ id: c.id, name: c.name }));
+  }
+
   async create(input: UpsertClientInput, actorId: string): Promise<ClientDto> {
     if (await this.repo.nameTaken(input.name)) throw new ClientNameTakenError();
     const id = await this.tx.run((tx) => this.repo.insert(input, tx));

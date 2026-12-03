@@ -37,6 +37,13 @@ export class PortfoliosService {
     return toDetailsDto(dto as PortfolioDto, await this.projects.projectsOf(id));
   }
 
+  /** Id and unit name of every portfolio, for the lists that choose one (the project form). */
+  async options(): Promise<{ id: string; nameAr: string; nameEn: string }[]> {
+    const portfolios = await this.repo.list();
+    const units = await this.org.describeNodes(portfolios.map((p) => p.orgNodeId));
+    return portfolios.map((p) => ({ id: p.id, nameAr: units.get(p.orgNodeId)?.nameAr ?? '', nameEn: units.get(p.orgNodeId)?.nameEn ?? '' }));
+  }
+
   /** Units that are not portfolios yet, for the «designate» window. */
   async unitChoices(): Promise<{ id: string; pathAr: string; pathEn: string; nameAr: string; nameEn: string }[]> {
     const taken = new Set((await this.repo.list()).map((p) => p.orgNodeId));

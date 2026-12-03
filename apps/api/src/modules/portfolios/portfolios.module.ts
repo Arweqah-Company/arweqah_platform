@@ -1,4 +1,4 @@
-import { Module, OnModuleInit } from '@nestjs/common';
+import { forwardRef, Module, OnModuleInit } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { PermissionCatalog } from '../../core/access/application/permission-catalog';
 import { AccessModule } from '../../core/access/access.module';
@@ -8,18 +8,19 @@ import { PortfolioProjectsPort } from './domain/contracts/portfolio-projects.por
 import { PortfolioRepository } from './domain/contracts/portfolio.repository';
 import { Portfolio, PortfolioExtraManager } from './domain/entities/portfolio.entity';
 import { PORTFOLIO_PERMISSIONS } from './domain/permissions/portfolios.permissions';
-import { NoPortfolioProjectsAdapter } from './infrastructure/adapters/no-portfolio-projects.adapter';
+import { ProjectPortfolioStatsAdapter } from '../projects/infrastructure/adapters/project-portfolio-stats.adapter';
+import { ProjectsModule } from '../projects/projects.module';
 import { TypeOrmPortfolioRepository } from './infrastructure/repositories/typeorm-portfolio.repository';
 import { PortfoliosController } from './presentation/controllers/portfolios.controller';
 
 /** Org units designated as portfolios, with their heads and extra managers: the «Portfolios» page of the project management menu. */
 @Module({
-  imports: [TypeOrmModule.forFeature([Portfolio, PortfolioExtraManager]), OrgModule, AccessModule],
+  imports: [TypeOrmModule.forFeature([Portfolio, PortfolioExtraManager]), OrgModule, AccessModule, forwardRef(() => ProjectsModule)],
   controllers: [PortfoliosController],
   providers: [
     PortfoliosService,
     { provide: PortfolioRepository, useClass: TypeOrmPortfolioRepository },
-    { provide: PortfolioProjectsPort, useClass: NoPortfolioProjectsAdapter },
+    { provide: PortfolioProjectsPort, useExisting: ProjectPortfolioStatsAdapter },
   ],
   exports: [PortfoliosService],
 })

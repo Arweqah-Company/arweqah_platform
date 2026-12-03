@@ -52,6 +52,7 @@ import { CLIENT_ENTITIES } from '../modules/clients/domain/entities/client.entit
 import { STAGE_LIST_ENTITIES } from '../modules/stage-lists/domain/entities/stage-template.entity';
 import { PORTFOLIO_ENTITIES } from '../modules/portfolios/domain/entities/portfolio.entity';
 import { PROJECT_ROLE_ENTITIES } from '../modules/project-roles/domain/entities/project-role.entity';
+import { PROJECT_ENTITIES } from '../modules/projects/domain/entities/project.entity';
 import { PROJECT_DOCUMENT_ENTITIES } from '../modules/project-documents/domain/entities/project-document-type.entity';
 import { TicketRating } from '../modules/tickets/domain/entities/ticket-rating.entity';
 import { TicketArchive, TicketSettings } from '../modules/tickets/domain/entities/ticket-archive.entities';
@@ -119,6 +120,7 @@ export const ENTITIES = [
   ...STAGE_LIST_ENTITIES,
   ...PORTFOLIO_ENTITIES,
   ...PROJECT_ROLE_ENTITIES,
+  ...PROJECT_ENTITIES,
   ...TASK_ENTITIES,
   ...TASK_COMMENT_ENTITIES,
   ...TOUR_ENTITIES,
