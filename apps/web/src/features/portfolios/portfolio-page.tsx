@@ -60,13 +60,13 @@ export function PortfolioPage() {
   const heading = usePortfolioHeading(data);
   const stats = can(CorePermission.PortfoliosStats) ? data?.stats : undefined;
   return (
-    <>
+    <div className="flex flex-col gap-5">
       <Link to="/projects/portfolios" className="inline-flex items-center gap-1 text-sm text-link hover:underline"><ArrowRight className="size-4 ltr:rotate-180" aria-hidden />{t('back')}</Link>
       <PageHeader {...heading} badge={data && <Badge tone="info">{t('badge')}</Badge>} />
       <PortfolioNumbers stats={stats} />
       {stats && data && <PortfolioOverview stats={stats} projects={data.projects} />}
       <DataTable<PortfolioProjectRowDto> title={t('portfolioProjects')} caption={t('portfolioProjects')} rows={data?.projects} isLoading={portfolio.isPending} error={portfolio.error} rowKey={(p) => p.id} columns={columns} />
       {data && <PortfolioManagers portfolio={data} portfolioName={heading.title} />}
-    </>
+    </div>
   );
 }
