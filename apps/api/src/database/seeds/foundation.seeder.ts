@@ -15,6 +15,7 @@ import { DEFAULT_COMPANY_CODE } from './data/lookups.data';
 import { LookupsSeeder } from './lookups.seeder';
 import { EMPLOYEE_ROLE_SEED } from './data/roles.data';
 import { RolesCatalogSeeder } from './roles-catalog.seeder';
+import { ProjectDocumentsDefaultsService } from '../../modules/project-documents/application/services/project-documents-defaults.service';
 import { NoticeChannelService } from '../../modules/notices/application/services/notice-channel.service';
 import { OrgLevelsSeeder } from './org-levels.seeder';
 import { OrgStructureSeeder } from './org-structure.seeder';
@@ -43,6 +44,7 @@ export class FoundationSeeder {
     private readonly rolesCatalog: RolesCatalogSeeder,
     private readonly autoRoles: AutoRolesService,
     private readonly noticeChannels: NoticeChannelService,
+    private readonly projectDocuments: ProjectDocumentsDefaultsService,
   ) {}
 
   async run(): Promise<void> {
@@ -50,6 +52,7 @@ export class FoundationSeeder {
     await this.upsertRole(EMPLOYEE_ROLE, 'موظف', false);
     await this.rolesCatalog.run();
     await this.noticeChannels.ensureSetup(); // the two notice channels and the system roles their writers hold
+    await this.projectDocuments.ensure(); // the owner's catalog of project document types (once)
     await this.lookups.run();
     await this.orgLevels.run();
     await this.companies.run();

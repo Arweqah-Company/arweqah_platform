@@ -18,6 +18,7 @@ import { listSettingsFeature } from '@/features/list-settings';
 import { jobTitlesFeature } from '@/features/job-titles';
 import { noticesFeature } from '@/features/notices';
 import { clientsFeature } from '@/features/clients';
+import { projectDocumentsFeature } from '@/features/project-documents';
 import { orgFeature } from '@/features/org';
 import { performanceFeature } from '@/features/performance';
 import { permissionsFeature } from '@/features/permissions';
@@ -43,6 +44,7 @@ export const FEATURES: FeatureModule[] = [
   ticketsFeature,
   noticesFeature,
   clientsFeature,
+  projectDocumentsFeature,
   rolesFeature,
   exceptionsFeature,
   permissionsFeature,

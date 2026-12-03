@@ -231,7 +231,9 @@
     "TASK_COMMENT_ALREADY_DELETED": "This comment was already deleted.",
     "TASK_COMMENT_FILE_INVALID": "A file could not be attached: upload it yourself first and do not repeat it.",
     "CLIENT_NAME_TAKEN": "A client with this name already exists.",
-    "CLIENT_IN_USE": "A client with projects cannot be deleted: move its projects to another client first."
+    "CLIENT_IN_USE": "A client with projects cannot be deleted: move its projects to another client first.",
+    "PROJECT_DOCUMENT_NAME_TAKEN": "A document type with this name already exists in this section.",
+    "PROJECT_DOCUMENT_IN_USE": "A document type that projects use cannot be deleted."
   },
   "scope": {
     "own": "Own record only",

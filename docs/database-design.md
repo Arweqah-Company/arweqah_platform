@@ -1595,6 +1595,15 @@ erDiagram
     varchar phone
     timestamptz deleted_at
   }
+  project_document_types {
+    uuid id PK
+    smallint main_section "0..10, fixed sections"
+    int seq "number inside the section, never reused"
+    varchar name UK "unique per main section among live rows"
+    varchar description
+    boolean required
+    timestamptz deleted_at
+  }
 ```
 
 ## Part 2 — What each table does
@@ -1784,3 +1793,4 @@ erDiagram
 | Table | What it does |
 |---|---|
 | `clients` | The owner parties of projects (FR-258): `name` (unique among the live rows, compared without case or edge spaces), an optional e-mail and phone, soft-deleted. A client with projects is not deleted. Its people are the stakeholders of each project (phase 2), not contacts here. |
+| `project_document_types` | The catalog of the document types uploaded inside every project (FR-259): `main_section` (0…10, the eleven fixed sections), `seq` (the number inside the section; with `main_section` it is the code `3.4` and is unique even across deleted rows, so a code is never reused), `name` (unique inside its section among the live rows, compared without case or edge spaces), an optional `description`, and `required`. Seeded once with the owner's 54 types. |

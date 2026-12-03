@@ -49,6 +49,7 @@ import { CAREER_REQUEST_ENTITIES } from '../modules/career-profile/domain/entiti
 import { CAREER_CONTENT_ENTITIES } from '../modules/career-profile/domain/entities/career-profile.entities';
 import { NOTICE_ENTITIES } from '../modules/notices/domain/entities/notice.entities';
 import { CLIENT_ENTITIES } from '../modules/clients/domain/entities/client.entity';
+import { PROJECT_DOCUMENT_ENTITIES } from '../modules/project-documents/domain/entities/project-document-type.entity';
 import { TicketRating } from '../modules/tickets/domain/entities/ticket-rating.entity';
 import { TicketArchive, TicketSettings } from '../modules/tickets/domain/entities/ticket-archive.entities';
 import { ProblemFixRun } from '../modules/tickets/domain/entities/problem-fix-run.entity';
@@ -111,6 +112,7 @@ export const ENTITIES = [
   ProblemFixRun,
   ...NOTICE_ENTITIES,
   ...CLIENT_ENTITIES,
+  ...PROJECT_DOCUMENT_ENTITIES,
   ...TASK_ENTITIES,
   ...TASK_COMMENT_ENTITIES,
   ...TOUR_ENTITIES,
