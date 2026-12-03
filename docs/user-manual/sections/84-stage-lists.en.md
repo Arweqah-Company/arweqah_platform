@@ -2,6 +2,8 @@
 
 The items of the five stage lists of a project (setup, planning, execution, archiving, closing). Each item is free or linked to a document type or a condition of the platform, so it completes by itself inside the project.
 
+![Stage lists](../images/en/40-stage-lists.png)
+
 ### Who sees it
 
 - **View permission:** `stage_lists.view`. Everyone who holds it sees the items and the details of each.

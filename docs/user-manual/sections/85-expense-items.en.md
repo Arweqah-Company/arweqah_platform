@@ -2,6 +2,8 @@
 
 A fixed catalog of project spending items: stamps, then groups, then items, each with a code made by the system. The budget items of every project are chosen from it.
 
+![Expense items](../images/en/41-expense-items.png)
+
 ### Who sees it
 
 - **View permission:** `expense_items.view`. Everyone who holds it sees the catalog as a tree or a flat table. Budget and spending figures need `expense_items.stats`.

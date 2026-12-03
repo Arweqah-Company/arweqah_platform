@@ -76,7 +76,27 @@ async function apiSession() {
   const on = await post('/admin-mode/activate', { code: await freshCode() }, cookie);
   if (!on.ok) throw new Error(`admin mode failed: ${on.status}`);
   for (const tour of ['general', 'admin']) await post(`/me/tour/${tour}/skip`, {}, cookie);
+  await seedProjectsDemo(post, cookie);
   return cookies;
+}
+
+/** Invented sample data (never real people or clients) so the project pages are not empty in the manual. */
+async function seedProjectsDemo(post, cookie) {
+  const get = async (path) => (await fetch(`${API}${path}`, { headers: { cookie, origin: WEB } })).json();
+  const send = async (path, body) => {
+    const res = await post(path, body, cookie);
+    if (!res.ok) throw new Error(`demo data ${path}: ${res.status}`);
+    return res.json();
+  };
+  const units = await get('/portfolios/unit-choices');
+  const portfolios = [];
+  for (const unit of units.slice(0, 2)) portfolios.push(await send('/portfolios', { orgNodeId: unit.id }));
+  const clients = [];
+  for (const [name, email] of [['Sample Client A', 'client-a@example.com'], ['Sample Client B', 'client-b@example.com']]) clients.push(await send('/clients', { name, email }));
+  const rows = [['Sample project 1', 'P-001', '2026-01-10', '2026-12-30'], ['Sample project 2', 'P-002', '2026-03-01', '2026-09-30'], ['Sample project 3', 'P-003', '2026-06-15', '2027-02-28']];
+  for (const [i, [name, zohoCode, startDate, endDate]] of rows.entries()) {
+    await send('/projects', { name, zohoCode, startDate, endDate, clientId: clients[i % clients.length].id, portfolioId: portfolios[i % Math.max(portfolios.length, 1)]?.id });
+  }
 }
 
 async function captureLang(browser, lang, cookies) {
