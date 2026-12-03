@@ -1,0 +1,70 @@
+import { CorePermission, type PortfolioDto } from '@arweqah-platform/shared';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { http, HttpResponse } from 'msw';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { me, server } from '../../../test/msw';
+import { renderPage } from '../../../test/render';
+import { PortfoliosPage } from './portfolios-page';
+
+beforeEach(() => window.localStorage.clear());
+
+const stats = { projects: 3, running: 2, avgProgress: 40, avgPlanned: 50, contractValue: 1000, spent: 250, onTrack: 1, atRisk: 1, offTrack: 1 };
+const portfolio = (over: Partial<PortfolioDto> = {}): PortfolioDto => ({
+  id: 'p1', orgNodeId: 'n1', nameAr: 'محفظة التمكين', nameEn: 'Empowerment', pathAr: 'قطاع › محفظة التمكين', pathEn: 'Sector › Empowerment', stats,
+  managers: [{ userId: null, employeeId: 'e1', name: 'سارة أحمد', role: 'manager', source: 'org' }, { userId: 'u2', employeeId: null, name: 'منى علي', role: 'operations', source: 'extra' }], ...over,
+});
+
+function openPage(keys: string[] = [CorePermission.PortfoliosView]) {
+  window.localStorage.setItem('view:portfolios', 'table');
+  const sent: { method: string; url: string }[] = [];
+  const person = me(keys.map((key) => ({ key, scope: 'all' as const })));
+  server.use(
+    http.get('*/api/me', () => HttpResponse.json(person)),
+    http.get('*/api/portfolios', () => HttpResponse.json([portfolio()])),
+    http.delete('*/api/portfolios/:id', ({ request }) => { sent.push({ method: 'DELETE', url: request.url }); return new HttpResponse(null, { status: 204 }); }),
+  );
+  renderPage(<PortfoliosPage />);
+  return { sent };
+}
+
+describe('The portfolios page (FR-263)', () => {
+  it('lists the portfolio with its head and operations manager; the numbers show only with the numbers key', async () => {
+    openPage();
+    const row = (await screen.findByText('محفظة التمكين')).closest('tr') as HTMLElement;
+    expect(within(row).getByText('سارة أحمد')).toBeInTheDocument();
+    expect(within(row).getByText('منى علي')).toBeInTheDocument();
+    expect(within(row).queryByText('1,000')).not.toBeInTheDocument();
+  });
+
+  it('shows the numbers to a person who holds the numbers key', async () => {
+    openPage([CorePermission.PortfoliosView, CorePermission.PortfoliosStats]);
+    const row = (await screen.findByText('محفظة التمكين')).closest('tr') as HTMLElement;
+    expect(await within(row).findByText('1,000')).toBeInTheDocument();
+    expect(within(row).getByText('40%')).toBeInTheDocument();
+  });
+
+  it('searches by head name', async () => {
+    openPage();
+    await screen.findByText('محفظة التمكين');
+    fireEvent.change(screen.getByRole('searchbox', { name: 'بحث في المحافظ' }), { target: { value: 'غير موجود' } });
+    await waitFor(() => expect(screen.queryByText('محفظة التمكين')).not.toBeInTheDocument());
+  });
+
+  it('hides designate and end-designation from a person who only views', async () => {
+    openPage();
+    await screen.findByText('محفظة التمكين');
+    expect(screen.queryByRole('button', { name: 'تعيين محفظة' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'حذف' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'فتح المحفظة' })).not.toBeInTheDocument();
+  });
+
+  it('ends a designation after the confirmation', async () => {
+    const { sent } = openPage([CorePermission.PortfoliosView, CorePermission.PortfoliosUndesignate]);
+    await screen.findByText('محفظة التمكين');
+    const buttons = await screen.findAllByRole('button', { name: 'حذف' });
+    fireEvent.click(buttons[buttons.length - 1] as HTMLElement);
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'حذف' }));
+    await waitFor(() => expect(sent.some((s) => s.method === 'DELETE' && s.url.endsWith('/api/portfolios/p1'))).toBe(true));
+  });
+});

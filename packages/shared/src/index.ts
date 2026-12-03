@@ -25,6 +25,7 @@ export * from './companies/schemas';
 export * from './clients/schemas';
 export * from './project-documents/schemas';
 export * from './stage-lists/schemas';
+export * from './portfolios/schemas';
 export * from './org/schemas';
 export * from './org/levels-and-rules';
 export * from './org/org-units';

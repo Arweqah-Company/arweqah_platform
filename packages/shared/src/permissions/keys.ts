@@ -331,6 +331,8 @@ export const CorePermission = {
   PortfoliosView: 'portfolios.view',
   PortfoliosDetails: 'portfolios.details',
   PortfoliosStats: 'portfolios.stats',
+  PortfoliosDesignate: 'portfolios.designate',
+  PortfoliosUndesignate: 'portfolios.undesignate',
   PortfoliosManagerAdd: 'portfolios.manager_add',
   PortfoliosManagerRemove: 'portfolios.manager_remove',
   PortfoliosExport: 'portfolios.export',

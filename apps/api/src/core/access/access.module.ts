@@ -20,6 +20,7 @@ import { ProfileService } from './application/profile.service';
 import { PermissionCatalog } from './application/permission-catalog';
 import { PermissionTargetsService } from './application/permission-targets.service';
 import { RoleGroupsService } from './application/role-groups.service';
+import { PeopleLookupService } from './application/people-lookup.service';
 import { UserGroupsService } from './application/user-groups.service';
 import { RolesService } from './application/roles.service';
 import { UserAccessService } from './application/user-access.service';
@@ -67,6 +68,7 @@ import { RolesController } from './presentation/roles.controller';
     RolesService,
     RoleGroupsService,
     UserGroupsService,
+    PeopleLookupService,
     PermissionTargetsService,
     UserAccessService,
     ProfileService,
@@ -91,7 +93,7 @@ import { RolesController } from './presentation/roles.controller';
     { provide: ProfileRepository, useClass: TypeOrmProfileRepository },
     { provide: UserAccessRepository, useClass: TypeOrmUserAccessRepository },
   ],
-  exports: [PermissionCatalog, PageVisibilityService, RoleGroupsService, AutoRolesService, JobTitleRolesService, AccessContextService, PermissionHoldersService, AbilityFactory, PermissionsGuard, UserAccessService, AdminModeService, AdminModeEligibility, ImpersonationService],
+  exports: [PeopleLookupService, PermissionCatalog, PageVisibilityService, RoleGroupsService, AutoRolesService, JobTitleRolesService, AccessContextService, PermissionHoldersService, AbilityFactory, PermissionsGuard, UserAccessService, AdminModeService, AdminModeEligibility, ImpersonationService],
 })
 export class AccessModule implements OnModuleInit {
   constructor(private readonly catalog: PermissionCatalog) {}

@@ -233,6 +233,8 @@ export const AUDIT_ACTIONS: Record<string, AuditAction> = {
   'project.created': a('projects', 'أضاف مشروعًا', 'Added a project'),
   'project.updated': a('projects', 'عدّل مشروعًا', 'Edited a project'),
   'project.deleted': a('projects', 'حذف مشروعًا', 'Deleted a project'),
+  'portfolio.designated': a('projects', 'عيّن وحدة محفظة', 'Designated a unit as a portfolio'),
+  'portfolio.undesignated': a('projects', 'أنهى تعيين وحدة محفظة', 'Ended a unit\'s designation as a portfolio'),
   'portfolio.manager_added': a('projects', 'أضاف مديرًا إلى محفظة', 'Added a manager to a portfolio'),
   'portfolio.manager_removed': a('projects', 'أزال مديرًا من محفظة', 'Removed a manager from a portfolio'),
   'project_document.created': a('projects', 'أضاف نوع وثيقة (مسند)', 'Added a document type'),

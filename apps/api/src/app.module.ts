@@ -47,6 +47,7 @@ import { NoticesModule } from './modules/notices/notices.module';
 import { ClientsModule } from './modules/clients/clients.module';
 import { ProjectDocumentsModule } from './modules/project-documents/project-documents.module';
 import { StageListsModule } from './modules/stage-lists/stage-lists.module';
+import { PortfoliosModule } from './modules/portfolios/portfolios.module';
 
 const JSON_LIMIT = '1mb';
 
@@ -92,6 +93,7 @@ const JSON_LIMIT = '1mb';
     ClientsModule,
     ProjectDocumentsModule,
     StageListsModule,
+    PortfoliosModule,
     TourModule,
     CareerProfileModule,
     PerformanceModule,
