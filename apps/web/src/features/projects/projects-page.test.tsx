@@ -14,7 +14,7 @@ const project = (over: Partial<ProjectDto> = {}): ProjectDto => ({
 });
 const options: ProjectOptionsDto = { clients: [{ id: 'c1', name: 'وزارة النقل' }], portfolios: [{ id: 'f1', nameAr: 'محفظة التمكين', nameEn: 'Empowerment' }], managers: [{ userId: 'u1', nameAr: 'سارة أحمد', nameEn: 'Sara Ahmed' }] };
 
-function openPage(keys: string[] = [CorePermission.ProjectsView]) {
+function openPage(keys: string[] = [CorePermission.ProjectsView], row: ProjectDto = project()) {
   window.localStorage.setItem('view:projects', 'table');
   const sent: { method: string; url: string }[] = [];
   const person = me(keys.map((key) => ({ key, scope: 'all' as const })));
@@ -22,7 +22,7 @@ function openPage(keys: string[] = [CorePermission.ProjectsView]) {
     http.get('*/api/me', () => HttpResponse.json(person)),
     http.get('*/api/projects/options', () => HttpResponse.json(options)),
     http.get('*/api/projects/people', () => HttpResponse.json([])),
-    http.get('*/api/projects', ({ request }) => { sent.push({ method: 'GET', url: request.url }); return HttpResponse.json([project()]); }),
+    http.get('*/api/projects', ({ request }) => { sent.push({ method: 'GET', url: request.url }); return HttpResponse.json([row]); }),
     http.delete('*/api/projects/:id', ({ request }) => { sent.push({ method: 'DELETE', url: request.url }); return new HttpResponse(null, { status: 204 }); }),
   );
   renderPage(<ProjectsPage />);
@@ -37,6 +37,13 @@ describe('The projects page (FR-264)', () => {
     expect(within(row).getByText('محفظة التمكين')).toBeInTheDocument();
     expect(within(row).getByText('سارة أحمد')).toBeInTheDocument();
     expect(within(row).getByText('في المسار')).toBeInTheDocument();
+  });
+
+  it('shows an at-risk project with the warning tone in its details window, as the list does', async () => {
+    openPage([CorePermission.ProjectsView], project({ health: 'at_risk' }));
+    fireEvent.click(await screen.findByText('مشروع التمكين'));
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByText('في خطر').className).toMatch(/yellow/);
   });
 
   it('sends the search to the API', async () => {

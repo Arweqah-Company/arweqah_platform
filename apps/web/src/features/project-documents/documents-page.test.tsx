@@ -34,6 +34,12 @@ describe('The document types page (FR-259)', () => {
     expect(within(other).getByText('03 - الإدارة المالية')).toBeInTheDocument();
   });
 
+  it('shows the page subtitle, not the name of the description column', async () => {
+    openPage();
+    await screen.findByText('ميثاق المشروع');
+    expect(screen.getByText('أنواع الوثائق التي تُرفع داخل كل مشروع.')).toBeInTheDocument();
+  });
+
   it('searches by name, description or section', async () => {
     openPage();
     await screen.findByText('ميثاق المشروع');

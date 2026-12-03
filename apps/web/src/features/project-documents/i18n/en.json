@@ -1,6 +1,6 @@
 {
   "title": "Document types",
-  "description": "The types of documents uploaded inside every project.",
+  "subtitle": "The types of documents uploaded inside every project.",
   "add": "Add document type",
   "new": "New document type",
   "edit": "Edit document type",
