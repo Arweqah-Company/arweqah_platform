@@ -10,7 +10,7 @@ beforeEach(() => window.localStorage.clear());
 
 const project = (over: Partial<ProjectDto> = {}): ProjectDto => ({
   id: 'p1', name: 'مشروع التمكين', zohoCode: 'Z-1', client: { id: 'c1', name: 'وزارة النقل' }, portfolio: { id: 'f1', nameAr: 'محفظة التمكين', nameEn: 'Empowerment' },
-  manager: { userId: 'u1', nameAr: 'سارة أحمد', nameEn: 'Sara Ahmed' }, startDate: '2026-11-24', endDate: '2027-11-23', stage: 1, progress: 0, planned: 0, health: 'on_track', contract: null, ...over,
+  manager: { userId: 'u1', nameAr: 'سارة أحمد', nameEn: 'Sara Ahmed' }, startDate: '2026-11-24', endDate: '2027-11-23', stage: 1, planLastLevel: 3, hiddenSections: [], progress: 0, planned: 0, health: 'on_track', contract: null, ...over,
 });
 const options: ProjectOptionsDto = { clients: [{ id: 'c1', name: 'وزارة النقل' }], portfolios: [{ id: 'f1', nameAr: 'محفظة التمكين', nameEn: 'Empowerment' }], managers: [{ userId: 'u1', nameAr: 'سارة أحمد', nameEn: 'Sara Ahmed' }] };
 

@@ -1,7 +1,12 @@
 import type { ProjectDto } from '@arweqah-platform/shared';
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router';
 import { Alert } from '@/shared/ui';
+import { BillingTab } from './billing/billing-tab';
+import { DeletedTab } from './deleted/deleted-tab';
+import { PlanLevelCard } from './details/plan-level-card';
+import { SectionsCard } from './details/sections-card';
 import { LogTab } from './log/log-tab';
 import { useProjectKeys } from './project-access';
 import { ProjectDetailsCard } from './project-details-card';
@@ -13,10 +18,10 @@ import { TeamTab } from './team/team-tab';
 export const SETTINGS_TABS = [
   { id: 'team', labelKey: 'settings.tab.team', built: true, key: PROJECT_KEYS.tabTeam },
   { id: 'stages', labelKey: 'settings.tab.stages', built: true, key: PROJECT_KEYS.tabStages },
-  { id: 'invoice', labelKey: 'settings.tab.invoice', built: false, key: PROJECT_KEYS.invoicePath },
-  { id: 'owner', labelKey: 'settings.tab.owner', built: false, key: PROJECT_KEYS.tabClient },
+  { id: 'invoice', labelKey: 'settings.tab.invoice', built: true, key: PROJECT_KEYS.invoicePath },
+  { id: 'owner', labelKey: 'settings.tab.owner', built: true, key: PROJECT_KEYS.tabClient },
   { id: 'log', labelKey: 'settings.tab.log', built: true, key: PROJECT_KEYS.tabLog },
-  { id: 'deleted', labelKey: 'settings.tab.deleted', built: false, key: PROJECT_KEYS.tabDeleted },
+  { id: 'deleted', labelKey: 'settings.tab.deleted', built: true, key: PROJECT_KEYS.tabDeleted },
   { id: 'details', labelKey: 'settings.tab.details', built: true, key: PROJECT_KEYS.tabDetails },
 ] as const;
 
@@ -38,10 +43,22 @@ export function ProjectSettings({ project }: { project: ProjectDto }) {
           </button>
         ))}
       </div>
-      {current === 'team' && <TeamTab projectId={project.id} />}
-      {current === 'stages' && <StagesTab projectId={project.id} />}
-      {current === 'log' && <LogTab projectId={project.id} />}
-      {current === 'details' && <ProjectDetailsCard project={project} />}
+      <SettingsPart id={current} project={project} />
     </div>
   );
+}
+
+/** The part of the settings the chosen tab shows. */
+function SettingsPart({ id, project }: { id: (typeof SETTINGS_TABS)[number]['id']; project: ProjectDto }) {
+  const { t } = useTranslation('projects');
+  const parts: Record<typeof id, ReactNode> = {
+    team: <TeamTab projectId={project.id} />,
+    stages: <StagesTab projectId={project.id} />,
+    invoice: <BillingTab projectId={project.id} />,
+    owner: <Alert tone="info">{t('owner.soon')}</Alert>,
+    log: <LogTab projectId={project.id} />,
+    deleted: <DeletedTab projectId={project.id} />,
+    details: <div className="flex flex-col gap-4"><ProjectDetailsCard project={project} /><PlanLevelCard project={project} /><SectionsCard project={project} /></div>,
+  };
+  return <>{parts[id]}</>;
 }

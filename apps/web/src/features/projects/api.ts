@@ -1,4 +1,4 @@
-import type { ProjectFilesDto, StakeholderDto, StakeholderInput, StakeholderPasswordDto, MoveStageResultDto, ProjectStagesDto, SkipItemInput, UpsertStageListInput, AddMemberInput, EditMemberInput, PortfolioPersonDto, ProjectAccessDto, ProjectActivityDto, ProjectDto, ProjectOptionsDto, ProjectTeamDto, UpsertProjectInput } from '@arweqah-platform/shared';
+import type { DeletedItemDto, InvoiceSettingsDto, ProjectSettingsInput, ProjectFilesDto, StakeholderDto, StakeholderInput, StakeholderPasswordDto, MoveStageResultDto, ProjectStagesDto, SkipItemInput, UpsertStageListInput, AddMemberInput, EditMemberInput, PortfolioPersonDto, ProjectAccessDto, ProjectActivityDto, ProjectDto, ProjectOptionsDto, ProjectTeamDto, UpsertProjectInput } from '@arweqah-platform/shared';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '@/core/api/api-client';
 
@@ -111,3 +111,33 @@ async function addEntries(projectId: string, { code, file, url }: AddFilesInput)
 
 export const useAddFiles = (projectId: string) => useFilesMutation(projectId, (input: AddFilesInput) => addEntries(projectId, input));
 export const useDeleteFileEntry = (projectId: string) => useFilesMutation(projectId, (entryId: string) => apiClient.delete(`/projects/${projectId}/files/entries/${entryId}`));
+
+/** The last plan level and the hidden sections: saved, then the project is read again (the tab bar follows it). */
+export function useSaveProjectSettings(projectId: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (input: ProjectSettingsInput) => apiClient.put(`/projects/${projectId}/settings`, input),
+    onSuccess: () => Promise.all([client.invalidateQueries({ queryKey: ['projects', 'one', projectId] }), client.invalidateQueries({ queryKey: ['projects', 'activity', projectId] })]),
+  });
+}
+
+export const useInvoiceSettings = (projectId: string, enabled: boolean) => useQuery({ queryKey: ['projects', 'invoice', projectId], enabled, queryFn: () => apiClient.get<InvoiceSettingsDto>(`/projects/${projectId}/invoice-settings`) });
+export function useSaveInvoiceSettings(projectId: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (input: InvoiceSettingsDto) => apiClient.put<InvoiceSettingsDto>(`/projects/${projectId}/invoice-settings`, input),
+    onSuccess: (saved) => {
+      client.setQueryData(['projects', 'invoice', projectId], saved);
+      return client.invalidateQueries({ queryKey: ['projects', 'activity', projectId] });
+    },
+  });
+}
+
+export const useDeletedItems = (projectId: string, enabled: boolean) => useQuery({ queryKey: ['projects', 'deleted', projectId], enabled, queryFn: () => apiClient.get<DeletedItemDto[]>(`/projects/${projectId}/deleted`) });
+export function useRestoreItem(projectId: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ kind, id }: Pick<DeletedItemDto, 'kind' | 'id'>) => apiClient.post(`/projects/${projectId}/deleted/${kind}/${id}/restore`, {}),
+    onSuccess: () => Promise.all(['deleted', 'files', 'stakeholders', 'activity', 'stages'].map((k) => client.invalidateQueries({ queryKey: ['projects', k, projectId] }))),
+  });
+}

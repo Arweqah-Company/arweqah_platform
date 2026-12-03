@@ -318,5 +318,49 @@
     "deleted": "The file or link was deleted.",
     "deleteTitle": "Delete a file or link",
     "deleteBody": "“{{name}}” will be deleted."
+  },
+  "details": {
+    "levelTitle": "Last level of the plan",
+    "fourLevels": "4 levels",
+    "threeLevels": "3 levels",
+    "levelNote": "Dependencies, dates and progress are calculated on the last level of the plan. Choose whether it is a “detailed activity” (stage → deliverable → general activity → detailed activity) or a “general activity” (stage → deliverable → general activity). Any item with nothing under it accepts dependencies; an item with children does not, because its dates come from its children.",
+    "optionDetailed": "Detailed activity",
+    "optionGeneral": "General activity",
+    "levelDetailed": "Last level: the detailed activity",
+    "levelGeneral": "Last level: the general activity (3 levels)",
+    "sectionsTitle": "Visible sections of this project",
+    "sectionsNote": "Whoever holds the “choose the visible sections” key decides. Hide a section and watch the tab bar."
+  },
+  "billing": {
+    "fixed": "5 stages · fixed number",
+    "note": "Set once for this project here. The number of stages and their steps are fixed; only the order of the stages changes. Every payment walks all the stages with their steps in this order, and can be put in any stage from the payment window.",
+    "auto": "Calculated straight from the plan.",
+    "up": "Move the stage earlier",
+    "down": "Move the stage later",
+    "movedUp": "The stage was moved earlier",
+    "movedDown": "The stage was moved later",
+    "reset": "The default order is back",
+    "defaultOrder": "Default order",
+    "orderWarning": "“Payment invoice” is built on the latest draft, so it should come after “Invoice draft”.",
+    "durations": "Durations and alerts",
+    "from": "Effective from",
+    "issueDays": "Issue the invoice within (working days)",
+    "alertDays": "Certificate alert after (days)",
+    "saved": "The billing path was saved",
+    "loadFailed": "The billing path could not be loaded."
+  },
+  "deletedTab": {
+    "item": "Item",
+    "section": "Section",
+    "by": "Deleted by",
+    "at": "Date and time",
+    "restore": "Restore",
+    "restored": "“{{name}}” was restored.",
+    "empty": "No deleted items.",
+    "note": "Restoring is a suggestion (decision 14)."
+  },
+  "owner": {
+    "title": "Owner party",
+    "soon": "The owner link and its settings are built with the owner portal. Until then the stakeholders' data is managed from the «Stakeholders» tab."
   }
 }

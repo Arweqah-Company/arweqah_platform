@@ -21,6 +21,7 @@ export const PROJECT_KEYS = {
   invoicePath: s('invoice_path'),
   sections: s('sections'),
   tabClient: s('tab_client'),
+  planLastLevel: s('plan_last_level'),
   moveStage: projectKeyOf('overview', 'move_stage'),
   stakeCreate: projectKeyOf('stake', 'create'),
   stakeEdit: projectKeyOf('stake', 'edit'),
