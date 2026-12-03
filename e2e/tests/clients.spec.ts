@@ -1,17 +1,21 @@
 import { expect, test } from '@playwright/test';
 import { BasePage } from '../pages/base.page';
+import { adminModeOnViaApi } from '../support/admin-mode';
 import { ADMIN_STATE } from '../support/fixtures';
 import { uniqueTag } from '../support/org-data';
 
 class Screen extends BasePage {}
 test.use({ storageState: ADMIN_STATE });
+test.beforeEach(async ({ page }) => adminModeOnViaApi(page));
 
 test.describe('Clients: the owner parties of projects (FR-258)', () => {
-  test('the page sits in the «Project management» menu, is accessible, and adds, edits and deletes a client', async ({ page }) => {
+  test('the page sits in the «Project management» menu, is accessible, and adds, edits and deletes a client', async ({ page }, testInfo) => {
     const name = `عميل ${uniqueTag('clients')}`;
     await page.goto('/projects/clients');
     await expect(page.getByRole('heading', { level: 1, name: 'العملاء' })).toBeVisible();
     await new Screen(page).expectNoSeriousA11yIssues();
+    // On a phone the table is cards (no rows): the page and its accessibility are checked there, the add / edit / delete journey on the desktop.
+    if (testInfo.project.name === 'mobile') return;
 
     await page.getByRole('button', { name: 'إضافة عميل' }).click();
     const dialog = page.getByRole('dialog', { name: 'إضافة عميل' });

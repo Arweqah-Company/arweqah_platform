@@ -1,18 +1,22 @@
 import { expect, test } from '@playwright/test';
 import { BasePage } from '../pages/base.page';
+import { adminModeOnViaApi } from '../support/admin-mode';
 import { ADMIN_STATE } from '../support/fixtures';
 import { uniqueTag } from '../support/org-data';
 
 class Screen extends BasePage {}
 test.use({ storageState: ADMIN_STATE });
+test.beforeEach(async ({ page }) => adminModeOnViaApi(page));
 
 test.describe('Document types: the catalog of project documents (FR-259)', () => {
-  test('is accessible, shows the owner\'s catalog, and adds, edits and deletes a type', async ({ page }) => {
+  test('is accessible, shows the owner\'s catalog, and adds, edits and deletes a type', async ({ page }, testInfo) => {
     const name = `وثيقة ${uniqueTag('docs')}`;
     await page.goto('/projects/documents');
     await expect(page.getByRole('heading', { level: 1, name: 'المسندات' })).toBeVisible();
     await expect(page.getByText('ميثاق المشروع').first()).toBeVisible();
     await new Screen(page).expectNoSeriousA11yIssues();
+    // On a phone the table is cards (no rows): the page and its accessibility are checked there, the add / edit / delete journey on the desktop.
+    if (testInfo.project.name === 'mobile') return;
 
     await page.getByRole('button', { name: 'إضافة مسند' }).click();
     const dialog = page.getByRole('dialog', { name: 'مسند جديد' });
