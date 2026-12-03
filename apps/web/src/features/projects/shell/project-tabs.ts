@@ -12,16 +12,16 @@ export interface ProjectTab {
 }
 
 export const PROJECT_TABS: ProjectTab[] = [
-  { id: 'overview', labelKey: 'tab.overview', built: true, permission: CorePermission.ProjectsOverviewView, fixed: true },
-  { id: 'plan', labelKey: 'tab.plan', built: false },
-  { id: 'requests', labelKey: 'tab.requests', built: false },
-  { id: 'files', labelKey: 'tab.files', built: false, permission: CorePermission.ProjectsFilesView },
-  { id: 'payments', labelKey: 'tab.payments', built: false },
-  { id: 'costs', labelKey: 'tab.costs', built: false },
-  { id: 'reports', labelKey: 'tab.reports', built: false },
-  { id: 'chat', labelKey: 'tab.chat', built: false },
-  { id: 'stake', labelKey: 'tab.stake', built: false, permission: CorePermission.ProjectsStakeholdersView },
-  { id: 'settings', labelKey: 'tab.settings', built: true, fixed: true },
+  { id: 'overview', labelKey: 'shell.tab.overview', built: true, permission: CorePermission.ProjectsOverviewView, fixed: true },
+  { id: 'plan', labelKey: 'shell.tab.plan', built: false },
+  { id: 'requests', labelKey: 'shell.tab.requests', built: false },
+  { id: 'files', labelKey: 'shell.tab.files', built: false, permission: CorePermission.ProjectsFilesView },
+  { id: 'payments', labelKey: 'shell.tab.payments', built: false },
+  { id: 'costs', labelKey: 'shell.tab.costs', built: false },
+  { id: 'reports', labelKey: 'shell.tab.reports', built: false },
+  { id: 'chat', labelKey: 'shell.tab.chat', built: false },
+  { id: 'stake', labelKey: 'shell.tab.stake', built: false, permission: CorePermission.ProjectsStakeholdersView },
+  { id: 'settings', labelKey: 'shell.tab.settings', built: true, fixed: true },
 ];
 
 export const DEFAULT_TAB = 'overview';

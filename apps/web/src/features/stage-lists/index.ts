@@ -4,6 +4,10 @@ import { PAGE_MAIN_TARGET, type FeatureModule } from '@/core/feature';
 import ar from './i18n/ar.json';
 import en from './i18n/en.json';
 
+/** The item form fields, shared with the exceptional items of a project (they link to the same documents and conditions). */
+export { StageFields, isStageFormValid, type StageForm } from './stage-dialog';
+export { useStageName } from './stage-list';
+
 export const stageListsFeature: FeatureModule = {
   id: 'stage-lists',
   routes: [{ path: '/projects/stage-lists', lazy: () => import('./stages-page').then((m) => ({ Component: m.StagesPage })) }],

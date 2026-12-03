@@ -15,9 +15,9 @@ interface Props {
   onOpenChange: (open: boolean) => void;
 }
 
-interface Form { stage: number | null; name: string; linkKind: StageLinkKind; linkRef: string }
+export interface StageForm { stage: number | null; name: string; linkKind: StageLinkKind; linkRef: string }
 
-const isValid = (f: Form) => f.stage !== null && f.name.trim().length >= 2 && (f.linkKind === 'none' || f.linkRef !== '');
+export const isStageFormValid = (f: StageForm) => f.stage !== null && f.name.trim().length >= 2 && (f.linkKind === 'none' || f.linkRef !== '');
 
 /** The options of the «linked to» list: the document types (by code) or the platform's conditions. */
 function useLinkOptions(kind: StageLinkKind): { value: string; label: string }[] {
@@ -29,7 +29,7 @@ function useLinkOptions(kind: StageLinkKind): { value: string; label: string }[]
 }
 
 /** The inputs sit in their own component so that "touched" starts fresh every time the dialog opens. */
-function StageFields({ form, setForm }: { form: Form; setForm: (f: Form) => void }) {
+export function StageFields({ form, setForm }: { form: StageForm; setForm: (f: StageForm) => void }) {
   const { t } = useTranslation('stage-lists');
   const rules = useRules();
   const stageName = useStageName();
@@ -48,7 +48,7 @@ function StageFields({ form, setForm }: { form: Form; setForm: (f: Form) => void
 function useStageForm(item: StageListDto | null, close: () => void) {
   const { t } = useTranslation('stage-lists');
   const save = useSaveStageItem();
-  const [form, setForm] = useState<Form>({ stage: item?.stage ?? null, name: item?.name ?? '', linkKind: item?.linkKind ?? 'none', linkRef: item?.linkRef ?? '' });
+  const [form, setForm] = useState<StageForm>({ stage: item?.stage ?? null, name: item?.name ?? '', linkKind: item?.linkKind ?? 'none', linkRef: item?.linkRef ?? '' });
   const submit = async () => {
     try {
       const body = { stage: form.stage as number, name: form.name.trim(), linkKind: form.linkKind, linkRef: form.linkKind === 'none' ? null : form.linkRef };
@@ -59,7 +59,7 @@ function useStageForm(item: StageListDto | null, close: () => void) {
       /* shown inside the dialog */
     }
   };
-  return { form, setForm, save, submit, valid: isValid(form) };
+  return { form, setForm, save, submit, valid: isStageFormValid(form) };
 }
 
 export function StageDialog({ item, open, onOpenChange }: Props) {

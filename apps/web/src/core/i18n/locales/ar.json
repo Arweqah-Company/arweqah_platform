@@ -251,7 +251,15 @@
     "PORTFOLIO_UNIT_UNKNOWN": "الوحدة المختارة غير موجودة.",
     "PORTFOLIO_IN_USE": "لا يُنهى تعيين محفظة فيها مشاريع.",
     "PORTFOLIO_MANAGER_EXISTS": "هذا الشخص مدير في المحفظة بالفعل.",
-    "PORTFOLIO_PERSON_UNKNOWN": "الشخص المختار غير موجود."
+    "PORTFOLIO_PERSON_UNKNOWN": "الشخص المختار غير موجود.",
+    "PROJECT_MEMBER_EXISTS": "هذا الشخص عضو في فريق المشروع بالفعل.",
+    "PROJECT_MEMBER_PERSON_UNKNOWN": "الشخص المختار غير موجود.",
+    "PROJECT_MEMBER_ROLE_UNKNOWN": "الدور المختار غير موجود.",
+    "PROJECT_KEY_MISSING": "دورك في هذا المشروع لا يسمح بهذا الإجراء.",
+    "PROJECT_STAGE_ITEMS_LEFT": "بقي {{left}} في قائمة المرحلة الحالية. أنجزه أو تخطّاه.",
+    "PROJECT_STAGE_LAST": "المشروع في مرحلته الأخيرة.",
+    "PROJECT_STAGE_ITEM_LOCKED": "البند مقفل حتى يوجد ما ربط به.",
+    "PROJECT_STAGE_EXTRA_LINK_UNKNOWN": "نوع الوثيقة المختار غير موجود."
   },
   "scope": {
     "own": "سجله فقط",

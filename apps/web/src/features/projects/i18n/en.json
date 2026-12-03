@@ -140,5 +140,56 @@
       "member_removed": "Removed “{{name}}” from the team"
     }
   },
-  "noSettingsAccess": "Your role in this project gives no settings tab."
+  "noSettingsAccess": "Your role in this project gives no settings tab.",
+  "stages": {
+    "alert": "Every stage has its list to track what is done and what is left. An item linked to something in the project stays locked until it exists; you can skip any item that will not be done now and move on to the next stage, and add an exceptional item for this project alone. The base lists are managed from “Stage lists”.",
+    "currentStage": "Current stage",
+    "past": "Past",
+    "next": "Upcoming",
+    "count": "{{done}} of {{total}}",
+    "countSkipped": "{{done}} of {{total}} · {{skipped}} skipped",
+    "addExtra": "Exceptional item",
+    "extraBadge": "Exceptional to this project",
+    "noLink": "No link",
+    "documentLine": "Uploaded file: {{name}}",
+    "skippedLine": "Skipped{{reason}}",
+    "noItems": "No items.",
+    "tick": "Mark complete",
+    "untick": "Unmark",
+    "skip": "Skip",
+    "unskip": "Undo skip",
+    "go": "Go",
+    "state": {
+      "done": "Complete",
+      "skipped": "Skipped",
+      "locked": "Locked",
+      "todo": "Waiting"
+    },
+    "skipTitle": "Skip: {{name}}",
+    "skipWarning": "This item will not be done now, and it does not stop the move to the next stage. The skip can be undone later.",
+    "skipReason": "Reason for skipping",
+    "skipPlaceholder": "Optional: why will it not be done now?",
+    "skipAction": "Skip the item",
+    "skipped": "The item was skipped. It does not block the next stage",
+    "unskipped": "The skip was undone and the item is back on the list",
+    "extraTitle": "Exceptional item for this project",
+    "extraEdit": "Edit the exceptional item",
+    "extraNote": "This item belongs to this project alone and does not enter the base stage lists.",
+    "extraAdded": "An exceptional item was added to this project",
+    "extraSaved": "The exceptional item was saved",
+    "extraDeleted": "The exceptional item was deleted",
+    "extraDeleteTitle": "Delete an exceptional item",
+    "extraDeleteBody": "“{{name}}” will be deleted from this project.",
+    "moveTo": "Move to “{{stage}}”",
+    "leftHint": "{{n}} left (finish or skip them)",
+    "lastStage": "Last stage",
+    "moved": "The project moved to “{{stage}}”",
+    "movedSkipped": "The project moved to “{{stage}}” ({{n}} skipped)",
+    "currentLine": "Current stage: {{stage}}",
+    "stagesTitle": "Project stages",
+    "stageOf": "{{n}} of {{m}}"
+  },
+  "overview": {
+    "noAccess": "Your role in this project does not show its stages."
+  }
 }

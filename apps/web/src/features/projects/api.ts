@@ -1,4 +1,4 @@
-import type { AddMemberInput, EditMemberInput, PortfolioPersonDto, ProjectAccessDto, ProjectActivityDto, ProjectDto, ProjectOptionsDto, ProjectTeamDto, UpsertProjectInput } from '@arweqah-platform/shared';
+import type { MoveStageResultDto, ProjectStagesDto, SkipItemInput, UpsertStageListInput, AddMemberInput, EditMemberInput, PortfolioPersonDto, ProjectAccessDto, ProjectActivityDto, ProjectDto, ProjectOptionsDto, ProjectTeamDto, UpsertProjectInput } from '@arweqah-platform/shared';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '@/core/api/api-client';
 
@@ -45,3 +45,21 @@ function useTeamMutation<TIn>(projectId: string, fn: (input: TIn) => Promise<unk
 export const useAddMember = (projectId: string) => useTeamMutation(projectId, (input: AddMemberInput) => apiClient.post<ProjectTeamDto>(`/projects/${projectId}/members`, input));
 export const useEditMember = (projectId: string) => useTeamMutation(projectId, ({ id, ...input }: EditMemberInput & { id: string }) => apiClient.put<ProjectTeamDto>(`/projects/${projectId}/members/${id}`, input));
 export const useRemoveMember = (projectId: string) => useTeamMutation(projectId, (id: string) => apiClient.delete(`/projects/${projectId}/members/${id}`));
+
+export const useProjectStages = (id: string, enabled: boolean) => useQuery({ queryKey: ['projects', 'stages', id], enabled, queryFn: () => apiClient.get<ProjectStagesDto>(`/projects/${id}/stages`) });
+
+/** A change to the stages reads them again, the project log, and the project itself (the current stage lives on it). */
+function useStagesMutation<TIn, TOut = void>(projectId: string, fn: (input: TIn) => Promise<TOut>) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: fn,
+    onSuccess: () => Promise.all([client.invalidateQueries({ queryKey: ['projects', 'stages', projectId] }), client.invalidateQueries({ queryKey: ['projects', 'activity', projectId] }), client.invalidateQueries({ queryKey: ['projects', 'one', projectId] })]),
+  });
+}
+
+const stagesPath = (projectId: string) => `/projects/${projectId}/stages`;
+export const useTickItem = (projectId: string) => useStagesMutation(projectId, ({ itemId, ticked }: { itemId: string; ticked: boolean }) => (ticked ? apiClient.put(`${stagesPath(projectId)}/items/${itemId}/tick`, {}) : apiClient.delete(`${stagesPath(projectId)}/items/${itemId}/tick`)));
+export const useSkipItem = (projectId: string) => useStagesMutation(projectId, ({ itemId, skip, ...body }: { itemId: string; skip: boolean } & SkipItemInput) => (skip ? apiClient.put(`${stagesPath(projectId)}/items/${itemId}/skip`, body) : apiClient.delete(`${stagesPath(projectId)}/items/${itemId}/skip`)));
+export const useSaveExtraItem = (projectId: string) => useStagesMutation(projectId, ({ id, ...input }: UpsertStageListInput & { id?: string }) => (id ? apiClient.put(`${stagesPath(projectId)}/extras/${id}`, input) : apiClient.post(`${stagesPath(projectId)}/extras`, input)));
+export const useDeleteExtraItem = (projectId: string) => useStagesMutation(projectId, (id: string) => apiClient.delete(`${stagesPath(projectId)}/extras/${id}`));
+export const useMoveStage = (projectId: string) => useStagesMutation(projectId, () => apiClient.post<MoveStageResultDto>(`${stagesPath(projectId)}/move`, {}));

@@ -21,4 +21,5 @@ export const PROJECT_KEYS = {
   invoicePath: s('invoice_path'),
   sections: s('sections'),
   tabClient: s('tab_client'),
+  moveStage: projectKeyOf('overview', 'move_stage'),
 } as const;

@@ -6,12 +6,13 @@ import { LogTab } from './log/log-tab';
 import { useProjectKeys } from './project-access';
 import { ProjectDetailsCard } from './project-details-card';
 import { PROJECT_KEYS } from './project-keys';
+import { StagesTab } from './stages/stages-tab';
 import { TeamTab } from './team/team-tab';
 
 /** The inner tabs of the project settings in the artifact's order. `key` is the team key that shows the tab; `built` is false for a tab a later part of the release builds. */
 export const SETTINGS_TABS = [
   { id: 'team', labelKey: 'settings.tab.team', built: true, key: PROJECT_KEYS.tabTeam },
-  { id: 'stages', labelKey: 'settings.tab.stages', built: false, key: PROJECT_KEYS.tabStages },
+  { id: 'stages', labelKey: 'settings.tab.stages', built: true, key: PROJECT_KEYS.tabStages },
   { id: 'invoice', labelKey: 'settings.tab.invoice', built: false, key: PROJECT_KEYS.invoicePath },
   { id: 'owner', labelKey: 'settings.tab.owner', built: false, key: PROJECT_KEYS.tabClient },
   { id: 'log', labelKey: 'settings.tab.log', built: true, key: PROJECT_KEYS.tabLog },
@@ -38,6 +39,7 @@ export function ProjectSettings({ project }: { project: ProjectDto }) {
         ))}
       </div>
       {current === 'team' && <TeamTab projectId={project.id} />}
+      {current === 'stages' && <StagesTab projectId={project.id} />}
       {current === 'log' && <LogTab projectId={project.id} />}
       {current === 'details' && <ProjectDetailsCard project={project} />}
     </div>

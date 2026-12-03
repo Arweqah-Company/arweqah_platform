@@ -3,6 +3,7 @@ import { Navigate, useParams } from 'react-router';
 import { Alert } from '@/shared/ui';
 import { useProject } from '../api';
 import { ProjectHero } from './project-hero';
+import { OverviewTab } from './overview/overview-tab';
 import { ProjectSettings } from './project-settings';
 import { ProjectTabBar } from './project-tab-bar';
 import { DEFAULT_TAB, PROJECT_TABS } from './project-tabs';
@@ -21,6 +22,7 @@ export function ProjectPage() {
     <div className="flex flex-col gap-4">
       <ProjectHero project={project.data} />
       <ProjectTabBar projectId={project.data.id} hidden={NO_HIDDEN} />
+      {tab === 'overview' && <OverviewTab projectId={project.data.id} />}
       {tab === 'settings' && <ProjectSettings project={project.data} />}
     </div>
   );

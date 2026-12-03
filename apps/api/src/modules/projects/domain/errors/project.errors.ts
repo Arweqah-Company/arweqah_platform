@@ -65,8 +65,8 @@ export class ProjectKeyMissingError extends ForbiddenError {
 
 export class ProjectStageItemsLeftError extends BusinessRuleError {
   override readonly code = 'PROJECT_STAGE_ITEMS_LEFT';
-  constructor(readonly left: number) {
-    super(`${left} item(s) of the current stage are neither done nor skipped`);
+  constructor(left: number) {
+    super(`${left} item(s) of the current stage are neither done nor skipped`, { left });
   }
 }
 
