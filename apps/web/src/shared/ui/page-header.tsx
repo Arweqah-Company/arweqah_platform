@@ -48,13 +48,16 @@ function Breadcrumb({ current }: { current: string }) {
   );
 }
 
-export function PageHeader({ title, description, actions }: { title: string; description?: string; actions?: ReactNode }) {
+export function PageHeader({ title, description, actions, badge }: { title: string; description?: string; actions?: ReactNode; badge?: ReactNode }) {
   return (
     <header className="mb-6">
       <Breadcrumb current={title} />
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 data-tour="page-title" className="text-2xl font-bold text-fg">{title}</h1>
+          <div className="flex flex-wrap items-center gap-3">
+            <h1 data-tour="page-title" className="text-2xl font-bold text-fg">{title}</h1>
+            {badge}
+          </div>
           {description && <p className="mt-1 max-w-[70ch] text-sm text-muted">{description}</p>}
         </div>
         {actions && <div className="flex gap-2">{actions}</div>}

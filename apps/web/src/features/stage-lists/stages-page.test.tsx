@@ -10,8 +10,8 @@ beforeEach(() => window.localStorage.clear());
 
 const item = (over: Partial<StageListDto> = {}): StageListDto => ({ id: 's1', stage: 0, name: 'رفع ميثاق المشروع', linkKind: 'document', linkRef: '0.1', documentName: 'ميثاق المشروع', ...over });
 
-function openPage(keys: string[] = [CorePermission.StageListsView], items: StageListDto[] = [item(), item({ id: 's2', stage: 1, name: 'اعتماد الخطة', linkKind: 'condition', linkRef: 'plan', documentName: null }), item({ id: 's3', stage: 2, name: 'متابعة أسبوعية', linkKind: 'none', linkRef: null, documentName: null })]) {
-  window.localStorage.setItem('view:stage-lists', 'table');
+function openPage(keys: string[] = [CorePermission.StageListsView], items: StageListDto[] = [item(), item({ id: 's2', stage: 1, name: 'اعتماد الخطة', linkKind: 'condition', linkRef: 'plan', documentName: null }), item({ id: 's3', stage: 2, name: 'متابعة أسبوعية', linkKind: 'none', linkRef: null, documentName: null })], view: 'table' | null = 'table') {
+  if (view) window.localStorage.setItem('view:stage-lists', view);
   const sent: { method: string; url: string }[] = [];
   const person = me(keys.map((key) => ({ key, scope: 'all' as const })));
   server.use(
@@ -28,10 +28,10 @@ describe('The stage lists page (FR-260)', () => {
   it('lists the items with their stage and what they are linked to', async () => {
     openPage();
     const row = (await screen.findByText('رفع ميثاق المشروع')).closest('tr') as HTMLElement;
-    expect(within(row).getByText('1 - التأسيس')).toBeInTheDocument();
+    expect(within(row).getByText('التأسيس')).toBeInTheDocument();
     expect(within(row).getByText('ميثاق المشروع')).toBeInTheDocument();
     expect(within((screen.getByText('اعتماد الخطة')).closest('tr') as HTMLElement).getByText('الخطة فيها مخرج واحد على الأقل')).toBeInTheDocument();
-    expect(within((screen.getByText('متابعة أسبوعية')).closest('tr') as HTMLElement).getByText('بدون ربط')).toBeInTheDocument();
+    expect(within((screen.getByText('متابعة أسبوعية')).closest('tr') as HTMLElement).getByText('بلا ربط')).toBeInTheDocument();
   });
 
   it('searches by item, stage or link', async () => {
@@ -45,7 +45,7 @@ describe('The stage lists page (FR-260)', () => {
   it('hides add, edit and delete from a person who only holds the view key', async () => {
     openPage();
     await screen.findByText('رفع ميثاق المشروع');
-    expect(screen.queryByRole('button', { name: 'إضافة بند' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'بند جديد' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'تعديل' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'حذف' })).not.toBeInTheDocument();
   });
@@ -62,11 +62,42 @@ describe('The stage lists page (FR-260)', () => {
 
   it('shows the add dialog with the stage, the item and the link kind', async () => {
     openPage([CorePermission.StageListsView, CorePermission.StageListsCreate]);
-    fireEvent.click(await screen.findByRole('button', { name: 'إضافة بند' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'بند جديد' }));
     const dialog = await screen.findByRole('dialog');
     expect(within(dialog).getAllByText(/المرحلة/).length).toBeGreaterThan(0);
     expect(within(dialog).getByPlaceholderText('مثال: رفع ميثاق المشروع')).toBeInTheDocument();
-    expect(within(dialog).getAllByText(/مرتبط بـ/).length).toBeGreaterThan(0);
+    expect(within(dialog).getAllByText(/الربط بشيء داخل المشروع/).length).toBeGreaterThan(0);
     expect(within(dialog).getByRole('button', { name: 'حفظ' })).toBeDisabled();
+  });
+
+  it('shows a card per stage by default, with each item and what it is linked to', async () => {
+    openPage([CorePermission.StageListsView], undefined, null);
+    const card = (await screen.findByRole('region', { name: '1. التأسيس' })) as HTMLElement;
+    expect(within(card).getByText('1 بند')).toBeInTheDocument();
+    expect(within(card).getByText('ملف مرفوع: ميثاق المشروع')).toBeInTheDocument();
+    expect(within(screen.getByRole('region', { name: '2. التخطيط' })).getByText('شرط من المنصة: الخطة فيها مخرج واحد على الأقل')).toBeInTheDocument();
+    expect(within(screen.getByRole('region', { name: '3. التنفيذ' })).getByText('بلا ربط')).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: '5. الإغلاق' })).toBeInTheDocument();
+  });
+
+  it('shows five items and a show-more button for the rest of a stage', async () => {
+    const many = Array.from({ length: 8 }, (_, n) => item({ id: `m${n}`, name: `بند ${n}`, linkKind: 'none', linkRef: null, documentName: null }));
+    openPage([CorePermission.StageListsView], many, null);
+    const card = (await screen.findByRole('region', { name: '1. التأسيس' })) as HTMLElement;
+    expect(within(card).getAllByRole('listitem')).toHaveLength(5);
+    fireEvent.click(within(card).getByRole('button', { name: 'عرض المزيد (3)' }));
+    expect(within(card).getAllByRole('listitem')).toHaveLength(8);
+  });
+
+  it('opens the item from its card and puts the item name before the stage in the dialog', async () => {
+    openPage([CorePermission.StageListsView, CorePermission.StageListsCreate], undefined, null);
+    fireEvent.click(await screen.findByRole('button', { name: /رفع ميثاق المشروع/ }));
+    expect(await screen.findByRole('dialog')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'إغلاق' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'بند جديد' }));
+    const dialog = await screen.findByRole('dialog', { name: 'بند جديد في قائمة مرحلة' });
+    const [name, stage, link] = ['البند', 'المرحلة', 'الربط بشيء داخل المشروع'].map((text) => within(dialog).getAllByText((c) => c.replace(' *', '') === text)[0] as HTMLElement) as [HTMLElement, HTMLElement, HTMLElement];
+    expect(name.compareDocumentPosition(stage) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(stage.compareDocumentPosition(link) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 });

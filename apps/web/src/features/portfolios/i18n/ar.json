@@ -31,7 +31,11 @@
   "stage": "المرحلة",
   "planned": "المخطط",
   "health": "الحالة",
-  "healthOf": { "on_track": "في المسار", "at_risk": "في خطر", "off_track": "خارج المسار" },
+  "healthOf": {
+    "on_track": "في المسار",
+    "at_risk": "في خطر",
+    "off_track": "خارج المسار"
+  },
   "contractValue": "قيمة العقد",
   "managers": "مديرو المحفظة",
   "noManagers": "لا مديرين بعد.",
@@ -42,7 +46,10 @@
   "person": "الشخص",
   "personPlaceholder": "ابحث بالاسم",
   "role": "الدور",
-  "roles": { "manager": "مدير المحفظة", "operations": "مدير تشغيل المحفظة" },
+  "roles": {
+    "manager": "مدير المحفظة",
+    "operations": "مدير تشغيل المحفظة"
+  },
   "managerAdded": "تمت إضافة المدير.",
   "managerRemoved": "تمت إزالة المدير.",
   "removeManager": "إزالة {{name}}",
@@ -57,5 +64,12 @@
         "export": "تصدير قائمة المحافظ"
       }
     }
-  }
+  },
+  "badge": "محفظة",
+  "progressVsPlan": "{{progress}}% مقابل {{planned}}%",
+  "extraManagers": "مديرون إضافيون: {{names}}",
+  "healthTitle": "حالة المشاريع",
+  "lateProjects": "{{count}} مشروع متأخر عن المخطط بأكثر من 10 نقاط",
+  "byStage": "المشاريع حسب المرحلة",
+  "ofValue": "{{percent}}% من القيمة"
 }

@@ -1,4 +1,4 @@
-import { CorePermission, PROJECT_STAGES, type PortfolioProjectRowDto, type PortfolioStatsDto } from '@arweqah-platform/shared';
+import { CorePermission, PROJECT_STAGES, type PortfolioDetailsDto, type PortfolioProjectRowDto, type PortfolioStatsDto } from '@arweqah-platform/shared';
 import { ArrowRight } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router';
@@ -7,6 +7,7 @@ import { formatNumber } from '@/shared/lib/format-number';
 import { Badge, DataTable, PageHeader, SectionCard, StatTile, type Column } from '@/shared/ui';
 import { usePortfolio } from './api';
 import { PortfolioManagers } from './portfolio-managers';
+import { PortfolioOverview } from './portfolio-overview';
 
 const HEALTH_TONE = { on_track: 'success', at_risk: 'warning', off_track: 'danger' } as const;
 
@@ -33,25 +34,35 @@ function PortfolioNumbers({ stats }: { stats: PortfolioStatsDto | undefined }) {
       <StatTile label={t('projects')} value={stats?.projects} hint={stats ? t('running', { count: stats.running }) : undefined} />
       <StatTile label={t('progress')} value={stats ? `${formatNumber(stats.avgProgress)}%` : undefined} hint={stats ? t('againstPlan', { planned: formatNumber(stats.avgPlanned) }) : undefined} />
       <StatTile label={t('contracts')} value={stats ? formatNumber(stats.contractValue) : undefined} />
-      <StatTile label={t('spent')} value={stats ? formatNumber(stats.spent) : undefined} />
+      <StatTile label={t('spent')} value={stats ? formatNumber(stats.spent) : undefined} hint={stats ? t('ofValue', { percent: formatNumber(stats.contractValue > 0 ? Math.round((stats.spent / stats.contractValue) * 100) : 0) }) : undefined} />
     </section>
   );
 }
 
+/** The title (the portfolio's name) and the path under it, in the language of the screen. */
+function usePortfolioHeading(data: PortfolioDetailsDto | undefined): { title: string; description?: string } {
+  const { t, i18n } = useTranslation('portfolios');
+  const ar = i18n.language === 'ar';
+  if (!data) return { title: t('title') };
+  return { title: ar ? data.nameAr : data.nameEn, description: ar ? data.pathAr : data.pathEn };
+}
+
 /** One portfolio: four numbers, the projects inside it and its managers. */
 export function PortfolioPage() {
-  const { t, i18n } = useTranslation('portfolios');
+  const { t } = useTranslation('portfolios');
   const { id = '' } = useParams();
   const portfolio = usePortfolio(id);
   const { can } = usePermissions();
   const columns = useProjectColumns();
   const data = portfolio.data;
+  const heading = usePortfolioHeading(data);
   const stats = can(CorePermission.PortfoliosStats) ? data?.stats : undefined;
   return (
     <>
       <Link to="/projects/portfolios" className="inline-flex items-center gap-1 text-sm text-link hover:underline"><ArrowRight className="size-4 ltr:rotate-180" aria-hidden />{t('back')}</Link>
-      <PageHeader title={data ? (i18n.language === 'ar' ? data.nameAr : data.nameEn) : t('title')} description={data ? (i18n.language === 'ar' ? data.pathAr : data.pathEn) : undefined} />
+      <PageHeader {...heading} badge={data && <Badge tone="info">{t('badge')}</Badge>} />
       <PortfolioNumbers stats={stats} />
+      {stats && data && <PortfolioOverview stats={stats} projects={data.projects} />}
       <SectionCard id="portfolio-projects" title={t('portfolioProjects')}>
         <DataTable<PortfolioProjectRowDto> caption={t('portfolioProjects')} rows={data?.projects} isLoading={portfolio.isPending} error={portfolio.error} rowKey={(p) => p.id} columns={columns} />
       </SectionCard>

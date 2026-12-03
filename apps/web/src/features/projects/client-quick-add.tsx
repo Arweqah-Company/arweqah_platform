@@ -5,7 +5,7 @@ import { useSaveClient } from '@/features/clients';
 import { errorMessage } from '@/shared/lib/error-message';
 import { Alert, Button, FormField, Input } from '@/shared/ui';
 
-/** A small form inside the client list of the project form: the client is added and chosen at once, nothing typed in the project form is lost (Enter adds, Escape cancels). */
+/** The small form that fills the client drop-down of the project form when «+ new client» is pressed: the client is added and chosen at once, nothing typed in the project form is lost (Enter adds, Escape goes back to the list). */
 export function ClientQuickAdd({ onAdded, onCancel }: { onAdded: (client: { id: string; name: string }) => void; onCancel: () => void }) {
   const { t } = useTranslation('projects');
   const { t: tc } = useTranslation();
@@ -23,10 +23,10 @@ export function ClientQuickAdd({ onAdded, onCancel }: { onAdded: (client: { id: 
   };
   const keys = (e: React.KeyboardEvent) => {
     if (e.key === 'Enter') { e.preventDefault(); void submit(); }
-    if (e.key === 'Escape') { e.stopPropagation(); onCancel(); }
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); onCancel(); }
   };
   return (
-    <div role="group" aria-label={t('newClient')} onKeyDown={keys} className="flex flex-col gap-3 rounded-2xl border border-neutral-200 bg-neutral-50 p-4">
+    <div role="group" aria-label={t('newClient')} onKeyDown={keys} className="flex w-[min(24rem,calc(100vw-3rem))] flex-col gap-3 p-3">
       {save.isError && <Alert>{errorMessage(tc, save.error)}</Alert>}
       <FormField label={`${t('clientName')} *`}>{(p) => <Input {...p} autoFocus value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />}</FormField>
       <div className="grid gap-3 sm:grid-cols-2">

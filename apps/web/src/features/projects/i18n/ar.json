@@ -25,8 +25,13 @@
   "startTo": "بداية حتى",
   "stage": "المرحلة",
   "progress": "الإنجاز / المخطط",
+  "plannedPercent": "المخطط {{n}}%",
   "health": "الحالة",
-  "healthOf": { "on_track": "في المسار", "at_risk": "في خطر", "off_track": "خارج المسار" },
+  "healthOf": {
+    "on_track": "في المسار",
+    "at_risk": "في خطر",
+    "off_track": "خارج المسار"
+  },
   "saved": "تم حفظ المشروع.",
   "added": "تمت إضافة المشروع.",
   "deleted": "تم حذف المشروع.",
@@ -34,6 +39,26 @@
   "deleteBody": "سيُحذف «{{name}}».",
   "searchLabel": "بحث في المشاريع",
   "searchPlaceholder": "ابحث بالاسم أو الرمز أو العميل أو المدير أو المحفظة",
+  "contractTitle": "بيانات العقد",
+  "contractOptional": "(اختيارية)",
+  "contractIntro": "يمكن إضافة العقد الآن أو لاحقًا من «الدفعات والعقد» داخل المشروع. إن أدخلت رقمه فالقيمة مطلوبة معه.",
+  "contractNo": "رقم العقد",
+  "signedOn": "تاريخ التوقيع",
+  "contractValue": "قيمة العقد قبل الضريبة (ر.س)",
+  "contractValueLocked": "بعد إضافة العقد تتغير القيمة بطلب تغيير معتمد فقط (الدفعات والعقد).",
+  "vatPercent": "نسبة الضريبة (%)",
+  "party": "الطرف المتعاقد",
+  "partyPlaceholder": "مثال: وزارة النقل",
+  "ourRole": "دورنا",
+  "ourRoleOf": {
+    "solo": "منفرد",
+    "lead_partner": "شريك رئيسي",
+    "partner": "شريك"
+  },
+  "contractDuration": "مدة العقد تُحسب من تاريخي البداية والنهاية.",
+  "contractNeedsValue": "العقد يحتاج رقمه وقيمته معًا، أو اتركهما فارغين وأضفه لاحقًا.",
+  "contractNeedsNumber": "العقد يحتاج رقمه وقيمته معًا، أو اتركهما فارغين وأضفه لاحقًا.",
+  "contractValueInvalid": "أدخل قيمة صحيحة لا تقل عن صفر.",
   "tour": {
     "projects": {
       "title": "المشاريع",

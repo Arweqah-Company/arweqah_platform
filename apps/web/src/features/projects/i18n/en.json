@@ -25,8 +25,13 @@
   "startTo": "Start until",
   "stage": "Stage",
   "progress": "Progress / planned",
+  "plannedPercent": "Planned {{n}}%",
   "health": "Status",
-  "healthOf": { "on_track": "On track", "at_risk": "At risk", "off_track": "Off track" },
+  "healthOf": {
+    "on_track": "On track",
+    "at_risk": "At risk",
+    "off_track": "Off track"
+  },
   "saved": "Project saved.",
   "added": "Project added.",
   "deleted": "Project deleted.",
@@ -34,6 +39,26 @@
   "deleteBody": "“{{name}}” will be deleted.",
   "searchLabel": "Search projects",
   "searchPlaceholder": "Search by name, code, client, manager or portfolio",
+  "contractTitle": "Contract details",
+  "contractOptional": "(optional)",
+  "contractIntro": "The contract can be added now or later from «Payments and contract» inside the project. If you enter its number, the value is required with it.",
+  "contractNo": "Contract number",
+  "signedOn": "Signing date",
+  "contractValue": "Contract value before tax (SAR)",
+  "contractValueLocked": "Once the contract is added, its value changes only by an approved change request (Payments and contract).",
+  "vatPercent": "Tax rate (%)",
+  "party": "Contracting party",
+  "partyPlaceholder": "For example: Ministry of Transport",
+  "ourRole": "Our role",
+  "ourRoleOf": {
+    "solo": "Sole contractor",
+    "lead_partner": "Lead partner",
+    "partner": "Partner"
+  },
+  "contractDuration": "The contract term is worked out from the start and end dates.",
+  "contractNeedsValue": "The contract needs its number and its value together, or leave both empty and add it later.",
+  "contractNeedsNumber": "The contract needs its number and its value together, or leave both empty and add it later.",
+  "contractValueInvalid": "Enter a valid value, zero or more.",
   "tour": {
     "projects": {
       "title": "Projects",

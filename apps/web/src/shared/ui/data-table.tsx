@@ -79,6 +79,8 @@ interface DataTableProps<T> {
   selection?: TableSelection<T>;
   /** A card of the list's own for the cards view (instead of the label / value lines); the row click and the actions still work. */
   renderCard?: (row: T) => ReactNode;
+  /** Grid columns of the cards view instead of the default 2 / 3, e.g. `sm:grid-cols-2` for a list of wide cards. */
+  cardsClassName?: string;
 }
 
 interface RowsProps<T> {
@@ -91,6 +93,7 @@ interface RowsProps<T> {
   onRowClick?: (row: T) => void;
   rowClassName?: (row: T) => string | undefined;
   renderCard?: (row: T) => ReactNode;
+  cardsClassName?: string;
 }
 
 /** A click on the row itself opens it; a click on a button, link or field inside it does its own thing. */
@@ -177,12 +180,12 @@ function RowTable<T>({ caption, columns, rows, rowKey, isLoading, groupOf, sort,
 }
 
 /** Phone layout: one card per row, label and value on a line, the actions column at the bottom. */
-function RowCards<T>({ columns, rows, rowKey, groupOf, onRowClick, rowClassName, renderCard }: RowsProps<T>) {
+function RowCards<T>({ columns, rows, rowKey, groupOf, onRowClick, rowClassName, renderCard, cardsClassName }: RowsProps<T>) {
   const fields = columns.filter((c) => !c.hideHeader && !c.isAction && !c.isSelect);
   const actions = columns.filter((c) => c.hideHeader || c.isAction);
   const select = columns.find((c) => c.isSelect);
   return (
-    <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+    <ul className={cn('grid gap-3', cardsClassName ?? 'sm:grid-cols-2 xl:grid-cols-3')}>
       {rows?.map((row, index) => (
         <Fragment key={rowKey(row)}>
           {headingBefore(rows, index, groupOf) !== null && <li className="col-span-full pt-2 text-xs font-bold text-muted">{headingBefore(rows, index, groupOf)}</li>}
@@ -243,7 +246,7 @@ function selectColumn<T>(selection: TableSelection<T>, rows: T[] | undefined, ro
 }
 
 /** One table for every list: a rounded panel with a top bar, semantic markup, loading/empty states, pagination. */
-export function DataTable<T>({ listKey, caption, columns: allColumns, rows, rowKey, isLoading, error, empty, page, onPageChange, onPageSizeChange, view, title, toolbar, groupOf, sort, onSort, onRowClick, rowClassName, actions, selection, renderCard }: DataTableProps<T>) {
+export function DataTable<T>({ listKey, caption, columns: allColumns, rows, rowKey, isLoading, error, empty, page, onPageChange, onPageSizeChange, view, title, toolbar, groupOf, sort, onSort, onRowClick, rowClassName, actions, selection, renderCard, cardsClassName }: DataTableProps<T>) {
   const phone = useIsPhone();
   const { t } = useTranslation();
   const hidden = useHiddenInList(listKey);
@@ -256,7 +259,7 @@ export function DataTable<T>({ listKey, caption, columns: allColumns, rows, rowK
     <div data-tour="main-list" className="overflow-hidden rounded-3xl border border-neutral-200 bg-white shadow-sm shadow-ink/5">
       <TopBar title={title} toolbar={toolbar} />
       <div className="p-3 sm:p-5">
-        {cards ? <RowCards columns={columns} rows={rows} rowKey={rowKey} groupOf={groupOf} onRowClick={onRowClick} rowClassName={rowClassName} renderCard={renderCard} /> : <RowTable caption={caption} columns={columns} rows={rows} rowKey={rowKey} isLoading={isLoading} groupOf={groupOf} sort={sort} onSort={onSort} onRowClick={onRowClick} rowClassName={rowClassName} />}
+        {cards ? <RowCards columns={columns} rows={rows} rowKey={rowKey} groupOf={groupOf} onRowClick={onRowClick} rowClassName={rowClassName} renderCard={renderCard} cardsClassName={cardsClassName} /> : <RowTable caption={caption} columns={columns} rows={rows} rowKey={rowKey} isLoading={isLoading} groupOf={groupOf} sort={sort} onSort={onSort} onRowClick={onRowClick} rowClassName={rowClassName} />}
       </div>
       <TableState isLoading={isLoading} isEmpty={rows?.length === 0} empty={empty} />
       {page && <TableFooter page={page} onPageChange={onPageChange} onPageSizeChange={onPageSizeChange} />}

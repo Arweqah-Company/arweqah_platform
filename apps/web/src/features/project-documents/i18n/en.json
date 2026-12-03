@@ -20,6 +20,8 @@
   "deleted": "Document type deleted.",
   "deleteTitle": "Delete the document type?",
   "deleteBody": "“{{name}}” will be deleted. A type that projects use cannot be deleted.",
+  "allSections": "All",
+  "showMore": "Show more ({{n}})",
   "searchLabel": "Search document types",
   "searchPlaceholder": "Search by name, description or section",
   "tour": {

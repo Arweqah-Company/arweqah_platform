@@ -20,6 +20,8 @@
   "deleted": "حُذف المسند.",
   "deleteTitle": "حذف المسند؟",
   "deleteBody": "سيُحذف «{{name}}». لا يُحذف مسند تستعمله المشاريع.",
+  "allSections": "الكل",
+  "showMore": "عرض المزيد ({{n}})",
   "searchLabel": "بحث في المسندات",
   "searchPlaceholder": "ابحث بالاسم أو الوصف أو القسم",
   "tour": {

@@ -4,21 +4,19 @@ import type { ExportColumn } from '@/shared/data-exchange/types';
 import { matchesText } from '@/shared/lib/text-match';
 import { Badge, type Column, type FilterField } from '@/shared/ui';
 
-/** The full name of a main section in the language of the screen: «03 - الإدارة المالية». */
+/** The name of a main section in the language of the screen, without its number: «الإدارة المالية». */
 export function useSectionName(): (n: number) => string {
   const { i18n } = useTranslation();
   return (n) => {
     const section = PROJECT_DOCUMENT_SECTIONS.find((s) => s.number === n);
-    return section ? `${String(n).padStart(2, '0')} - ${i18n.language === 'ar' ? section.ar : section.en}` : String(n);
+    return section ? (i18n.language === 'ar' ? section.ar : section.en) : String(n);
   };
 }
 
-/** The filters of the list: the main section and whether the document is required. */
+/** The filter of the popup: whether the document is required (the main section is chosen with the chips above the table). */
 export function useDocumentFilterFields(): FilterField[] {
   const { t } = useTranslation('project-documents');
-  const sectionName = useSectionName();
   return [
-    { id: 'section', label: t('section'), type: 'select', options: PROJECT_DOCUMENT_SECTIONS.map((s) => ({ value: String(s.number), label: sectionName(s.number) })) },
     { id: 'required', label: t('required'), type: 'select', options: [{ value: 'yes', label: t('requiredYes') }, { value: 'no', label: t('requiredNo') }] },
   ];
 }

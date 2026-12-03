@@ -4,6 +4,29 @@ const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const day = z.string().regex(DAY);
 const optionalText = (max: number) => z.string().trim().max(max).nullish().transform((v) => v || null);
 
+export const PROJECT_OUR_ROLES = ['solo', 'lead_partner', 'partner'] as const;
+export type ProjectOurRole = (typeof PROJECT_OUR_ROLES)[number];
+
+/** The contract of a project (one per project): its number and its value before tax go together. The value changes only by an approved change request (phase 2). */
+export const projectContractSchema = z.strictObject({
+  contractNo: z.string().trim().min(1).max(100),
+  signedOn: day.nullish().transform((v) => v ?? null),
+  value: z.number().min(0).max(999_999_999_999),
+  vatPercent: z.number().min(0).max(100).default(15),
+  party: optionalText(200),
+  ourRole: z.enum(PROJECT_OUR_ROLES).default('solo'),
+});
+export type ProjectContractInput = z.infer<typeof projectContractSchema>;
+
+export interface ProjectContractDto {
+  contractNo: string;
+  signedOn: string | null;
+  value: number;
+  vatPercent: number;
+  party: string | null;
+  ourRole: ProjectOurRole;
+}
+
 /** A project, as the form of phase 1 writes it: only the name is required; the contract, the plan and the rest are filled inside the project (phase 2). */
 export const upsertProjectSchema = z
   .strictObject({
@@ -14,6 +37,8 @@ export const upsertProjectSchema = z
     clientId: z.uuid().nullish().transform((v) => v ?? null),
     startDate: day.nullish().transform((v) => v ?? null),
     endDate: day.nullish().transform((v) => v ?? null),
+    /** Optional on create; on edit, omitted or null leaves the contract as it is (its value is locked once it exists). */
+    contract: projectContractSchema.nullish().transform((v) => v ?? null),
   })
   .superRefine((v, ctx) => {
     if (v.startDate && v.endDate && v.endDate < v.startDate) ctx.addIssue({ code: 'custom', path: ['endDate'], message: 'The end cannot be before the start' });
@@ -45,6 +70,7 @@ export interface ProjectDto {
   manager: { userId: string; nameAr: string; nameEn: string } | null;
   startDate: string | null;
   endDate: string | null;
+  contract: ProjectContractDto | null;
   stage: number;
   /** Progress and plan are zero until the project interior exists (phase 2); the status follows from their gap. */
   progress: number;

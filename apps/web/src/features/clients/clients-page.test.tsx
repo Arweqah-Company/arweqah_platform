@@ -49,6 +49,14 @@ describe('The clients page (FR-258)', () => {
     expect(screen.queryByRole('button', { name: 'حذف' })).not.toBeInTheDocument();
   });
 
+  it('opens the same details from the view icon on the row, for a person who only views', async () => {
+    openPage();
+    await screen.findByText('وزارة النقل');
+    fireEvent.click(screen.getAllByRole('button', { name: 'عرض' })[0] as HTMLElement);
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByText('مشروع أ')).toBeInTheDocument();
+  });
+
   it('opens the details of a client with its projects when the row is clicked', async () => {
     openPage();
     fireEvent.click(await screen.findByText('وزارة النقل'));

@@ -1,5 +1,5 @@
 import { CorePermission, type ClientDto } from '@arweqah-platform/shared';
-import { PenLine } from 'lucide-react';
+import { Eye, PenLine } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Can } from '@/core/permissions/can';
 import { RowAction } from '@/shared/ui';
@@ -12,6 +12,7 @@ export function ClientRowActions({ client, onOpen }: { client: ClientDto; onOpen
   const { t: tc } = useTranslation();
   return (
     <>
+      <RowAction label={tc('actions.view')} icon={Eye} onClick={() => onOpen({ kind: 'details', client })} />
       <Can permission={CorePermission.ClientsUpdate}><RowAction label={tc('actions.edit')} icon={PenLine} onClick={() => onOpen({ kind: 'edit', client })} /></Can>
       <Can permission={CorePermission.ClientsDelete}><RowAction label={tc('actions.delete')} icon={TrashBin} danger onClick={() => onOpen({ kind: 'delete', client })} /></Can>
     </>

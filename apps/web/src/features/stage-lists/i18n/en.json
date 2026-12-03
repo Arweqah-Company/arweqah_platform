@@ -1,20 +1,24 @@
 {
   "title": "Stage lists",
-  "description": "What must be done under each of the five stages of a project.",
-  "add": "Add item",
-  "new": "New item",
+  "description": "A checklist under each of the project's five stages. It appears inside every project, in its settings.",
+  "add": "New item",
+  "new": "New item in a stage list",
   "edit": "Edit item",
   "stage": "Stage",
   "stagePlaceholder": "Choose the stage",
   "name": "Item",
   "namePlaceholder": "Example: Project charter uploaded",
-  "linkKind": "Linked to",
+  "linkKind": "Link to something inside the project",
   "link": "Link",
-  "linkHint": "A linked item completes by itself when its document is uploaded or its condition holds inside the project.",
+  "linkHint": "A linked item cannot be marked complete before what it is linked to exists.",
   "documentLabel": "Document type",
   "conditionLabel": "Condition",
   "linkPlaceholder": "Choose",
-  "kind": { "none": "No link", "document": "A document type", "condition": "A condition of the platform" },
+  "kind": {
+    "none": "No link",
+    "document": "Uploaded file",
+    "condition": "Platform condition"
+  },
   "saved": "Item saved.",
   "added": "Item added.",
   "deleted": "Item deleted.",
@@ -34,5 +38,12 @@
         "export": "Export the list of items"
       }
     }
+  },
+  "itemsCount": "{{count}} items",
+  "stageEmpty": "No items in this stage.",
+  "showMore": "Show more ({{count}})",
+  "line": {
+    "document": "Uploaded file: {{name}}",
+    "condition": "Platform condition: {{name}}"
   }
 }

@@ -31,7 +31,11 @@
   "stage": "Stage",
   "planned": "Planned",
   "health": "Status",
-  "healthOf": { "on_track": "On track", "at_risk": "At risk", "off_track": "Off track" },
+  "healthOf": {
+    "on_track": "On track",
+    "at_risk": "At risk",
+    "off_track": "Off track"
+  },
   "contractValue": "Contract value",
   "managers": "Portfolio managers",
   "noManagers": "No managers yet.",
@@ -42,7 +46,10 @@
   "person": "Person",
   "personPlaceholder": "Search by name",
   "role": "Role",
-  "roles": { "manager": "Portfolio manager", "operations": "Portfolio operations manager" },
+  "roles": {
+    "manager": "Portfolio manager",
+    "operations": "Portfolio operations manager"
+  },
   "managerAdded": "Manager added.",
   "managerRemoved": "Manager removed.",
   "removeManager": "Remove {{name}}",
@@ -57,5 +64,12 @@
         "export": "Export the list of portfolios"
       }
     }
-  }
+  },
+  "badge": "Portfolio",
+  "progressVsPlan": "{{progress}}% vs {{planned}}%",
+  "extraManagers": "Additional managers: {{names}}",
+  "healthTitle": "Projects health",
+  "lateProjects": "Behind plan by more than 10 points: {{count}}",
+  "byStage": "Projects by stage",
+  "ofValue": "{{percent}}% of the value"
 }

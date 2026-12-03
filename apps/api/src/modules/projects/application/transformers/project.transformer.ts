@@ -1,7 +1,8 @@
 import type { ProjectDto } from '@arweqah-platform/shared';
-import type { ProjectView } from '../../domain/types/project.types';
+import type { ProjectContractView, ProjectView } from '../../domain/types/project.types';
 
 export interface ProjectNames {
+  contracts: Map<string, ProjectContractView>;
   clients: Map<string, string>;
   portfolios: Map<string, { nameAr: string; nameEn: string }>;
   managers: Map<string, { nameAr: string; nameEn: string }>;
@@ -12,6 +13,7 @@ export function toProjectDto(p: ProjectView, names: ProjectNames): ProjectDto {
   const client = p.clientId ? names.clients.get(p.clientId) : undefined;
   const portfolio = p.portfolioId ? names.portfolios.get(p.portfolioId) : undefined;
   const manager = p.managerUserId ? names.managers.get(p.managerUserId) : undefined;
+  const contract = names.contracts.get(p.id);
   return {
     id: p.id,
     name: p.name,
@@ -21,6 +23,7 @@ export function toProjectDto(p: ProjectView, names: ProjectNames): ProjectDto {
     manager: p.managerUserId && manager ? { userId: p.managerUserId, ...manager } : null,
     startDate: p.startDate,
     endDate: p.endDate,
+    contract: contract ? { contractNo: contract.contractNo, signedOn: contract.signedOn, value: contract.value, vatPercent: contract.vatPercent, party: contract.party, ourRole: contract.ourRole } : null,
     stage: p.stage,
     progress: 0,
     planned: 0,

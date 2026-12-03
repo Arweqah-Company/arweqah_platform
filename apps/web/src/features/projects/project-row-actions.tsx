@@ -1,5 +1,5 @@
 import { CorePermission, type ProjectDto } from '@arweqah-platform/shared';
-import { PenLine } from 'lucide-react';
+import { Eye, PenLine } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Can } from '@/core/permissions/can';
 import { RowAction } from '@/shared/ui';
@@ -12,6 +12,7 @@ export function ProjectRowActions({ project, onOpen }: { project: ProjectDto; on
   const { t: tc } = useTranslation();
   return (
     <>
+      <RowAction label={tc('actions.view')} icon={Eye} onClick={() => onOpen({ kind: 'details', project })} />
       <Can permission={CorePermission.ProjectsUpdate}><RowAction label={tc('actions.edit')} icon={PenLine} onClick={() => onOpen({ kind: 'edit', project })} /></Can>
       <Can permission={CorePermission.ProjectsDelete}><RowAction label={tc('actions.delete')} icon={TrashBin} danger onClick={() => onOpen({ kind: 'delete', project })} /></Can>
     </>

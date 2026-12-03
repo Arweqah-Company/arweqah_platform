@@ -27,3 +27,10 @@ export class ProjectManagerUnknownError extends BusinessRuleError {
     super('The chosen project manager does not exist');
   }
 }
+
+export class ProjectContractValueLockedError extends BusinessRuleError {
+  override readonly code = 'PROJECT_CONTRACT_VALUE_LOCKED';
+  constructor() {
+    super('The contract value changes only by an approved change request');
+  }
+}

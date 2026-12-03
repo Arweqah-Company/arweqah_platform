@@ -5,7 +5,7 @@ export interface SplitPart {
   label: string;
   value: number;
   /** The fill of its part of the bar; the legend carries the words and the counts, so colour never carries the meaning alone. */
-  fill: 'fill-petrol-800' | 'fill-green-400' | 'fill-orange-500' | 'fill-neutral-500';
+  fill: 'fill-petrol-800' | 'fill-green-400' | 'fill-orange-500' | 'fill-neutral-500' | 'fill-yellow-300' | 'fill-danger-700';
 }
 
 /** How a total divides into parts: one bar and a legend with every part's name and count. */

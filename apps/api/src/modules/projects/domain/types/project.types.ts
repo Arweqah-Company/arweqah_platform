@@ -21,3 +21,17 @@ export interface ProjectFilter {
   startFrom?: string;
   startTo?: string;
 }
+
+export type ProjectOurRole = 'solo' | 'lead_partner' | 'partner';
+
+export interface ProjectContractView {
+  projectId: string;
+  contractNo: string;
+  signedOn: string | null;
+  value: number;
+  vatPercent: number;
+  party: string | null;
+  ourRole: ProjectOurRole;
+}
+
+export type ProjectContractWrite = Omit<ProjectContractView, 'projectId'>;
