@@ -69,6 +69,10 @@
         "delete": "Delete a project",
         "export": "Export the list of projects"
       }
+    },
+    "project-page": {
+      "title": "The project page",
+      "body": "Press the «View» icon or any row to open a project: the dark header shows its name, stage and health, and under it its sections (Overview, Files, Stakeholders, Settings). What you can do inside depends on your role in its team."
     }
   },
   "codeShort": "Code",

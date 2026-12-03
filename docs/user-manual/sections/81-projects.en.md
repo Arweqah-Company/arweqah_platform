@@ -13,7 +13,7 @@ Every project with its client, portfolio, manager, stage and status. In this pha
 
 | Action | What happens | Permission |
 |---|---|---|
-| View | The eye icon on the row opens the project's data | `projects.view` |
+| View | The eye icon (or a click on the row) opens the project page; without the «Overview» key it opens a window with the project's data | `projects.overview.view` |
 | New project | Adds a project (only the name is required) with its contract if any | `projects.create` |
 | Edit | Changes the project's data and its contract | `projects.update` |
 | Delete | Deletes the project after confirmation | `projects.delete` |

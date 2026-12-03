@@ -105,7 +105,7 @@ const ACCESS = {
   '30-tasks': A('tasks', 'TasksView'), '31-task-details-conversation': A('tasks', 'TasksView'), '32-task-tags': A('task-tags', 'TasksTagsView'), '33-task-policies': A('task-policies', 'TasksPoliciesView'),
   '34-tickets': A('tickets', 'TicketsView'), '35-ticket-setup': A('ticket-setup', 'TicketsSetupView'), '36-ticket-figures': A('ticket-figures', 'TicketsFiguresView'),
   '70-notices-my': A('notices', 'NoticesView'), '71-notices-manage': A('notices-manage', 'NoticesManageView'), '72-notices-approvals': A('notices-approvals', 'NoticesApproveView'), '73-notices-channels': A('notices-channels', 'NoticesChannelsView'),
-  '80-clients': A('clients', 'ClientsView'), '81-projects': A('projects', 'ProjectsView'), '82-portfolios': A('portfolios', 'PortfoliosView'), '83-project-documents': A('project-documents', 'ProjectDocumentsView'), '84-stage-lists': A('stage-lists', 'StageListsView'), '85-expense-items': A('expense-items', 'ExpenseItemsView'), '86-project-roles': A('project-roles', 'ProjectRolesView'),
+  '80-clients': A('clients', 'ClientsView'), '81-projects': A('projects', 'ProjectsView'), '82-portfolios': A('portfolios', 'PortfoliosView'), '83-project-documents': A('project-documents', 'ProjectDocumentsView'), '84-stage-lists': A('stage-lists', 'StageListsView'), '85-expense-items': A('expense-items', 'ExpenseItemsView'), '86-project-roles': A('project-roles', 'ProjectRolesView'), '87-project-page': A('projects', 'ProjectsOverviewView'),
   '40-roles': A('roles', 'RolesView'), '41-permissions': A('permissions', 'PermissionsView'), '44-audit': A('audit', 'AuditView'), '45-email-log': A('email-log', 'EmailLogView'),
   '46-settings': A(null, 'IntegrationsTranslationView', 'IntegrationsEmailView', 'IntegrationsCaptchaView', 'IntegrationsAiView', 'IntegrationsGithubView', 'TemplatesEmailView', 'TemplatesNotificationView', 'TourSettingsView', 'SecuritySettingsView', 'TicketsReportSettingsView'),
 };
@@ -119,7 +119,7 @@ const GROUPS = [
   { ar: 'المهام', en: 'Tasks', files: ['30-tasks', '31-task-details-conversation', '32-task-tags', '33-task-policies'] },
   { ar: 'التذاكر', en: 'Tickets', files: ['34-tickets', '35-ticket-setup', '36-ticket-figures'] },
   { ar: 'التعاميم والسياسات', en: 'Notices and policies', files: ['70-notices-my', '71-notices-manage', '72-notices-approvals', '73-notices-channels'] },
-  { ar: 'إدارة المشاريع', en: 'Project management', files: ['81-projects', '82-portfolios', '80-clients', '83-project-documents', '84-stage-lists', '85-expense-items', '86-project-roles'] },
+  { ar: 'إدارة المشاريع', en: 'Project management', files: ['81-projects', '82-portfolios', '80-clients', '83-project-documents', '84-stage-lists', '85-expense-items', '86-project-roles', '87-project-page'] },
   { ar: 'إدارة النظام', en: 'System administration', files: ['40-roles', '41-permissions', '44-audit', '45-email-log', '46-settings'] },
 ];
 const read = (name, lang) => nameKeys(readFileSync(join(SECTIONS, `${name}.${lang}.md`), 'utf8').trim(), lang);
