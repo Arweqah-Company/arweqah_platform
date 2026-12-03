@@ -233,7 +233,9 @@
     "CLIENT_NAME_TAKEN": "يوجد عميل بهذا الاسم.",
     "CLIENT_IN_USE": "لا يُحذف عميل له مشاريع: انقل مشاريعه إلى عميل آخر أولًا.",
     "PROJECT_DOCUMENT_NAME_TAKEN": "يوجد مسند بهذا الاسم في القسم نفسه.",
-    "PROJECT_DOCUMENT_IN_USE": "لا يُحذف مسند تستعمله المشاريع."
+    "PROJECT_DOCUMENT_IN_USE": "لا يُحذف مسند تستعمله المشاريع.",
+    "STAGE_ITEM_NAME_TAKEN": "يوجد بند بهذا الاسم في المرحلة نفسها.",
+    "STAGE_ITEM_DOCUMENT_UNKNOWN": "المسند المختار غير موجود في أنواع المسندات."
   },
   "scope": {
     "own": "سجله فقط",

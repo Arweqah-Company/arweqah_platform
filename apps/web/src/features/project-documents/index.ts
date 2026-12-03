@@ -13,3 +13,4 @@ export const projectDocumentsFeature: FeatureModule = {
   ],
   i18n: { ar, en },
 };
+export { useProjectDocuments } from './api';

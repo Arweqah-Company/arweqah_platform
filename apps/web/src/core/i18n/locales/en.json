@@ -233,7 +233,9 @@
     "CLIENT_NAME_TAKEN": "A client with this name already exists.",
     "CLIENT_IN_USE": "A client with projects cannot be deleted: move its projects to another client first.",
     "PROJECT_DOCUMENT_NAME_TAKEN": "A document type with this name already exists in this section.",
-    "PROJECT_DOCUMENT_IN_USE": "A document type that projects use cannot be deleted."
+    "PROJECT_DOCUMENT_IN_USE": "A document type that projects use cannot be deleted.",
+    "STAGE_ITEM_NAME_TAKEN": "An item with this name already exists in the same stage.",
+    "STAGE_ITEM_DOCUMENT_UNKNOWN": "The chosen document type does not exist."
   },
   "scope": {
     "own": "Own record only",

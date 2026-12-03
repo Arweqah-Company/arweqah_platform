@@ -1604,6 +1604,15 @@ erDiagram
     boolean required
     timestamptz deleted_at
   }
+  project_stage_templates {
+    uuid id PK
+    smallint stage UK "0..4, the five stages; unique with name among live rows"
+    varchar name UK
+    varchar link_kind "none, document or condition"
+    varchar link_ref "document code (no FK) or condition key"
+    int seq "order inside the stage"
+    timestamptz deleted_at
+  }
 ```
 
 ## Part 2 — What each table does
@@ -1794,3 +1803,4 @@ erDiagram
 |---|---|
 | `clients` | The owner parties of projects (FR-258): `name` (unique among the live rows, compared without case or edge spaces), an optional e-mail and phone, soft-deleted. A client with projects is not deleted. Its people are the stakeholders of each project (phase 2), not contacts here. |
 | `project_document_types` | The catalog of the document types uploaded inside every project (FR-259): `main_section` (0…10, the eleven fixed sections), `seq` (the number inside the section; with `main_section` it is the code `3.4` and is unique even across deleted rows, so a code is never reused), `name` (unique inside its section among the live rows, compared without case or edge spaces), an optional `description`, and `required`. Seeded once with the owner's 54 types. |
+| `project_stage_templates` | The items of the five stage lists of a project (FR-260): `stage` (0 setup … 4 closing), `name` (unique inside its stage among the live rows), `link_kind` (`none`, `document` or `condition`) with `link_ref` (the document type code such as `0.1`, stored as text, not a foreign key, so a catalog row is not tied to it; or a condition key such as `plan`) and `seq` (order inside the stage; a new item goes last). Seeded once with the owner's 21 items. |
