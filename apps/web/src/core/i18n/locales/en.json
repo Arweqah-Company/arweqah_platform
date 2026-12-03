@@ -235,7 +235,10 @@
     "PROJECT_DOCUMENT_NAME_TAKEN": "A document type with this name already exists in this section.",
     "PROJECT_DOCUMENT_IN_USE": "A document type that projects use cannot be deleted.",
     "STAGE_ITEM_NAME_TAKEN": "An item with this name already exists in the same stage.",
-    "STAGE_ITEM_DOCUMENT_UNKNOWN": "The chosen document type does not exist."
+    "STAGE_ITEM_DOCUMENT_UNKNOWN": "The chosen document type does not exist.",
+    "PROJECT_ROLE_NAME_TAKEN": "A role with this name already exists.",
+    "PROJECT_ROLE_SYSTEM": "A seeded role can be renamed but not deleted.",
+    "PROJECT_ROLE_IN_USE": "A role held by members in projects cannot be deleted."
   },
   "scope": {
     "own": "Own record only",

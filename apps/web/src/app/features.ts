@@ -21,6 +21,7 @@ import { clientsFeature } from '@/features/clients';
 import { projectDocumentsFeature } from '@/features/project-documents';
 import { stageListsFeature } from '@/features/stage-lists';
 import { portfoliosFeature } from '@/features/portfolios';
+import { projectRolesFeature } from '@/features/project-roles';
 import { orgFeature } from '@/features/org';
 import { performanceFeature } from '@/features/performance';
 import { permissionsFeature } from '@/features/permissions';
@@ -49,6 +50,7 @@ export const FEATURES: FeatureModule[] = [
   projectDocumentsFeature,
   stageListsFeature,
   portfoliosFeature,
+  projectRolesFeature,
   rolesFeature,
   exceptionsFeature,
   permissionsFeature,

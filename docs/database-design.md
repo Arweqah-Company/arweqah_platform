@@ -1627,6 +1627,17 @@ erDiagram
   org_nodes ||--o| portfolios : "designated as"
   portfolios ||--o{ portfolio_extra_managers : "extra managers"
   users ||--o{ portfolio_extra_managers : "manages"
+  project_roles {
+    uuid id PK
+    varchar name UK "unique among the live rows"
+    boolean is_system "the eight seeded roles: renamed, never deleted"
+    timestamptz deleted_at
+  }
+  project_role_keys {
+    uuid role_id PK,FK
+    varchar permission_key PK "team key of the role (phase 2)"
+  }
+  project_roles ||--o{ project_role_keys : "has"
 ```
 
 ## Part 2 — What each table does
@@ -1820,3 +1831,5 @@ erDiagram
 | `project_stage_templates` | The items of the five stage lists of a project (FR-260): `stage` (0 setup … 4 closing), `name` (unique inside its stage among the live rows), `link_kind` (`none`, `document` or `condition`) with `link_ref` (the document type code such as `0.1`, stored as text, not a foreign key, so a catalog row is not tied to it; or a condition key such as `plan`) and `seq` (order inside the stage; a new item goes last). Seeded once with the owner's 21 items. |
 | `portfolios` | The organization units designated as portfolios (FR-263): `org_node_id` (unique among the live rows). The portfolio's name, path and head come from the unit itself, so nothing is copied here. Ending a designation soft-deletes the row. |
 | `portfolio_extra_managers` | People added as manager or operations manager of one portfolio (FR-263): `portfolio_id`, `user_id` (unique together) and `role`. They take that role's permissions on the portfolio and its projects; their title in the organization does not change. |
+| `project_roles` | The team roles granted per project to members (FR-262): `name` (unique among the live rows, compared without case or edge spaces) and `is_system` (the eight roles seeded once: they can be renamed but never deleted). A role held by a project member cannot be deleted (checked through a port until the project team exists). |
+| `project_role_keys` | The team keys of a role (FR-262): one row per (`role_id`, `permission_key`). Empty in phase 1: the keys are generated from the sections of a project in phase 2. Deleted with its role. |

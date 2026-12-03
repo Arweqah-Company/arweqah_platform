@@ -15,6 +15,7 @@ import { DEFAULT_COMPANY_CODE } from './data/lookups.data';
 import { LookupsSeeder } from './lookups.seeder';
 import { EMPLOYEE_ROLE_SEED } from './data/roles.data';
 import { RolesCatalogSeeder } from './roles-catalog.seeder';
+import { ProjectRolesDefaultsService } from '../../modules/project-roles/application/services/project-roles-defaults.service';
 import { ProjectDocumentsDefaultsService } from '../../modules/project-documents/application/services/project-documents-defaults.service';
 import { StageListsDefaultsService } from '../../modules/stage-lists/application/services/stage-lists-defaults.service';
 import { NoticeChannelService } from '../../modules/notices/application/services/notice-channel.service';
@@ -47,6 +48,7 @@ export class FoundationSeeder {
     private readonly noticeChannels: NoticeChannelService,
     private readonly projectDocuments: ProjectDocumentsDefaultsService,
     private readonly stageLists: StageListsDefaultsService,
+    private readonly projectRoles: ProjectRolesDefaultsService,
   ) {}
 
   async run(): Promise<void> {
@@ -56,6 +58,7 @@ export class FoundationSeeder {
     await this.noticeChannels.ensureSetup(); // the two notice channels and the system roles their writers hold
     await this.projectDocuments.ensure(); // the owner's catalog of project document types (once)
     await this.stageLists.ensure(); // the default items of the five stage lists (once)
+    await this.projectRoles.ensure(); // the owner's eight project team roles (once)
     await this.lookups.run();
     await this.orgLevels.run();
     await this.companies.run();

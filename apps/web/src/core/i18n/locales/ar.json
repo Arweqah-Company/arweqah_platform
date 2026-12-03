@@ -235,7 +235,10 @@
     "PROJECT_DOCUMENT_NAME_TAKEN": "يوجد مسند بهذا الاسم في القسم نفسه.",
     "PROJECT_DOCUMENT_IN_USE": "لا يُحذف مسند تستعمله المشاريع.",
     "STAGE_ITEM_NAME_TAKEN": "يوجد بند بهذا الاسم في المرحلة نفسها.",
-    "STAGE_ITEM_DOCUMENT_UNKNOWN": "المسند المختار غير موجود في أنواع المسندات."
+    "STAGE_ITEM_DOCUMENT_UNKNOWN": "المسند المختار غير موجود في أنواع المسندات.",
+    "PROJECT_ROLE_NAME_TAKEN": "يوجد دور بهذا الاسم.",
+    "PROJECT_ROLE_SYSTEM": "الدور المزروع يمكن تغيير اسمه لكن لا يُحذف.",
+    "PROJECT_ROLE_IN_USE": "لا يُحذف دور يحمله أعضاء في المشاريع."
   },
   "scope": {
     "own": "سجله فقط",
