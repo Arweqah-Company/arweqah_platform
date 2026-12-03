@@ -1,0 +1,39 @@
+import { Injectable } from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Repository } from 'typeorm';
+import type { TransactionContext } from '../../../../common/domain/transaction-context';
+import { managerOf } from '../../../../common/infrastructure/typeorm-transaction-runner';
+import { ProjectFileRepository } from '../../domain/contracts/project-file.repository';
+import { ProjectFileEntry } from '../../domain/entities/project-file-entry.entity';
+import type { FileEntryView, FileEntryWrite } from '../../domain/types/project-file.types';
+
+const toView = (e: ProjectFileEntry): FileEntryView => ({ id: e.id, projectId: e.projectId, docCode: e.docCode, kind: e.kind as 'file' | 'link', fileId: e.fileId, url: e.url, name: e.name, addedBy: e.addedBy, addedAt: e.createdAt });
+
+@Injectable()
+export class TypeOrmProjectFileRepository extends ProjectFileRepository {
+  constructor(@InjectRepository(ProjectFileEntry) private readonly repo: Repository<ProjectFileEntry>) {
+    super();
+  }
+
+  async list(projectId: string): Promise<FileEntryView[]> {
+    return (await this.repo.find({ where: { projectId }, order: { createdAt: 'ASC' } })).map(toView);
+  }
+
+  async find(projectId: string, id: string): Promise<FileEntryView | null> {
+    const found = await this.repo.findOneBy({ id, projectId });
+    return found ? toView(found) : null;
+  }
+
+  async codesWithEntries(projectId: string): Promise<Set<string>> {
+    const rows = await this.repo.createQueryBuilder('e').select('DISTINCT e.doc_code', 'code').where('e.project_id = :projectId', { projectId }).getRawMany<{ code: string }>();
+    return new Set(rows.map((r) => r.code));
+  }
+
+  async insert(projectId: string, data: FileEntryWrite, tx: TransactionContext): Promise<string> {
+    return (await managerOf(tx, this.repo.manager).getRepository(ProjectFileEntry).save({ projectId, ...data })).id;
+  }
+
+  async softDelete(id: string, tx: TransactionContext): Promise<void> {
+    await managerOf(tx, this.repo.manager).softDelete(ProjectFileEntry, id);
+  }
+}

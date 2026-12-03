@@ -104,3 +104,17 @@ export class StakeholderAccessStateError extends BusinessRuleError {
     super(message);
   }
 }
+
+export class ProjectFileDocumentUnknownError extends BusinessRuleError {
+  override readonly code = 'PROJECT_FILE_DOCUMENT_UNKNOWN';
+  constructor() {
+    super('The chosen document type does not exist');
+  }
+}
+
+export class ProjectFileKindError extends BusinessRuleError {
+  override readonly code = 'PROJECT_FILE_KIND';
+  constructor() {
+    super('A link has no preview or download here');
+  }
+}

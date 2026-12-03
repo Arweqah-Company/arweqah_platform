@@ -13,6 +13,8 @@ export const PROJECT_AUDIT = {
   stakeholderGranted: 'project.stakeholder_granted',
   stakeholderRevoked: 'project.stakeholder_revoked',
   stakeholderRegenerated: 'project.stakeholder_regenerated',
+  fileAdded: 'project.file_added',
+  fileDeleted: 'project.file_deleted',
 } as const;
 
 /** Codes of the project log lines (the settings → project log tab); the web translates each with its params. */
@@ -32,4 +34,6 @@ export const PROJECT_LOG = {
   accessGranted: 'stakeholder_access_granted',
   accessRevoked: 'stakeholder_access_revoked',
   passwordRegenerated: 'stakeholder_password_regenerated',
+  fileAdded: 'file_added',
+  fileDeleted: 'file_deleted',
 } as const;
