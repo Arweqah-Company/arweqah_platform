@@ -250,5 +250,58 @@
         "action": "Generate"
       }
     }
+  },
+  "files": {
+    "help": "The folders are the “document types”. Click the file count or the arrow to see what was added under each document.",
+    "showAll": "Show all files",
+    "hideAll": "Hide all",
+    "missing": "{{n}} required missing",
+    "missingShort": "{{n}} missing",
+    "docCount": "{{n}} documents",
+    "count": "{{n}} files",
+    "countOf": "{{n}} of {{m}} files",
+    "none": "No file",
+    "required": "Required",
+    "addIcon": "Add a file or a link",
+    "showFiles": "Show files",
+    "hideFiles": "Hide files",
+    "link": "Link",
+    "download": "Download",
+    "openLink": "Open the link",
+    "searchLabel": "Search the files",
+    "searchPlaceholder": "Search by document, its code, file name or who uploaded it",
+    "noMatch": "No documents or files match.",
+    "filter": {
+      "main": "Main folder",
+      "status": "Document status",
+      "by": "Uploaded by",
+      "type": "File type",
+      "from": "Uploaded from",
+      "to": "Uploaded to"
+    },
+    "status": {
+      "miss": "Required, missing",
+      "req": "Required",
+      "has": "Has files",
+      "none": "No files"
+    },
+    "type": {
+      "pdf": "PDF",
+      "xls": "Excel",
+      "doc": "Word",
+      "img": "Picture",
+      "link": "Link",
+      "oth": "Other"
+    },
+    "addTitle": "Add to: {{name}}",
+    "fileLabel": "Document file",
+    "orLink": "Or a link",
+    "linkInvalid": "The link starts with https://",
+    "chooseOne": "Choose a file or write a link.",
+    "addAction": "Add",
+    "added": "{{count}} added to “{{name}}”",
+    "deleted": "The file or link was deleted.",
+    "deleteTitle": "Delete a file or link",
+    "deleteBody": "“{{name}}” will be deleted."
   }
 }

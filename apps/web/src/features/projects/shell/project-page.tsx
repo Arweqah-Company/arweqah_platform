@@ -3,6 +3,7 @@ import { Navigate, useParams } from 'react-router';
 import { Alert } from '@/shared/ui';
 import { useProject } from '../api';
 import { ProjectHero } from './project-hero';
+import { FilesTab } from './files/files-tab';
 import { OverviewTab } from './overview/overview-tab';
 import { StakeholdersTab } from './stakeholders/stakeholders-tab';
 import { ProjectSettings } from './project-settings';
@@ -24,6 +25,7 @@ export function ProjectPage() {
       <ProjectHero project={project.data} />
       <ProjectTabBar projectId={project.data.id} hidden={NO_HIDDEN} />
       {tab === 'overview' && <OverviewTab projectId={project.data.id} />}
+      {tab === 'files' && <FilesTab projectId={project.data.id} />}
       {tab === 'stake' && <StakeholdersTab projectId={project.data.id} />}
       {tab === 'settings' && <ProjectSettings project={project.data} />}
     </div>

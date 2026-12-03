@@ -1,4 +1,4 @@
-import type { StakeholderDto, StakeholderInput, StakeholderPasswordDto, MoveStageResultDto, ProjectStagesDto, SkipItemInput, UpsertStageListInput, AddMemberInput, EditMemberInput, PortfolioPersonDto, ProjectAccessDto, ProjectActivityDto, ProjectDto, ProjectOptionsDto, ProjectTeamDto, UpsertProjectInput } from '@arweqah-platform/shared';
+import type { ProjectFilesDto, StakeholderDto, StakeholderInput, StakeholderPasswordDto, MoveStageResultDto, ProjectStagesDto, SkipItemInput, UpsertStageListInput, AddMemberInput, EditMemberInput, PortfolioPersonDto, ProjectAccessDto, ProjectActivityDto, ProjectDto, ProjectOptionsDto, ProjectTeamDto, UpsertProjectInput } from '@arweqah-platform/shared';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '@/core/api/api-client';
 
@@ -77,3 +77,37 @@ export const useDeleteStakeholder = (projectId: string) => useStakeholderMutatio
 export const useGrantAccess = (projectId: string) => useStakeholderMutation(projectId, (id: string) => apiClient.post<StakeholderPasswordDto>(`${holders(projectId)}/${id}/access`, {}));
 export const useRegeneratePassword = (projectId: string) => useStakeholderMutation(projectId, (id: string) => apiClient.post<StakeholderPasswordDto>(`${holders(projectId)}/${id}/password`, {}));
 export const useRevokeAccess = (projectId: string) => useStakeholderMutation(projectId, (id: string) => apiClient.delete(`${holders(projectId)}/${id}/access`));
+
+export const useProjectFiles = (projectId: string, enabled: boolean) => useQuery({ queryKey: ['projects', 'files', projectId], enabled, queryFn: () => apiClient.get<ProjectFilesDto>(`/projects/${projectId}/files`) });
+
+function useFilesMutation<TIn>(projectId: string, fn: (input: TIn) => Promise<unknown>) {
+  const client = useQueryClient();
+  return useMutation({ mutationFn: fn, onSuccess: () => Promise.all([client.invalidateQueries({ queryKey: ['projects', 'files', projectId] }), client.invalidateQueries({ queryKey: ['projects', 'stages', projectId] }), client.invalidateQueries({ queryKey: ['projects', 'activity', projectId] })]) });
+}
+
+/** What the add window sends: a file (uploaded first, then attached by its id) and / or a link, under one document type. */
+export interface AddFilesInput {
+  code: string;
+  file: File | null;
+  url: string;
+}
+
+async function addEntries(projectId: string, { code, file, url }: AddFilesInput): Promise<number> {
+  const path = `/projects/${projectId}/files/documents/${code}`;
+  let added = 0;
+  if (file) {
+    const form = new FormData();
+    form.append('file', file);
+    const stored = await apiClient.post<{ id: string }>('/files', form);
+    await apiClient.post(path, { fileId: stored.id });
+    added += 1;
+  }
+  if (url.trim()) {
+    await apiClient.post(path, { url: url.trim() });
+    added += 1;
+  }
+  return added;
+}
+
+export const useAddFiles = (projectId: string) => useFilesMutation(projectId, (input: AddFilesInput) => addEntries(projectId, input));
+export const useDeleteFileEntry = (projectId: string) => useFilesMutation(projectId, (entryId: string) => apiClient.delete(`/projects/${projectId}/files/entries/${entryId}`));

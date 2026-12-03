@@ -31,4 +31,10 @@ export const PROJECT_KEYS = {
   stakeExport: projectKeyOf('stake', 'export'),
   stakeImport: projectKeyOf('stake', 'import'),
   stakeView: projectKeyOf('stake', 'view'),
+  filesUpload: projectKeyOf('files', 'upload'),
+  filesAddLink: projectKeyOf('files', 'add_link'),
+  filesPreview: projectKeyOf('files', 'preview'),
+  filesDownload: projectKeyOf('files', 'download'),
+  filesDelete: projectKeyOf('files', 'delete'),
+  filesExport: projectKeyOf('files', 'export'),
 } as const;
