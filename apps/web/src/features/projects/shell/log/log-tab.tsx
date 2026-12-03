@@ -9,11 +9,16 @@ import { DataTable, ListToolbar, type Column } from '@/shared/ui';
 import { useProjectActivity } from '../../api';
 import { useProjectKeys } from '../project-access';
 import { PROJECT_KEYS } from '../project-keys';
+import { useStageNames } from '../stages/stage-names';
 
-/** The sentence of one log line in the language of the screen; an unknown code (a later release's) falls back to the code itself. */
+/** The sentence of one log line in the language of the screen: the stage number of a move is turned into the stage's name; an unknown code (a later release's) falls back to the code itself. */
 export function useActivityText() {
   const { t } = useTranslation('projects');
-  return (a: ProjectActivityDto) => t(`log.event.${a.action}`, { ...a.params, defaultValue: a.action });
+  const stage = useStageNames();
+  return (a: ProjectActivityDto) => {
+    const key = a.action === 'stage_moved' && Number(a.params.skipped) > 0 ? 'stage_moved_skipped' : a.action;
+    return t(`log.event.${key}`, { ...a.params, ...(a.params.stage !== undefined && { stage: stage(Number(a.params.stage)) }), defaultValue: a.action });
+  };
 }
 
 /** Settings → «Project log»: who, what happened and when, newest first, with search and export. */

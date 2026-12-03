@@ -135,9 +135,24 @@
     "searchPlaceholder": "بحث في الاسم أو الحدث",
     "empty": "لا أحداث بعد.",
     "event": {
-      "member_added": "أضاف «{{name}}» إلى الفريق بدور «{{role}}»",
-      "member_changed": "غيّر دور «{{name}}» إلى «{{role}}»",
-      "member_removed": "أزال «{{name}}» من الفريق"
+      "member_added": "أُضيف «{{name}}» إلى الفريق بدور «{{role}}»",
+      "member_changed": "غُيّر دور «{{name}}» إلى «{{role}}»",
+      "member_removed": "أُزيل «{{name}}» من الفريق",
+      "stage_item_skipped": "تُخطّي البند «{{name}}»",
+      "stage_item_unskipped": "أُلغي تخطي البند «{{name}}»",
+      "stage_extra_added": "أُضيف بند استثنائي «{{name}}»",
+      "stage_extra_changed": "عُدّل البند الاستثنائي «{{name}}»",
+      "stage_extra_removed": "حُذف البند الاستثنائي «{{name}}»",
+      "stage_moved": "انتقل المشروع إلى «{{stage}}»",
+      "stage_moved_skipped": "انتقل المشروع إلى «{{stage}}» (تخطى {{skipped}} بند)",
+      "stakeholder_added": "أُضيف صاحب المصلحة «{{name}}»",
+      "stakeholder_changed": "عُدّل صاحب المصلحة «{{name}}»",
+      "stakeholder_deleted": "حُذف صاحب المصلحة «{{name}}»",
+      "stakeholder_access_granted": "مُنح «{{name}}» وصولًا إلى الرابط",
+      "stakeholder_access_revoked": "سُحب وصول «{{name}}» إلى الرابط",
+      "stakeholder_password_regenerated": "أُعيد توليد كلمة سر «{{name}}»",
+      "file_added": "أُضيف «{{name}}» إلى الوثيقة «{{document}}»",
+      "file_deleted": "حُذف «{{name}}»"
     }
   },
   "noSettingsAccess": "دورك في هذا المشروع لا يتيح أي تبويب من الإعدادات.",

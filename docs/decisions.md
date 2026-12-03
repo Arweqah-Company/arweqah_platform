@@ -2,6 +2,15 @@
 
 Short records of choices that are not obvious from the code. Newest first.
 
+## 2026-12-03 — Phase 2, release 1: inside a project (FR-265)
+
+| # | Decision | Why | Revisit when |
+|---|---|---|---|
+| 625 | **Inside a project, what a person may do comes from their team role there and nothing else** (the owner chose «team role only»): `ProjectAccessService` reads the keys of the person's role in `project_members`; every route inside a project asks for its key and answers `403 PROJECT_KEY_MISSING` otherwise. A project's manager is added to the team with the first seeded role (the manager role) when the project is made or the manager changes, and by the migration for existing projects. No exception for an administrator or a manager who is not on the team. The platform keys `projects.overview.view`, `projects.files.view` and `projects.stakeholders.view` only open the page (read only); the settings page has no platform key. | The plan said everything beyond reading comes from the team roles and did not say how a manager or an administrator gets them; the owner chose the strict reading. | An administrator needs to act on any project without being on its team. |
+| 626 | **The project log stores a code and its values, not a sentence** (`project_activity.action` + `params`); the screens translate it in Arabic and English, and the sentences are impersonal («أُضيف…», «تُخطّي…») so they carry no gender of the person who acted. | A stored sentence cannot be shown in both languages and would fix the wording. | A line needs a link to the thing it names. |
+| 627 | **A stakeholder's password is made by the API (12 characters without look-alikes), shown once, and kept only as a scrypt hash** (`salt:hash`, `node:crypto`, no new dependency); withdrawing access clears the hash. Granting and regenerating are separate keys. The owner link itself is built with the owner portal, so a person who has access reads «link disabled» until then (the plan's wording for a link that is off), and «send an invitation» stays off. | The owner chose to build the state and the password now without the portal. | The owner portal release. |
+| 628 | **Files are attached by the id of a core upload**: the person uploads first (core `files`, the uploader owns it), then adds it under a document type; only one's own upload can be attached (404 otherwise). A link must be https. The preview window is the platform's own (images, PDF, Word, Excel, PowerPoint, CSV); a link has no preview. A stage item linked to a document type is met once a live file or link exists under it; deleting the last one puts the item back to waiting. | One upload path for the whole platform. | Files need a size or type limit of their own. |
+
 ## 2026-12-03 — Phase 1 matched to the design artifact (FR-264)
 
 | # | Decision | Why | Revisit when |

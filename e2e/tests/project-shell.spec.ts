@@ -1,0 +1,94 @@
+import { expect, test, type Page } from '@playwright/test';
+import { BasePage } from '../pages/base.page';
+import { adminModeOnViaApi } from '../support/admin-mode';
+import { ADMIN_STATE } from '../support/fixtures';
+import { uniqueTag } from '../support/org-data';
+
+class Screen extends BasePage {}
+test.use({ storageState: ADMIN_STATE });
+test.beforeEach(async ({ page }) => adminModeOnViaApi(page));
+
+const ORIGIN = { origin: 'http://localhost:4173' };
+
+/** A project whose manager is the signed-in administrator, so the administrator joins its team with the manager role (the first seeded role holds every key). */
+async function projectOfAdmin(page: Page, name: string): Promise<string> {
+  const me = (await (await page.request.get('/api/me')).json()) as { id: string };
+  const made = await page.request.post('/api/projects', { data: { name, managerUserId: me.id, startDate: '2026-11-24', endDate: '2027-11-23' }, headers: ORIGIN });
+  expect(made.ok()).toBe(true);
+  return ((await made.json()) as { id: string }).id;
+}
+
+test.describe('Inside a project: the page, the tabs, the team, the stages, the stakeholders and the files (FR-265)', () => {
+  test('the page opens from the list with its hero and only the built tabs, and is accessible', async ({ page }) => {
+    const name = `مشروع ${uniqueTag('shell')}`;
+    const id = await projectOfAdmin(page, name);
+    await page.goto(`/projects/${id}`);
+    await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
+    const tabs = page.getByRole('navigation', { name: 'أقسام المشروع' });
+    for (const label of ['نظرة عامة', 'الملفات', 'أصحاب المصلحة', 'الإعدادات']) await expect(tabs.getByRole('link', { name: label })).toBeVisible();
+    for (const label of ['الخطة', 'الطلبات', 'السجلات', 'المستهدفات']) await expect(tabs.getByRole('link', { name: label, exact: true })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'إنشاء رابط الجهة المالكة' })).toBeDisabled();
+    await expect(page.getByRole('region', { name: 'مراحل المشروع' })).toBeVisible();
+    await new Screen(page).expectNoSeriousA11yIssues();
+  });
+
+  test('settings: the team shows the manager, the stage lists skip an item, and the log records it', async ({ page }, testInfo) => {
+    const id = await projectOfAdmin(page, `مشروع ${uniqueTag('settings')}`);
+    await page.goto(`/projects/${id}/settings`);
+    await expect(page.getByRole('tab', { name: 'الفريق والأدوار' })).toBeVisible();
+    await expect(page.getByRole('table').first()).toBeVisible();
+    await new Screen(page).expectNoSeriousA11yIssues();
+    if (testInfo.project.name === 'mobile') return;
+
+    await page.getByRole('tab', { name: 'المراحل والقوائم' }).click();
+    const stage = page.getByRole('region', { name: 'التأسيس' });
+    await expect(stage.getByText('المرحلة الحالية')).toBeVisible();
+    await stage.getByRole('button', { name: 'تخطي', exact: true }).first().click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByLabel('سبب التخطي').fill('لن ينفذ الآن');
+    await dialog.getByRole('button', { name: 'تخطي البند' }).click();
+    await expect(page.getByText('تُخطّي البند').first()).toBeVisible();
+    await expect(stage.getByText('متخطى: لن ينفذ الآن')).toBeVisible();
+
+    await page.getByRole('tab', { name: 'سجلات المشروع' }).click();
+    await expect(page.getByRole('cell', { name: 'تُخطّي البند' }).first()).toBeVisible();
+  });
+
+  test('stakeholders: adds one, grants access and shows the password once', async ({ page }, testInfo) => {
+    const id = await projectOfAdmin(page, `مشروع ${uniqueTag('stake')}`);
+    await page.goto(`/projects/${id}/stake`);
+    await expect(page.getByRole('searchbox', { name: 'بحث في أصحاب المصلحة' })).toBeVisible();
+    await new Screen(page).expectNoSeriousA11yIssues();
+    if (testInfo.project.name === 'mobile') return;
+
+    await page.getByRole('button', { name: 'صاحب مصلحة' }).click();
+    const form = page.getByRole('dialog', { name: 'صاحب مصلحة جديد' });
+    await form.getByLabel('الاسم *').fill('منى القحطاني');
+    await form.getByLabel('الإيميل *').fill(`mona.${uniqueTag('s')}@mot.example`);
+    await form.getByRole('button', { name: 'حفظ' }).click();
+    await expect(page.getByText('أُضيف صاحب المصلحة.')).toBeVisible();
+    const row = page.getByRole('row', { name: /منى القحطاني/ });
+    await row.getByRole('button', { name: 'منح وصول إلى الرابط' }).click();
+    const password = page.getByRole('dialog', { name: 'كلمة السر لـ منى القحطاني' });
+    await expect(password.getByText('تظهر كلمة السر مرة واحدة')).toBeVisible();
+    await expect(password.getByLabel('كلمة السر')).toHaveValue(/^[a-zA-Z2-9]{12}$/);
+    await password.getByRole('button', { name: 'إغلاق' }).first().click();
+    await expect(row.getByText('الرابط معطّل')).toBeVisible();
+  });
+
+  test('files: adds a link under a document and shows it with its count', async ({ page }, testInfo) => {
+    const id = await projectOfAdmin(page, `مشروع ${uniqueTag('files')}`);
+    await page.goto(`/projects/${id}/files`);
+    await expect(page.getByRole('searchbox', { name: 'بحث في الملفات' })).toBeVisible();
+    await new Screen(page).expectNoSeriousA11yIssues();
+    if (testInfo.project.name === 'mobile') return;
+
+    await page.locator('details').first().locator('summary').click();
+    await page.getByRole('button', { name: 'إضافة ملف أو رابط' }).first().click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByLabel('أو رابط').fill('https://example.com/charter');
+    await dialog.getByRole('button', { name: 'إضافة' }).click();
+    await expect(page.getByText(/أُضيف 1 إلى الوثيقة/)).toBeVisible();
+    await expect(page.getByText('1 ملف').first()).toBeVisible();
+  });
+});

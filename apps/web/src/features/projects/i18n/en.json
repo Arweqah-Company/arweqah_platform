@@ -137,7 +137,22 @@
     "event": {
       "member_added": "Added “{{name}}” to the team as “{{role}}”",
       "member_changed": "Changed the role of “{{name}}” to “{{role}}”",
-      "member_removed": "Removed “{{name}}” from the team"
+      "member_removed": "Removed “{{name}}” from the team",
+      "stage_item_skipped": "Skipped the item “{{name}}”",
+      "stage_item_unskipped": "Undid the skip of “{{name}}”",
+      "stage_extra_added": "Added the exceptional item “{{name}}”",
+      "stage_extra_changed": "Edited the exceptional item “{{name}}”",
+      "stage_extra_removed": "Deleted the exceptional item “{{name}}”",
+      "stage_moved": "The project moved to “{{stage}}”",
+      "stage_moved_skipped": "The project moved to “{{stage}}” ({{skipped}} skipped)",
+      "stakeholder_added": "Added the stakeholder “{{name}}”",
+      "stakeholder_changed": "Edited the stakeholder “{{name}}”",
+      "stakeholder_deleted": "Deleted the stakeholder “{{name}}”",
+      "stakeholder_access_granted": "Gave “{{name}}” access to the link",
+      "stakeholder_access_revoked": "Withdrew the access of “{{name}}” to the link",
+      "stakeholder_password_regenerated": "Regenerated the password of “{{name}}”",
+      "file_added": "Added “{{name}}” to the document “{{document}}”",
+      "file_deleted": "Deleted “{{name}}”"
     }
   },
   "noSettingsAccess": "Your role in this project gives no settings tab.",

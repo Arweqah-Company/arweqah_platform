@@ -1647,6 +1647,76 @@ erDiagram
     varchar our_role "solo, lead_partner or partner"
   }
   projects ||--o| project_contracts : "has"
+  project_members {
+    uuid id PK
+    uuid project_id FK "UK with user_id"
+    uuid user_id FK
+    uuid role_id FK "project_roles"
+    date starts_on
+  }
+  project_activity {
+    uuid id PK
+    uuid project_id FK
+    uuid actor_user_id FK "set null"
+    varchar action "a code the screens translate"
+    jsonb params
+    timestamptz created_at
+  }
+  project_stage_checks {
+    uuid project_id PK,FK
+    uuid item_id PK "a stage list item or an extra"
+    uuid checked_by
+    timestamptz checked_at
+  }
+  project_stage_skips {
+    uuid project_id PK,FK
+    uuid item_id PK
+    varchar reason
+    uuid skipped_by
+    timestamptz skipped_at
+  }
+  project_stage_extra_items {
+    uuid id PK
+    uuid project_id FK
+    smallint stage
+    varchar name
+    varchar link_kind "none, document or condition"
+    varchar link_ref
+  }
+  project_stakeholders {
+    uuid id PK
+    uuid project_id FK "UK with email while live"
+    varchar name
+    varchar email
+    varchar phone
+    timestamptz deleted_at
+  }
+  project_stakeholder_access {
+    uuid stakeholder_id PK,FK
+    varchar status "on or off"
+    varchar password_hash "scrypt, never logged"
+    timestamptz last_login_at
+  }
+  project_file_entries {
+    uuid id PK
+    uuid project_id FK
+    varchar doc_code "a document type code"
+    varchar kind "file or link"
+    uuid file_id FK "files"
+    varchar url
+    varchar name
+    timestamptz deleted_at
+  }
+  projects ||--o{ project_members : "team"
+  project_roles ||--o{ project_members : "role"
+  users ||--o{ project_members : "is on"
+  projects ||--o{ project_activity : "log"
+  projects ||--o{ project_stage_checks : "ticks"
+  projects ||--o{ project_stage_skips : "skips"
+  projects ||--o{ project_stage_extra_items : "extras"
+  projects ||--o{ project_stakeholders : "owner people"
+  project_stakeholders ||--o| project_stakeholder_access : "link access"
+  projects ||--o{ project_file_entries : "files"
   portfolios ||--o{ projects : "gathers"
   clients ||--o{ projects : "owns"
   users ||--o{ projects : "manages"
@@ -1869,6 +1939,11 @@ erDiagram
 | `portfolio_extra_managers` | People added as manager or operations manager of one portfolio (FR-263): `portfolio_id`, `user_id` (unique together) and `role`. They take that role's permissions on the portfolio and its projects; their title in the organization does not change. |
 | `projects` | The projects (FR-264): `name`, an optional unique `zoho_code`, the manager (a user), the `portfolio_id` and `client_id` (restricted: a portfolio or client with projects is not removed), the planned `start_date` and `end_date` and the `stage` (0 setup … 4 closing). Phase 1 holds only this; the interior of a project (contract, plan, budget…) comes with phase 2. |
 | `project_contracts` | The contract of a project (FR-264), written from the optional «Contract details» box of the project form and edited later in the phase-2 tab «Payments and contract»: one row per project (`project_id` unique, removed with the project), `contract_no`, `signed_on`, `value` before tax (numeric 14,2; once the row exists the API refuses to change it, `PROJECT_CONTRACT_VALUE_LOCKED`: it moves only by an approved change request), `vat_percent` (default 15), `party` and `our_role` (`solo`, `lead_partner`, `partner`). The number and the value are given together or not at all. |
+| `project_members` | The team of a project (FR-265): `project_id`, `user_id` (unique together), the `role_id` of the project role and the day it starts (`starts_on`). The manager joins with the first seeded role when a project is made or the manager changes (and by the migration for projects that existed). |
+| `project_activity` | The project log (FR-265): one row per event on a project: who (`actor_user_id`), a code the screens translate (`action`, e.g. `member_added`) with its `params`, and when. Rows are only added. |
+| `project_stage_checks`, `project_stage_skips`, `project_stage_extra_items` | The stage lists inside one project (FR-265): items marked complete, items skipped (with an optional reason), and exceptional items made for that project alone (a stage, a name and an optional link to a document type or a condition). An item is a stage-list item or an extra; a deleted extra takes its ticks and skips with it. |
+| `project_stakeholders`, `project_stakeholder_access` | The people of the owner party in a project and their access to the owner link (FR-265): name, e-mail (unique among the live ones of the project) and phone; the access row says `on` or `off`, keeps only a scrypt hash of the one-time password and the last sign-in. |
+| `project_file_entries` | A file or an https link added under a document type of one project (FR-265): the document type's `doc_code`, the `kind`, the stored file (the core `files` table) or the link, the name, who added it; soft-deleted so it can be restored. |
 | `project_roles` | The team roles granted per project to members (FR-262): `name` (unique among the live rows, compared without case or edge spaces) and `is_system` (the eight roles seeded once: they can be renamed but never deleted). A role held by a project member cannot be deleted (checked through a port until the project team exists). |
 | `project_role_keys` | The team keys of a role (FR-262): one row per (`role_id`, `permission_key`). The keys come from the catalog of team keys of a project (`projects.<section>.<action>`, in `packages/shared`); the seeder gives each seeded role its defaults once, and `project_roles.set_keys` replaces the set. Deleted with its role. |
 | `expense_categories` | The expense catalog shared by every project (FR-261), one table for the three levels: `parent_id` (self FK; null for a stamp), `level` (1 stamp, 2 group, 3 item; fixed when created), `name` (unique among the live siblings: per parent, and among the stamps), `seq` (position among the siblings, never reused after a delete) and `code` (`1`, `1.3`, `1.3.2`, unique, built from the parent's code and `seq`; shown in the export only). Seeded once with the owner's 3 stamps, 31 groups and 70 items. A group with no items is itself selectable. |
