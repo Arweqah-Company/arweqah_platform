@@ -37,6 +37,7 @@ describe('Projects: the list and the form of phase 1 (FR-264)', () => {
     expect(await names(`clientId=${client.id}`)).toEqual(['أأ']);
     expect(await names('startFrom=2026-05-01')).toEqual(['ب مختلف']);
     expect(await names('startTo=2026-02-01')).toEqual(['أأ']);
+    expect(((await agent.get('/api/projects/options').expect(200)).body as { managers: unknown[] }).managers).toEqual([]);
     expect(await names('stage=3')).toEqual([]);
     expect(await names('health=off_track')).toEqual([]);
     expect(await names(`q=${encodeURIComponent('هيئة')}`)).toEqual(['أأ']);

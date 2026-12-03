@@ -35,8 +35,10 @@ export class ProjectsService {
   }
 
   async options(): Promise<ProjectOptionsDto> {
-    const [clients, portfolios] = await Promise.all([this.clients.options(), this.portfolios.options()]);
-    return { clients, portfolios };
+    const [clients, portfolios, rows] = await Promise.all([this.clients.options(), this.portfolios.options(), this.repo.list({})]);
+    const ids = [...new Set(rows.flatMap((r) => (r.managerUserId ? [r.managerUserId] : [])))];
+    const managers = [...(await this.people.describe(ids)).values()].map((p) => ({ userId: p.id, nameAr: p.nameAr, nameEn: p.nameEn }));
+    return { clients, portfolios, managers };
   }
 
   searchPeople(search?: string) {

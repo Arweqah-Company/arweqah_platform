@@ -56,4 +56,6 @@ export interface ProjectDto {
 export interface ProjectOptionsDto {
   clients: { id: string; name: string }[];
   portfolios: { id: string; nameAr: string; nameEn: string }[];
+  /** The people who manage at least one project (the manager filter of the list). */
+  managers: { userId: string; nameAr: string; nameEn: string }[];
 }

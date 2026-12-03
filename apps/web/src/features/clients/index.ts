@@ -13,3 +13,4 @@ export const clientsFeature: FeatureModule = {
   ],
   i18n: { ar, en },
 };
+export { useSaveClient } from './api';

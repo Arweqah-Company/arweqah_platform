@@ -1,0 +1,49 @@
+{
+  "title": "Projects",
+  "description": "Every project with its client, portfolio, manager, stage and status.",
+  "add": "New project",
+  "new": "New project",
+  "edit": "Edit project",
+  "name": "Project name",
+  "code": "Project code (Zoho)",
+  "client": "Client",
+  "clientPlaceholder": "Choose the client",
+  "newClient": "+ New client",
+  "clientName": "Client name",
+  "clientEmail": "E-mail",
+  "clientPhone": "Phone number",
+  "addClient": "Add",
+  "clientAdded": "Client “{{name}}” added and chosen.",
+  "portfolio": "Portfolio",
+  "portfolioHint": "From the units designated as portfolios",
+  "portfolioPlaceholder": "Choose the portfolio",
+  "manager": "Project manager",
+  "managerPlaceholder": "Search by name",
+  "start": "Start",
+  "end": "End",
+  "startFrom": "Start from",
+  "startTo": "Start until",
+  "stage": "Stage",
+  "progress": "Progress / planned",
+  "health": "Status",
+  "healthOf": { "on_track": "On track", "at_risk": "At risk", "off_track": "Off track" },
+  "saved": "Project saved.",
+  "added": "Project added.",
+  "deleted": "Project deleted.",
+  "deleteTitle": "Delete the project?",
+  "deleteBody": "“{{name}}” will be deleted.",
+  "searchLabel": "Search projects",
+  "searchPlaceholder": "Search by name, code, client, manager or portfolio",
+  "tour": {
+    "projects": {
+      "title": "Projects",
+      "body": "Every project with its client, portfolio, manager, stage and status, with filters by all of them.",
+      "can": {
+        "create": "Add a new project",
+        "update": "Edit a project",
+        "delete": "Delete a project",
+        "export": "Export the list of projects"
+      }
+    }
+  }
+}
