@@ -1,10 +1,8 @@
 import { Injectable } from '@nestjs/common';
-import { EventEmitter2 } from '@nestjs/event-emitter';
 import { DEFAULT_INVOICE_ORDER, projectKeyOf, type DeletedItemDto, type DeletedItemKind, type InvoiceSettingsDto, type InvoiceSettingsInput, type ProjectSettingsInput } from '@arweqah-platform/shared';
 import { TransactionRunner } from '../../../../common/application/transaction-runner';
 import { NotFoundError } from '../../../../common/domain/domain-error';
 import { PeopleLookupService } from '../../../../core/access/application/people-lookup.service';
-import { AUDIT_EVENT, type AuditEvent } from '../../../../core/audit/application/audit.events';
 import { ProjectFileRepository } from '../../domain/contracts/project-file.repository';
 import { ProjectInvoiceSettingsRepository } from '../../domain/contracts/project-invoice-settings.repository';
 import { ProjectStakeholderRepository } from '../../domain/contracts/project-stakeholder.repository';
@@ -12,6 +10,7 @@ import { ProjectRepository } from '../../domain/contracts/project.repository';
 import { ProjectRestoreConflictError } from '../../domain/errors/project.errors';
 import { PROJECT_AUDIT, PROJECT_LOG } from '../messages/project.messages';
 import { ProjectAccessService } from './project-access.service';
+import { ProjectAuditService } from './project-audit.service';
 import { ProjectActivityService } from './project-activity.service';
 
 const KEY = { details: projectKeyOf('psettings', 'plan_last_level'), sections: projectKeyOf('psettings', 'sections'), invoice: projectKeyOf('psettings', 'invoice_path'), deleted: projectKeyOf('psettings', 'tab_deleted'), restore: projectKeyOf('psettings', 'restore') };
@@ -29,7 +28,7 @@ export class ProjectSettingsService {
     private readonly access: ProjectAccessService,
     private readonly log: ProjectActivityService,
     private readonly tx: TransactionRunner,
-    private readonly events: EventEmitter2,
+    private readonly auditor: ProjectAuditService,
   ) {}
 
   /** The last plan level needs `plan_last_level`, the visible sections need `sections`; a change to only one of them is allowed with only that key. */
@@ -44,7 +43,7 @@ export class ProjectSettingsService {
       await this.projects.setSettings(projectId, { planLastLevel: input.planLastLevel, hiddenSections: input.hiddenSections }, tx);
       await this.log.record({ projectId, actorUserId: actorId, action: PROJECT_LOG.settingsChanged, params: {} }, tx);
     });
-    this.audit(actorId, PROJECT_AUDIT.settingsChanged, projectId, { levelChanged, sectionsChanged });
+    this.auditor.emit(actorId, PROJECT_AUDIT.settingsChanged, projectId, { levelChanged, sectionsChanged });
   }
 
   async invoice(projectId: string, actorId: string): Promise<InvoiceSettingsDto> {
@@ -60,7 +59,7 @@ export class ProjectSettingsService {
       await this.invoices.save(projectId, input, tx);
       await this.log.record({ projectId, actorUserId: actorId, action: PROJECT_LOG.invoiceChanged, params: {} }, tx);
     });
-    this.audit(actorId, PROJECT_AUDIT.invoiceChanged, projectId, {});
+    this.auditor.emit(actorId, PROJECT_AUDIT.invoiceChanged, projectId, {});
     return input;
   }
 
@@ -78,7 +77,7 @@ export class ProjectSettingsService {
     await this.access.assertKey(actorId, projectId, KEY.restore);
     const name = kind === 'stakeholder' ? await this.restoreStakeholder(projectId, id) : await this.restoreFile(projectId, id);
     await this.log.record({ projectId, actorUserId: actorId, action: PROJECT_LOG.restored, params: { name } });
-    this.audit(actorId, PROJECT_AUDIT.restored, projectId, { kind, id });
+    this.auditor.emit(actorId, PROJECT_AUDIT.restored, projectId, { kind, id });
   }
 
   private async restoreStakeholder(projectId: string, id: string): Promise<string> {
@@ -102,8 +101,4 @@ export class ProjectSettingsService {
     return project;
   }
 
-  private audit(actorId: string, action: string, projectId: string, changes: Record<string, unknown>): void {
-    const event: AuditEvent = { actorId, action, entityType: 'project', entityId: projectId, changes };
-    this.events.emit(AUDIT_EVENT, event);
-  }
 }

@@ -11,7 +11,9 @@ import { sendOpenedFile, sendPreviewStream } from '../../../../core/files/presen
 import { ProjectFilesService } from '../../application/services/project-files.service';
 import { AddFileEntryBody, DocumentParams, EntryParams, RequiredBody } from '../dtos/project-files.dtos';
 
-/** The files tab of a project: decided by the caller's team role in this project. */
+/** The files tab of a project: decided by the caller's team role in this project.
+ * security: self-scoped. No platform key: every method of the service starts with `ProjectAccessService.guard` (the project exists, else 404; the caller's team role in this project holds the key, else 403).
+ */
 @ApiTags('projects')
 @Controller('projects/:id/files')
 @HiddenWithPage('projects')

@@ -1,14 +1,9 @@
-import { CorePermission, type ProjectDto, type ProjectFilesDto } from '@arweqah-platform/shared';
+import { CorePermission, type ProjectFilesDto } from '@arweqah-platform/shared';
 import { describe, expect, it } from 'vitest';
-import { ProjectDocumentsDefaultsService } from '../src/modules/project-documents/application/services/project-documents-defaults.service';
-import { ProjectRolesDefaultsService } from '../src/modules/project-roles/application/services/project-roles-defaults.service';
-import { StageListsDefaultsService } from '../src/modules/stage-lists/application/services/stage-lists-defaults.service';
 import { DOCX } from './helpers/office-files';
+import { projectWorld } from './helpers/project-world';
 import { useTestApp } from './setup/test-app';
 
-const ALL = 'all' as const;
-const PLATFORM = [CorePermission.ProjectsView, CorePermission.ProjectsCreate, CorePermission.ProjectsOverviewView, CorePermission.ProjectsFilesView];
-const grants = (keys: string[]) => keys.map((key) => ({ key, scope: ALL }));
 const PNG = Buffer.from('89504e470d0a1a0a0000000d4948445200000001000000010806000000', 'hex');
 const UNKNOWN = '00000000-0000-4000-8000-000000000999';
 
@@ -16,17 +11,10 @@ describe('Project files and links under the document types (FR-265)', () => {
   const t = useTestApp();
 
   async function setup() {
-    await t.app.get(ProjectDocumentsDefaultsService).ensure();
-    await t.app.get(ProjectRolesDefaultsService).ensure();
-    await t.app.get(StageListsDefaultsService).ensure();
-    const manager = await t.factories.user({ grants: grants(PLATFORM) });
-    const maker = await t.factories.signIn(await t.factories.user({ grants: grants(PLATFORM) }));
-    const project = (await maker.post('/api/projects').send({ name: 'مشروع الملفات', managerUserId: manager.id }).expect(201)).body as ProjectDto;
-    const agent = await t.factories.signIn(manager);
-    const base = `/api/projects/${project.id}/files`;
-    const upload = async (buffer: Buffer, name: string) => (await agent.post('/api/files').attach('file', buffer, name).expect(201)).body as { id: string };
-    const files = async () => (await agent.get(base).expect(200)).body as ProjectFilesDto;
-    return { project, agent, maker, base, upload, files };
+    const world = await projectWorld(t, 'مشروع الملفات', [CorePermission.ProjectsFilesView]);
+    const upload = async (buffer: Buffer, name: string) => (await world.agent.post('/api/files').attach('file', buffer, name).expect(201)).body as { id: string };
+    const files = async () => (await world.agent.get(`${world.base}/files`).expect(200)).body as ProjectFilesDto;
+    return { ...world, base: `${world.base}/files`, upload, files };
   }
 
   it('FR-265: lists the document types and the entries under them, adds a file and a link under one document, and deletes an entry', async () => {

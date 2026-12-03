@@ -1,24 +1,16 @@
-import { CorePermission, type DeletedItemDto, type InvoiceSettingsDto, type ProjectDto, type StakeholderDto } from '@arweqah-platform/shared';
+import type { DeletedItemDto, InvoiceSettingsDto, ProjectDto, StakeholderDto } from '@arweqah-platform/shared';
 import { describe, expect, it } from 'vitest';
-import { ProjectDocumentsDefaultsService } from '../src/modules/project-documents/application/services/project-documents-defaults.service';
-import { ProjectRolesDefaultsService } from '../src/modules/project-roles/application/services/project-roles-defaults.service';
+import { projectWorld } from './helpers/project-world';
 import { useTestApp } from './setup/test-app';
 
-const ALL = 'all' as const;
-const PLATFORM = [CorePermission.ProjectsView, CorePermission.ProjectsCreate, CorePermission.ProjectsOverviewView];
-const grants = (keys: string[]) => keys.map((key) => ({ key, scope: ALL }));
 const UNKNOWN = '00000000-0000-4000-8000-000000000999';
 
 describe('Project settings: last plan level, visible sections, billing path, deleted items (FR-265)', () => {
   const t = useTestApp();
 
   async function setup() {
-    await t.app.get(ProjectDocumentsDefaultsService).ensure();
-    await t.app.get(ProjectRolesDefaultsService).ensure();
-    const manager = await t.factories.user({ grants: grants(PLATFORM) });
-    const maker = await t.factories.signIn(await t.factories.user({ grants: grants(PLATFORM) }));
-    const project = (await maker.post('/api/projects').send({ name: 'مشروع الإعدادات', managerUserId: manager.id }).expect(201)).body as ProjectDto;
-    return { project, agent: await t.factories.signIn(manager), maker, base: `/api/projects/${project.id}` };
+    const { project, agent, maker, base } = await projectWorld(t, 'مشروع الإعدادات');
+    return { project, agent, maker, base };
   }
 
   it('FR-265: a project starts with the detailed last level and no hidden section; both are changed and read back', async () => {

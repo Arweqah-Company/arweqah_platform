@@ -8,7 +8,9 @@ import { HiddenWithPage } from '../../../../core/access/presentation/require-per
 import { ProjectStagesService } from '../../application/services/project-stages.service';
 import { ExtraItemBody, ItemParams, SkipItemBody } from '../dtos/project-stages.dtos';
 
-/** The stages of a project and their lists. Every route is decided by the caller's team role in this project. */
+/** The stages of a project and their lists. Every route is decided by the caller's team role in this project.
+ * security: self-scoped. No platform key: every method of the service starts with `ProjectAccessService.guard` (the project exists, else 404; the caller's team role in this project holds the key, else 403).
+ */
 @ApiTags('projects')
 @Controller('projects/:id/stages')
 @HiddenWithPage('projects')

@@ -1,17 +1,16 @@
 import { Injectable } from '@nestjs/common';
-import { EventEmitter2 } from '@nestjs/event-emitter';
 import { projectKeyOf, type AddMemberInput, type EditMemberInput, type ProjectTeamDto } from '@arweqah-platform/shared';
 import { TransactionRunner } from '../../../../common/application/transaction-runner';
 import { NotFoundError } from '../../../../common/domain/domain-error';
 import type { TransactionContext } from '../../../../common/domain/transaction-context';
 import { PeopleLookupService } from '../../../../core/access/application/people-lookup.service';
-import { AUDIT_EVENT, type AuditEvent } from '../../../../core/audit/application/audit.events';
 import { ProjectRolesService } from '../../../project-roles/application/services/project-roles.service';
 import { ProjectMemberRepository } from '../../domain/contracts/project-member.repository';
 import { ProjectRepository } from '../../domain/contracts/project.repository';
 import { ProjectMemberExistsError, ProjectMemberPersonUnknownError, ProjectMemberRoleUnknownError } from '../../domain/errors/project.errors';
 import { PROJECT_AUDIT, PROJECT_LOG } from '../messages/project.messages';
 import { ProjectAccessService } from './project-access.service';
+import { ProjectAuditService } from './project-audit.service';
 import { ProjectActivityService } from './project-activity.service';
 
 const KEY = { view: projectKeyOf('psettings', 'team'), add: projectKeyOf('psettings', 'team_add'), edit: projectKeyOf('psettings', 'team_edit'), remove: projectKeyOf('psettings', 'team_remove') };
@@ -27,7 +26,7 @@ export class ProjectTeamService {
     private readonly access: ProjectAccessService,
     private readonly log: ProjectActivityService,
     private readonly tx: TransactionRunner,
-    private readonly events: EventEmitter2,
+    private readonly auditor: ProjectAuditService,
   ) {}
 
   async team(projectId: string, actorId: string): Promise<ProjectTeamDto> {
@@ -52,7 +51,7 @@ export class ProjectTeamService {
       await this.members.insert(projectId, input, tx);
       await this.log.record({ projectId, actorUserId: actorId, action: PROJECT_LOG.memberAdded, params: { name: person.nameAr, role } }, tx);
     });
-    this.audit(actorId, PROJECT_AUDIT.memberAdded, projectId, { userId: input.userId, roleId: input.roleId });
+    this.auditor.emit(actorId, PROJECT_AUDIT.memberAdded, projectId, { userId: input.userId, roleId: input.roleId });
     return this.team(projectId, actorId);
   }
 
@@ -66,7 +65,7 @@ export class ProjectTeamService {
       await this.members.update(memberId, input, tx);
       await this.log.record({ projectId, actorUserId: actorId, action: PROJECT_LOG.memberChanged, params: { name: person?.nameAr ?? '', role } }, tx);
     });
-    this.audit(actorId, PROJECT_AUDIT.memberChanged, projectId, { userId: member.userId, roleId: input.roleId });
+    this.auditor.emit(actorId, PROJECT_AUDIT.memberChanged, projectId, { userId: member.userId, roleId: input.roleId });
     return this.team(projectId, actorId);
   }
 
@@ -79,7 +78,7 @@ export class ProjectTeamService {
       await this.members.remove(memberId, tx);
       await this.log.record({ projectId, actorUserId: actorId, action: PROJECT_LOG.memberRemoved, params: { name: person?.nameAr ?? '' } }, tx);
     });
-    this.audit(actorId, PROJECT_AUDIT.memberRemoved, projectId, { userId: member.userId });
+    this.auditor.emit(actorId, PROJECT_AUDIT.memberRemoved, projectId, { userId: member.userId });
   }
 
   /** The manager of a project is on its team with the manager role (the first seeded one) from the day the project is made or the manager changes; an existing member is left as is. */
@@ -106,8 +105,4 @@ export class ProjectTeamService {
     return role.name;
   }
 
-  private audit(actorId: string, action: string, projectId: string, changes: Record<string, unknown>): void {
-    const event: AuditEvent = { actorId, action, entityType: 'project', entityId: projectId, changes };
-    this.events.emit(AUDIT_EVENT, event);
-  }
 }

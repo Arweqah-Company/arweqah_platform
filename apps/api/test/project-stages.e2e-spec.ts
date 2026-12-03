@@ -1,26 +1,15 @@
-import { CorePermission, projectKeyOf, type MoveStageResultDto, type ProjectDto, type ProjectStagesDto } from '@arweqah-platform/shared';
+import { projectKeyOf, type MoveStageResultDto, type ProjectStagesDto } from '@arweqah-platform/shared';
 import { describe, expect, it } from 'vitest';
-import { StageListsDefaultsService } from '../src/modules/stage-lists/application/services/stage-lists-defaults.service';
-import { ProjectDocumentsDefaultsService } from '../src/modules/project-documents/application/services/project-documents-defaults.service';
-import { ProjectRolesDefaultsService } from '../src/modules/project-roles/application/services/project-roles-defaults.service';
+import { projectWorld } from './helpers/project-world';
 import { useTestApp } from './setup/test-app';
 
-const ALL = 'all' as const;
-const PLATFORM = [CorePermission.ProjectsView, CorePermission.ProjectsCreate, CorePermission.ProjectsOverviewView];
-const grants = (keys: string[]) => keys.map((key) => ({ key, scope: ALL }));
 const UNKNOWN = '00000000-0000-4000-8000-000000000999';
 
 describe('Project stages and their lists (FR-265)', () => {
   const t = useTestApp();
 
   async function setup() {
-    await t.app.get(ProjectDocumentsDefaultsService).ensure();
-    await t.app.get(ProjectRolesDefaultsService).ensure();
-    await t.app.get(StageListsDefaultsService).ensure();
-    const manager = await t.factories.user({ grants: grants(PLATFORM) });
-    const maker = await t.factories.signIn(await t.factories.user({ grants: grants(PLATFORM) }));
-    const project = (await maker.post('/api/projects').send({ name: 'مشروع المراحل', managerUserId: manager.id }).expect(201)).body as ProjectDto;
-    const agent = await t.factories.signIn(manager);
+    const { project, agent, maker } = await projectWorld(t, 'مشروع المراحل');
     const stages = async () => (await agent.get(`/api/projects/${project.id}/stages`).expect(200)).body as ProjectStagesDto;
     return { project, agent, maker, stages };
   }

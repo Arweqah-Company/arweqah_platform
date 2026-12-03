@@ -1,9 +1,7 @@
 import { Injectable } from '@nestjs/common';
-import { EventEmitter2 } from '@nestjs/event-emitter';
 import { projectKeyOf, type MoveStageResultDto, type ProjectStagesDto, type SkipItemInput, type UpsertStageListInput } from '@arweqah-platform/shared';
 import { TransactionRunner } from '../../../../common/application/transaction-runner';
 import { NotFoundError } from '../../../../common/domain/domain-error';
-import { AUDIT_EVENT, type AuditEvent } from '../../../../core/audit/application/audit.events';
 import { StageListsService } from '../../../stage-lists/application/services/stage-lists.service';
 import { ProjectStageEvidencePort } from '../../domain/contracts/project-stage-evidence.port';
 import { ProjectStageRepository } from '../../domain/contracts/project-stage.repository';
@@ -13,6 +11,7 @@ import { buildStages, isMet, itemsLeft } from '../../domain/rules/stage-state';
 import type { StageItemRef } from '../../domain/types/project-stage.types';
 import { PROJECT_AUDIT, PROJECT_LOG } from '../messages/project.messages';
 import { ProjectAccessService } from './project-access.service';
+import { ProjectAuditService } from './project-audit.service';
 import { ProjectActivityService } from './project-activity.service';
 
 const KEY = {
@@ -36,7 +35,7 @@ export class ProjectStagesService {
     private readonly access: ProjectAccessService,
     private readonly log: ProjectActivityService,
     private readonly tx: TransactionRunner,
-    private readonly events: EventEmitter2,
+    private readonly auditor: ProjectAuditService,
   ) {}
 
   async stages(projectId: string, actorId: string): Promise<ProjectStagesDto> {
@@ -126,8 +125,7 @@ export class ProjectStagesService {
       await this.projects.setStage(projectId, next, tx);
       await this.log.record({ projectId, actorUserId: actorId, action: PROJECT_LOG.stageMoved, params: { stage: String(next), skipped: String(current?.skipped ?? 0) } }, tx);
     });
-    const event: AuditEvent = { actorId, action: PROJECT_AUDIT.stageMoved, entityType: 'project', entityId: projectId, changes: { from: project.stage, to: next } };
-    this.events.emit(AUDIT_EVENT, event);
+    this.auditor.emit(actorId, PROJECT_AUDIT.stageMoved, projectId, { from: project.stage, to: next });
     return { stage: next, skipped: current?.skipped ?? 0 };
   }
 

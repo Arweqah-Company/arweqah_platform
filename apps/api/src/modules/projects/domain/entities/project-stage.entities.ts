@@ -53,17 +53,17 @@ export class ProjectStageExtraItem {
   @Column({ name: 'project_id', type: 'uuid' })
   projectId: string;
 
-  @Column({ type: 'smallint' })
-  stage: number;
-
-  @Column({ type: 'varchar', length: 200 })
-  name: string;
+  @Column({ name: 'link_ref', type: 'varchar', length: 30, nullable: true })
+  linkRef: string | null;
 
   @Column({ name: 'link_kind', type: 'varchar', length: 12, default: 'none' })
   linkKind: string;
 
-  @Column({ name: 'link_ref', type: 'varchar', length: 30, nullable: true })
-  linkRef: string | null;
+  @Column({ type: 'varchar', length: 200 })
+  name: string;
+
+  @Column({ type: 'smallint' })
+  stage: number;
 
   @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
   createdAt: Date;

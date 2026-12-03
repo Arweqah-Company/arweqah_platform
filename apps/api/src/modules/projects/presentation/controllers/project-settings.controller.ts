@@ -8,7 +8,9 @@ import { HiddenWithPage } from '../../../../core/access/presentation/require-per
 import { ProjectSettingsService } from '../../application/services/project-settings.service';
 import { InvoiceSettingsBody, ProjectSettingsBody, RestoreParams } from '../dtos/project-settings.dtos';
 
-/** The settings of one project besides its team and stages: the last plan level and visible sections, the billing path and the deleted items. */
+/** The settings of one project besides its team and stages: the last plan level and visible sections, the billing path and the deleted items.
+ * security: self-scoped. No platform key: every method of the service starts with `ProjectAccessService.guard` (the project exists, else 404; the caller's team role in this project holds the key, else 403).
+ */
 @ApiTags('projects')
 @Controller('projects/:id')
 @HiddenWithPage('projects')

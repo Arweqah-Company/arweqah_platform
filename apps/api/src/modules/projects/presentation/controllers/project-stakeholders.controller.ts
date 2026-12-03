@@ -8,7 +8,9 @@ import { HiddenWithPage } from '../../../../core/access/presentation/require-per
 import { ProjectStakeholdersService } from '../../application/services/project-stakeholders.service';
 import { StakeholderBody, StakeholderParams, StakeholdersQueryDto } from '../dtos/project-stakeholders.dtos';
 
-/** The stakeholders of a project: decided by the caller's team role in this project. */
+/** The stakeholders of a project: decided by the caller's team role in this project.
+ * security: self-scoped. No platform key: every method of the service starts with `ProjectAccessService.guard` (the project exists, else 404; the caller's team role in this project holds the key, else 403).
+ */
 @ApiTags('projects')
 @Controller('projects/:id/stakeholders')
 @HiddenWithPage('projects')
