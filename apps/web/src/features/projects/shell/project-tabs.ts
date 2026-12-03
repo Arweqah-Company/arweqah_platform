@@ -20,7 +20,7 @@ export const PROJECT_TABS: ProjectTab[] = [
   { id: 'costs', labelKey: 'shell.tab.costs', built: false },
   { id: 'reports', labelKey: 'shell.tab.reports', built: false },
   { id: 'chat', labelKey: 'shell.tab.chat', built: false },
-  { id: 'stake', labelKey: 'shell.tab.stake', built: false, permission: CorePermission.ProjectsStakeholdersView },
+  { id: 'stake', labelKey: 'shell.tab.stake', built: true, permission: CorePermission.ProjectsStakeholdersView },
   { id: 'settings', labelKey: 'shell.tab.settings', built: true, fixed: true },
 ];
 

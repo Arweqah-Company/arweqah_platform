@@ -191,5 +191,64 @@
   },
   "overview": {
     "noAccess": "Your role in this project does not show its stages."
+  },
+  "stake": {
+    "description": "The owner party's people in this project. Each person can be given access to the owner link with their own e-mail and password.",
+    "count": "{{n}} stakeholders",
+    "searchLabel": "Search stakeholders",
+    "searchPlaceholder": "Search by name, e-mail or phone",
+    "add": "Stakeholder",
+    "empty": "No stakeholders match.",
+    "name": "Name",
+    "email": "E-mail",
+    "phone": "Phone",
+    "accessColumn": "Link access",
+    "lastLogin": "Last sign-in",
+    "access": {
+      "linkOff": "Link disabled",
+      "off": "Access withdrawn",
+      "none": "No access"
+    },
+    "accessOption": {
+      "none": "No access",
+      "on": "Has access",
+      "off": "Access withdrawn"
+    },
+    "newTitle": "New stakeholder",
+    "editTitle": "Edit stakeholder",
+    "fromClient": "From {{client}}",
+    "emailHint": "Their sign-in to the owner link; it cannot repeat in the project.",
+    "emailInvalid": "Invalid e-mail",
+    "added": "The stakeholder was added.",
+    "saved": "The stakeholder was saved.",
+    "deleted": "The stakeholder was deleted.",
+    "revoked": "The access was withdrawn.",
+    "invite": "Send an invitation",
+    "regen": "Regenerate the password",
+    "revoke": "Withdraw access",
+    "grant": "Grant access to the link",
+    "passwordTitle": "Password for {{name}}",
+    "passwordNote": "The password is shown once, now. It is kept only as a hash and cannot be recovered; if lost, it is regenerated.",
+    "password": "Password",
+    "copy": "Copy details",
+    "copied": "The e-mail and password were copied.",
+    "copyFailed": "Could not copy. Copy them by hand.",
+    "confirm": {
+      "delete": {
+        "title": "Delete a stakeholder",
+        "body": "“{{name}}” will be deleted from the project.",
+        "action": "Delete"
+      },
+      "revoke": {
+        "title": "Withdraw access",
+        "body": "The access of “{{name}}” to the link is withdrawn; nobody else is affected.",
+        "action": "Withdraw access"
+      },
+      "regenerate": {
+        "title": "Regenerate the password",
+        "body": "A new password is made for “{{name}}” and the old one stops working.",
+        "action": "Generate"
+      }
+    }
   }
 }

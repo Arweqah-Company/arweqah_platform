@@ -1,4 +1,4 @@
-import type { MoveStageResultDto, ProjectStagesDto, SkipItemInput, UpsertStageListInput, AddMemberInput, EditMemberInput, PortfolioPersonDto, ProjectAccessDto, ProjectActivityDto, ProjectDto, ProjectOptionsDto, ProjectTeamDto, UpsertProjectInput } from '@arweqah-platform/shared';
+import type { StakeholderDto, StakeholderInput, StakeholderPasswordDto, MoveStageResultDto, ProjectStagesDto, SkipItemInput, UpsertStageListInput, AddMemberInput, EditMemberInput, PortfolioPersonDto, ProjectAccessDto, ProjectActivityDto, ProjectDto, ProjectOptionsDto, ProjectTeamDto, UpsertProjectInput } from '@arweqah-platform/shared';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '@/core/api/api-client';
 
@@ -63,3 +63,17 @@ export const useSkipItem = (projectId: string) => useStagesMutation(projectId, (
 export const useSaveExtraItem = (projectId: string) => useStagesMutation(projectId, ({ id, ...input }: UpsertStageListInput & { id?: string }) => (id ? apiClient.put(`${stagesPath(projectId)}/extras/${id}`, input) : apiClient.post(`${stagesPath(projectId)}/extras`, input)));
 export const useDeleteExtraItem = (projectId: string) => useStagesMutation(projectId, (id: string) => apiClient.delete(`${stagesPath(projectId)}/extras/${id}`));
 export const useMoveStage = (projectId: string) => useStagesMutation(projectId, () => apiClient.post<MoveStageResultDto>(`${stagesPath(projectId)}/move`, {}));
+
+export const useStakeholders = (projectId: string, query: Record<string, string | undefined>, enabled: boolean) => useQuery({ queryKey: ['projects', 'stakeholders', projectId, query], enabled, placeholderData: keepPreviousData, queryFn: () => apiClient.get<StakeholderDto[]>(`/projects/${projectId}/stakeholders${search(query)}`) });
+
+function useStakeholderMutation<TIn, TOut>(projectId: string, fn: (input: TIn) => Promise<TOut>) {
+  const client = useQueryClient();
+  return useMutation({ mutationFn: fn, onSuccess: () => Promise.all([client.invalidateQueries({ queryKey: ['projects', 'stakeholders', projectId] }), client.invalidateQueries({ queryKey: ['projects', 'activity', projectId] })]) });
+}
+
+const holders = (projectId: string) => `/projects/${projectId}/stakeholders`;
+export const useSaveStakeholder = (projectId: string) => useStakeholderMutation(projectId, ({ id, ...input }: StakeholderInput & { id?: string }) => (id ? apiClient.put<StakeholderDto>(`${holders(projectId)}/${id}`, input) : apiClient.post<StakeholderDto>(holders(projectId), input)));
+export const useDeleteStakeholder = (projectId: string) => useStakeholderMutation(projectId, (id: string) => apiClient.delete(`${holders(projectId)}/${id}`));
+export const useGrantAccess = (projectId: string) => useStakeholderMutation(projectId, (id: string) => apiClient.post<StakeholderPasswordDto>(`${holders(projectId)}/${id}/access`, {}));
+export const useRegeneratePassword = (projectId: string) => useStakeholderMutation(projectId, (id: string) => apiClient.post<StakeholderPasswordDto>(`${holders(projectId)}/${id}/password`, {}));
+export const useRevokeAccess = (projectId: string) => useStakeholderMutation(projectId, (id: string) => apiClient.delete(`${holders(projectId)}/${id}/access`));
