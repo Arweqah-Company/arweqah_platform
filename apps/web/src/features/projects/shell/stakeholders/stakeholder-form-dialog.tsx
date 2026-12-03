@@ -24,13 +24,11 @@ function Fields({ form, setForm }: { form: { name: string; email: string; phone:
   );
 }
 
-/** «New stakeholder» / «Edit stakeholder»: name, e-mail (the login to the owner link, unique in the project) and phone. */
-export function StakeholderFormDialog({ projectId, client, item, onClose }: { projectId: string; client: string | null; item: StakeholderDto | null; onClose: () => void }) {
+function useStakeholderForm(projectId: string, item: StakeholderDto | null, onClose: () => void) {
   const { t } = useTranslation('projects');
   const { t: tc } = useTranslation();
   const save = useSaveStakeholder(projectId);
   const [form, setForm] = useState({ name: item?.name ?? '', email: item?.email ?? '', phone: item?.phone ?? '' });
-  const valid = form.name.trim().length >= 2 && EMAIL.test(form.email.trim());
   const submit = async () => {
     try {
       await save.mutateAsync({ ...(item && { id: item.id }), name: form.name.trim(), email: form.email.trim(), phone: form.phone.trim() || null });
@@ -40,6 +38,14 @@ export function StakeholderFormDialog({ projectId, client, item, onClose }: { pr
       toast.error(errorMessage(tc, error));
     }
   };
+  return { form, setForm, submit, busy: save.isPending, valid: form.name.trim().length >= 2 && EMAIL.test(form.email.trim()) };
+}
+
+/** «New stakeholder» / «Edit stakeholder»: name, e-mail (the login to the owner link, unique in the project) and phone. */
+export function StakeholderFormDialog({ projectId, client, item, onClose }: { projectId: string; client: string | null; item: StakeholderDto | null; onClose: () => void }) {
+  const { t } = useTranslation('projects');
+  const { t: tc } = useTranslation();
+  const { form, setForm, submit, busy, valid } = useStakeholderForm(projectId, item, onClose);
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()} title={t(item ? 'stake.editTitle' : 'stake.newTitle')}>
       <div className="grid gap-4">
@@ -48,7 +54,7 @@ export function StakeholderFormDialog({ projectId, client, item, onClose }: { pr
       </div>
       <DialogFooter>
         <Button variant="secondary" onClick={onClose}>{tc('actions.cancel')}</Button>
-        <Button disabled={!valid || save.isPending} onClick={submit}>{tc('actions.save')}</Button>
+        <Button disabled={!valid || busy} onClick={submit}>{tc('actions.save')}</Button>
       </DialogFooter>
     </Dialog>
   );
