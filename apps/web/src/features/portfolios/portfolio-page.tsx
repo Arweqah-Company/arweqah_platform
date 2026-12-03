@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router';
 import { usePermissions } from '@/core/permissions/can';
 import { formatNumber } from '@/shared/lib/format-number';
-import { Badge, DataTable, PageHeader, ProgressBar, SectionCard, StatTile, type Column } from '@/shared/ui';
+import { Badge, DataTable, PageHeader, ProgressBar, StatTile, type Column } from '@/shared/ui';
 import { usePortfolio } from './api';
 import { PortfolioManagers } from './portfolio-managers';
 import { PortfolioOverview } from './portfolio-overview';
@@ -44,7 +44,9 @@ function usePortfolioHeading(data: PortfolioDetailsDto | undefined): { title: st
   const { t, i18n } = useTranslation('portfolios');
   const ar = i18n.language === 'ar';
   if (!data) return { title: t('title') };
-  return { title: ar ? data.nameAr : data.nameEn, description: ar ? data.pathAr : data.pathEn };
+  const title = ar ? data.nameAr : data.nameEn;
+  const path = ar ? data.pathAr : data.pathEn;
+  return { title, description: path === title ? undefined : path };
 }
 
 /** One portfolio: four numbers, the projects inside it and its managers. */
@@ -63,9 +65,7 @@ export function PortfolioPage() {
       <PageHeader {...heading} badge={data && <Badge tone="info">{t('badge')}</Badge>} />
       <PortfolioNumbers stats={stats} />
       {stats && data && <PortfolioOverview stats={stats} projects={data.projects} />}
-      <SectionCard id="portfolio-projects" title={t('portfolioProjects')}>
-        <DataTable<PortfolioProjectRowDto> caption={t('portfolioProjects')} rows={data?.projects} isLoading={portfolio.isPending} error={portfolio.error} rowKey={(p) => p.id} columns={columns} />
-      </SectionCard>
+      <DataTable<PortfolioProjectRowDto> title={t('portfolioProjects')} caption={t('portfolioProjects')} rows={data?.projects} isLoading={portfolio.isPending} error={portfolio.error} rowKey={(p) => p.id} columns={columns} />
       {data && <PortfolioManagers portfolio={data} portfolioName={heading.title} />}
     </>
   );

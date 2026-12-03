@@ -7,7 +7,7 @@ import en from './i18n/en.json';
 export const projectsFeature: FeatureModule = {
   id: 'projects',
   routes: [{ path: '/projects', lazy: () => import('./projects-page').then((m) => ({ Component: m.ProjectsPage })) }],
-  nav: [{ to: '/projects', labelKey: 'nav.projects', icon: FolderKanban, group: 'projects', rank: 1, permission: CorePermission.ProjectsView, pageKey: 'projects' }],
+  nav: [{ to: '/projects', labelKey: 'nav.projects', icon: FolderKanban, group: 'projects', rank: 1, end: true, permission: CorePermission.ProjectsView, pageKey: 'projects' }],
   tour: [
     { key: 'projects', target: PAGE_MAIN_TARGET, route: '/projects', placement: 'auto', can: [{ id: 'create', permission: CorePermission.ProjectsCreate }, { id: 'update', permission: CorePermission.ProjectsUpdate }, { id: 'delete', permission: CorePermission.ProjectsDelete }, { id: 'export', permission: CorePermission.ProjectsExport }] },
   ],
