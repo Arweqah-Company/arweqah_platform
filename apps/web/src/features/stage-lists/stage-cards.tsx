@@ -43,7 +43,8 @@ export function StageCard({ group, onOpen }: { group: StageGroup; onOpen: (state
         <Badge tone="neutral">{t('itemsCount', { count: group.items.length })}</Badge>
       </div>
       {group.items.length === 0 ? <p className="py-2 text-sm text-muted">{t('stageEmpty')}</p> : <ul>{shown.map((i) => <StageItem key={i.id} item={i} onOpen={onOpen} />)}</ul>}
-      {rest > 0 && <button type="button" onClick={() => setAll(true)} className="self-start rounded-md text-sm text-link hover:underline">{t('showMore', { count: rest })}</button>}
+      {rest > 0 && <button type="button" onClick={() => setAll(true)} className="self-center rounded-md text-sm text-link hover:underline">{t('showMore', { count: rest })}</button>}
+      {all && group.items.length > VISIBLE && <button type="button" onClick={() => setAll(false)} className="self-center rounded-md text-sm text-link hover:underline">{t('showLess')}</button>}
     </section>
   );
 }

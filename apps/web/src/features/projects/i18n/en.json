@@ -1,6 +1,6 @@
 {
   "title": "Projects",
-  "description": "Every project with its client, portfolio, manager, stage and status.",
+  "description": "Every project in your scope",
   "add": "New project",
   "new": "New project",
   "edit": "Edit project",
@@ -22,7 +22,7 @@
   "start": "Start",
   "end": "End",
   "startFrom": "Start from",
-  "startTo": "Start until",
+  "startTo": "Start to",
   "stage": "Stage",
   "progress": "Progress / planned",
   "plannedPercent": "Planned {{n}}%",
@@ -34,11 +34,11 @@
   },
   "saved": "Project saved.",
   "added": "Project added.",
-  "deleted": "Project deleted.",
-  "deleteTitle": "Delete the project?",
-  "deleteBody": "“{{name}}” will be deleted.",
+  "deleted": "Deleted",
+  "deleteTitle": "Confirm delete",
+  "deleteBody": "“{{name}}” will be deleted. This cannot be undone.",
   "searchLabel": "Search projects",
-  "searchPlaceholder": "Search by name, code, client, manager or portfolio",
+  "searchPlaceholder": "Search by name, code, client or manager",
   "contractTitle": "Contract details",
   "contractOptional": "(optional)",
   "contractIntro": "The contract can be added now or later from «Payments and contract» inside the project. If you enter its number, the value is required with it.",
@@ -70,5 +70,9 @@
         "export": "Export the list of projects"
       }
     }
-  }
+  },
+  "codeShort": "Code",
+  "emptyList": "No projects match the search. Change the filter or create a project.",
+  "exportName": "Project name",
+  "project": "Project"
 }

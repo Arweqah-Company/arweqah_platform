@@ -35,6 +35,6 @@ test.describe('Projects: the list and the form (FR-264)', () => {
 
     await page.getByRole('row', { name: new RegExp(name) }).getByRole('button', { name: 'حذف' }).click();
     await page.getByRole('dialog').getByRole('button', { name: 'حذف' }).click();
-    await expect(page.getByText('تم حذف المشروع.')).toBeVisible();
+    await expect(page.getByText('تم الحذف')).toBeVisible();
   });
 });

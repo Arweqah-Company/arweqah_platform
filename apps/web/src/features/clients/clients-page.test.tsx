@@ -1,10 +1,13 @@
 import { CorePermission, type ClientDto } from '@arweqah-platform/shared';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { toast } from 'sonner';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { me, server } from '../../../test/msw';
 import { renderPage } from '../../../test/render';
 import { ClientsPage } from './clients-page';
+
+vi.mock('sonner', () => ({ toast: { info: vi.fn(), success: vi.fn(), error: vi.fn() } }));
 
 beforeEach(() => window.localStorage.clear());
 
@@ -44,7 +47,7 @@ describe('The clients page (FR-258)', () => {
   it('shows the add and the row buttons only for the person who holds each key', async () => {
     openPage();
     await screen.findByText('وزارة النقل');
-    expect(screen.queryByRole('button', { name: /إضافة عميل/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /عميل جديد/ })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'تعديل' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'حذف' })).not.toBeInTheDocument();
   });
@@ -74,5 +77,23 @@ describe('The clients page (FR-258)', () => {
     const confirm = await screen.findByRole('dialog');
     fireEvent.click(within(confirm).getByRole('button', { name: 'حذف' }));
     await waitFor(() => expect(sent.some((s) => s.method === 'DELETE' && s.url.endsWith('/api/clients/c2'))).toBe(true));
+  });
+
+  it('refuses to delete a client that has projects, with the reason and no confirmation window', async () => {
+    const { sent } = openPage([CorePermission.ClientsView, CorePermission.ClientsDelete]);
+    await screen.findByText('وزارة النقل');
+    fireEvent.click((await screen.findAllByRole('button', { name: 'حذف' }))[0] as HTMLElement);
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith('لا يُحذف: له 2 مشروع. انقل مشاريعه إلى عميل آخر أولًا.'));
+    expect(screen.queryByText('تأكيد الحذف')).not.toBeInTheDocument();
+    expect(sent.some((s) => s.method === 'DELETE')).toBe(false);
+  });
+
+  it('closes the details with the «إغلاق» button beside «تعديل»', async () => {
+    openPage([CorePermission.ClientsView, CorePermission.ClientsUpdate]);
+    fireEvent.click(await screen.findByText('وزارة النقل'));
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByRole('button', { name: 'تعديل' })).toBeInTheDocument();
+    fireEvent.click(within(dialog).getAllByRole('button', { name: 'إغلاق' }).pop() as HTMLElement);
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   });
 });

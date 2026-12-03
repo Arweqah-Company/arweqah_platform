@@ -1,7 +1,6 @@
 import { PROJECT_STAGES, type PortfolioProjectRowDto, type PortfolioStatsDto } from '@arweqah-platform/shared';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Badge } from '@/shared/ui';
 import { PortfolioHealthBar } from './portfolio-health';
 
 const LATE_POINTS = 10;
@@ -31,7 +30,7 @@ export function PortfolioOverview({ stats, projects }: { stats: PortfolioStatsDt
           {PROJECT_STAGES.map((s, i) => (
             <li key={s.number} className="flex items-center justify-between gap-3 text-sm">
               <span>{s.number + 1}. {i18n.language === 'ar' ? s.ar : s.en}</span>
-              <Badge tone="neutral"><span dir="ltr">{counts[i]}</span></Badge>
+              <span dir="ltr" className="font-bold">{counts[i]}</span>
             </li>
           ))}
         </ul>

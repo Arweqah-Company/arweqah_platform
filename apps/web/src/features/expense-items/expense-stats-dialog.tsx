@@ -73,10 +73,9 @@ function StatsBody({ id }: { id: string }) {
 
 /** The window of one node's statistics (the node has no page of its own): its path, four figures, the five stages and the lines that use it. */
 export function ExpenseStatsDialog({ node, onClose }: { node: ExpenseItemDto; onClose: () => void }) {
-  const { t } = useTranslation('expense-items');
   const { t: tc } = useTranslation();
   return (
-    <DetailsDialog title={node.name} description={t('statsTitle')} rows={[]} onClose={onClose} footer={<Button variant="secondary" onClick={onClose}>{tc('actions.close')}</Button>}>
+    <DetailsDialog title={node.name} rows={[]} onClose={onClose} footer={<Button variant="secondary" onClick={onClose}>{tc('actions.close')}</Button>}>
       <StatsBody id={node.id} />
     </DetailsDialog>
   );

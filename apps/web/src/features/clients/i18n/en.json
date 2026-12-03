@@ -1,8 +1,7 @@
 {
   "title": "Clients",
-  "description": "The owner parties of projects: ministries, authorities and companies.",
-  "new": "Add client",
-  "newHint": "A client is shared by every project; its people are added per project.",
+  "description": "The owner parties of the projects",
+  "new": "New client",
   "edit": "Edit client",
   "name": "Client name",
   "namePlaceholder": "Name of the party",
@@ -11,10 +10,10 @@
   "projects": "Projects",
   "noProjects": "No projects.",
   "emailInvalid": "Enter a valid e-mail address.",
-  "saved": "Client saved.",
-  "deleted": "Client deleted.",
-  "deleteTitle": "Delete the client?",
-  "deleteBody": "“{{name}}” will be deleted. A client with projects cannot be deleted.",
+  "saved": "Client saved",
+  "deleted": "Client deleted",
+  "deleteTitle": "Confirm delete",
+  "deleteBody": "“{{name}}” will be deleted. This cannot be undone.",
   "searchLabel": "Search clients",
   "searchPlaceholder": "Search by name, e-mail or phone",
   "empty": "No clients yet.",
@@ -35,5 +34,11 @@
         "export": "Export the list of clients"
       }
     }
-  }
+  },
+  "added": "Client added",
+  "inUse": "Cannot delete: it has {{count}} project(s). Move its projects to another client first.",
+  "nameRequired": "The client name is required",
+  "exists": "This client already exists",
+  "phoneShort": "Phone",
+  "projectsCount": "Number of projects"
 }

@@ -23,7 +23,7 @@ test.describe('Stage lists: the items of the five stages (FR-260)', () => {
     await expect(dialog.getByRole('button', { name: 'حفظ' })).toBeDisabled();
     await dialog.getByRole('combobox', { name: 'المرحلة' }).click();
     await page.getByRole('option', { name: 'التخطيط' }).click();
-    await dialog.getByLabel('البند *').fill(name);
+    await dialog.getByLabel('اسم البند *').fill(name);
     await dialog.getByRole('button', { name: 'حفظ' }).click();
     await expect(page.getByText('تمت إضافة البند.')).toBeVisible();
 
@@ -31,8 +31,8 @@ test.describe('Stage lists: the items of the five stages (FR-260)', () => {
     const row = page.getByRole('row', { name: new RegExp(name) });
     await expect(row).toBeVisible();
     await row.getByRole('button', { name: 'تعديل' }).click();
-    const edit = page.getByRole('dialog', { name: 'تعديل البند' });
-    await edit.getByLabel('البند *').fill(`${name} ٢`);
+    const edit = page.getByRole('dialog', { name: 'تعديل بند' });
+    await edit.getByLabel('اسم البند *').fill(`${name} ٢`);
     await edit.getByRole('button', { name: 'حفظ' }).click();
     await expect(page.getByText('تم حفظ البند.').first()).toBeVisible();
 

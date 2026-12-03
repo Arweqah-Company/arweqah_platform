@@ -52,7 +52,7 @@ export function useStageColumns(): { columns: Column<StageListDto>[]; exportColu
     columns: [
       { id: 'name', header: t('name'), cell: (i) => <span className="font-medium">{i.name}</span> },
       { id: 'stage', header: t('stage'), cell: (i) => <span className="text-muted">{stageName(i.stage)}</span> },
-      { id: 'link', header: t('link'), cell: (i) => <Badge tone={i.linkKind === 'none' ? 'neutral' : 'info'}>{linkText(i)}</Badge> },
+      { id: 'link', header: t('link'), cell: (i) => (i.linkKind === 'none' ? <span className="text-muted">{t('kind.none')}</span> : <span className="inline-flex flex-wrap items-center gap-2"><Badge tone="info">{t(`kind.${i.linkKind}`)}</Badge><span>{linkText(i)}</span></span>) },
     ],
     exportColumns: [
       { id: 'name', header: t('name'), value: (i) => i.name },

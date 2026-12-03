@@ -7,10 +7,10 @@ import { formatNumber } from '@/shared/lib/format-number';
 import { Badge } from '@/shared/ui';
 import { CorePermission } from '@arweqah-platform/shared';
 import { PortfolioHealthBar } from './portfolio-health';
-import { managersOf, usePortfolioName } from './portfolio-list';
+import { listSeparator, managersOf, usePortfolioName } from './portfolio-list';
 import { PortfolioRowActions, type PortfolioDialogState } from './portfolio-row-actions';
 
-const joined = (names: string[]) => names.join(', ') || '—';
+const joined = (names: string[]) => names.join(listSeparator()) || '—';
 
 function Fact({ label, children }: { label: string; children: ReactNode }) {
   return <div className="min-w-0"><dt className="text-xs text-muted">{label}</dt><dd className="mt-0.5 text-sm font-medium">{children}</dd></div>;
@@ -37,7 +37,7 @@ export function PortfolioCard({ portfolio: p, onOpen }: { portfolio: PortfolioDt
         <Fact label={t('head')}>{joined(managersOf(p, 'manager').filter((m) => m.source === 'org').map((m) => m.name))}</Fact>
         <Fact label={t('operations')}>{joined(managersOf(p, 'operations').map((m) => m.name))}</Fact>
         <Fact label={t('projects')}>{num(stats?.projects)}</Fact>
-        <Fact label={t('progress')}>{stats ? <span dir="ltr">{t('progressVsPlan', { progress: formatNumber(stats.avgProgress), planned: formatNumber(stats.avgPlanned) })}</span> : '—'}</Fact>
+        <Fact label={t('avgProgress')}>{stats ? <span dir="ltr">{t('progressVsPlan', { progress: formatNumber(stats.avgProgress), planned: formatNumber(stats.avgPlanned) })}</span> : '—'}</Fact>
         <Fact label={t('contracts')}>{num(stats?.contractValue)}</Fact>
         <Fact label={t('spent')}>{num(stats?.spent)}</Fact>
       </dl>

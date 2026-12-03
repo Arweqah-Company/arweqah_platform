@@ -27,9 +27,14 @@ export function useShownRows(rows: ProjectDocumentDto[] | undefined, reset: stri
   const count = limit.reset === reset ? limit.count : FIRST_ROWS;
   const left = (rows?.length ?? 0) - count;
   const more = left > 0 && (
-    <div className="mt-3 flex justify-center">
-      <Button variant="soft" onClick={() => setLimit({ reset, count: count + MORE_ROWS })}>{t('showMore', { n: left })}</Button>
+    <Button variant="soft" onClick={() => setLimit({ reset, count: count + MORE_ROWS })}>{t('showMore')}</Button>
+  );
+  const total = rows?.length ?? 0;
+  const footer = total > 0 && (
+    <div className="mt-3 flex items-center justify-between gap-3 text-sm text-muted">
+      <span>{t('shownOf', { shown: Math.min(count, total), total })}</span>
+      {more}
     </div>
   );
-  return { rows: rows?.slice(0, count), more };
+  return { rows: rows?.slice(0, count), more: footer };
 }

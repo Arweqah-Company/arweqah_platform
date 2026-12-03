@@ -3,17 +3,23 @@
   "description": "قائمة تتبع تحت كل مرحلة من مراحل المشروع الخمس. تظهر داخل كل مشروع في الإعدادات.",
   "add": "بند جديد",
   "new": "بند جديد في قائمة مرحلة",
-  "edit": "تعديل البند",
+  "edit": "تعديل بند",
   "stage": "المرحلة",
   "stagePlaceholder": "اختر المرحلة",
   "name": "البند",
-  "namePlaceholder": "مثال: رفع ميثاق المشروع",
+  "itemName": "اسم البند",
+  "namePlaceholder": "مثال: العقد مرفوع",
   "linkKind": "الربط بشيء داخل المشروع",
   "link": "الربط",
   "linkHint": "البند المربوط لا يُحدَّد مكتملًا قبل وجود ما ربط به.",
   "documentLabel": "المسند",
   "conditionLabel": "الشرط",
   "linkPlaceholder": "اختر",
+  "kindOption": {
+    "none": "بلا ربط",
+    "document": "ملف مرفوع تحت مسند",
+    "condition": "شرط من المنصة"
+  },
   "kind": {
     "none": "بلا ربط",
     "document": "ملف مرفوع",
@@ -22,10 +28,10 @@
   "saved": "تم حفظ البند.",
   "added": "تمت إضافة البند.",
   "deleted": "تم حذف البند.",
-  "deleteTitle": "حذف البند؟",
-  "deleteBody": "سيُحذف «{{name}}» من قائمة مرحلته.",
+  "deleteTitle": "تأكيد الحذف",
+  "deleteBody": "سيُحذف «{{name}}». لا يمكن التراجع.",
   "searchLabel": "بحث في قوائم المراحل",
-  "searchPlaceholder": "ابحث بالبند أو المرحلة أو الربط",
+  "searchPlaceholder": "بحث في اسم البند أو الربط",
   "tour": {
     "stage-lists": {
       "title": "قوائم المراحل",
@@ -42,8 +48,9 @@
   "itemsCount": "{{count}} بند",
   "stageEmpty": "لا بنود في هذه المرحلة.",
   "showMore": "عرض المزيد ({{count}})",
+  "showLess": "عرض أقل",
   "line": {
     "document": "ملف مرفوع: {{name}}",
-    "condition": "شرط من المنصة: {{name}}"
+    "condition": "{{name}}"
   }
 }

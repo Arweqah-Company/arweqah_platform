@@ -79,4 +79,9 @@ describe('The portfolios page (FR-263)', () => {
     expect(within(card).getByRole('img', { name: 'حالة المشاريع: في المسار: 1, في خطر: 1, خارج المسار: 1' })).toBeInTheDocument();
     expect(within(card).getByText('مديرون إضافيون: نور حسن')).toBeInTheDocument();
   });
+
+  it('explains where a portfolio comes from, under the list', async () => {
+    openPage();
+    expect(await screen.findByText(/الخانة «هذه محفظة» تُضاف لوحدة في صفحة الهيكل التنظيمي/)).toBeInTheDocument();
+  });
 });

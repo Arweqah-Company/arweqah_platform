@@ -58,3 +58,4 @@ export { ReactionBar, REACTION_EMOJI } from './reaction-bar';
 export { StarPicker, StarsShown } from './star-rating';
 export { CommentPost, CommentPanel } from './comment-post';
 export { HealthBar, type HealthPart } from './health-bar';
+export { DetailsFooter } from './details-footer';

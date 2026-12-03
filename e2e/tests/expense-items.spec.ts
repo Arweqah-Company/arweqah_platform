@@ -40,7 +40,7 @@ test.describe('Expense items: the catalog of stamps, groups and items (FR-261)',
     await page.getByRole('searchbox', { name: 'بحث في أسماء البنود' }).fill('مجموعة تجريبية');
     await page.getByRole('row', { name: /مجموعة تجريبية/ }).getByRole('button', { name: 'حذف' }).click();
     await page.getByRole('dialog').getByRole('button', { name: 'حذف' }).click();
-    await expect(page.getByText('حُذف العنصر.')).toBeVisible();
+    await expect(page.getByText('تم الحذف')).toBeVisible();
     await page.getByRole('searchbox', { name: 'بحث في أسماء البنود' }).fill(stamp);
     await page.getByRole('row', { name: new RegExp(stamp) }).getByRole('button', { name: 'حذف' }).click();
     await page.getByRole('dialog').getByRole('button', { name: 'حذف' }).click();

@@ -53,8 +53,8 @@ export function useProjectColumns(): { columns: Column<ProjectDto>[]; exportColu
   const percent = (p: ProjectDto) => `${formatNumber(p.progress)}% / ${formatNumber(p.planned)}%`;
   return {
     columns: [
-      { id: 'name', header: t('name'), cell: (p) => <span className="font-medium">{p.name}</span> },
-      { id: 'code', header: t('code'), cell: (p) => <span dir="ltr" className="text-muted">{p.zohoCode ?? '—'}</span> },
+      { id: 'name', header: t('project'), cell: (p) => <span className="font-medium">{p.name}</span> },
+      { id: 'code', header: t('codeShort'), cell: (p) => <span dir="ltr" className="text-muted">{p.zohoCode ?? '—'}</span> },
       { id: 'client', header: t('client'), cell: (p) => <span className="text-muted">{p.client?.name ?? '—'}</span> },
       { id: 'portfolio', header: t('portfolio'), cell: (p) => <span className="text-muted">{pick(lang, p.portfolio)}</span> },
       { id: 'manager', header: t('manager'), cell: (p) => <span className="text-muted">{pick(lang, p.manager)}</span> },
@@ -63,11 +63,11 @@ export function useProjectColumns(): { columns: Column<ProjectDto>[]; exportColu
       { id: 'health', header: t('health'), cell: (p) => <Badge tone={HEALTH_TONE[p.health]}>{t(`healthOf.${p.health}`)}</Badge> },
     ],
     exportColumns: [
-      { id: 'name', header: t('name'), value: (p) => p.name },
-      { id: 'code', header: t('code'), value: (p) => p.zohoCode ?? '' },
-      { id: 'client', header: t('client'), value: (p) => p.client?.name ?? '' },
-      { id: 'portfolio', header: t('portfolio'), value: (p) => pick(lang, p.portfolio) },
+      { id: 'name', header: t('exportName'), value: (p) => p.name },
+      { id: 'code', header: t('codeShort'), value: (p) => p.zohoCode ?? '' },
       { id: 'manager', header: t('manager'), value: (p) => pick(lang, p.manager) },
+      { id: 'portfolio', header: t('portfolio'), value: (p) => pick(lang, p.portfolio) },
+      { id: 'client', header: t('client'), value: (p) => p.client?.name ?? '' },
       { id: 'start', header: t('start'), value: (p) => p.startDate ?? '' },
       { id: 'end', header: t('end'), value: (p) => p.endDate ?? '' },
       { id: 'stage', header: t('stage'), value: (p) => stage(p.stage) },

@@ -65,7 +65,7 @@ describe('The stage lists page (FR-260)', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'بند جديد' }));
     const dialog = await screen.findByRole('dialog');
     expect(within(dialog).getAllByText(/المرحلة/).length).toBeGreaterThan(0);
-    expect(within(dialog).getByPlaceholderText('مثال: رفع ميثاق المشروع')).toBeInTheDocument();
+    expect(within(dialog).getByPlaceholderText('مثال: العقد مرفوع')).toBeInTheDocument();
     expect(within(dialog).getAllByText(/الربط بشيء داخل المشروع/).length).toBeGreaterThan(0);
     expect(within(dialog).getByRole('button', { name: 'حفظ' })).toBeDisabled();
   });
@@ -75,7 +75,7 @@ describe('The stage lists page (FR-260)', () => {
     const card = (await screen.findByRole('region', { name: '1. التأسيس' })) as HTMLElement;
     expect(within(card).getByText('1 بند')).toBeInTheDocument();
     expect(within(card).getByText('ملف مرفوع: ميثاق المشروع')).toBeInTheDocument();
-    expect(within(screen.getByRole('region', { name: '2. التخطيط' })).getByText('شرط من المنصة: الخطة فيها مخرج واحد على الأقل')).toBeInTheDocument();
+    expect(within(screen.getByRole('region', { name: '2. التخطيط' })).getByText('الخطة فيها مخرج واحد على الأقل')).toBeInTheDocument();
     expect(within(screen.getByRole('region', { name: '3. التنفيذ' })).getByText('بلا ربط')).toBeInTheDocument();
     expect(screen.getByRole('region', { name: '5. الإغلاق' })).toBeInTheDocument();
   });
@@ -87,6 +87,8 @@ describe('The stage lists page (FR-260)', () => {
     expect(within(card).getAllByRole('listitem')).toHaveLength(5);
     fireEvent.click(within(card).getByRole('button', { name: 'عرض المزيد (3)' }));
     expect(within(card).getAllByRole('listitem')).toHaveLength(8);
+    fireEvent.click(within(card).getByRole('button', { name: 'عرض أقل' }));
+    expect(within(card).getAllByRole('listitem')).toHaveLength(5);
   });
 
   it('opens the item from its card and puts the item name before the stage in the dialog', async () => {
@@ -96,7 +98,7 @@ describe('The stage lists page (FR-260)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'إغلاق' }));
     fireEvent.click(await screen.findByRole('button', { name: 'بند جديد' }));
     const dialog = await screen.findByRole('dialog', { name: 'بند جديد في قائمة مرحلة' });
-    const [name, stage, link] = ['البند', 'المرحلة', 'الربط بشيء داخل المشروع'].map((text) => within(dialog).getAllByText((c) => c.replace(' *', '') === text)[0] as HTMLElement) as [HTMLElement, HTMLElement, HTMLElement];
+    const [name, stage, link] = ['اسم البند', 'المرحلة', 'الربط بشيء داخل المشروع'].map((text) => within(dialog).getAllByText((c) => c.replace(' *', '') === text)[0] as HTMLElement) as [HTMLElement, HTMLElement, HTMLElement];
     expect(name.compareDocumentPosition(stage) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(stage.compareDocumentPosition(link) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });

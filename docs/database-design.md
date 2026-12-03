@@ -1636,6 +1636,17 @@ erDiagram
     smallint stage "0..4"
     timestamptz deleted_at
   }
+  project_contracts {
+    uuid id PK
+    uuid project_id FK,UK "one contract per project"
+    varchar contract_no
+    date signed_on
+    numeric value "before tax, locked once it exists"
+    numeric vat_percent "default 15"
+    varchar party
+    varchar our_role "solo, lead_partner or partner"
+  }
+  projects ||--o| project_contracts : "has"
   portfolios ||--o{ projects : "gathers"
   clients ||--o{ projects : "owns"
   users ||--o{ projects : "manages"
@@ -1857,6 +1868,7 @@ erDiagram
 | `portfolios` | The organization units designated as portfolios (FR-263): `org_node_id` (unique among the live rows). The portfolio's name, path and head come from the unit itself, so nothing is copied here. Ending a designation soft-deletes the row. |
 | `portfolio_extra_managers` | People added as manager or operations manager of one portfolio (FR-263): `portfolio_id`, `user_id` (unique together) and `role`. They take that role's permissions on the portfolio and its projects; their title in the organization does not change. |
 | `projects` | The projects (FR-264): `name`, an optional unique `zoho_code`, the manager (a user), the `portfolio_id` and `client_id` (restricted: a portfolio or client with projects is not removed), the planned `start_date` and `end_date` and the `stage` (0 setup … 4 closing). Phase 1 holds only this; the interior of a project (contract, plan, budget…) comes with phase 2. |
+| `project_contracts` | The contract of a project (FR-264), written from the optional «Contract details» box of the project form and edited later in the phase-2 tab «Payments and contract»: one row per project (`project_id` unique, removed with the project), `contract_no`, `signed_on`, `value` before tax (numeric 14,2; once the row exists the API refuses to change it, `PROJECT_CONTRACT_VALUE_LOCKED`: it moves only by an approved change request), `vat_percent` (default 15), `party` and `our_role` (`solo`, `lead_partner`, `partner`). The number and the value are given together or not at all. |
 | `project_roles` | The team roles granted per project to members (FR-262): `name` (unique among the live rows, compared without case or edge spaces) and `is_system` (the eight roles seeded once: they can be renamed but never deleted). A role held by a project member cannot be deleted (checked through a port until the project team exists). |
 | `project_role_keys` | The team keys of a role (FR-262): one row per (`role_id`, `permission_key`). Empty in phase 1: the keys are generated from the sections of a project in phase 2. Deleted with its role. |
 | `expense_categories` | The expense catalog shared by every project (FR-261), one table for the three levels: `parent_id` (self FK; null for a stamp), `level` (1 stamp, 2 group, 3 item; fixed when created), `name` (unique among the live siblings: per parent, and among the stamps), `seq` (position among the siblings, never reused after a delete) and `code` (`1`, `1.3`, `1.3.2`, unique, built from the parent's code and `seq`; shown in the export only). Seeded once with the owner's 3 stamps, 31 groups and 70 items. A group with no items is itself selectable. |

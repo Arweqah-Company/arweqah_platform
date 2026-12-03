@@ -37,9 +37,9 @@ function StageFields({ form, setForm }: { form: Form; setForm: (f: Form) => void
   const options = useLinkOptions(form.linkKind);
   return (
     <>
-      <FormField label={`${t('name')} *`} error={name.error}>{(p) => <Input {...p} placeholder={t('namePlaceholder')} onBlur={name.onBlur} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />}</FormField>
+      <FormField label={`${t('itemName')} *`} error={name.error}>{(p) => <Input {...p} placeholder={t('namePlaceholder')} onBlur={name.onBlur} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />}</FormField>
       <FormField label={`${t('stage')} *`}>{(p) => <Combobox {...p} label={t('stage')} value={form.stage === null ? '' : String(form.stage)} onChange={(v) => v !== null && setForm({ ...form, stage: Number(v) })} options={PROJECT_STAGES.map((s) => ({ value: String(s.number), label: stageName(s.number) }))} placeholder={t('stagePlaceholder')} />}</FormField>
-      <FormField label={t('linkKind')} hint={t('linkHint')}>{(p) => <Combobox {...p} label={t('linkKind')} value={form.linkKind} onChange={(v) => v !== null && setForm({ ...form, linkKind: v as StageLinkKind, linkRef: '' })} options={STAGE_LINK_KINDS.map((k) => ({ value: k, label: t(`kind.${k}`) }))} />}</FormField>
+      <FormField label={t('linkKind')} hint={t('linkHint')}>{(p) => <Combobox {...p} label={t('linkKind')} value={form.linkKind} onChange={(v) => v !== null && setForm({ ...form, linkKind: v as StageLinkKind, linkRef: '' })} options={STAGE_LINK_KINDS.map((k) => ({ value: k, label: t(`kindOption.${k}`) }))} />}</FormField>
       {form.linkKind !== 'none' && <FormField label={`${t(form.linkKind === 'document' ? 'documentLabel' : 'conditionLabel')} *`}>{(p) => <Combobox {...p} label={t('link')} value={form.linkRef} onChange={(v) => setForm({ ...form, linkRef: v ?? '' })} options={options} placeholder={t('linkPlaceholder')} />}</FormField>}
     </>
   );

@@ -36,6 +36,6 @@ test.describe('Project roles: the team roles granted per project (FR-262)', () =
 
     await page.getByRole('button', { name: `حذف ${name} 2` }).click();
     await page.getByRole('dialog').getByRole('button', { name: 'حذف' }).click();
-    await expect(page.getByText('حُذف الدور.')).toBeVisible();
+    await expect(page.getByText('تم الحذف')).toBeVisible();
   });
 });

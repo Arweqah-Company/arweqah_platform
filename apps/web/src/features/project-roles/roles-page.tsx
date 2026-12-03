@@ -1,5 +1,6 @@
-import { CorePermission } from '@arweqah-platform/shared';
+import { CorePermission, type ProjectRoleDto } from '@arweqah-platform/shared';
 import { Plus, Users } from 'lucide-react';
+import type { TFunction } from 'i18next';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Can } from '@/core/permissions/can';
@@ -11,6 +12,9 @@ import { RoleKeysCard } from './role-keys-card';
 import { RolesDialogs, type RoleDialogState } from './roles-dialogs';
 import { RolesExport } from './roles-export';
 import { narrowRoles, RolesList } from './roles-list';
+
+/** The sentence under the title; the number of generated keys joins it once there are any. */
+const pageDescription = (t: TFunction<'project-roles'>, roles?: ProjectRoleDto[]) => (roles?.[0]?.keyTotal ? `${t('description')} ${t('descriptionKeys', { count: roles[0].keyTotal })}` : t('description'));
 
 /** The team roles granted per project: the list of roles on one side, the keys of the selected role on the other. */
 export function RolesPage() {
@@ -24,7 +28,7 @@ export function RolesPage() {
   const selected = roles.data?.find((r) => r.id === picked) ?? rows?.[0];
   return (
     <>
-      <PageHeader title={t('title')} description={t('description')} actions={<Can permission={CorePermission.ProjectRolesCreate}><Button onClick={() => setOpen({ kind: 'edit', role: null })}><Plus className="size-4" aria-hidden />{t('add')}</Button></Can>} />
+      <PageHeader title={t('title')} description={pageDescription(t, roles.data)} actions={<Can permission={CorePermission.ProjectRolesCreate}><Button onClick={() => setOpen({ kind: 'edit', role: null })}><Plus className="size-4" aria-hidden />{t('add')}</Button></Can>} />
       <div className="flex flex-col gap-4">
         <ListToolbar listKey="project-roles" {...list.toolbar({ label: t('searchLabel'), placeholder: t('searchPlaceholder') }, [], false)} actions={<RolesExport rows={rows ?? []} />} />
         {roles.error && <p role="alert" className="text-danger-text">{errorMessage(tc, roles.error)}</p>}

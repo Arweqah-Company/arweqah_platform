@@ -1,4 +1,5 @@
 import type { PortfolioDto, PortfolioManagerDto, PortfolioManagerRole } from '@arweqah-platform/shared';
+import i18next from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { usePermissions } from '@/core/permissions/can';
 import type { ExportColumn } from '@/shared/data-exchange/types';
@@ -13,8 +14,11 @@ export function usePortfolioName(): (p: PortfolioDto) => string {
   return (p) => (i18n.language === 'ar' ? p.nameAr : p.nameEn) || p.nameAr;
 }
 
+/** What sits between names in a list of names (the Arabic comma on an Arabic screen). */
+export const listSeparator = () => i18next.t('listSeparator', { ns: 'portfolios' });
+
 export const managersOf = (p: PortfolioDto, role: PortfolioManagerRole): PortfolioManagerDto[] => p.managers.filter((m) => m.role === role);
-const names = (list: PortfolioManagerDto[]) => list.map((m) => m.name).join(', ') || '—';
+const names = (list: PortfolioManagerDto[]) => list.map((m) => m.name).join(listSeparator()) || '—';
 const managerKey = (m: PortfolioManagerDto) => m.userId ?? m.employeeId ?? m.name;
 
 /** The filter of the list: the portfolio head (every person who manages one). */
@@ -40,7 +44,7 @@ export function usePortfolioColumns(): { columns: Column<PortfolioDto>[]; export
       { id: 'head', header: t('head'), cell: (p) => <span className="text-muted">{names(managersOf(p, 'manager'))}</span> },
       { id: 'operations', header: t('operations'), cell: (p) => <span className="text-muted">{names(managersOf(p, 'operations'))}</span> },
       { id: 'projects', header: t('projects'), cell: (p) => <span dir="ltr">{num((x) => x.stats.projects)(p)}</span> },
-      { id: 'progress', header: t('progress'), cell: (p) => <span dir="ltr">{num((x) => x.stats.avgProgress, '%')(p)}</span> },
+      { id: 'progress', header: t('avgProgress'), cell: (p) => <span dir="ltr">{num((x) => x.stats.avgProgress, '%')(p)}</span> },
       { id: 'contracts', header: t('contracts'), cell: (p) => <span dir="ltr">{num((x) => x.stats.contractValue)(p)}</span> },
       { id: 'spent', header: t('spent'), cell: (p) => <span dir="ltr">{num((x) => x.stats.spent)(p)}</span> },
     ],
@@ -49,7 +53,7 @@ export function usePortfolioColumns(): { columns: Column<PortfolioDto>[]; export
       { id: 'head', header: t('head'), value: (p) => names(managersOf(p, 'manager')) },
       { id: 'operations', header: t('operations'), value: (p) => names(managersOf(p, 'operations')) },
       { id: 'projects', header: t('projects'), value: num((x) => x.stats.projects) },
-      { id: 'progress', header: t('progress'), value: num((x) => x.stats.avgProgress, '%') },
+      { id: 'progress', header: t('avgProgress'), value: num((x) => x.stats.avgProgress, '%') },
       { id: 'contracts', header: t('contracts'), value: num((x) => x.stats.contractValue) },
       { id: 'spent', header: t('spent'), value: num((x) => x.stats.spent) },
     ],

@@ -7,13 +7,19 @@
   "stage": "Stage",
   "stagePlaceholder": "Choose the stage",
   "name": "Item",
-  "namePlaceholder": "Example: Project charter uploaded",
+  "itemName": "Item name",
+  "namePlaceholder": "Example: Contract uploaded",
   "linkKind": "Link to something inside the project",
   "link": "Link",
   "linkHint": "A linked item cannot be marked complete before what it is linked to exists.",
   "documentLabel": "Document type",
   "conditionLabel": "Condition",
   "linkPlaceholder": "Choose",
+  "kindOption": {
+    "none": "No link",
+    "document": "Uploaded file under a document type",
+    "condition": "Platform condition"
+  },
   "kind": {
     "none": "No link",
     "document": "Uploaded file",
@@ -22,10 +28,10 @@
   "saved": "Item saved.",
   "added": "Item added.",
   "deleted": "Item deleted.",
-  "deleteTitle": "Delete the item?",
-  "deleteBody": "“{{name}}” will be deleted from its stage list.",
+  "deleteTitle": "Confirm deletion",
+  "deleteBody": "“{{name}}” will be deleted. This cannot be undone.",
   "searchLabel": "Search stage lists",
-  "searchPlaceholder": "Search by item, stage or link",
+  "searchPlaceholder": "Search by item name or link",
   "tour": {
     "stage-lists": {
       "title": "Stage lists",
@@ -41,9 +47,10 @@
   },
   "itemsCount": "{{count}} items",
   "stageEmpty": "No items in this stage.",
+  "showLess": "Show less",
   "showMore": "Show more ({{count}})",
   "line": {
     "document": "Uploaded file: {{name}}",
-    "condition": "Platform condition: {{name}}"
+    "condition": "{{name}}"
   }
 }

@@ -6,7 +6,7 @@ import { useNavigate } from 'react-router';
 import { Can, usePermissions } from '@/core/permissions/can';
 import { ExchangeButtons } from '@/shared/data-exchange/exchange-buttons';
 import { useListPage } from '@/shared/lib/use-list-page';
-import { Button, DataTable, ListToolbar, PageHeader } from '@/shared/ui';
+import { Alert, Button, DataTable, ListToolbar, PageHeader } from '@/shared/ui';
 import { usePortfolios } from './api';
 import { PortfolioCard } from './portfolio-card';
 import { narrowPortfolios, usePortfolioColumns, usePortfolioFilterFields, usePortfolioName } from './portfolio-list';
@@ -47,6 +47,7 @@ export function PortfoliosPage() {
         actions={(p) => <PortfolioRowActions portfolio={p} onOpen={setOpen} />}
         columns={columns}
       />
+      <Alert tone="info">{t('designateNote')}</Alert>
       <PortfoliosDialogs open={open} setOpen={setOpen} />
     </>
   );

@@ -53,17 +53,19 @@ describe('The document types page (FR-259)', () => {
     openPage([CorePermission.ProjectDocumentsView], many);
     await screen.findByText('وثيقة رقم 0');
     expect(screen.getAllByRole('row')).toHaveLength(15);
+    expect(screen.getByText('عرض 14 من 40')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /عرض المزيد/ }));
     await waitFor(() => expect(screen.getAllByRole('row')).toHaveLength(35));
     fireEvent.click(screen.getByRole('button', { name: /عرض المزيد/ }));
     await waitFor(() => expect(screen.getAllByRole('row')).toHaveLength(41));
     expect(screen.queryByRole('button', { name: /عرض المزيد/ })).not.toBeInTheDocument();
+    expect(screen.getByText('عرض 40 من 40')).toBeInTheDocument();
   });
 
   it('shows the page subtitle, not the name of the description column', async () => {
     openPage();
     await screen.findByText('ميثاق المشروع');
-    expect(screen.getByText('أنواع الوثائق التي تُرفع داخل كل مشروع.')).toBeInTheDocument();
+    expect(screen.getByText('أنواع الوثائق التي تُرفع داخل كل مشروع')).toBeInTheDocument();
   });
 
   it('searches by name, description or section', async () => {

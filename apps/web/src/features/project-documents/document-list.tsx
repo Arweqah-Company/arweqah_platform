@@ -34,14 +34,14 @@ export function useDocumentColumns(): { columns: Column<ProjectDocumentDto>[]; e
   const requiredText = (d: ProjectDocumentDto) => t(d.required ? 'requiredYes' : 'requiredNo');
   return {
     columns: [
-      { id: 'name', header: t('name'), cell: (d) => <span className="font-medium">{d.name}</span> },
+      { id: 'name', header: t('docName'), cell: (d) => <span className="font-medium">{d.name}</span> },
       { id: 'section', header: t('section'), cell: (d) => <span className="text-muted">{sectionName(d.mainSection)}</span> },
       { id: 'description', header: t('description'), cell: (d) => <span className="text-muted">{d.description ?? '—'}</span> },
       { id: 'required', header: t('required'), cell: (d) => <Badge tone={d.required ? 'warning' : 'neutral'}>{requiredText(d)}</Badge> },
     ],
     exportColumns: [
       { id: 'code', header: t('code'), value: (d) => d.code },
-      { id: 'name', header: t('name'), value: (d) => d.name },
+      { id: 'name', header: t('exportName'), value: (d) => d.name },
       { id: 'section', header: t('section'), value: (d) => sectionName(d.mainSection) },
       { id: 'description', header: t('description'), value: (d) => d.description ?? '' },
       { id: 'required', header: t('required'), value: requiredText },

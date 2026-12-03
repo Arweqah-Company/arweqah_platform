@@ -34,6 +34,7 @@ export function ProjectsPage() {
         view={list.view}
         toolbar={<ListToolbar listKey="projects" {...list.toolbar({ label: t('searchLabel'), placeholder: t('searchPlaceholder') }, fields)} actions={<ProjectsExchange rows={projects.data ?? []} />} />}
         rows={projects.data}
+        empty={t('emptyList')}
         isLoading={projects.isPending}
         error={projects.error}
         rowKey={(p) => p.id}
