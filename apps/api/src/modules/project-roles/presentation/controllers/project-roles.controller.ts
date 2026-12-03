@@ -6,7 +6,7 @@ import type { SessionUser } from '../../../../common/presentation/request-contex
 import { IdParam } from '../../../../common/presentation/zod-query';
 import { HiddenWithPage, RequirePermission } from '../../../../core/access/presentation/require-permission.decorator';
 import { ProjectRolesService } from '../../application/services/project-roles.service';
-import { ProjectRoleNameBody } from '../dtos/project-role.dtos';
+import { ProjectRoleKeysBody, ProjectRoleNameBody } from '../dtos/project-role.dtos';
 
 @ApiTags('project-roles')
 @Controller('project-roles')
@@ -30,6 +30,12 @@ export class ProjectRolesController {
   @RequirePermission(CorePermission.ProjectRolesRename)
   rename(@Param() { id }: IdParam, @Body() body: ProjectRoleNameBody, @CurrentUser() user: SessionUser): Promise<ProjectRoleDto> {
     return this.roles.rename(id, body.name, user.id);
+  }
+
+  @Put(':id/keys')
+  @RequirePermission(CorePermission.ProjectRolesSetKeys)
+  setKeys(@Param() { id }: IdParam, @Body() body: ProjectRoleKeysBody, @CurrentUser() user: SessionUser): Promise<ProjectRoleDto> {
+    return this.roles.setKeys(id, body.keys, user.id);
   }
 
   @Delete(':id')

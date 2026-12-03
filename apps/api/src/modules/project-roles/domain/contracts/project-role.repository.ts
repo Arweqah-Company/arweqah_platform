@@ -8,6 +8,8 @@ export abstract class ProjectRoleRepository {
   abstract nameTaken(name: string, exceptId?: string): Promise<boolean>;
   abstract insert(name: string, isSystem: boolean, tx: TransactionContext): Promise<string>;
   abstract rename(id: string, name: string, tx: TransactionContext): Promise<void>;
+  /** Replaces the whole set of team keys of the role. */
+  abstract setKeys(id: string, keys: string[], tx: TransactionContext): Promise<void>;
   abstract softDelete(id: string, tx: TransactionContext): Promise<void>;
   abstract count(): Promise<number>;
 }

@@ -92,5 +92,6 @@ export * from './performance/notices';
 export * from './performance/picks';
 export * from './notices/schemas';
 export * from './notices/dto';
+export * from './project-roles/catalog';
 export * from './project-roles/schemas';
 export * from './expense-items/schemas';

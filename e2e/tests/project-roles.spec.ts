@@ -14,7 +14,7 @@ test.describe('Project roles: the team roles granted per project (FR-262)', () =
     await page.goto('/projects/roles');
     await expect(page.getByRole('heading', { level: 1, name: 'الأدوار والصلاحيات' })).toBeVisible();
     await expect(page.getByText('مدير مشروع').first()).toBeVisible();
-    await expect(page.getByText('تظهر المفاتيح مع بناء أقسام المشروع')).toBeVisible();
+    await expect(page.getByText('projects.plan.view', { exact: true })).toBeAttached();
     await new Screen(page).expectNoSeriousA11yIssues();
     // On a phone the table is cards (no rows): the page and its accessibility are checked there, the add / edit / delete journey on the desktop.
     if (testInfo.project.name === 'mobile') return;
@@ -26,7 +26,16 @@ test.describe('Project roles: the team roles granted per project (FR-262)', () =
     await dialog.getByRole('button', { name: 'حفظ' }).click();
     await expect(page.getByText('أُضيف الدور.')).toBeVisible();
     await expect(page.getByRole('heading', { name: `مفاتيح «${name}»` })).toBeVisible();
-    await expect(page.getByText('0 أعضاء · 0/0').first()).toBeVisible();
+    await expect(page.getByText('0 أعضاء · 0/191').first()).toBeVisible();
+
+    await page.getByRole('searchbox', { name: 'بحث في المفاتيح' }).fill('projects.plan.view');
+    const row = page.locator('label', { hasText: 'projects.plan.view' }).first();
+    await row.getByRole('checkbox').click();
+    await expect(row.getByRole('checkbox')).toBeChecked();
+    await expect(page.getByText('1 أعضاء · 1/191').or(page.getByText('0 أعضاء · 1/191')).first()).toBeVisible();
+    await page.getByRole('button', { name: 'مسح الكل' }).click();
+    await expect(page.getByText('0 أعضاء · 0/191').first()).toBeVisible();
+    await page.getByRole('searchbox', { name: 'بحث في المفاتيح' }).fill('');
 
     await page.getByRole('button', { name: `تعديل ${name}` }).click();
     const edit = page.getByRole('dialog', { name: 'تغيير اسم الدور' });

@@ -24,8 +24,19 @@
   "keysOf": "Keys of «{{name}}»",
   "scopeNote": "These are the team keys inside a project. The permissions given to employees from the platform are set on the permissions page in System administration.",
   "openPermissions": "Open the permissions page",
-  "keysEmptyTitle": "The keys appear as the sections of a project are built",
-  "keysEmptyBody": "A role's keys are generated from the sections of a project and are added to this card when they are built.",
+  "selectAll": "Select all",
+  "clearAll": "Clear all",
+  "keySearchLabel": "Search the keys",
+  "keySearchPlaceholder": "Search for a button, a list or a key",
+  "noKeyResult": "No results for the search.",
+  "kinds": {
+    "page": "Page",
+    "tab": "Tab",
+    "list": "List",
+    "button": "Button",
+    "field": "Field",
+    "section": "Section"
+  },
   "tour": {
     "project-roles": {
       "title": "Roles and permissions",

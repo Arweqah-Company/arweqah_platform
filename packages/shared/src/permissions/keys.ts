@@ -359,6 +359,7 @@ export const CorePermission = {
   ProjectRolesCreate: 'project_roles.create',
   ProjectRolesRename: 'project_roles.rename',
   ProjectRolesDelete: 'project_roles.delete',
+  ProjectRolesSetKeys: 'project_roles.set_keys',
   // The platform assistant (chat): opening it, talking to it, and the person's old conversations. What it does for a person always goes through the key of the action itself.
   AgentView: 'agent.view',
   AgentUse: 'agent.use',

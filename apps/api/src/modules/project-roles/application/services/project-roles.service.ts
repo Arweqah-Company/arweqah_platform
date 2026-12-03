@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
-import type { ProjectRoleDto } from '@arweqah-platform/shared';
+import { ALL_PROJECT_KEYS, type ProjectRoleDto } from '@arweqah-platform/shared';
 import { TransactionRunner } from '../../../../common/application/transaction-runner';
 import { NotFoundError } from '../../../../common/domain/domain-error';
 import { AUDIT_EVENT, type AuditEvent } from '../../../../core/audit/application/audit.events';
@@ -11,8 +11,8 @@ import type { ProjectRoleView } from '../../domain/types/project-role.types';
 import { PROJECT_ROLE_AUDIT } from '../messages/project-role.messages';
 import { toProjectRoleDto } from '../transformers/project-role.transformer';
 
-/** No team key exists in phase 1: the keys are generated from the sections of a project (phase 2). */
-const KEY_TOTAL = 0;
+/** How many team keys the catalog holds (generated from the sections of a project). */
+const KEY_TOTAL = ALL_PROJECT_KEYS.length;
 
 @Injectable()
 export class ProjectRolesService {
@@ -39,6 +39,15 @@ export class ProjectRolesService {
     if (await this.repo.nameTaken(name, id)) throw new ProjectRoleNameTakenError();
     await this.tx.run((tx) => this.repo.rename(id, name, tx));
     this.audit(actorId, PROJECT_ROLE_AUDIT.renamed, id, { from: current.name, name });
+    return this.toDto(await this.get(id));
+  }
+
+  /** Replaces the team keys of a role. The keys are checked against the catalog by the request schema. */
+  async setKeys(id: string, keys: string[], actorId: string): Promise<ProjectRoleDto> {
+    const current = await this.get(id);
+    const unique = [...new Set(keys)];
+    await this.tx.run((tx) => this.repo.setKeys(id, unique, tx));
+    this.audit(actorId, PROJECT_ROLE_AUDIT.keysSet, id, { name: current.name, from: current.keys.length, to: unique.length });
     return this.toDto(await this.get(id));
   }
 

@@ -1,6 +1,6 @@
 ## Roles and permissions
 
-The roles given to the members of every project (eight seeded roles). The access scope and the keys of the module's pages are set on the permissions page in System administration. The **keys matrix of each role** (keys generated from the sections of a project) comes in phase 2 with the building of those sections; until then the keys card shows «The keys appear as the sections of a project are built».
+The roles given to the members of every project (eight seeded roles). The access scope and the keys of the module's pages are set on the permissions page in System administration. The **keys of each role** (191 keys, one for every page, tab, list, button, field and section inside a project) are shown in the «Keys of the role» card grouped by section, and you set there what the role can do inside the project.
 
 ![Roles and permissions](../images/en/42-project-roles.png)
 
@@ -16,8 +16,9 @@ The roles given to the members of every project (eight seeded roles). The access
 | New role | Adds a role with a name never repeated | `project_roles.create` |
 | Rename | Changes the role's name (seeded ones included) | `project_roles.rename` |
 | Delete | Deletes the role after confirmation; a seeded role and a role held by members are not deleted | `project_roles.delete` |
+| Set the keys of a role | Ticks or unticks a key and it is saved at once; «Select all» and «Clear all» change the whole set | `project_roles.set_keys` |
 
-Choose a role in the list to see its keys card, which notes that these are the team keys inside a project, and has an «Open the permissions page» link for whoever can view that page. Search by role name. No import, and export follows the view key.
+Choose a role in the list to see its keys card: the title «Keys of «role»», the «Select all» and «Clear all» buttons, a search box («Search for a button, a list or a key») that matches the label, the code or the section and opens the matching sections (nothing found: «No results for the search.»), a note that these are the team keys inside a project with an «Open the permissions page» link for whoever can view that page, then the twelve collapsed sections, each with a «ticked/all» badge and each key with its name, its kind (page, tab, list, button, field, section) and its code such as `projects.plan.view`. Without `project_roles.set_keys` you see the keys but cannot change them. The eight seeded roles come with their default keys, which you can change here. Search the list by role name. No import, and export follows the view key.
 
 ### Fields
 
@@ -37,7 +38,7 @@ The «New role» window carries a notice: «The keys are set after saving, from 
 
 - A role name is never repeated.
 - A seeded role and a role held by members are not deleted.
-- The keys of each role are set in phase 2, after the sections of a project are built.
+- The keys are saved with the role and are checked on the project screens when they are built (phase 2); every feature that adds a button, list or tab inside a project adds its key here.
 
 ### Tips
 
