@@ -36,6 +36,11 @@ export class ProjectsService {
     return dtos.filter((d) => matchesProject(d, q) && (!health || d.health === health));
   }
 
+  /** One project for its page (the hero and the details); unknown or deleted = 404. */
+  details(id: string): Promise<ProjectDto> {
+    return this.get(id);
+  }
+
   async options(): Promise<ProjectOptionsDto> {
     const [clients, portfolios, rows] = await Promise.all([this.clients.options(), this.portfolios.options(), this.repo.list({})]);
     const ids = [...new Set(rows.flatMap((r) => (r.managerUserId ? [r.managerUserId] : [])))];

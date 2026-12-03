@@ -22,3 +22,6 @@ function useProjectMutation<TIn, TOut>(fn: (input: TIn) => Promise<TOut>) {
 
 export const useSaveProject = () => useProjectMutation(({ id, ...input }: UpsertProjectInput & { id?: string }) => (id ? apiClient.put<ProjectDto>(`/projects/${id}`, input) : apiClient.post<ProjectDto>('/projects', input)));
 export const useDeleteProject = () => useProjectMutation((id: string) => apiClient.delete(`/projects/${id}`));
+
+/** One project for its page (the hero and the details). */
+export const useProject = (id: string | undefined) => useQuery({ queryKey: ['projects', 'one', id], enabled: !!id, queryFn: () => apiClient.get<ProjectDto>(`/projects/${id}`) });

@@ -32,6 +32,12 @@ export class ProjectsController {
     return this.projects.searchPeople(q);
   }
 
+  @Get(':id')
+  @RequirePermission(CorePermission.ProjectsOverviewView)
+  details(@Param() { id }: IdParam): Promise<ProjectDto> {
+    return this.projects.details(id);
+  }
+
   @Post()
   @RequirePermission(CorePermission.ProjectsCreate)
   create(@Body() body: ProjectBody, @CurrentUser() user: SessionUser): Promise<ProjectDto> {

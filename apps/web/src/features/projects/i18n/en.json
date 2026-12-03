@@ -74,5 +74,41 @@
   "codeShort": "Code",
   "emptyList": "No projects match the search. Change the filter or create a project.",
   "exportName": "Project name",
-  "project": "Project"
+  "project": "Project",
+  "shell": {
+    "back": "All projects",
+    "tabsLabel": "Project sections",
+    "notFound": "The project does not exist or is outside your scope.",
+    "linkCreate": "Create the owner link",
+    "linkSoon": "Coming soon: built with the owner portal",
+    "progressLine": "Progress {{progress}}% · planned {{planned}}%",
+    "open": "Open the project",
+    "tab": {
+      "overview": "Overview",
+      "plan": "Plan",
+      "requests": "Requests",
+      "files": "Files",
+      "payments": "Payments and contract",
+      "costs": "Costs and spending",
+      "reports": "Reports",
+      "chat": "Conversations",
+      "stake": "Stakeholders",
+      "settings": "Settings"
+    }
+  },
+  "settings": {
+    "title": "Settings",
+    "detailsTitle": "Project details",
+    "edit": "Edit",
+    "fromTo": "From / to",
+    "tab": {
+      "team": "Team and roles",
+      "stages": "Stages and lists",
+      "invoice": "Billing path",
+      "owner": "Owner",
+      "log": "Project log",
+      "deleted": "Deleted items",
+      "details": "Project details"
+    }
+  }
 }

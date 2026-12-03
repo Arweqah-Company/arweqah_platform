@@ -51,12 +51,16 @@ describe('The projects page (FR-264)', () => {
     expect(within(row).getByText('التخطيط').className).toMatch(/petrol/);
   });
 
-  it('opens the details window from the view icon of the row', async () => {
+  it('FR-265: the view icon (which opens the project page) is shown only with the overview key; without it the row opens the details window', async () => {
     openPage();
+    fireEvent.click(await screen.findByText('مشروع التمكين'));
+    expect(within(await screen.findByRole('dialog')).getByText('Z-1')).toBeInTheDocument();
+  });
+
+  it('FR-265: with the overview key the row has the view icon that opens the project', async () => {
+    openPage([CorePermission.ProjectsView, CorePermission.ProjectsOverviewView]);
     await screen.findByText('مشروع التمكين');
-    fireEvent.click(screen.getByRole('button', { name: 'عرض' }));
-    const dialog = await screen.findByRole('dialog');
-    expect(within(dialog).getByText('Z-1')).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'عرض' })).toBeInTheDocument();
   });
 
   it('shows an at-risk project with the warning tone in its details window, as the list does', async () => {

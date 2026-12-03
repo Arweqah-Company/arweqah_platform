@@ -1,0 +1,27 @@
+import { CorePermission, type CorePermissionKey } from '@arweqah-platform/shared';
+
+/** The twelve sections of a project in the artifact's order. `built` is false for a section a later release builds, and for the two the owner postponed (records, targets): an unbuilt section is not listed in the tab bar. */
+export interface ProjectTab {
+  id: string;
+  labelKey: string;
+  built: boolean;
+  /** The platform key that lets a person read the page («view» = read only); the settings page has none. */
+  permission?: CorePermissionKey;
+  /** Overview and settings are always shown; the rest can be hidden for one project. */
+  fixed?: boolean;
+}
+
+export const PROJECT_TABS: ProjectTab[] = [
+  { id: 'overview', labelKey: 'tab.overview', built: true, permission: CorePermission.ProjectsOverviewView, fixed: true },
+  { id: 'plan', labelKey: 'tab.plan', built: false },
+  { id: 'requests', labelKey: 'tab.requests', built: false },
+  { id: 'files', labelKey: 'tab.files', built: false, permission: CorePermission.ProjectsFilesView },
+  { id: 'payments', labelKey: 'tab.payments', built: false },
+  { id: 'costs', labelKey: 'tab.costs', built: false },
+  { id: 'reports', labelKey: 'tab.reports', built: false },
+  { id: 'chat', labelKey: 'tab.chat', built: false },
+  { id: 'stake', labelKey: 'tab.stake', built: false, permission: CorePermission.ProjectsStakeholdersView },
+  { id: 'settings', labelKey: 'tab.settings', built: true, fixed: true },
+];
+
+export const DEFAULT_TAB = 'overview';
