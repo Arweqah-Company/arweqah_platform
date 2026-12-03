@@ -8,6 +8,9 @@ export interface ProjectNames {
   managers: Map<string, { nameAr: string; nameEn: string }>;
 }
 
+const toContractDto = (c: ProjectContractView | undefined): ProjectDto['contract'] =>
+  c ? { contractNo: c.contractNo, signedOn: c.signedOn, value: c.value, vatPercent: c.vatPercent, party: c.party, ourRole: c.ourRole } : null;
+
 /** Progress and plan are zero until the project interior exists (phase 2), so every project is «on track». */
 export function toProjectDto(p: ProjectView, names: ProjectNames): ProjectDto {
   const client = p.clientId ? names.clients.get(p.clientId) : undefined;
@@ -23,7 +26,7 @@ export function toProjectDto(p: ProjectView, names: ProjectNames): ProjectDto {
     manager: p.managerUserId && manager ? { userId: p.managerUserId, ...manager } : null,
     startDate: p.startDate,
     endDate: p.endDate,
-    contract: contract ? { contractNo: contract.contractNo, signedOn: contract.signedOn, value: contract.value, vatPercent: contract.vatPercent, party: contract.party, ourRole: contract.ourRole } : null,
+    contract: toContractDto(contract),
     stage: p.stage,
     progress: 0,
     planned: 0,

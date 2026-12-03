@@ -74,7 +74,7 @@ describe('The portfolios page (FR-263)', () => {
     const link = await screen.findByRole('link', { name: 'محفظة التمكين' });
     const card = link.closest('li') as HTMLElement;
     expect(within(card).getByText('محفظة')).toBeInTheDocument();
-    expect(within(card).getByText('40% مقابل 50%')).toBeInTheDocument();
+    expect(within(card).getByText(/40%.*مقابل.*50%/)).toBeInTheDocument();
     expect(within(card).getByText('1,000')).toBeInTheDocument();
     expect(within(card).getByRole('img', { name: 'حالة المشاريع: في المسار: 1, في خطر: 1, خارج المسار: 1' })).toBeInTheDocument();
     expect(within(card).getByText('مديرون إضافيون: نور حسن')).toBeInTheDocument();

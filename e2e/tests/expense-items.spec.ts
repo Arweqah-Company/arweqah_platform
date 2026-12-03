@@ -24,16 +24,16 @@ test.describe('Expense items: the catalog of stamps, groups and items (FR-261)',
     await expect(page.getByText('يُختار مباشرة').first()).toBeVisible();
 
     await page.getByRole('button', { name: 'طابع جديد' }).click();
-    const dialog = page.getByRole('dialog', { name: 'طابع جديد' });
+    const dialog = page.getByRole('dialog', { name: 'إضافة طابع' });
     await expect(dialog.getByRole('button', { name: 'حفظ' })).toBeDisabled();
     await dialog.getByLabel('الاسم *').fill(stamp);
     await dialog.getByRole('button', { name: 'حفظ' }).click();
-    await expect(page.getByText('تمت الإضافة.')).toBeVisible();
+    await expect(page.getByText('أُضيف', { exact: true })).toBeVisible();
 
     await page.getByRole('searchbox', { name: 'بحث في أسماء البنود' }).fill(stamp);
     const row = page.getByRole('row', { name: new RegExp(stamp) });
     await row.getByRole('button', { name: 'إضافة مجموعة' }).click();
-    const group = page.getByRole('dialog', { name: 'مجموعة جديدة' });
+    const group = page.getByRole('dialog', { name: 'إضافة مجموعة' });
     await group.getByLabel('الاسم *').fill('مجموعة تجريبية');
     await group.getByRole('button', { name: 'حفظ' }).click();
 

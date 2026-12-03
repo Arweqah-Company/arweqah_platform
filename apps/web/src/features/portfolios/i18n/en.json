@@ -65,7 +65,7 @@
     }
   },
   "badge": "Portfolio",
-  "progressVsPlan": "{{progress}}% vs {{planned}}%",
+  "progressVsPlan": "{{progress}} vs {{planned}}",
   "extraManagers": "Additional managers: {{names}}",
   "healthTitle": "Projects health",
   "lateProjects": "Behind plan by more than 10 points: {{count}}",

@@ -17,6 +17,9 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
 }
 
 /** One portfolio as a card: name, heads, the numbers (for a person with the numbers key) and the health bar. The name opens the portfolio. */
+/** A percentage kept in one piece inside Arabic text (an LTR isolate, so the sign stays beside its number). */
+const ltrPercent = (n: number) => `\u2066${formatNumber(n)}%\u2069`;
+
 export function PortfolioCard({ portfolio: p, onOpen }: { portfolio: PortfolioDto; onOpen: (state: PortfolioDialogState) => void }) {
   const { t } = useTranslation('portfolios');
   const { can } = usePermissions();
@@ -37,7 +40,7 @@ export function PortfolioCard({ portfolio: p, onOpen }: { portfolio: PortfolioDt
         <Fact label={t('head')}>{joined(managersOf(p, 'manager').filter((m) => m.source === 'org').map((m) => m.name))}</Fact>
         <Fact label={t('operations')}>{joined(managersOf(p, 'operations').map((m) => m.name))}</Fact>
         <Fact label={t('projects')}>{num(stats?.projects)}</Fact>
-        <Fact label={t('avgProgress')}>{stats ? <span dir="ltr">{t('progressVsPlan', { progress: formatNumber(stats.avgProgress), planned: formatNumber(stats.avgPlanned) })}</span> : '—'}</Fact>
+        <Fact label={t('avgProgress')}>{stats ? <span>{t('progressVsPlan', { progress: ltrPercent(stats.avgProgress), planned: ltrPercent(stats.avgPlanned) })}</span> : '—'}</Fact>
         <Fact label={t('contracts')}>{num(stats?.contractValue)}</Fact>
         <Fact label={t('spent')}>{num(stats?.spent)}</Fact>
       </dl>

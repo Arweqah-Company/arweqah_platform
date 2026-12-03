@@ -65,7 +65,7 @@
     }
   },
   "badge": "محفظة",
-  "progressVsPlan": "{{progress}}% مقابل {{planned}}%",
+  "progressVsPlan": "{{progress}} مقابل {{planned}}",
   "extraManagers": "مديرون إضافيون: {{names}}",
   "healthTitle": "حالة المشاريع",
   "lateProjects": "{{count}} مشروع متأخر عن المخطط بأكثر من 10 نقاط",
