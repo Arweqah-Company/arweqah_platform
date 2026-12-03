@@ -30,10 +30,10 @@ export function SectionsCard({ project }: { project: ProjectDto }) {
     <section className="flex flex-col gap-3 rounded-3xl border border-neutral-200 bg-white p-5 shadow-sm shadow-ink/5">
       <h2 className="text-lg font-bold">{t('details.sectionsTitle')}</h2>
       <p className="text-sm text-muted">{t('details.sectionsNote')}</p>
-      <ul className="grid gap-2 sm:grid-cols-2">
+      <ul className="flex flex-col">
         {HIDEABLE_PROJECT_SECTIONS.map((id) => (
           <li key={id}>
-            <div className="flex min-h-11 items-center justify-between gap-3 rounded-xl border border-neutral-200 px-3">
+            <div className="flex min-h-11 items-center justify-between gap-3 border-t border-neutral-200 px-1">
               <span>{label(id)}</span>
               <Switch label={label(id)} checked={!hidden.has(id)} disabled={!can(PROJECT_KEYS.sections) || save.isPending} onChange={(on) => toggle(id, on)} />
             </div>

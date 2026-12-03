@@ -83,7 +83,6 @@ test.describe('Inside a project: the page, the tabs, the team, the stages, the s
     await new Screen(page).expectNoSeriousA11yIssues();
     if (testInfo.project.name === 'mobile') return;
 
-    await page.locator('details').first().locator('summary').click();
     await page.getByRole('button', { name: 'إضافة ملف أو رابط' }).first().click();
     const dialog = page.getByRole('dialog');
     await dialog.getByLabel('أو رابط').fill('https://example.com/charter');

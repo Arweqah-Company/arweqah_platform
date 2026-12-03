@@ -88,9 +88,9 @@ function SectionFold({ section, rows, visible, filtering, openDocs, projectId, b
   const have = all.filter((r) => r.all.length > 0).length;
   const miss = all.filter((r) => r.d.required && r.all.length === 0).length;
   return (
-    <details open={filtering || undefined} className="overflow-hidden rounded-3xl border border-neutral-200 bg-white" data-section={section.number}>
+    <details open={filtering || section.number < 2} className="overflow-hidden rounded-3xl border border-neutral-200 bg-white" data-section={section.number}>
       <summary className="flex cursor-pointer items-center justify-between gap-3 px-4 py-3 font-bold">
-        <span>{String(section.number).padStart(2, '0')} - {section[lang]}</span>
+        <span>{section[lang]}</span>
         <span className="flex items-center gap-2">{miss > 0 && <Badge tone="warning">{t('files.missingShort', { n: miss })}</Badge>}<Badge tone="neutral">{filtering ? t('files.docCount', { n: docs.length }) : `${have}/${all.length}`}</Badge></span>
       </summary>
       {docs.map((r) => <DocumentRow key={r.d.code} projectId={projectId} document={r.d} shown={r.shown ?? []} total={r.all.length} filtering={filtering} open={openDocs.has(r.d.code) || (filtering && (r.shown?.length ?? 0) > 0)} by={by} onToggle={() => onToggle(r.d.code)} onAdd={() => onAdd(r.d)} onDelete={onDelete} />)}
@@ -104,7 +104,7 @@ const isFiltering = (term: string, v: Record<string, string | undefined>) => !!(
 function useFileFilterFields(people: string[], lang: 'ar' | 'en'): FilterField[] {
   const { t } = useTranslation('projects');
   return [
-    { id: 'main', label: t('files.filter.main'), type: 'select', options: PROJECT_DOCUMENT_SECTIONS.map((s) => ({ value: String(s.number), label: `${String(s.number).padStart(2, '0')} - ${s[lang]}` })) },
+    { id: 'main', label: t('files.filter.main'), type: 'select', options: PROJECT_DOCUMENT_SECTIONS.map((s) => ({ value: String(s.number), label: s[lang] })) },
     { id: 'status', label: t('files.filter.status'), type: 'select', options: ['miss', 'req', 'has', 'none'].map((v) => ({ value: v, label: t(`files.status.${v}`) })) },
     { id: 'by', label: t('files.filter.by'), type: 'select', options: people.map((p) => ({ value: p, label: p })) },
     { id: 'type', label: t('files.filter.type'), type: 'select', options: FILE_TYPES.map((v) => ({ value: v, label: t(`files.type.${v}`) })) },

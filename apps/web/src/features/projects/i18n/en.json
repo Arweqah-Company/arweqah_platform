@@ -97,7 +97,9 @@
       "reports": "Reports",
       "chat": "Conversations",
       "stake": "Stakeholders",
-      "settings": "Settings"
+      "settings": "Settings",
+      "records": "Records",
+      "targets": "Targets"
     }
   },
   "settings": {
