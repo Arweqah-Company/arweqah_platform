@@ -1,0 +1,85 @@
+import { Injectable } from '@nestjs/common';
+import { randomUUID } from 'node:crypto';
+import { projectKeyOf, type PlanDto, type PlanProgressInput, type SavePlanInput } from '@arweqah-platform/shared';
+import { TransactionRunner } from '../../../../common/application/transaction-runner';
+import { NotFoundError } from '../../../../common/domain/domain-error';
+import { todayInRiyadh } from '../../../../common/domain/riyadh-date';
+import { PeopleLookupService } from '../../../../core/access/application/people-lookup.service';
+import { ProjectMemberRepository } from '../../domain/contracts/project-member.repository';
+import { ProjectPlanRepository } from '../../domain/contracts/project-plan.repository';
+import { ProjectRepository } from '../../domain/contracts/project.repository';
+import { ProjectPlanAssigneeError, ProjectPlanInvalidError, ProjectPlanItemNotLeafError } from '../../domain/errors/project.errors';
+import { checkPlan, computeRows, isLeaf, parentIndexes } from '../../domain/rules/plan-tree';
+import type { PlanItemWrite } from '../../domain/types/project-plan.types';
+import { PROJECT_AUDIT, PROJECT_LOG } from '../messages/project.messages';
+import { ProjectAccessService } from './project-access.service';
+import { ProjectActivityService } from './project-activity.service';
+import { ProjectAuditService } from './project-audit.service';
+
+const KEY = { view: projectKeyOf('plan', 'view'), save: projectKeyOf('plan', 'save'), progress: projectKeyOf('plan', 'edit_progress') };
+
+/** The published plan of a project: reading it (rows numbered and totalled), saving a whole new version of it, and updating the progress of one item. Each is decided by the caller's team role in this project. */
+@Injectable()
+export class ProjectPlanService {
+  constructor(
+    private readonly repo: ProjectPlanRepository,
+    private readonly projects: ProjectRepository,
+    private readonly members: ProjectMemberRepository,
+    private readonly people: PeopleLookupService,
+    private readonly access: ProjectAccessService,
+    private readonly log: ProjectActivityService,
+    private readonly auditor: ProjectAuditService,
+    private readonly tx: TransactionRunner,
+  ) {}
+
+  async plan(projectId: string, actorId: string): Promise<PlanDto> {
+    await this.access.guard(projectId, actorId, KEY.view);
+    return this.present(projectId);
+  }
+
+  /** Saving replaces the plan: the structure is checked against the project's last level, a person in charge must be on the team, and what is not an item with nothing under it loses its dates and progress. */
+  async save(projectId: string, input: SavePlanInput, actorId: string): Promise<PlanDto> {
+    await this.access.guard(projectId, actorId, KEY.save);
+    const project = await this.projects.find(projectId);
+    if (!project) throw new NotFoundError('Project', projectId);
+    const problem = checkPlan(input.items, project.planLastLevel);
+    if (problem) throw new ProjectPlanInvalidError(problem.code, problem.row);
+    const team = new Set((await this.members.list(projectId)).map((m) => m.userId));
+    if (input.items.some((i) => i.assigneeUserId && !team.has(i.assigneeUserId))) throw new ProjectPlanAssigneeError();
+    const known = new Set((await this.repo.list(projectId)).map((i) => i.id));
+    const ids = input.items.map((i) => (i.id && known.has(i.id) ? i.id : randomUUID()));
+    const parents = parentIndexes(input.items);
+    const rows: PlanItemWrite[] = input.items.map((item, index) => {
+      const leaf = isLeaf(input.items, index);
+      return { id: ids[index] as string, parentId: parents[index] === null ? null : (ids[parents[index] as number] as string), seq: index, level: item.level, name: item.name, start: leaf ? item.start : null, end: leaf ? item.end : null, progress: leaf ? item.progress : 0, assigneeUserId: leaf ? item.assigneeUserId : null, milestone: leaf && item.milestone };
+    });
+    await this.tx.run(async (tx) => {
+      await this.repo.replace(projectId, rows, tx);
+      await this.log.record({ projectId, actorUserId: actorId, action: PROJECT_LOG.planSaved, params: { count: String(rows.length) } }, tx);
+    });
+    this.auditor.emit(actorId, PROJECT_AUDIT.planSaved, projectId, { rows: rows.length });
+    return this.present(projectId);
+  }
+
+  /** Progress of one item with nothing under it, outside the plan's edit mode; the change is in the project log with its old and new value. */
+  async setProgress(projectId: string, itemId: string, input: PlanProgressInput, actorId: string): Promise<PlanDto> {
+    await this.access.guard(projectId, actorId, KEY.progress);
+    const all = await this.repo.list(projectId);
+    const index = all.findIndex((i) => i.id === itemId);
+    if (index < 0) throw new NotFoundError('ProjectPlanItem', itemId);
+    const item = all[index];
+    if (!item || !isLeaf(all, index)) throw new ProjectPlanItemNotLeafError();
+    await this.tx.run(async (tx) => {
+      await this.repo.setProgress(itemId, input.progress, tx);
+      await this.log.record({ projectId, actorUserId: actorId, action: PROJECT_LOG.planProgress, params: { name: item.name, from: String(item.progress), to: String(input.progress) } }, tx);
+    });
+    this.auditor.emit(actorId, PROJECT_AUDIT.planProgress, projectId, { itemId, from: item.progress, to: input.progress });
+    return this.present(projectId);
+  }
+
+  private async present(projectId: string): Promise<PlanDto> {
+    const [project, items] = await Promise.all([this.projects.find(projectId), this.repo.list(projectId)]);
+    const people = await this.people.describe(items.flatMap((i) => (i.assigneeUserId ? [i.assigneeUserId] : [])));
+    return { lastLevel: project?.planLastLevel ?? 3, rows: computeRows(items, todayInRiyadh(), new Map([...people].map(([id, p]) => [id, { nameAr: p.nameAr, nameEn: p.nameEn }]))), today: todayInRiyadh() };
+  }
+}

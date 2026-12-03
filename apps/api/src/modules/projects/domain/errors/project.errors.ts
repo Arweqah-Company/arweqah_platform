@@ -125,3 +125,25 @@ export class ProjectRestoreConflictError extends ConflictError {
     super('Another stakeholder of the project now has this e-mail');
   }
 }
+
+export class ProjectPlanInvalidError extends BusinessRuleError {
+  override readonly code: string;
+  constructor(code: string, readonly row: number) {
+    super(`The plan cannot be saved: ${code} at row ${row + 1}`, { row: row + 1 });
+    this.code = code;
+  }
+}
+
+export class ProjectPlanAssigneeError extends BusinessRuleError {
+  override readonly code = 'PROJECT_PLAN_ASSIGNEE_NOT_MEMBER';
+  constructor() {
+    super('The person in charge must be a member of the project team');
+  }
+}
+
+export class ProjectPlanItemNotLeafError extends BusinessRuleError {
+  override readonly code = 'PROJECT_PLAN_ITEM_NOT_LEAF';
+  constructor() {
+    super('Only an item with nothing under it takes progress; a parent is calculated');
+  }
+}

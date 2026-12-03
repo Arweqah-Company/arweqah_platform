@@ -32,6 +32,7 @@ export * from './projects/stages';
 export * from './projects/stakeholders';
 export * from './projects/files';
 export * from './projects/settings';
+export * from './projects/plan';
 export * from './org/schemas';
 export * from './org/levels-and-rules';
 export * from './org/org-units';

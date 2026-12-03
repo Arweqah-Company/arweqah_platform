@@ -1,0 +1,11 @@
+import type { TransactionContext } from '../../../../common/domain/transaction-context';
+import type { PlanItemView, PlanItemWrite } from '../types/project-plan.types';
+
+export abstract class ProjectPlanRepository {
+  /** The plan in order. */
+  abstract list(projectId: string): Promise<PlanItemView[]>;
+  abstract find(projectId: string, itemId: string): Promise<PlanItemView | null>;
+  /** Replaces the plan with these rows: rows with a known id are updated, the others added, and the rows not named are removed. Parents are written before their children. */
+  abstract replace(projectId: string, items: PlanItemWrite[], tx: TransactionContext): Promise<void>;
+  abstract setProgress(itemId: string, progress: number, tx: TransactionContext): Promise<void>;
+}
