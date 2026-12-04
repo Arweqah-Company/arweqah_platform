@@ -21,6 +21,8 @@ export const PROJECT_AUDIT = {
   requiredChanged: 'project.document_required_changed',
   planSaved: 'project.plan_saved',
   planProgress: 'project.plan_progress_updated',
+  planDraftSaved: 'project.plan_draft_saved',
+  planDraftDeleted: 'project.plan_draft_deleted',
 } as const;
 
 /** Codes of the project log lines (the settings → project log tab); the web translates each with its params. */
@@ -49,4 +51,6 @@ export const PROJECT_LOG = {
   requiredOff: 'document_required_off',
   planSaved: 'plan_saved',
   planProgress: 'plan_progress_updated',
+  planDraftSaved: 'plan_draft_saved',
+  planDraftDeleted: 'plan_draft_deleted',
 } as const;

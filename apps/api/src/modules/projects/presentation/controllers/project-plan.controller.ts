@@ -1,6 +1,6 @@
-import { Body, Controller, Get, Param, Put } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, Param, Put } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
-import type { PlanDto } from '@arweqah-platform/shared';
+import type { PlanDraftDto, PlanDto } from '@arweqah-platform/shared';
 import { CurrentUser } from '../../../../common/presentation/current-user.decorator';
 import type { SessionUser } from '../../../../common/presentation/request-context';
 import { IdParam } from '../../../../common/presentation/zod-query';
@@ -26,6 +26,22 @@ export class ProjectPlanController {
   @Put()
   save(@Param() { id }: IdParam, @Body() body: SavePlanBody, @CurrentUser() user: SessionUser): Promise<PlanDto> {
     return this.plan.save(id, body, user.id);
+  }
+
+  @Get('draft')
+  draft(@Param() { id }: IdParam, @CurrentUser() user: SessionUser): Promise<PlanDraftDto | null> {
+    return this.plan.draft(id, user.id);
+  }
+
+  @Put('draft')
+  saveDraft(@Param() { id }: IdParam, @Body() body: SavePlanBody, @CurrentUser() user: SessionUser): Promise<PlanDraftDto | null> {
+    return this.plan.saveDraft(id, body, user.id);
+  }
+
+  @Delete('draft')
+  @HttpCode(204)
+  async deleteDraft(@Param() { id }: IdParam, @CurrentUser() user: SessionUser): Promise<void> {
+    await this.plan.deleteDraft(id, user.id);
   }
 
   @Put('items/:itemId/progress')

@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
-import { checkPlan, computeRows, isLeaf, parentIndexes, projectKeyOf, type PlanDto, type PlanProgressInput, type SavePlanInput } from '@arweqah-platform/shared';
+import { checkPlan, computeRows, isLeaf, parentIndexes, projectKeyOf, type PlanDraftDto, type PlanDto, type PlanProgressInput, type SavePlanInput } from '@arweqah-platform/shared';
 import { TransactionRunner } from '../../../../common/application/transaction-runner';
 import { NotFoundError } from '../../../../common/domain/domain-error';
 import { todayInRiyadh } from '../../../../common/domain/riyadh-date';
@@ -15,7 +15,7 @@ import { ProjectAccessService } from './project-access.service';
 import { ProjectActivityService } from './project-activity.service';
 import { ProjectAuditService } from './project-audit.service';
 
-const KEY = { view: projectKeyOf('plan', 'view'), save: projectKeyOf('plan', 'save'), progress: projectKeyOf('plan', 'edit_progress') };
+const KEY = { view: projectKeyOf('plan', 'view'), draft: projectKeyOf('plan', 'save_draft'), save: projectKeyOf('plan', 'save'), progress: projectKeyOf('plan', 'edit_progress') };
 
 /** The published plan of a project: reading it (rows numbered and totalled), saving a whole new version of it, and updating the progress of one item. Each is decided by the caller's team role in this project. */
 @Injectable()
@@ -54,10 +54,40 @@ export class ProjectPlanService {
     });
     await this.tx.run(async (tx) => {
       await this.repo.replace(projectId, rows, tx);
+      await this.repo.deleteDraft(projectId, tx);
       await this.log.record({ projectId, actorUserId: actorId, action: PROJECT_LOG.planSaved, params: { count: String(rows.length) } }, tx);
     });
     this.auditor.emit(actorId, PROJECT_AUDIT.planSaved, projectId, { rows: rows.length });
     return this.present(projectId);
+  }
+
+  /** The saved draft, or null. */
+  async draft(projectId: string, actorId: string): Promise<PlanDraftDto | null> {
+    await this.access.guard(projectId, actorId, KEY.draft);
+    const draft = await this.repo.draft(projectId);
+    if (!draft) return null;
+    const by = draft.savedBy ? (await this.people.describe([draft.savedBy])).get(draft.savedBy) : undefined;
+    return { items: draft.items as PlanDraftDto['items'], savedAt: draft.savedAt.toISOString(), savedByNameAr: by?.nameAr ?? null, savedByNameEn: by?.nameEn ?? null };
+  }
+
+  /** Saves a working copy without publishing it: the structure is not checked (a draft may be half done), only its shape and size. */
+  async saveDraft(projectId: string, input: SavePlanInput, actorId: string): Promise<PlanDraftDto | null> {
+    await this.access.guard(projectId, actorId, KEY.draft);
+    await this.tx.run(async (tx) => {
+      await this.repo.saveDraft(projectId, input.items, actorId, tx);
+      await this.log.record({ projectId, actorUserId: actorId, action: PROJECT_LOG.planDraftSaved, params: { count: String(input.items.length) } }, tx);
+    });
+    this.auditor.emit(actorId, PROJECT_AUDIT.planDraftSaved, projectId, { rows: input.items.length });
+    return this.draft(projectId, actorId);
+  }
+
+  async deleteDraft(projectId: string, actorId: string): Promise<void> {
+    await this.access.guard(projectId, actorId, KEY.draft);
+    await this.tx.run(async (tx) => {
+      await this.repo.deleteDraft(projectId, tx);
+      await this.log.record({ projectId, actorUserId: actorId, action: PROJECT_LOG.planDraftDeleted, params: {} }, tx);
+    });
+    this.auditor.emit(actorId, PROJECT_AUDIT.planDraftDeleted, projectId, {});
   }
 
   /** Progress of one item with nothing under it, outside the plan's edit mode; the change is in the project log with its old and new value. */

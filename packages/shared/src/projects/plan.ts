@@ -66,3 +66,11 @@ export interface PlanStoredItem {
   assigneeUserId: string | null;
   milestone: boolean;
 }
+
+/** The saved draft of the plan (null when there is none): the rows as the screen sent them, who saved it and when. */
+export interface PlanDraftDto {
+  items: PlanItemInput[];
+  savedAt: string;
+  savedByNameAr: string | null;
+  savedByNameEn: string | null;
+}

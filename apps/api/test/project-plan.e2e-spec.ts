@@ -85,10 +85,32 @@ describe('Project plan: the tree, the totals and the progress (FR-266)', () => {
     expect(log.find((l) => l.action === 'plan_progress_updated')?.params).toMatchObject({ name: 'كتابة المسودة', from: '40', to: '75' });
   });
 
+  it('FR-266: saves one draft without changing the published plan, reads it back with who saved it, and publishing deletes it', async () => {
+    const { agent, base } = await world();
+    expect((await agent.get(`${base}/plan/draft`).expect(200)).text).toBe('');
+    await agent.put(`${base}/plan`).send(PLAN).expect(200);
+    const half = { items: [row(0, 'مسودة غير مكتملة'), row(1, 'بلا تواريخ')] };
+    const saved = (await agent.put(`${base}/plan/draft`).send(half).expect(200)).body as { items: unknown[]; savedByNameAr: string | null };
+    expect(saved.items).toHaveLength(2);
+    expect(saved.savedByNameAr).not.toBeNull();
+    expect(((await agent.get(`${base}/plan`)).body as PlanDto).rows).toHaveLength(7);
+    await agent.put(`${base}/plan/draft`).send({ items: [row(0, 'الثانية')] }).expect(200);
+    expect(((await agent.get(`${base}/plan/draft`)).body as { items: unknown[] }).items).toHaveLength(1);
+    await agent.put(`${base}/plan/draft`).send({ items: [{ ...row(0, 'x'), extra: 1 }] }).expect(400);
+    await agent.put(`${base}/plan`).send(PLAN).expect(200);
+    expect((await agent.get(`${base}/plan/draft`).expect(200)).text).toBe('');
+    await agent.put(`${base}/plan/draft`).send(half).expect(200);
+    await agent.delete(`${base}/plan/draft`).expect(204);
+    expect((await agent.get(`${base}/plan/draft`).expect(200)).text).toBe('');
+  });
+
   it('FR-266: someone who is not on the team gets 403 on every plan route; an unknown project is 404', async () => {
     const { maker, base, agent } = await world();
     await maker.get(`${base}/plan`).expect(403);
     await maker.put(`${base}/plan`).send({ items: [] }).expect(403);
+    await maker.get(`${base}/plan/draft`).expect(403);
+    await maker.put(`${base}/plan/draft`).send({ items: [] }).expect(403);
+    await maker.delete(`${base}/plan/draft`).expect(403);
     await maker.put(`${base}/plan/items/${UNKNOWN}/progress`).send({ progress: 5 }).expect(403);
     await agent.get(`/api/projects/${UNKNOWN}/plan`).expect(404);
   });
