@@ -47,7 +47,7 @@ export function PortfoliosPage() {
         actions={(p) => <PortfolioRowActions portfolio={p} onOpen={setOpen} />}
         columns={columns}
       />
-      <Alert tone="info">{t('designateNote')}</Alert>
+      <div className="mt-4"><Alert tone="info">{t('designateNote')}</Alert></div>
       <PortfoliosDialogs open={open} setOpen={setOpen} />
     </>
   );
