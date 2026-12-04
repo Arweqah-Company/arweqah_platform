@@ -23,6 +23,7 @@ export class TypeOrmProjectRepository extends ProjectRepository {
 
   async list(filter: ProjectFilter): Promise<ProjectView[]> {
     const where: FindOptionsWhere<Project> = {
+      ...(filter.ids && { id: In(filter.ids) }),
       ...(filter.portfolioId && { portfolioId: filter.portfolioId }),
       ...(filter.stage !== undefined && { stage: filter.stage }),
       ...(filter.managerId && { managerUserId: filter.managerId }),

@@ -1,12 +1,14 @@
 import { Injectable } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
-import type { ProjectDto, ProjectOptionsDto, ProjectsQuery, UpsertProjectInput } from '@arweqah-platform/shared';
+import { CorePermission, type ProjectDto, type ProjectOptionsDto, type ProjectsQuery, type UpsertProjectInput } from '@arweqah-platform/shared';
 import { TransactionRunner } from '../../../../common/application/transaction-runner';
 import { NotFoundError } from '../../../../common/domain/domain-error';
 import { PeopleLookupService } from '../../../../core/access/application/people-lookup.service';
 import { AUDIT_EVENT, type AuditEvent } from '../../../../core/audit/application/audit.events';
 import { ClientsService } from '../../../clients/application/services/clients.service';
 import { PortfoliosService } from '../../../portfolios/application/services/portfolios.service';
+import { ProjectMemberRepository } from '../../domain/contracts/project-member.repository';
+import type { AccessContext } from '../../../../core/access/domain/access-context';
 import { ProjectContractRepository } from '../../domain/contracts/project-contract.repository';
 import { ProjectRepository } from '../../domain/contracts/project.repository';
 import { ProjectClientUnknownError, ProjectCodeTakenError, ProjectContractValueLockedError, ProjectManagerUnknownError, ProjectPortfolioUnknownError } from '../../domain/errors/project.errors';
@@ -28,24 +30,36 @@ export class ProjectsService {
     private readonly portfolios: PortfoliosService,
     private readonly people: PeopleLookupService,
     private readonly team: ProjectTeamService,
+    private readonly members: ProjectMemberRepository,
     private readonly tx: TransactionRunner,
     private readonly events: EventEmitter2,
   ) {}
 
-  async list(query: ProjectsQuery): Promise<ProjectDto[]> {
+  /** Null when the person sees every project (the platform key at the scope «all»); otherwise the ids of the projects they are on the team of. */
+  private async visibleIds(ctx: AccessContext): Promise<string[] | null> {
+    return ctx.scopeOf(CorePermission.ProjectsView) === 'all' ? null : this.members.projectIdsOf(ctx.userId);
+  }
+
+  async list(query: ProjectsQuery, ctx: AccessContext): Promise<ProjectDto[]> {
     const { q, health, ...plain } = query;
-    const rows = await this.repo.list(plain);
+    const ids = await this.visibleIds(ctx);
+    const rows = await this.repo.list(ids ? { ...plain, ids } : plain);
     const dtos = await this.present(rows);
     return dtos.filter((d) => matchesProject(d, q) && (!health || d.health === health));
   }
 
   /** One project for its page (the hero and the details); unknown or deleted = 404. */
-  details(id: string): Promise<ProjectDto> {
+  async details(id: string, ctx: AccessContext): Promise<ProjectDto> {
+    const ids = await this.visibleIds(ctx);
+    if (ids && !ids.includes(id)) throw new NotFoundError('Project', id);
     return this.get(id);
   }
 
-  async options(): Promise<ProjectOptionsDto> {
-    const [clients, portfolios, rows] = await Promise.all([this.clients.options(), this.portfolios.options(), this.repo.list({})]);
+  async options(ctx: AccessContext): Promise<ProjectOptionsDto> {
+    const visible = await this.visibleIds(ctx);
+    const [allClients, allPortfolios, rows] = await Promise.all([this.clients.options(), this.portfolios.options(), this.repo.list(visible ? { ids: visible } : {})]);
+    const clients = visible ? allClients.filter((c) => rows.some((r) => r.clientId === c.id)) : allClients;
+    const portfolios = visible ? allPortfolios.filter((p) => rows.some((r) => r.portfolioId === p.id)) : allPortfolios;
     const ids = [...new Set(rows.flatMap((r) => (r.managerUserId ? [r.managerUserId] : [])))];
     const managers = [...(await this.people.describe(ids)).values()].map((p) => ({ userId: p.id, nameAr: p.nameAr, nameEn: p.nameEn }));
     return { clients, portfolios, managers };
@@ -57,7 +71,7 @@ export class ProjectsService {
 
   async create(input: UpsertProjectInput, actorId: string): Promise<ProjectDto> {
     await this.assertValid(input);
-    const { contract, ...data } = input;
+    const { contract, removePreviousManager: _ignored, ...data } = input;
     const id = await this.tx.run(async (tx) => {
       const created = await this.repo.insert(data, tx);
       if (contract) await this.contracts.save(created, contract, tx);
@@ -71,11 +85,13 @@ export class ProjectsService {
   async update(id: string, input: UpsertProjectInput, actorId: string): Promise<ProjectDto> {
     await this.require(id);
     await this.assertValid(input, id);
-    const { contract, ...data } = input;
+    const { contract, removePreviousManager: _ignored, ...data } = input;
     await this.assertContractValueKept(id, contract);
+    const previous = (await this.require(id)).managerUserId;
     await this.tx.run(async (tx) => {
       await this.repo.update(id, data, tx);
       if (contract) await this.contracts.save(id, contract, tx);
+      if (input.removePreviousManager && previous && previous !== data.managerUserId) await this.team.removeMember(id, previous, tx);
       await this.team.ensureManager(id, data.managerUserId, today(), tx);
     });
     this.audit(actorId, PROJECT_AUDIT.updated, id, { name: input.name });

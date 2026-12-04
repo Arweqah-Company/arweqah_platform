@@ -16,6 +16,8 @@ export type ProjectWrite = Omit<ProjectView, 'id' | 'stage' | 'planLastLevel' | 
 
 /** The filters the repository applies itself (the plain ones). */
 export interface ProjectFilter {
+  /** Only these projects (the ones a person with the scope «own» is on). */
+  ids?: string[];
   portfolioId?: string;
   stage?: number;
   managerId?: string;

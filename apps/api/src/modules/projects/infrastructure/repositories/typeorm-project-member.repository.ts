@@ -42,6 +42,10 @@ export class TypeOrmProjectMemberRepository extends ProjectMemberRepository {
     await managerOf(tx, this.repo.manager).getRepository(ProjectMember).delete({ id: memberId });
   }
 
+  async projectIdsOf(userId: string): Promise<string[]> {
+    return (await this.repo.find({ where: { userId }, select: { projectId: true } })).map((m) => m.projectId);
+  }
+
   countByRole(roleId: string): Promise<number> {
     return this.repo.countBy({ roleId });
   }

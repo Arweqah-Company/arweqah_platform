@@ -1,4 +1,6 @@
 import { Injectable } from '@nestjs/common';
+import { EventEmitter2 } from '@nestjs/event-emitter';
+import { ACCESS_CHANGED } from '../../../../core/access/application/access.events';
 import { projectKeyOf, type AddMemberInput, type EditMemberInput, type ProjectTeamDto } from '@arweqah-platform/shared';
 import { TransactionRunner } from '../../../../common/application/transaction-runner';
 import { NotFoundError } from '../../../../common/domain/domain-error';
@@ -27,6 +29,7 @@ export class ProjectTeamService {
     private readonly log: ProjectActivityService,
     private readonly tx: TransactionRunner,
     private readonly auditor: ProjectAuditService,
+    private readonly events: EventEmitter2,
   ) {}
 
   async team(projectId: string, actorId: string): Promise<ProjectTeamDto> {
@@ -51,6 +54,7 @@ export class ProjectTeamService {
       await this.members.insert(projectId, input, tx);
       await this.log.record({ projectId, actorUserId: actorId, action: PROJECT_LOG.memberAdded, params: { name: person.nameAr, role } }, tx);
     });
+    this.events.emit(ACCESS_CHANGED, { userId: input.userId });
     this.auditor.emit(actorId, PROJECT_AUDIT.memberAdded, projectId, { userId: input.userId, roleId: input.roleId });
     return this.team(projectId, actorId);
   }
@@ -78,6 +82,7 @@ export class ProjectTeamService {
       await this.members.remove(memberId, tx);
       await this.log.record({ projectId, actorUserId: actorId, action: PROJECT_LOG.memberRemoved, params: { name: person?.nameAr ?? '' } }, tx);
     });
+    this.events.emit(ACCESS_CHANGED, { userId: member.userId });
     this.auditor.emit(actorId, PROJECT_AUDIT.memberRemoved, projectId, { userId: member.userId });
   }
 
@@ -86,6 +91,15 @@ export class ProjectTeamService {
     if (!managerUserId || (await this.members.findByUser(projectId, managerUserId))) return;
     const roleId = await this.roles.managerRoleId();
     if (roleId) await this.members.insert(projectId, { userId: managerUserId, roleId, startsOn }, tx);
+    this.events.emit(ACCESS_CHANGED, { userId: managerUserId });
+  }
+
+  /** Takes a person off the team when the project's manager is replaced (no role check: the caller already changes the project). */
+  async removeMember(projectId: string, userId: string, tx: TransactionContext): Promise<void> {
+    const member = await this.members.findByUser(projectId, userId);
+    if (!member) return;
+    await this.members.remove(member.id, tx);
+    this.events.emit(ACCESS_CHANGED, { userId });
   }
 
   private async requireProject(id: string): Promise<void> {

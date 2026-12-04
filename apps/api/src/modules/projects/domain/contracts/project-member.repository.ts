@@ -9,5 +9,7 @@ export abstract class ProjectMemberRepository {
   abstract update(memberId: string, data: { roleId: string; startsOn: string }, tx: TransactionContext): Promise<void>;
   abstract remove(memberId: string, tx: TransactionContext): Promise<void>;
   /** How many members hold the role (across all projects). */
+  /** The projects whose team the person is on. */
+  abstract projectIdsOf(userId: string): Promise<string[]>;
   abstract countByRole(roleId: string): Promise<number>;
 }

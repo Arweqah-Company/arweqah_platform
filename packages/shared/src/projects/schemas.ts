@@ -39,6 +39,8 @@ export const upsertProjectSchema = z
     endDate: day.nullish().transform((v) => v ?? null),
     /** Optional on create; on edit, omitted or null leaves the contract as it is (its value is locked once it exists). */
     contract: projectContractSchema.nullish().transform((v) => v ?? null),
+    /** When the manager is changed: true takes the previous manager off the project team (they are replaced by the new one); false or left out keeps them on the team. */
+    removePreviousManager: z.boolean().optional(),
   })
   .superRefine((v, ctx) => {
     if (v.startDate && v.endDate && v.endDate < v.startDate) ctx.addIssue({ code: 'custom', path: ['endDate'], message: 'The end cannot be before the start' });
