@@ -144,7 +144,7 @@ test.describe('Inside a project: the page, the tabs, the team, the stages, the s
     const put = await page.request.put(`/api/projects/${id}/plan`, { headers: ORIGIN, data: { items: [{ level: 0, name: 'مرحلة' }, { level: 1, name: 'مخرج', start: '2026-12-01', end: '2026-12-05' }, { level: 1, name: 'مخرج ثان', start: '2026-12-06', end: '2026-12-10' }] } });
     expect(put.ok()).toBe(true);
     await page.goto(`/projects/${id}/plan`);
-    await expect(page.getByRole('cell', { name: 'مخرج ثان' })).toBeVisible();
+    await expect(page.getByRole('cell', { name: 'مخرج ثان', exact: true }).first()).toBeVisible();
     await new Screen(page).expectNoSeriousA11yIssues();
     if (testInfo.project.name === 'mobile') return;
 
