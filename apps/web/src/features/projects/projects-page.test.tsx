@@ -4,6 +4,7 @@ import { http, HttpResponse } from 'msw';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { me, server } from '../../../test/msw';
 import { renderPage } from '../../../test/render';
+import { chooseOption } from '../../../test/select';
 import { ProjectsPage } from './projects-page';
 
 beforeEach(() => window.localStorage.clear());
@@ -93,6 +94,32 @@ describe('The projects page (FR-264)', () => {
     const dialog = await screen.findByRole('dialog');
     fireEvent.click(within(dialog).getByRole('button', { name: 'حذف' }));
     await waitFor(() => expect(sent.some((s) => s.method === 'DELETE' && s.url.endsWith('/api/projects/p1'))).toBe(true));
+  });
+
+  it('FR-267: changing the manager asks whether the previous one leaves the project team, and sends the answer (yes removes, no keeps)', async () => {
+    const { sent } = openPage([CorePermission.ProjectsView, CorePermission.ProjectsUpdate]);
+    server.use(http.get('*/api/projects/people', () => HttpResponse.json([{ id: 'u2', nameAr: 'خالد الحربي', nameEn: 'Khaled', email: 'k@x', employeeNumber: null }])));
+    for (const [button, expected] of [['نعم، أزِله من الفريق', true], ['لا، أبقِه في الفريق', false]] as const) {
+      sent.length = 0;
+      fireEvent.click(await screen.findByRole('button', { name: 'تعديل' }));
+      const form = await screen.findByRole('dialog', { name: 'تعديل المشروع' });
+      await chooseOption(within(form).getByRole('combobox', { name: 'مدير المشروع' }), 'u2');
+      fireEvent.click(within(form).getByRole('button', { name: 'حفظ' }));
+      const ask = await screen.findByRole('dialog', { name: 'تغيير مدير المشروع' });
+      expect(ask).toHaveTextContent('سارة أحمد');
+      fireEvent.click(within(ask).getByRole('button', { name: button }));
+      await waitFor(() => expect(sent.find((s) => s.method === 'PUT')?.body).toMatchObject({ managerUserId: 'u2', removePreviousManager: expected }));
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    }
+  });
+
+  it('FR-267: saving without changing the manager does not ask', async () => {
+    const { sent } = openPage([CorePermission.ProjectsView, CorePermission.ProjectsUpdate]);
+    fireEvent.click(await screen.findByRole('button', { name: 'تعديل' }));
+    const form = await screen.findByRole('dialog', { name: 'تعديل المشروع' });
+    fireEvent.click(within(form).getByRole('button', { name: 'حفظ' }));
+    await waitFor(() => expect(sent.some((s) => s.method === 'PUT')).toBe(true));
+    expect(screen.queryByRole('dialog', { name: 'تغيير مدير المشروع' })).toBeNull();
   });
 
   it('opens the form with only the name required and the save button off until it is filled', async () => {
