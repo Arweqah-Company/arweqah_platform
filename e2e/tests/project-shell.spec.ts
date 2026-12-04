@@ -109,4 +109,33 @@ test.describe('Inside a project: the page, the tabs, the team, the stages, the s
     await expect(page.getByRole('navigation', { name: 'أقسام المشروع' }).getByRole('link', { name: 'الملفات' })).toHaveCount(0);
     await new Screen(page).expectNoSeriousA11yIssues();
   });
+
+  test('plan: builds a plan in edit mode, saves a draft, publishes, and updates progress in the table', async ({ page }, testInfo) => {
+    const id = await projectOfAdmin(page, `مشروع ${uniqueTag('plan')}`);
+    await page.goto(`/projects/${id}/plan`);
+    await expect(page.getByText('لا خطة لهذا المشروع بعد.')).toBeVisible();
+    await new Screen(page).expectNoSeriousA11yIssues();
+    if (testInfo.project.name === 'mobile') return;
+
+    await page.getByRole('button', { name: 'تعديل الخطة' }).click();
+    await page.getByRole('button', { name: '+ مرحلة' }).click();
+    await page.getByLabel('اسم البند 1').fill('التأسيس');
+    await page.getByRole('button', { name: 'أضف تحته' }).first().click();
+    await page.getByLabel('اسم البند 1.1').fill('دليل التأسيس');
+    await page.getByRole('button', { name: 'أضف تحته' }).nth(1).click();
+    await page.getByLabel('اسم البند 1.1.1').fill('صياغة');
+    await page.getByRole('button', { name: 'أضف تحته' }).nth(2).click();
+    await page.getByLabel('اسم البند 1.1.1.1').fill('جمع المتطلبات');
+    await new Screen(page).expectNoSeriousA11yIssues();
+    await page.getByRole('button', { name: 'حفظ كمسودة' }).click();
+    await expect(page.getByText('حُفظت كمسودة').first()).toBeVisible();
+    await page.getByRole('button', { name: 'حفظ الخطة' }).click();
+    await expect(page.getByText('حُفظت الخطة ونُشرت').first()).toBeVisible();
+
+    await expect(page.getByRole('cell', { name: 'جمع المتطلبات' })).toBeVisible();
+    await expect(page.getByText('مسودة محفوظة')).toHaveCount(0);
+    await page.getByLabel('«جمع المتطلبات» مكتمل').check();
+    await expect(page.getByText('تم تعليمه مكتملًا').first()).toBeVisible();
+    await expect(page.getByRole('row', { name: /التأسيس/ }).getByText('100%').first()).toBeVisible();
+  });
 });

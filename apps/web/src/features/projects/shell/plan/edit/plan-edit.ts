@@ -1,0 +1,122 @@
+import type { PlanItemInput } from '@arweqah-platform/shared';
+
+/** A row of the plan being edited: the saved fields and a `key` that stays the same while the row is edited (its id, or a made-up one for a new row). */
+export type EditRow = PlanItemInput & { key: string };
+
+/** Why an edit is refused, as a code the screen translates (`plan.edit.error.<code>`). */
+export type EditError = 'selectOne' | 'selectTwo' | 'sameLevel' | 'firstInLevel' | 'lastInLevel' | 'noParent' | 'tooDeep' | 'stageIndent' | 'cannotMoveHere';
+export type EditResult = { rows: EditRow[]; focus?: string } | { error: EditError };
+
+export const isError = (r: EditResult): r is { error: EditError } => 'error' in r;
+
+const DAY = 86_400_000;
+export const addDays = (iso: string, n: number): string => new Date(Date.parse(`${iso}T00:00:00Z`) + n * DAY).toISOString().slice(0, 10);
+
+let counter = 0;
+const newKey = () => `new-${(counter += 1)}`;
+
+/** The index after the last row of the subtree that starts at `index`. */
+export function subtreeEnd(rows: EditRow[], index: number): number {
+  const level = (rows[index] as EditRow).level;
+  let end = index + 1;
+  while (end < rows.length && (rows[end] as EditRow).level > level) end += 1;
+  return end;
+}
+
+export const toEditRows = (items: PlanItemInput[]): EditRow[] => items.map((i) => ({ ...i, key: i.id ?? newKey() }));
+
+/** A new row of a level, with the default name and the dates «today to today+4» (a row with nothing under it needs dates). */
+export function blankRow(level: number, today: string, names: readonly string[]): EditRow {
+  return { key: newKey(), id: null, level, name: names[level] ?? names[3] ?? '', start: today, end: addDays(today, 4), progress: 0, assigneeUserId: null, milestone: false };
+}
+
+export interface InsertOptions {
+  position: 'below' | 'above';
+  today: string;
+  names: readonly string[];
+}
+
+/** A new row of the same level as `index`, below its subtree or above it. */
+export function insertSibling(rows: EditRow[], index: number, opts: InsertOptions): EditResult {
+  const at = opts.position === 'below' ? subtreeEnd(rows, index) : index;
+  const row = blankRow((rows[index] as EditRow).level, opts.today, opts.names);
+  return { rows: [...rows.slice(0, at), row, ...rows.slice(at)], focus: row.key };
+}
+
+/** A new row one level under `index`, at the end of what is under it; refused past the project's last level. */
+export function insertChild(rows: EditRow[], index: number, opts: { lastLevel: number; today: string; names: readonly string[] }): EditResult {
+  const level = (rows[index] as EditRow).level;
+  if (level + 1 > opts.lastLevel) return { error: 'tooDeep' };
+  const at = subtreeEnd(rows, index);
+  const row = blankRow(level + 1, opts.today, opts.names);
+  return { rows: [...rows.slice(0, at), row, ...rows.slice(at)], focus: row.key };
+}
+
+/** Copies the row and everything under it right after it (the copies are new rows). */
+export function duplicate(rows: EditRow[], index: number): EditResult {
+  const end = subtreeEnd(rows, index);
+  const copies = rows.slice(index, end).map((r) => ({ ...r, key: newKey(), id: null }));
+  return { rows: [...rows.slice(0, end), ...copies, ...rows.slice(end)], focus: copies[0]?.key };
+}
+
+/** Removes the rows and what is under each. */
+export function removeRows(rows: EditRow[], indexes: number[]): EditRow[] {
+  const gone = new Set<number>();
+  for (const i of indexes) for (let j = i; j < subtreeEnd(rows, i); j += 1) gone.add(j);
+  return rows.filter((_, k) => !gone.has(k));
+}
+
+/** The first and last index of the sibling before `index` (same parent, same level), or null. */
+function siblingBefore(rows: EditRow[], index: number): [number, number] | null {
+  const level = (rows[index] as EditRow).level;
+  for (let j = index - 1; j >= 0; j -= 1) {
+    const l = (rows[j] as EditRow).level;
+    if (l < level) return null;
+    if (l === level) return [j, subtreeEnd(rows, j)];
+  }
+  return null;
+}
+
+/** Swaps the row (with its subtree) with the sibling right before it or right after it. */
+export function moveRow(rows: EditRow[], index: number, direction: -1 | 1): EditResult {
+  const own: [number, number] = [index, subtreeEnd(rows, index)];
+  const other = direction === -1 ? siblingBefore(rows, index) : own[1] < rows.length && (rows[own[1]] as EditRow).level === (rows[index] as EditRow).level ? ([own[1], subtreeEnd(rows, own[1])] as [number, number]) : null;
+  if (!other) return { error: direction === -1 ? 'firstInLevel' : 'lastInLevel' };
+  const [first, second] = direction === -1 ? [other, own] : [own, other];
+  return { rows: [...rows.slice(0, first[0]), ...rows.slice(second[0], second[1]), ...rows.slice(first[0], first[1]), ...rows.slice(second[1])] };
+}
+
+/** Swaps two rows of the same level, each with its subtree. */
+export function swapRows(rows: EditRow[], indexes: number[]): EditResult {
+  if (indexes.length !== 2) return { error: 'selectTwo' };
+  const [a, b] = [...indexes].sort((x, y) => x - y) as [number, number];
+  if ((rows[a] as EditRow).level !== (rows[b] as EditRow).level) return { error: 'sameLevel' };
+  const aEnd = subtreeEnd(rows, a);
+  if (aEnd > b) return { error: 'cannotMoveHere' };
+  const bEnd = subtreeEnd(rows, b);
+  return { rows: [...rows.slice(0, a), ...rows.slice(b, bEnd), ...rows.slice(aEnd, b), ...rows.slice(a, aEnd), ...rows.slice(bEnd)] };
+}
+
+const shift = (rows: EditRow[], from: number, to: number, by: 1 | -1): EditRow[] => rows.map((r, k) => (k >= from && k < to ? { ...r, level: r.level + by } : r));
+
+/** One level deeper for the row and what is under it: it becomes a child of the row above, so the row above must be of its level or deeper and nothing may pass the last level. */
+export function indentRow(rows: EditRow[], index: number, lastLevel: number): EditResult {
+  const row = rows[index] as EditRow;
+  if (index === 0 || (rows[index - 1] as EditRow).level < row.level) return { error: 'noParent' };
+  const end = subtreeEnd(rows, index);
+  const deepest = Math.max(...rows.slice(index, end).map((r) => r.level));
+  return deepest + 1 > lastLevel ? { error: 'tooDeep' } : { rows: shift(rows, index, end, 1) };
+}
+
+/** One level up for the row and what is under it; a stage cannot go higher. */
+export function outdentRow(rows: EditRow[], index: number): EditResult {
+  if ((rows[index] as EditRow).level === 0) return { error: 'stageIndent' };
+  return { rows: shift(rows, index, subtreeEnd(rows, index), -1) };
+}
+
+export function patchRow(rows: EditRow[], key: string, patch: Partial<EditRow>): EditRow[] {
+  return rows.map((r) => (r.key === key ? { ...r, ...patch } : r));
+}
+
+/** What a save sends: the rows without their keys. */
+export const toInputs = (rows: EditRow[]): PlanItemInput[] => rows.map(({ key: _key, ...item }) => item);

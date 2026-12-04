@@ -1,4 +1,4 @@
-import type { PlanDto, DeletedItemDto, InvoiceSettingsDto, ProjectSettingsInput, ProjectFilesDto, StakeholderDto, StakeholderInput, StakeholderPasswordDto, MoveStageResultDto, ProjectStagesDto, SkipItemInput, UpsertStageListInput, AddMemberInput, EditMemberInput, PortfolioPersonDto, ProjectAccessDto, ProjectActivityDto, ProjectDto, ProjectOptionsDto, ProjectTeamDto, UpsertProjectInput } from '@arweqah-platform/shared';
+import type { PlanDraftDto, SavePlanInput, PlanDto, DeletedItemDto, InvoiceSettingsDto, ProjectSettingsInput, ProjectFilesDto, StakeholderDto, StakeholderInput, StakeholderPasswordDto, MoveStageResultDto, ProjectStagesDto, SkipItemInput, UpsertStageListInput, AddMemberInput, EditMemberInput, PortfolioPersonDto, ProjectAccessDto, ProjectActivityDto, ProjectDto, ProjectOptionsDto, ProjectTeamDto, UpsertProjectInput } from '@arweqah-platform/shared';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '@/core/api/api-client';
 
@@ -157,4 +157,16 @@ export function useSetPlanProgress(projectId: string) {
       return client.invalidateQueries({ queryKey: ['projects', 'activity', projectId] });
     },
   });
+}
+
+export const usePlanDraft = (projectId: string, enabled: boolean) => useQuery({ queryKey: ['projects', 'plan-draft', projectId], enabled, queryFn: async () => (await apiClient.get<PlanDraftDto | null>(`/projects/${projectId}/plan/draft`)) ?? null });
+
+/** Saving the plan publishes it (and deletes the draft); saving a draft keeps it apart; both read the plan and the draft again. */
+export function usePlanSaves(projectId: string) {
+  const client = useQueryClient();
+  const refresh = () => Promise.all(['plan', 'plan-draft', 'activity'].map((k) => client.invalidateQueries({ queryKey: ['projects', k, projectId] })));
+  const publish = useMutation({ mutationFn: (input: SavePlanInput) => apiClient.put<PlanDto>(`/projects/${projectId}/plan`, input), onSuccess: refresh });
+  const saveDraft = useMutation({ mutationFn: (input: SavePlanInput) => apiClient.put<PlanDraftDto | null>(`/projects/${projectId}/plan/draft`, input), onSuccess: refresh });
+  const deleteDraft = useMutation({ mutationFn: () => apiClient.delete(`/projects/${projectId}/plan/draft`), onSuccess: refresh });
+  return { publish, saveDraft, deleteDraft };
 }

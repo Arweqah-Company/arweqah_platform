@@ -1,0 +1,65 @@
+import { describe, expect, it } from 'vitest';
+import { duplicate, indentRow, insertChild, insertSibling, isError, moveRow, outdentRow, removeRows, subtreeEnd, swapRows, toEditRows, toInputs, type EditResult, type EditRow } from './plan-edit';
+
+const NAMES = ['مرحلة جديدة', 'مخرج جديد', 'نشاط عام جديد', 'نشاط جديد'];
+const make = (levels: number[]): EditRow[] => toEditRows(levels.map((level, i) => ({ id: null, level, name: `r${i}`, start: '2026-12-01', end: '2026-12-05', progress: 0, assigneeUserId: null, milestone: false })));
+const levels = (r: EditResult) => (isError(r) ? r.error : r.rows.map((x) => `${x.level}${x.name}`).join(' '));
+
+describe('plan edit operations (FR-266)', () => {
+  const rows = make([0, 1, 2, 2, 1, 0, 1]);
+
+  it('finds the end of a subtree', () => {
+    expect([subtreeEnd(rows, 0), subtreeEnd(rows, 1), subtreeEnd(rows, 2), subtreeEnd(rows, 5)]).toEqual([5, 4, 3, 7]);
+  });
+
+  it('inserts a sibling below (after the subtree) or above, with the default name and dates', () => {
+    const below = insertSibling(rows, 1, { position: 'below', today: '2026-12-10', names: NAMES });
+    expect(levels(below)).toBe('0r0 1r1 2r2 2r3 1مخرج جديد 1r4 0r5 1r6');
+    if (!isError(below)) expect(below.rows[4]).toMatchObject({ start: '2026-12-10', end: '2026-12-14', id: null });
+    expect(levels(insertSibling(rows, 5, { position: 'above', today: '2026-12-10', names: NAMES }))).toBe('0r0 1r1 2r2 2r3 1r4 0مرحلة جديدة 0r5 1r6');
+  });
+
+  it('inserts a child at the end of what is under the row, and refuses past the last level', () => {
+    expect(levels(insertChild(rows, 1, { lastLevel: 3, today: '2026-12-10', names: NAMES }))).toBe('0r0 1r1 2r2 2r3 2نشاط عام جديد 1r4 0r5 1r6');
+    expect(levels(insertChild(rows, 2, { lastLevel: 2, today: '2026-12-10', names: NAMES }))).toBe('tooDeep');
+  });
+
+  it('duplicates a row with its subtree as new rows', () => {
+    const copy = duplicate(rows, 1);
+    expect(levels(copy)).toBe('0r0 1r1 2r2 2r3 1r1 2r2 2r3 1r4 0r5 1r6');
+    if (!isError(copy)) expect(copy.rows.slice(4, 7).every((r) => r.id === null && !rows.some((o) => o.key === r.key))).toBe(true);
+  });
+
+  it('removes rows with what is under them', () => {
+    expect(removeRows(rows, [1]).map((r) => r.name)).toEqual(['r0', 'r4', 'r5', 'r6']);
+    expect(removeRows(rows, [2, 5]).map((r) => r.name)).toEqual(['r0', 'r1', 'r3', 'r4']);
+  });
+
+  it('moves a row among its siblings with its subtree, and refuses at the ends', () => {
+    expect(levels(moveRow(rows, 4, -1))).toBe('0r0 1r4 1r1 2r2 2r3 0r5 1r6');
+    expect(levels(moveRow(rows, 1, 1))).toBe('0r0 1r4 1r1 2r2 2r3 0r5 1r6');
+    expect(levels(moveRow(rows, 1, -1))).toBe('firstInLevel');
+    expect(levels(moveRow(rows, 4, 1))).toBe('lastInLevel');
+  });
+
+  it('swaps two rows of the same level, and says why it cannot', () => {
+    expect(levels(swapRows(rows, [0, 5]))).toBe('0r5 1r6 0r0 1r1 2r2 2r3 1r4');
+    expect(levels(swapRows(rows, [0]))).toBe('selectTwo');
+    expect(levels(swapRows(rows, [1, 2]))).toBe('sameLevel');
+    expect(levels(swapRows(rows, [2, 3]))).toBe('0r0 1r1 2r3 2r2 1r4 0r5 1r6');
+  });
+
+  it('indents under the row above (with its subtree) and outdents, refusing a stage, a missing parent and a level past the last', () => {
+    expect(levels(indentRow(rows, 3, 3))).toBe('0r0 1r1 2r2 3r3 1r4 0r5 1r6');
+    expect(levels(indentRow(rows, 4, 3))).toBe('0r0 1r1 2r2 2r3 2r4 0r5 1r6');
+    expect(levels(indentRow(rows, 0, 3))).toBe('noParent');
+    expect(levels(indentRow(rows, 3, 2))).toBe('tooDeep');
+    expect(levels(indentRow(rows, 1, 3))).toBe('noParent');
+    expect(levels(outdentRow(rows, 1))).toBe('0r0 0r1 1r2 1r3 1r4 0r5 1r6');
+    expect(levels(outdentRow(rows, 0))).toBe('stageIndent');
+  });
+
+  it('turns rows back into what a save sends, without keys', () => {
+    expect(Object.keys(toInputs(rows)[0] as object).sort()).toEqual(['assigneeUserId', 'end', 'id', 'level', 'milestone', 'name', 'progress', 'start']);
+  });
+});

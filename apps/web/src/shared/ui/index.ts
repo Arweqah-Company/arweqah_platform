@@ -50,6 +50,7 @@ export { Tabs, tabId, type TabItem } from './tabs';
 export { Turnstile } from './turnstile';
 export { Avatar } from './avatar';
 export { Switch } from './switch';
+export { Ribbon, RibbonButton, type RibbonGroup, type RibbonTab } from './ribbon';
 export { SegmentedControl, type SegmentChoice } from './segmented-control';
 export { LineList } from './line-list';
 export { LocalizedLinesField } from './localized-lines-field';

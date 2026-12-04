@@ -52,6 +52,8 @@ export interface PlanDto {
   rows: PlanRowDto[];
   /** Today (Riyadh) the statuses were computed for. */
   today: string;
+  /** The people of the project team: whom a leaf can be given to. */
+  team: { userId: string; nameAr: string; nameEn: string }[];
 }
 
 /** A plan item as stored: what the rules need to number and total the tree. */

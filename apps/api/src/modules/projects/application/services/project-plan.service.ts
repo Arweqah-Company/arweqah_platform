@@ -107,8 +107,10 @@ export class ProjectPlanService {
   }
 
   private async present(projectId: string): Promise<PlanDto> {
-    const [project, items] = await Promise.all([this.projects.find(projectId), this.repo.list(projectId)]);
-    const people = await this.people.describe(items.flatMap((i) => (i.assigneeUserId ? [i.assigneeUserId] : [])));
-    return { lastLevel: project?.planLastLevel ?? 3, rows: computeRows(items, todayInRiyadh(), new Map([...people].map(([id, p]) => [id, { nameAr: p.nameAr, nameEn: p.nameEn }]))), today: todayInRiyadh() };
+    const [project, items, members] = await Promise.all([this.projects.find(projectId), this.repo.list(projectId), this.members.list(projectId)]);
+    const people = await this.people.describe([...items.flatMap((i) => (i.assigneeUserId ? [i.assigneeUserId] : [])), ...members.map((m) => m.userId)]);
+    const names = new Map([...people].map(([id, p]) => [id, { nameAr: p.nameAr, nameEn: p.nameEn }]));
+    const team = members.flatMap((m) => (names.has(m.userId) ? [{ userId: m.userId, ...(names.get(m.userId) as { nameAr: string; nameEn: string }) }] : []));
+    return { lastLevel: project?.planLastLevel ?? 3, rows: computeRows(items, todayInRiyadh(), names), today: todayInRiyadh(), team };
   }
 }
