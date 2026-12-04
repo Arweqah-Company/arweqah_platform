@@ -30,7 +30,7 @@ export function PlanLevelCard({ project }: { project: ProjectDto }) {
       </div>
       <p className="text-sm text-muted">{t('details.levelNote')}</p>
       {can(PROJECT_KEYS.planLastLevel) ? (
-        <SegmentedControl label={t('details.levelTitle')} value={level} onChange={change} choices={[{ id: '3', label: t('details.optionDetailed') }, { id: '2', label: t('details.optionGeneral') }]} />
+        <SegmentedControl variant="outlined" label={t('details.levelTitle')} value={level} onChange={change} choices={[{ id: '3', label: t('details.optionDetailed') }, { id: '2', label: t('details.optionGeneral') }]} />
       ) : (
         <p className="text-sm">{t(level === '3' ? 'details.levelDetailed' : 'details.levelGeneral')}</p>
       )}

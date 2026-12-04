@@ -20,12 +20,16 @@ export function AddMemberRow({ projectId, team }: { projectId: string; team: Pro
   const [userId, setUserId] = useState('');
   const [roleId, setRoleId] = useState(team.roles[1]?.id ?? team.roles[0]?.id ?? '');
   const [startsOn, setStartsOn] = useState(today());
+  const [tried, setTried] = useState(false);
   const taken = new Set(team.members.map((m) => m.userId));
   const options = (people.data ?? []).filter((x) => !taken.has(x.id)).map((x) => ({ value: x.id, label: i18n.language === 'ar' ? x.nameAr : x.nameEn }));
   const submit = async () => {
+    setTried(true);
+    if (!userId || !roleId || !startsOn) return;
     try {
       await add.mutateAsync({ userId, roleId, startsOn });
       setUserId('');
+      setTried(false);
       toast.success(t('team.added'));
     } catch (error) {
       toast.error(errorMessage(tc, error));
@@ -33,11 +37,11 @@ export function AddMemberRow({ projectId, team }: { projectId: string; team: Pro
   };
   return (
     <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-      <FormField label={t('team.employee')}>{(p) => <Combobox {...p} label={t('team.employee')} value={userId} onSearch={setSearch} onChange={(v) => setUserId(v ?? '')} options={options} placeholder={t('managerPlaceholder')} />}</FormField>
+      <FormField label={t('team.employee')} error={tried && !userId ? t('team.pickEmployee') : undefined}>{(p) => <Combobox {...p} label={t('team.employee')} value={userId} onSearch={setSearch} onChange={(v) => setUserId(v ?? '')} options={options} placeholder={t('managerPlaceholder')} />}</FormField>
       <FormField label={t('team.role')}>{(p) => <Select {...p} aria-label={t('team.role')} value={roleId} onChange={(e) => setRoleId(e.target.value)}>{team.roles.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}</Select>}</FormField>
       <FormField label={t('team.startsOn')}>{(p) => <DateInput {...p} value={startsOn} onChange={(e) => setStartsOn(e.target.value)} />}</FormField>
       <div className="flex items-end">
-        <Button disabled={!userId || !roleId || !startsOn || add.isPending} onClick={submit}><Plus className="size-4" aria-hidden />{t('team.add')}</Button>
+        <Button disabled={add.isPending} onClick={submit}><Plus className="size-4" aria-hidden />{t('team.add')}</Button>
       </div>
     </div>
   );

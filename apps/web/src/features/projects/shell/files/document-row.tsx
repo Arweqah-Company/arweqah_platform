@@ -1,5 +1,5 @@
 import type { ProjectDocumentDto, ProjectFileEntryDto } from '@arweqah-platform/shared';
-import { ChevronDown, FileUp } from 'lucide-react';
+import { ChevronDown, Upload } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { errorMessage } from '@/shared/lib/error-message';
@@ -64,7 +64,7 @@ export function DocumentRow({ projectId, document: d, shown, total, filtering, o
         <span className="flex items-center gap-1">
           {can(PROJECT_KEYS.filesRequired) && <RequiredSwitch projectId={projectId} document={d} />}
           <CountBadge shown={shown} total={total} filtering={filtering} onToggle={onToggle} />
-          {canAdd && <RowAction label={t('files.addIcon')} icon={FileUp} onClick={onAdd} />}
+          {canAdd && <RowAction label={t('files.addIcon')} icon={Upload} onClick={onAdd} />}
         </span>
       </div>
       {open && shown.length > 0 && <div className="flex flex-col gap-2 bg-neutral-50 px-4 pb-3 pt-2">{shown.map((e) => <EntryRow key={e.id} projectId={projectId} entry={e} by={by(e)} onDelete={onDelete} />)}</div>}

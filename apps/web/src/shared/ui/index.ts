@@ -7,7 +7,7 @@ export { DataTable, type Column, type TableSelection, type TableSort } from './d
 export { Dialog, DialogFooter } from './dialog';
 export { DateInput } from './date-input';
 export { FormField, Input, LockMark, Select, Textarea } from './form-field';
-export { PageHeader } from './page-header';
+export { Breadcrumb, PageHeader } from './page-header';
 export { SearchInput } from './search-input';
 export { ThemeToggle } from './theme-toggle';
 export { ErrorPage, type ErrorCode } from './error-page';

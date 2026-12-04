@@ -24,7 +24,7 @@ function useCrumbs(current: string): Crumb[] {
 }
 
 /** Home icon › menu group › list › current page, so every screen shows where it sits. */
-function Breadcrumb({ current }: { current: string }) {
+export function Breadcrumb({ current }: { current: string }) {
   const { t } = useTranslation();
   const crumbs = useCrumbs(current);
   return (

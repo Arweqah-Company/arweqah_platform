@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { errorMessage } from '@/shared/lib/error-message';
-import { Alert, Dialog, SaveBar } from '@/shared/ui';
+import { Alert, Button, Dialog, DialogFooter, SaveBar } from '@/shared/ui';
 import { useProjectOptions, useSaveProject } from './api';
 import { contractFormOf, contractProblem, EMPTY_CONTRACT, toContractInput } from './project-contract';
 import { ProjectFields, type ProjectForm } from './project-fields';
@@ -25,16 +25,22 @@ function useProjectForm(project: ProjectDto | null, close: () => void) {
   const { t } = useTranslation('projects');
   const save = useSaveProject();
   const [form, setForm] = useState<ProjectForm>(() => initialForm(project));
-  const submit = async () => {
+  const [asking, setAsking] = useState(false);
+  const previous = project?.manager?.userId ?? '';
+  /** The manager is being replaced: the person is asked whether the previous one leaves the project team too. */
+  const replacing = !!project && previous !== '' && form.managerUserId !== previous;
+  const send = async (removePreviousManager?: boolean) => {
     try {
-      await save.mutateAsync({ ...(project && { id: project.id }), ...toInput(form) });
+      await save.mutateAsync({ ...(project && { id: project.id }), ...toInput(form), ...(removePreviousManager !== undefined && { removePreviousManager }) });
       toast.success(t(project ? 'saved' : 'added'));
       close();
     } catch {
       /* shown inside the dialog */
     }
+    setAsking(false);
   };
-  return { form, setForm, save, submit, valid: isValid(form) };
+  const submit = async () => (replacing ? setAsking(true) : send());
+  return { form, setForm, save, submit, send, asking, setAsking, valid: isValid(form) };
 }
 
 /** Add or edit a project: only the name is required; the contract box is optional (its number and value go together) and the plan is filled inside the project (phase 2). */
@@ -42,7 +48,7 @@ export function ProjectDialog({ project, onClose }: { project: ProjectDto | null
   const { t, i18n } = useTranslation('projects');
   const { t: tc } = useTranslation();
   const options = useProjectOptions();
-  const { form, setForm, save, submit, valid } = useProjectForm(project, onClose);
+  const { form, setForm, save, submit, send, asking, setAsking, valid } = useProjectForm(project, onClose);
   const managerName = project?.manager ? (i18n.language === 'ar' ? project.manager.nameAr : project.manager.nameEn) : null;
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()} title={project ? t('edit') : t('new')} wide>
@@ -51,6 +57,14 @@ export function ProjectDialog({ project, onClose }: { project: ProjectDto | null
         <ProjectFields form={form} setForm={setForm} options={options.data} managerName={managerName} valueLocked={!!project?.contract} />
         <SaveBar onCancel={onClose} onSave={() => void submit()} disabled={!valid || save.isPending} />
       </div>
+      <Dialog open={asking} onOpenChange={(o) => !o && setAsking(false)} title={t('managerChange.title')}>
+        <p className="text-sm">{t('managerChange.body', { name: managerName ?? '' })}</p>
+        <DialogFooter>
+          <Button variant="danger" disabled={save.isPending} onClick={() => void send(true)}>{t('managerChange.remove')}</Button>
+          <Button variant="secondary" disabled={save.isPending} onClick={() => void send(false)}>{t('managerChange.keep')}</Button>
+          <Button variant="ghost" onClick={() => setAsking(false)}>{tc('actions.cancel')}</Button>
+        </DialogFooter>
+      </Dialog>
     </Dialog>
   );
 }

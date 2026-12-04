@@ -9,19 +9,21 @@ export interface ProjectTab {
   permission?: CorePermissionKey;
   /** Overview and settings are always shown; the rest can be hidden for one project. */
   fixed?: boolean;
+  /** The team key (`projects.<section>.view`) that lets a team member see the section; a person with no role in the project falls back to the platform key above. */
+  roleKey?: string;
 }
 
 export const PROJECT_TABS: ProjectTab[] = [
-  { id: 'overview', labelKey: 'shell.tab.overview', built: true, permission: CorePermission.ProjectsOverviewView, fixed: true },
-  { id: 'plan', labelKey: 'shell.tab.plan', built: true, permission: CorePermission.ProjectsPlanView },
+  { id: 'overview', roleKey: 'projects.overview.view', labelKey: 'shell.tab.overview', built: true, permission: CorePermission.ProjectsOverviewView, fixed: true },
+  { id: 'plan', roleKey: 'projects.plan.view', labelKey: 'shell.tab.plan', built: true, permission: CorePermission.ProjectsPlanView },
   { id: 'requests', labelKey: 'shell.tab.requests', built: false },
-  { id: 'files', labelKey: 'shell.tab.files', built: true, permission: CorePermission.ProjectsFilesView },
+  { id: 'files', roleKey: 'projects.files.view', labelKey: 'shell.tab.files', built: true, permission: CorePermission.ProjectsFilesView },
   { id: 'payments', labelKey: 'shell.tab.payments', built: false },
   { id: 'costs', labelKey: 'shell.tab.costs', built: false },
   { id: 'reports', labelKey: 'shell.tab.reports', built: false },
   { id: 'chat', labelKey: 'shell.tab.chat', built: false },
-  { id: 'stake', labelKey: 'shell.tab.stake', built: true, permission: CorePermission.ProjectsStakeholdersView },
-  { id: 'settings', labelKey: 'shell.tab.settings', built: true, fixed: true },
+  { id: 'stake', roleKey: 'projects.stake.view', labelKey: 'shell.tab.stake', built: true, permission: CorePermission.ProjectsStakeholdersView },
+  { id: 'settings', roleKey: 'projects.psettings.view', labelKey: 'shell.tab.settings', built: true, fixed: true },
 ];
 
 export const DEFAULT_TAB = 'overview';

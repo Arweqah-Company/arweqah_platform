@@ -1,13 +1,21 @@
 import { useTranslation } from 'react-i18next';
 import { NavLink } from 'react-router';
 import { usePermissions } from '@/core/permissions/can';
-import { PROJECT_TABS } from './project-tabs';
+import { useProjectKeys } from './project-access';
+import { PROJECT_TABS, type ProjectTab } from './project-tabs';
 
-/** The tab bar of a project: an underlined row that scrolls sideways on a phone. A section shows only when it is built, the person may read it and (for the hideable ones) it is not hidden for this project. */
-export function ProjectTabBar({ projectId, hidden }: { projectId: string; hidden: ReadonlySet<string> }) {
-  const { t } = useTranslation('projects');
+/** The tabs this person sees in this project: built, allowed and not hidden for the project. A team member sees what their role there lets them see; someone with no role in the project sees what the platform key allows (the settings have no platform key, so only the team sees them). `null` while the person's keys are still being read. */
+export function useVisibleTabs(projectId: string, hidden: ReadonlySet<string>): ProjectTab[] | null {
   const { can } = usePermissions();
-  const tabs = PROJECT_TABS.filter((x) => x.built && (!x.permission || can(x.permission)) && (x.fixed || !hidden.has(x.id)));
+  const team = useProjectKeys(projectId);
+  if (!team.ready) return null;
+  const allowed = (x: ProjectTab) => (team.member ? !!x.roleKey && team.can(x.roleKey) : !!x.permission && can(x.permission));
+  return PROJECT_TABS.filter((x) => x.built && allowed(x) && (x.fixed || !hidden.has(x.id)));
+}
+
+/** The tab bar of a project: an underlined row that scrolls sideways on a phone. */
+export function ProjectTabBar({ projectId, tabs }: { projectId: string; tabs: ProjectTab[] }) {
+  const { t } = useTranslation('projects');
   return (
     <nav aria-label={t('shell.tabsLabel')} className="flex gap-1 overflow-x-auto border-b border-neutral-200">
       {tabs.map((x) => (

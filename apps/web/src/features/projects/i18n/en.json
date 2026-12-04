@@ -100,7 +100,8 @@
       "settings": "Settings",
       "records": "Records",
       "targets": "Targets"
-    }
+    },
+    "noSection": "Your role in this project gives no section."
   },
   "settings": {
     "title": "Settings",
@@ -131,7 +132,8 @@
     "removeAction": "Remove",
     "removeTitle": "Remove a member",
     "removeBody": "“{{name}}” will be removed from the project team.",
-    "readOnly": "Your role in this project does not allow adding or editing members."
+    "readOnly": "Your role in this project does not allow adding or editing members.",
+    "pickEmployee": "Choose the employee"
   },
   "log": {
     "who": "By",
@@ -506,5 +508,11 @@
       },
       "addFirst": "+ Stage"
     }
+  },
+  "managerChange": {
+    "title": "Change the project manager",
+    "body": "Do you really want to remove “{{name}}” from the project team? If you do, they are replaced by the new manager; if not, they stay on the team and the new manager is added.",
+    "remove": "Yes, remove them from the team",
+    "keep": "No, keep them on the team"
   }
 }

@@ -11,7 +11,7 @@ beforeEach(() => window.localStorage.clear());
 const project = (over: Partial<ProjectDto> = {}): ProjectDto => ({
   id: 'p1', name: 'مشروع التمكين', zohoCode: 'Z-1', client: { id: 'c1', name: 'وزارة النقل' }, portfolio: null, manager: null, startDate: '2026-11-24', endDate: '2027-11-23', stage: 1, planLastLevel: 3, hiddenSections: [], progress: 0, planned: 0, health: 'on_track', contract: null, ...over,
 });
-const KEYS = [CorePermission.ProjectsOverviewView, CorePermission.ProjectsFilesView, CorePermission.ProjectsStakeholdersView];
+const KEYS = [CorePermission.ProjectsOverviewView, CorePermission.ProjectsPlanView, CorePermission.ProjectsFilesView, CorePermission.ProjectsStakeholdersView];
 const holder = (over: Partial<StakeholderDto> = {}): StakeholderDto => ({ id: 's1', name: 'منى القحطاني', email: 'mona@mot.example', phone: null, access: 'none', lastLoginAt: null, ...over });
 
 function open(path: string, opts: { platform?: string[]; team?: string[]; project?: ProjectDto; holders?: StakeholderDto[] } = {}) {
@@ -29,42 +29,52 @@ function open(path: string, opts: { platform?: string[]; team?: string[]; projec
   return { calls };
 }
 
-describe('The project page (FR-265)', () => {
-  it('shows the hero and lists only the tabs that are built and allowed: records, targets, plan and the unbuilt ones never appear', async () => {
+describe('The project page (FR-265, FR-267)', () => {
+  const tabsOf = () => within(screen.getByRole('navigation', { name: 'أقسام المشروع' })).getAllByRole('link').map((l) => l.textContent);
+
+  it('shows the hero, the breadcrumb and, to someone with no role in the project, the tabs their platform keys allow (no settings, nothing unbuilt)', async () => {
     open('/projects/p1/overview');
     expect(await screen.findByRole('heading', { level: 1, name: 'مشروع التمكين' })).toBeInTheDocument();
-    const tabs = screen.getByRole('navigation', { name: 'أقسام المشروع' });
-    await waitFor(() => expect(within(tabs).getAllByRole('link').map((l) => l.textContent)).toEqual(['نظرة عامة', 'الملفات', 'أصحاب المصلحة', 'الإعدادات']));
+    expect(screen.getByRole('navigation', { name: 'مسار التنقل' }).textContent).toContain('مشروع التمكين');
+    await waitFor(() => expect(tabsOf()).toEqual(['نظرة عامة', 'الخطة', 'الملفات', 'أصحاب المصلحة']));
     expect(screen.getByRole('button', { name: /إنشاء رابط الجهة المالكة/ })).toBeDisabled();
   });
 
-  it('hides a tab whose page key the person lacks, and a section hidden for the project (overview and settings stay)', async () => {
+  it('hides a tab whose platform key the person lacks, and a section hidden for the project', async () => {
     open('/projects/p1/overview', { platform: [CorePermission.ProjectsOverviewView, CorePermission.ProjectsFilesView], project: project({ hiddenSections: ['files'] }) });
     await screen.findByRole('heading', { level: 1 });
-    const tabs = screen.getByRole('navigation', { name: 'أقسام المشروع' });
-    await waitFor(() => expect(within(tabs).getAllByRole('link').map((l) => l.textContent)).toEqual(['نظرة عامة', 'الإعدادات']));
+    await waitFor(() => expect(tabsOf()).toEqual(['نظرة عامة']));
+  });
+
+  it('a team member sees only the tabs their ROLE allows, whatever the platform keys say', async () => {
+    open('/projects/p1/overview', { team: ['projects.overview.view', 'projects.files.view', 'projects.psettings.view'] });
+    await screen.findByRole('heading', { level: 1 });
+    await waitFor(() => expect(tabsOf()).toEqual(['نظرة عامة', 'الملفات', 'الإعدادات']));
   });
 
   it('a link to a tab that is not built goes to the overview', async () => {
     open('/projects/p1/payments');
-    expect(await screen.findByRole('heading', { level: 1, name: 'مشروع التمكين' })).toBeInTheDocument();
     expect(await screen.findByRole('link', { name: 'نظرة عامة' })).toHaveAttribute('aria-current', 'page');
   });
 
-  it('settings lists only the tabs the team role shows; a non-member sees the note instead', async () => {
-    open('/projects/p1/settings', { team: [projectKeyOf('psettings', 'team'), projectKeyOf('psettings', 'tab_log')] });
-    await screen.findByRole('heading', { level: 1 });
+  it('a link to a tab the person may not see sends them to the first one they may', async () => {
+    open('/projects/p1/settings', { team: ['projects.files.view'] });
+    expect(await screen.findByRole('link', { name: 'الملفات' })).toHaveAttribute('aria-current', 'page');
+  });
+
+  it('settings lists only the tabs the team role shows', async () => {
+    open('/projects/p1/settings', { team: ['projects.psettings.view', 'projects.psettings.team', 'projects.psettings.tab_log'] });
     const tablist = await screen.findByRole('tablist', { name: 'الإعدادات' });
     expect(within(tablist).getAllByRole('tab').map((t) => t.textContent)).toEqual(['الفريق والأدوار', 'سجلات المشروع']);
   });
 
-  it('a person who is not on the team reads that their role gives no settings tab', async () => {
-    open('/projects/p1/settings');
-    expect(await screen.findByText('دورك في هذا المشروع لا يتيح أي تبويب من الإعدادات.')).toBeInTheDocument();
+  it('a member whose role has no section at all is told so', async () => {
+    open('/projects/p1/overview', { team: [] });
+    expect(await screen.findByText('دورك في هذا المشروع لا يتيح أي قسم.')).toBeInTheDocument();
   });
 
   it('the overview needs the stages key: without it the person is told so', async () => {
-    open('/projects/p1/overview', { team: [] });
+    open('/projects/p1/overview', { team: ['projects.overview.view'] });
     expect(await screen.findByText('دورك في هذا المشروع لا يتيح عرض مراحله.')).toBeInTheDocument();
   });
 });
