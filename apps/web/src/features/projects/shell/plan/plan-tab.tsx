@@ -14,6 +14,8 @@ import { PROJECT_KEYS } from '../project-keys';
 import { toEditRowsFrom } from './edit/edit-rows';
 import { PlanEditing } from './edit/plan-editing';
 import type { EditRow } from './edit/plan-edit';
+import { PlanColumnsDialog } from './plan-columns-dialog';
+import { usePlanColumns } from './plan-columns';
 import { PlanStatsBar } from './plan-stats';
 import { PlanTable } from './plan-table';
 import { filterRows, hiddenByCollapse, planStats, PLAN_VIEWS, type PlanView } from './plan-view';
@@ -36,6 +38,8 @@ function PlanContent({ projectId, plan }: { projectId: string; plan: PlanDto }) 
   const [view, setView] = useState<PlanView>('all');
   const [term, setTerm] = useState('');
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
+  const columns = usePlanColumns();
+  const [choosing, setChoosing] = useState(false);
   const shown = filterRows(plan.rows, { view, term, me, today: plan.today });
   const hidden = term.trim() ? new Set<string>() : hiddenByCollapse(shown, collapsed);
   const rows = shown.filter((r) => !hidden.has(r.id));
@@ -48,15 +52,9 @@ function PlanContent({ projectId, plan }: { projectId: string; plan: PlanDto }) 
     <section aria-label={t('shell.tab.plan')} className="flex flex-col gap-4">
       {bar}
       <PlanStatsBar stats={planStats(plan.rows, project.data?.endDate ?? null, plan.today)} projectEnd={project.data?.endDate ?? null} />
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <Tabs label={t('plan.views.label')} value={view} onChange={setView} tabs={PLAN_VIEWS.map((v) => ({ id: v, label: t(`plan.views.${v}`) }))} />
-        <div className="flex flex-wrap items-center gap-2">
-          <SearchInput aria-label={t('plan.search')} placeholder={t('plan.search')} value={term} onChange={(e) => setTerm(e.target.value)} />
-          <Button variant="secondary" size="sm" onClick={() => setCollapsed(new Set())}>{t('plan.expandAll')}</Button>
-          <Button variant="secondary" size="sm" onClick={() => setCollapsed(new Set(plan.rows.filter((r) => !r.leaf).map((r) => r.id)))}>{t('plan.collapseAll')}</Button>
-        </div>
-      </div>
-      <PlanTable projectId={projectId} rows={rows} collapsed={collapsed} onToggle={toggle} canUpdateProgress={can(PROJECT_KEYS.planEditProgress)} />
+      <PlanToolbar view={view} onView={setView} term={term} onTerm={setTerm} canColumns={can(PROJECT_KEYS.planColumns)} onColumns={() => setChoosing(true)} onExpand={() => setCollapsed(new Set())} onCollapse={() => setCollapsed(new Set(plan.rows.filter((r) => !r.leaf).map((r) => r.id)))} />
+      <PlanTable projectId={projectId} rows={rows} collapsed={collapsed} onToggle={toggle} canUpdateProgress={can(PROJECT_KEYS.planEditProgress)} visible={columns.visible} />
+      <PlanColumnsDialog open={choosing} visible={columns.visible} onChange={columns.set} onReset={columns.reset} onClose={() => setChoosing(false)} />
     </section>
   );
 }
@@ -84,6 +82,33 @@ function PlanTopBar({ projectId, plan, onEdit }: { projectId: string; plan: Plan
         )}
       </span>
       {can(PROJECT_KEYS.planEdit) && <Button onClick={() => onEdit(toEditRowsFrom(plan))}><Pencil className="size-4" aria-hidden />{t('plan.edit.enter')}</Button>}
+    </div>
+  );
+}
+
+interface ToolbarProps {
+  view: PlanView;
+  onView: (v: PlanView) => void;
+  term: string;
+  onTerm: (v: string) => void;
+  canColumns: boolean;
+  onColumns: () => void;
+  onExpand: () => void;
+  onCollapse: () => void;
+}
+
+/** The view tabs, the search, «Plan columns» (with its key), and expand / collapse all. */
+function PlanToolbar({ view, onView, term, onTerm, canColumns, onColumns, onExpand, onCollapse }: ToolbarProps) {
+  const { t } = useTranslation('projects');
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <Tabs label={t('plan.views.label')} value={view} onChange={onView} tabs={PLAN_VIEWS.map((v) => ({ id: v, label: t(`plan.views.${v}`) }))} />
+      <div className="flex flex-wrap items-center gap-2">
+        <SearchInput aria-label={t('plan.search')} placeholder={t('plan.search')} value={term} onChange={(e) => onTerm(e.target.value)} />
+        {canColumns && <Button variant="secondary" size="sm" onClick={onColumns}>{t('plan.columns.button')}</Button>}
+        <Button variant="secondary" size="sm" onClick={onExpand}>{t('plan.expandAll')}</Button>
+        <Button variant="secondary" size="sm" onClick={onCollapse}>{t('plan.collapseAll')}</Button>
+      </div>
     </div>
   );
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { duplicate, indentRow, insertChild, insertSibling, isError, moveRow, outdentRow, removeRows, subtreeEnd, swapRows, toEditRows, toInputs, type EditResult, type EditRow } from './plan-edit';
+import { bulkChange, moveSubtree, shiftDates, duplicate, indentRow, insertChild, insertSibling, isError, moveRow, outdentRow, removeRows, subtreeEnd, swapRows, toEditRows, toInputs, type EditResult, type EditRow } from './plan-edit';
 
 const NAMES = ['مرحلة جديدة', 'مخرج جديد', 'نشاط عام جديد', 'نشاط جديد'];
 const make = (levels: number[]): EditRow[] => toEditRows(levels.map((level, i) => ({ id: null, level, name: `r${i}`, start: '2026-12-01', end: '2026-12-05', progress: 0, assigneeUserId: null, milestone: false })));
@@ -61,5 +61,28 @@ describe('plan edit operations (FR-266)', () => {
 
   it('turns rows back into what a save sends, without keys', () => {
     expect(Object.keys(toInputs(rows)[0] as object).sort()).toEqual(['assigneeUserId', 'end', 'id', 'level', 'milestone', 'name', 'progress', 'start']);
+  });
+
+  it('changes only the selected rows that have nothing under them, and counts them', () => {
+    const keys = new Set(rows.map((r) => r.key));
+    const done = bulkChange(rows, keys, () => ({ progress: 50 }));
+    expect(done.count).toBe(4);
+    expect(done.rows.filter((r) => r.progress === 50).map((r) => r.name)).toEqual(['r2', 'r3', 'r4', 'r6']);
+    expect(bulkChange(rows, new Set([rows[0]!.key]), () => ({ progress: 50 })).count).toBe(0);
+  });
+
+  it('shifts the dates of the selected rows by days, forward or back', () => {
+    const keys = new Set([rows[2]!.key]);
+    expect(shiftDates(rows, keys, 3).rows[2]).toMatchObject({ start: '2026-12-04', end: '2026-12-08' });
+    expect(shiftDates(rows, keys, -1).rows[2]).toMatchObject({ start: '2026-11-30', end: '2026-12-04' });
+  });
+
+  it('moves a subtree by drag and drop, and refuses a drop inside itself or one that breaks the levels', () => {
+    expect(levels(moveSubtree(rows, 5, 1))).toBe('0r0 0r5 1r6 1r1 2r2 2r3 1r4');
+    expect(levels(moveSubtree(rows, 4, 0))).toBe('cannotMoveHere');
+    expect(levels(moveSubtree(rows, 1, 3))).toBe('cannotMoveHere');
+    expect(levels(moveSubtree(rows, 4, 7))).toBe('0r0 1r1 2r2 2r3 0r5 1r6 1r4');
+    expect(levels(moveSubtree(rows, 2, 0))).toBe('cannotMoveHere');
+    expect(levels(moveSubtree(rows, 1, 5))).toBe('0r0 1r4 1r1 2r2 2r3 0r5 1r6');
   });
 });

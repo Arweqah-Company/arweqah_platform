@@ -476,7 +476,8 @@
         "PLAN_LEVEL_SKIP": "Cannot move here: every item sits under a parent of the level before it (row {{row}})",
         "PLAN_LEVEL_TOO_DEEP": "Not possible: passes the last level of the plan (row {{row}})",
         "PLAN_DATES_REQUIRED": "The dates are required (row {{row}})",
-        "PLAN_DATES_ORDER": "The end is before the start (row {{row}})"
+        "PLAN_DATES_ORDER": "The end is before the start (row {{row}})",
+        "selectLeaves": "Select detailed activities"
       },
       "ribbon": {
         "label": "Plan editing tools",
@@ -506,7 +507,38 @@
         "outdent": "Raise the selected row one level",
         "remove": "Delete the selected rows with what is under them (can be undone)"
       },
-      "addFirst": "+ Stage"
+      "addFirst": "+ Stage",
+      "ghost": {
+        "stage": "+ Stage",
+        "deliverable": "+ Deliverable",
+        "general": "+ General activity",
+        "detailed": "+ Detailed activity"
+      },
+      "grip": "Drag to reorder",
+      "dragHint": "Drag to reorder"
+    },
+    "bulk": {
+      "title": "Bulk change of the selected rows",
+      "selected": "{{n}} rows selected",
+      "assign": "Assign a person",
+      "noAssignee": "No one",
+      "progress": "Set progress",
+      "shiftDays": "Days to shift",
+      "delay": "+ Delay",
+      "advance": "− Advance",
+      "milestone": "Mark milestone",
+      "clear": "Clear selection",
+      "assigned": "The person was set on {{n}} activities",
+      "progressSet": "Progress set to {{n}}%",
+      "shifted": "Moved {{n}} activities {{way}}{{days}} days",
+      "milestoneSet": "Milestone mark changed on {{n}} activities"
+    },
+    "columns": {
+      "button": "Plan columns",
+      "title": "Plan columns",
+      "note": "The item and its number always stay.",
+      "reset": "Default columns",
+      "done": "Done"
     }
   },
   "managerChange": {

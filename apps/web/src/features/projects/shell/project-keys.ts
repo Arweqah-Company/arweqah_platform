@@ -38,6 +38,7 @@ export const PROJECT_KEYS = {
   filesDownload: projectKeyOf('files', 'download'),
   filesDelete: projectKeyOf('files', 'delete'),
   planEditProgress: projectKeyOf('plan', 'edit_progress'),
+  planColumns: projectKeyOf('plan', 'columns'),
   planEdit: projectKeyOf('plan', 'edit_plan'),
   planSave: projectKeyOf('plan', 'save'),
   planSaveDraft: projectKeyOf('plan', 'save_draft'),

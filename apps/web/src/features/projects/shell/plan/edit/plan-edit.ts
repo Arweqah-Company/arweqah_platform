@@ -4,7 +4,7 @@ import type { PlanItemInput } from '@arweqah-platform/shared';
 export type EditRow = PlanItemInput & { key: string };
 
 /** Why an edit is refused, as a code the screen translates (`plan.edit.error.<code>`). */
-export type EditError = 'selectOne' | 'selectTwo' | 'sameLevel' | 'firstInLevel' | 'lastInLevel' | 'noParent' | 'tooDeep' | 'stageIndent' | 'cannotMoveHere';
+export type EditError = 'selectLeaves' | 'selectOne' | 'selectTwo' | 'sameLevel' | 'firstInLevel' | 'lastInLevel' | 'noParent' | 'tooDeep' | 'stageIndent' | 'cannotMoveHere';
 export type EditResult = { rows: EditRow[]; focus?: string } | { error: EditError };
 
 export const isError = (r: EditResult): r is { error: EditError } => 'error' in r;
@@ -120,3 +120,42 @@ export function patchRow(rows: EditRow[], key: string, patch: Partial<EditRow>):
 
 /** What a save sends: the rows without their keys. */
 export const toInputs = (rows: EditRow[]): PlanItemInput[] => rows.map(({ key: _key, ...item }) => item);
+
+/** The rows of one bulk change: only rows with nothing under them take it. */
+export interface BulkResult {
+  rows: EditRow[];
+  /** How many rows took the change. */
+  count: number;
+}
+
+const leafKeys = (rows: EditRow[]): Set<string> => new Set(rows.flatMap((r, i) => (subtreeEnd(rows, i) === i + 1 ? [r.key] : [])));
+
+/** Applies `change` to every selected row that has nothing under it; `count` says how many did (0 means none was a detailed row). */
+export function bulkChange(rows: EditRow[], keys: ReadonlySet<string>, change: (row: EditRow) => Partial<EditRow>): BulkResult {
+  const leaves = leafKeys(rows);
+  let count = 0;
+  const next = rows.map((r) => {
+    if (!keys.has(r.key) || !leaves.has(r.key)) return r;
+    count += 1;
+    return { ...r, ...change(r) };
+  });
+  return { rows: next, count };
+}
+
+/** Moves both dates of the selected rows with nothing under them by `days` (a later date when positive, an earlier one when negative); a row with no dates keeps none. */
+export const shiftDates = (rows: EditRow[], keys: ReadonlySet<string>, days: number): BulkResult =>
+  bulkChange(rows, keys, (r) => ({ start: r.start ? addDays(r.start, days) : r.start, end: r.end ? addDays(r.end, days) : r.end }));
+
+/** Do the levels still make a plan: the first row a stage and no row more than one level under the row above. */
+const validLevels = (rows: EditRow[]): boolean => rows.every((r, i) => (i === 0 ? r.level === 0 : r.level <= (rows[i - 1] as EditRow).level + 1));
+
+/** Drag and drop: the row with its subtree goes before the row at `before` (a position in the list, `rows.length` for the end); refused inside its own subtree or when the levels would break. */
+export function moveSubtree(rows: EditRow[], from: number, before: number): EditResult {
+  const end = subtreeEnd(rows, from);
+  if (before >= from && before <= end) return { error: 'cannotMoveHere' };
+  const moving = rows.slice(from, end);
+  const rest = [...rows.slice(0, from), ...rows.slice(end)];
+  const at = before > from ? before - moving.length : before;
+  const next = [...rest.slice(0, at), ...moving, ...rest.slice(at)];
+  return validLevels(next) ? { rows: next } : { error: 'cannotMoveHere' };
+}

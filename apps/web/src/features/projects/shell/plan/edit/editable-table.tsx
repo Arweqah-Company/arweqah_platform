@@ -1,12 +1,23 @@
 import { computeRows, type PlanRowDto, type PlanStoredItem } from '@arweqah-platform/shared';
-import { ArrowDown, ArrowUp, CornerDownRight, Plus } from 'lucide-react';
+import { ArrowDown, ArrowUp, CornerDownRight, GripVertical, Plus } from 'lucide-react';
+import { Fragment } from 'react';
 import { useTranslation } from 'react-i18next';
 import { formatNumber } from '@/shared/lib/format-number';
 import { Badge, DateInput, RowAction, Select } from '@/shared/ui';
 import { TrashBin } from '@/shared/ui/trash-bin-icon';
-import type { EditRow } from './plan-edit';
+import { subtreeEnd, type EditRow } from './plan-edit';
+import { useDragRows } from './use-drag-rows';
 
 const INDENT = ['ps-0', 'ps-4', 'ps-8', 'ps-12'] as const;
+/** Enter in a cell moves to the same column of the next row. */
+function enterDown(e: React.KeyboardEvent<HTMLInputElement>) {
+  if (e.key !== 'Enter') return;
+  e.preventDefault();
+  const col = e.currentTarget.dataset.col;
+  const next = e.currentTarget.closest('tr')?.nextElementSibling?.querySelector<HTMLElement>(`[data-col="${col}"]`);
+  next?.focus();
+}
+
 const field = 'h-9 rounded-lg border border-neutral-200 bg-white px-2 text-sm focus-visible:border-link';
 
 export interface EditableTableProps {
@@ -19,10 +30,14 @@ export interface EditableTableProps {
   onSelect: (key: string, on: boolean) => void;
   onSelectAll: (on: boolean) => void;
   onPatch: (key: string, patch: Partial<EditRow>) => void;
-  onAddChild: (index: number) => void;
+  onAddChild: (index: number, level?: number) => void;
+  /** Adds a stage at the end of the plan. */
+  onAddRoot: () => void;
   onAddSibling: (index: number) => void;
   onMove: (index: number, direction: -1 | 1) => void;
   onDelete: (index: number) => void;
+  /** Drag and drop: the row at `from` goes before the row at `before`. */
+  onDrop: (from: number, before: number) => void;
 }
 
 /** The rows with their computed totals (a parent's dates and progress), for the cells that are not typed. */
@@ -41,7 +56,7 @@ function NameCell({ row, calc, props }: CellProps) {
   return (
     <td className={td}>
       <span className={`flex items-center gap-1.5 ${INDENT[row.level] ?? INDENT[3]}`}>
-        <input autoFocus={props.focus === row.key} aria-label={t('plan.edit.nameOf', { n: calc.wbs })} className={`${field} w-full min-w-40 ${row.level < 2 ? 'font-bold' : ''}`} value={row.name} onChange={(e) => props.onPatch(row.key, { name: e.target.value })} />
+        <input data-col="name" onKeyDown={enterDown} autoFocus={props.focus === row.key} aria-label={t('plan.edit.nameOf', { n: calc.wbs })} className={`${field} w-full min-w-40 ${row.level < 2 ? 'font-bold' : ''}`} value={row.name} onChange={(e) => props.onPatch(row.key, { name: e.target.value })} />
         {calc.leaf && row.milestone && <Badge tone="warning">{t('plan.milestone')}</Badge>}
       </span>
     </td>
@@ -78,7 +93,7 @@ function ProgressEditCell({ row, calc, props }: CellProps) {
   if (!calc.leaf) return <td className={td}><span dir="ltr" className="text-muted">{formatNumber(Math.round(calc.progress))}%</span></td>;
   return (
     <td className={td}>
-      <input type="number" min={0} max={100} dir="ltr" aria-label={t('plan.progressOf', { name: row.name })} className={`${field} w-16`} value={row.progress} onChange={(e) => props.onPatch(row.key, { progress: Math.max(0, Math.min(100, Math.round(Number(e.target.value) || 0))) })} />
+      <input data-col="progress" onKeyDown={enterDown} type="number" min={0} max={100} dir="ltr" aria-label={t('plan.progressOf', { name: row.name })} className={`${field} w-16`} value={row.progress} onChange={(e) => props.onPatch(row.key, { progress: Math.max(0, Math.min(100, Math.round(Number(e.target.value) || 0))) })} />
     </td>
   );
 }
@@ -110,6 +125,7 @@ export function EditableTable(props: EditableTableProps) {
         <caption className="sr-only">{t('shell.tab.plan')}</caption>
         <thead className="sticky top-0 z-10">
           <tr>
+            <th scope="col" className={head}><span className="sr-only">{t('plan.edit.grip')}</span></th>
             <th scope="col" className={head}><input type="checkbox" className="size-5 accent-petrol-800" aria-label={t('plan.edit.selectAll')} checked={all} onChange={(e) => props.onSelectAll(e.target.checked)} /></th>
             <th scope="col" className={head}>#</th>
             <th scope="col" className={head}>{t('plan.col.item')}</th>
@@ -121,22 +137,72 @@ export function EditableTable(props: EditableTableProps) {
             <th scope="col" className={head}>{t('plan.edit.actions')}</th>
           </tr>
         </thead>
-        <tbody>
-          {props.rows.map((row, index) => (
-            <tr key={row.key} className={props.selected.has(row.key) ? 'bg-petrol-50' : calc[index]?.leaf ? '' : 'bg-neutral-50'}>
-              <td className="border-t border-neutral-200 px-2 py-1.5"><input type="checkbox" className="size-5 accent-petrol-800" aria-label={t('plan.edit.select', { n: calc[index]?.wbs })} checked={props.selected.has(row.key)} onChange={(e) => props.onSelect(row.key, e.target.checked)} /></td>
-              <td className="border-t border-neutral-200 px-2 py-1.5 text-muted"><span dir="ltr">{calc[index]?.wbs}</span></td>
-              <NameCell row={row} calc={calc[index] as PlanRowDto} props={props} />
-              <AssigneeCell row={row} calc={calc[index] as PlanRowDto} props={props} />
-              <DateCell row={row} calc={calc[index] as PlanRowDto} props={props} which="start" />
-              <DateCell row={row} calc={calc[index] as PlanRowDto} props={props} which="end" />
-              <td className={td}><span dir="ltr">{calc[index]?.days ? formatNumber(calc[index]?.days ?? 0) : '—'}</span></td>
-              <ProgressEditCell row={row} calc={calc[index] as PlanRowDto} props={props} />
-              <RowButtons row={row} props={props} index={index} />
-            </tr>
-          ))}
-        </tbody>
+        <BodyRows props={props} calc={calc} />
       </table>
     </div>
+  );
+}
+
+/** After the last row of a parent's subtree: a faint row «+ <the kind of row that goes there>» that adds it in that place. The very end of the table has «+ stage». */
+function ghostsAfter(rows: EditRow[], index: number, lastLevel: number): { parent: number | null; level: number }[] {
+  const out: { parent: number | null; level: number }[] = [];
+  for (let p = index; p >= 0; p -= 1) {
+    const row = rows[p] as EditRow;
+    if (subtreeEnd(rows, p) === index + 1 && subtreeEnd(rows, p) > p + 1 && row.level + 1 <= lastLevel) out.push({ parent: p, level: row.level + 1 });
+  }
+  if (index === rows.length - 1) out.push({ parent: null, level: 0 });
+  return out;
+}
+
+const GHOST_KEYS = ['stage', 'deliverable', 'general', 'detailed'] as const;
+
+function GhostRow({ level, onClick }: { level: number; onClick: () => void }) {
+  const { t } = useTranslation('projects');
+  return (
+    <tr className="bg-neutral-50/50">
+      <td colSpan={10} className="border-t border-neutral-200 px-2 py-1">
+        <button type="button" onClick={onClick} className={`flex w-full max-w-sm items-center gap-2 rounded-lg border border-dashed border-transparent px-2 py-1 text-start text-xs font-semibold text-muted hover:border-link hover:bg-petrol-50 hover:text-link ${INDENT[level] ?? INDENT[3]}`}>
+          <span aria-hidden className="grid size-5 place-items-center rounded-full border border-neutral-500 bg-white text-link">+</span>
+          {t(`plan.edit.ghost.${GHOST_KEYS[level] ?? 'detailed'}`)}
+        </button>
+      </td>
+    </tr>
+  );
+}
+
+/** The rows, each with a grip to drag it (it takes its subtree along) and a drop line, and the faint «add» rows in the places where a row can be added. */
+function BodyRows({ props, calc }: { props: EditableTableProps; calc: PlanRowDto[] }) {
+  const drag = useDragRows(props.onDrop);
+  const addTo = (parent: number | null, level: number) => (parent === null ? props.onAddRoot() : props.onAddChild(parent, level));
+  return (
+    <tbody>
+      {props.rows.map((row, index) => <RowWithGhosts key={row.key} row={row} index={index} props={props} calc={calc} drag={drag} addTo={addTo} />)}
+    </tbody>
+  );
+}
+
+/** One row of the table with the faint «add» rows that come after it. */
+function RowWithGhosts({ row, index, props, calc, drag, addTo }: { row: EditRow; index: number; props: EditableTableProps; calc: PlanRowDto[]; drag: ReturnType<typeof useDragRows>; addTo: (parent: number | null, level: number) => void }) {
+  const { t } = useTranslation('projects');
+  const here = calc[index] as PlanRowDto;
+  const tone = props.selected.has(row.key) ? 'bg-petrol-50' : here.leaf ? '' : 'bg-neutral-50';
+  return (
+    <Fragment>
+      <tr className={`${tone} ${drag.over === index ? 'shadow-[inset_0_2px_0_var(--color-link)]' : ''}`} {...drag.row(index)}>
+        <td className="border-t border-neutral-200 px-1 py-1.5">
+          <span aria-hidden {...drag.grip(index)} title={t('plan.edit.dragHint')} className="grid size-7 cursor-grab place-items-center rounded-md text-muted hover:bg-neutral-50"><GripVertical className="size-4" /></span>
+        </td>
+        <td className="border-t border-neutral-200 px-2 py-1.5"><input type="checkbox" className="size-5 accent-petrol-800" aria-label={t('plan.edit.select', { n: here.wbs })} checked={props.selected.has(row.key)} onChange={(e) => props.onSelect(row.key, e.target.checked)} /></td>
+        <td className="border-t border-neutral-200 px-2 py-1.5 text-muted"><span dir="ltr">{here.wbs}</span></td>
+        <NameCell row={row} calc={here} props={props} />
+        <AssigneeCell row={row} calc={here} props={props} />
+        <DateCell row={row} calc={here} props={props} which="start" />
+        <DateCell row={row} calc={here} props={props} which="end" />
+        <td className={td}><span dir="ltr">{here.days ? formatNumber(here.days) : '—'}</span></td>
+        <ProgressEditCell row={row} calc={here} props={props} />
+        <RowButtons row={row} props={props} index={index} />
+      </tr>
+      {ghostsAfter(props.rows, index, props.lastLevel).map((g) => <GhostRow key={`${g.parent}-${g.level}`} level={g.level} onClick={() => addTo(g.parent, g.level)} />)}
+    </Fragment>
   );
 }

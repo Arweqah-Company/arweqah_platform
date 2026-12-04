@@ -9,7 +9,9 @@ import { useProjectKeys } from '../../project-access';
 import { PROJECT_KEYS } from '../../project-keys';
 import { EditRibbon } from './edit-ribbon';
 import { EditableTable } from './editable-table';
-import { blankRow, duplicate, indentRow, insertChild, insertSibling, moveRow, outdentRow, patchRow, removeRows, swapRows, type EditRow } from './plan-edit';
+import { BulkBar } from './bulk-bar';
+import { blankRow, bulkChange, duplicate, indentRow, insertChild, insertSibling, moveRow, moveSubtree, outdentRow, patchRow, removeRows, shiftDates, swapRows, type BulkResult, type EditRow } from './plan-edit';
+import { usePlanShortcuts } from './use-plan-shortcuts';
 import { UnsavedDialog } from './unsaved-dialog';
 import { usePlanEditor } from './use-plan-editor';
 
@@ -38,6 +40,20 @@ export function PlanEditing({ projectId, plan, start, onClose }: Props) {
   const needOne = (go: (index: number) => void) => (first === undefined ? fail('selectOne') : go(first));
   const opts = { today: plan.today, names, lastLevel: plan.lastLevel };
 
+  /** One bulk change over the ticked rows with nothing under them: says how many took it, or asks for detailed rows. */
+  const bulk = (apply: (rows: EditRow[]) => BulkResult, done: (n: number) => string) => {
+    const result = apply(editor.rows);
+    if (result.count === 0) return fail('selectLeaves');
+    editor.commit(result.rows);
+    toast.success(done(result.count));
+  };
+  const bulkActions = {
+    onAssign: (who: string | null) => bulk((r) => bulkChange(r, editor.selected, () => ({ assigneeUserId: who })), (n) => t('plan.bulk.assigned', { n })),
+    onProgress: (value: number) => bulk((r) => bulkChange(r, editor.selected, () => ({ progress: value })), () => t('plan.bulk.progressSet', { n: value })),
+    onShift: (days: number) => bulk((r) => shiftDates(r, editor.selected, days), (n) => t('plan.bulk.shifted', { n, days: Math.abs(days), way: days > 0 ? '+' : '−' })),
+    onMilestone: () => bulk((r) => bulkChange(r, editor.selected, (row) => ({ milestone: !row.milestone })), (n) => t('plan.bulk.milestoneSet', { n })),
+  };
+
   const actions = {
     undo: editor.undo, redo: editor.redo,
     insertBelow: () => needOne((i) => editor.run(insertSibling(editor.rows, i, { position: 'below', ...opts }), fail)),
@@ -65,6 +81,7 @@ export function PlanEditing({ projectId, plan, start, onClose }: Props) {
       toast.error(errorMessage(tc, error));
     }
   };
+  usePlanShortcuts({ undo: editor.undo, redo: editor.redo, saveDraft: can(PROJECT_KEYS.planSaveDraft) ? () => void save('draft') : null });
   const leave = () => (editor.dirty ? setAsking(true) : onClose());
   const busy = saves.publish.isPending || saves.saveDraft.isPending;
   return (
@@ -72,6 +89,7 @@ export function PlanEditing({ projectId, plan, start, onClose }: Props) {
       <EditRibbon hasSelection={keys.length > 0} canUndo={editor.canUndo} canRedo={editor.canRedo} actions={actions} can={{ create: can(PROJECT_KEYS.planCreate), move: can(PROJECT_KEYS.planMove), delete: can(PROJECT_KEYS.planDelete), undo: can(PROJECT_KEYS.planUndo) }} />
       <Alert tone="info">{t('plan.edit.parentNote')}</Alert>
       <p className="text-xs text-muted">{t('plan.edit.hint')}</p>
+      {keys.length > 0 && <BulkBar count={keys.length} team={plan.team} can={{ assign: can(PROJECT_KEYS.planAssign), progress: can(PROJECT_KEYS.planEditProgress), shift: can(PROJECT_KEYS.planEdit), milestone: can(PROJECT_KEYS.planMilestone) }} {...bulkActions} onClear={() => editor.setSelected(new Set())} />}
       {editor.rows.length === 0 && <div><Button variant="secondary" onClick={() => editor.commit([blankRow(0, plan.today, names)])}>{t('plan.edit.addFirst')}</Button></div>}
       <EditableTable
         rows={editor.rows} today={plan.today} team={plan.team} lastLevel={plan.lastLevel} selected={editor.selected} focus={editor.focus}
@@ -81,6 +99,8 @@ export function PlanEditing({ projectId, plan, start, onClose }: Props) {
         onAddChild={(i) => editor.run(insertChild(editor.rows, i, opts), fail)}
         onAddSibling={(i) => editor.run(insertSibling(editor.rows, i, { position: 'below', ...opts }), fail)}
         onMove={(i, d) => editor.run(moveRow(editor.rows, i, d), fail)}
+        onDrop={(from, before) => editor.run(moveSubtree(editor.rows, from, before), fail)}
+        onAddRoot={() => editor.commit([...editor.rows, blankRow(0, plan.today, names)])}
         onDelete={(i) => { editor.commit(removeRows(editor.rows, [i])); toast.success(t('plan.edit.removedOne')); }}
       />
       <div className="sticky bottom-2 z-10 flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-neutral-200 bg-white p-3 shadow-lg shadow-ink/10">

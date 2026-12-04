@@ -138,4 +138,36 @@ test.describe('Inside a project: the page, the tabs, the team, the stages, the s
     await expect(page.getByText('تم تعليمه مكتملًا').first()).toBeVisible();
     await expect(page.getByRole('row', { name: /التأسيس/ }).getByText('100%').first()).toBeVisible();
   });
+
+  test('plan: bulk change, ghost row, undo with the keyboard, plan columns and a saved draft', async ({ page }, testInfo) => {
+    const id = await projectOfAdmin(page, `مشروع ${uniqueTag('bulk')}`);
+    const put = await page.request.put(`/api/projects/${id}/plan`, { headers: ORIGIN, data: { items: [{ level: 0, name: 'مرحلة' }, { level: 1, name: 'مخرج', start: '2026-12-01', end: '2026-12-05' }, { level: 1, name: 'مخرج ثان', start: '2026-12-06', end: '2026-12-10' }] } });
+    expect(put.ok()).toBe(true);
+    await page.goto(`/projects/${id}/plan`);
+    await expect(page.getByRole('cell', { name: 'مخرج ثان' })).toBeVisible();
+    await new Screen(page).expectNoSeriousA11yIssues();
+    if (testInfo.project.name === 'mobile') return;
+
+    await page.getByRole('button', { name: 'أعمدة الخطة' }).click();
+    await page.getByRole('dialog').getByLabel('المسؤول', { exact: true }).uncheck();
+    await page.getByRole('dialog').getByRole('button', { name: 'تم' }).click();
+    await expect(page.getByRole('columnheader', { name: 'المسؤول' })).toHaveCount(0);
+
+    await page.getByRole('button', { name: 'تعديل الخطة' }).click();
+    await page.getByLabel('تحديد الصف 1.1').check();
+    await page.getByLabel('تحديد الصف 1.2').check();
+    await expect(page.getByText('2 صف محدد')).toBeVisible();
+    await page.getByRole('group', { name: 'ضبط الإنجاز' }).getByRole('button', { name: '50%' }).click();
+    await expect(page.getByText('ضُبط الإنجاز على 50%').first()).toBeVisible();
+    await expect(page.getByLabel('إنجاز «مخرج»')).toHaveValue('50');
+    await page.keyboard.press('Control+z');
+    await expect(page.getByLabel('إنجاز «مخرج»')).toHaveValue('0');
+
+    await page.getByRole('button', { name: '+ نشاط عام' }).count();
+    await page.getByRole('button', { name: '+ مرحلة' }).last().click();
+    await expect(page.getByLabel('اسم البند 2')).toBeVisible();
+    await page.keyboard.press('Control+s');
+    await expect(page.getByText('حُفظت كمسودة').first()).toBeVisible();
+    await new Screen(page).expectNoSeriousA11yIssues();
+  });
 });
