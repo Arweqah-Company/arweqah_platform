@@ -8,6 +8,7 @@ export abstract class ProjectRepository {
   abstract codeTaken(code: string, exceptId?: string): Promise<boolean>;
   abstract insert(data: ProjectWrite, tx: TransactionContext): Promise<string>;
   abstract update(id: string, data: ProjectWrite, tx: TransactionContext): Promise<void>;
+  abstract setPlanDateMode(id: string, mode: 'manual' | 'auto', tx: TransactionContext): Promise<void>;
   abstract setSettings(id: string, data: { planLastLevel: number; hiddenSections: string[] }, tx: TransactionContext): Promise<void>;
   abstract setStage(id: string, stage: number, tx: TransactionContext): Promise<void>;
   abstract softDelete(id: string, tx: TransactionContext): Promise<void>;

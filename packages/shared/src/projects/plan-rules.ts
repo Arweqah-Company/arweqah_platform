@@ -1,8 +1,9 @@
 /** The rules of the plan tree, shared by the API (when a plan is saved and read) and the screen (while a plan is being edited), so both give the same numbering, totals and verdicts. */
 import type { PlanItemInput, PlanItemStatus, PlanRowDto, PlanStoredItem } from './plan';
+import { conflictsOf, dependencyProblem, type DependencyProblemCode, type DepNode } from './plan-schedule';
 
 /** What is wrong with a plan being saved: the first row, a level that skips, a level deeper than the project's last level, a leaf without dates or with the end before the start. */
-export type PlanProblem = { code: 'PLAN_FIRST_LEVEL' | 'PLAN_LEVEL_SKIP' | 'PLAN_LEVEL_TOO_DEEP' | 'PLAN_DATES_REQUIRED' | 'PLAN_DATES_ORDER'; row: number };
+export type PlanProblem = { code: 'PLAN_FIRST_LEVEL' | 'PLAN_LEVEL_SKIP' | 'PLAN_LEVEL_TOO_DEEP' | 'PLAN_DATES_REQUIRED' | 'PLAN_DATES_ORDER' | DependencyProblemCode; row: number };
 
 const DAY_MS = 86_400_000;
 const dayNumber = (iso: string) => Date.parse(`${iso}T00:00:00Z`) / DAY_MS;
@@ -23,13 +24,22 @@ const dateProblem = (item: PlanItemInput): PlanProblem['code'] | null => {
   return item.end < item.start ? 'PLAN_DATES_ORDER' : null;
 };
 
-/** The structure rules of the plan: stage → deliverable → general activity → detailed activity (the last level is the project's setting), every item under an item of the level before it, and dates on every leaf. */
+/** The dependencies of the rows being saved as the dependency rules see them: a row is known by its id or by the `ref` the screen gave it, and a link points at either. */
+function nodesOf(items: PlanItemInput[]): DepNode[] {
+  const own = (item: PlanItemInput, index: number) => item.id ?? item.ref ?? `#${index}`;
+  const known = new Map<string, string>();
+  items.forEach((item, index) => { for (const k of [item.id, item.ref]) if (k) known.set(k, own(item, index)); });
+  return items.map((item, index) => ({ id: own(item, index), leaf: isLeaf(items, index), start: item.start, end: item.end, links: item.dependencies.map((d) => ({ pred: known.get(d.pred) ?? d.pred, type: d.type, lag: d.lag })) }));
+}
+
+/** The structure rules of the plan: stage → deliverable → general activity → detailed activity (the last level is the project's setting), every item under an item of the level before it, dates on every leaf, and links that point at another row with nothing under it and never go in a circle. */
 export function checkPlan(items: PlanItemInput[], lastLevel: number): PlanProblem | null {
   for (const [row, item] of items.entries()) {
     const code = levelProblem(items, row, lastLevel) ?? (isLeaf(items, row) ? dateProblem(item) : null);
     if (code) return { code, row };
   }
-  return null;
+  const link = dependencyProblem(nodesOf(items));
+  return link ? { code: link.code, row: Math.max(0, link.index) } : null;
 }
 
 /** The parent of each row: the nearest row above it with a smaller level. */
@@ -84,6 +94,7 @@ function toRow(item: PlanStoredItem, leaf: boolean, wbs: string, facts: { today:
     start: leaf ? item.start : null, end: leaf ? item.end : null, progress: leaf ? item.progress : 0,
     ...leafFacts(item, leaf, facts.today),
     milestone: leaf && item.milestone, assignee: leaf && item.assigneeUserId && facts.person ? { userId: item.assigneeUserId, ...facts.person } : null,
+    dependencies: [], conflict: false,
   };
 }
 
@@ -99,5 +110,17 @@ export function computeRows(items: PlanStoredItem[], today: string, people: Map<
     const leaves = row.leaf ? [] : leavesUnder(rows, index);
     if (leaves.length > 0) totalOf(row, leaves);
   });
+  withDependencies(rows, items);
   return rows;
+}
+
+/** Fills each leaf's dependencies (with the predecessor's WBS number) and marks the ones whose dates break a link. */
+function withDependencies(rows: PlanRowDto[], items: PlanStoredItem[]): void {
+  const wbs = new Map(rows.map((r) => [r.id, r.wbs]));
+  rows.forEach((row, index) => {
+    const links = row.leaf ? ((items[index] as PlanStoredItem).dependencies ?? []).filter((d) => wbs.has(d.predecessorId)) : [];
+    row.dependencies = links.map((d) => ({ predecessorId: d.predecessorId, predecessorWbs: wbs.get(d.predecessorId) as string, type: d.type, lag: d.lag }));
+  });
+  const bad = conflictsOf(rows.map((r) => ({ id: r.id, leaf: r.leaf, start: r.start, end: r.end, links: r.dependencies.map((d) => ({ pred: d.predecessorId, type: d.type, lag: d.lag })) })));
+  for (const row of rows) row.conflict = bad.has(row.id);
 }

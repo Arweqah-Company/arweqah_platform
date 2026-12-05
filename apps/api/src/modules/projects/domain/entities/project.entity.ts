@@ -36,6 +36,10 @@ export class Project extends SoftDeletableEntity {
   @Column({ name: 'plan_last_level', type: 'smallint', default: 3 })
   planLastLevel: number;
 
+  /** How the plan's dates are filled: `manual` (typed) or `auto` (from the project start, durations and dependencies). */
+  @Column({ name: 'plan_date_mode', type: 'varchar', length: 10, default: 'manual' })
+  planDateMode: string;
+
   /** The sections hidden for this project (overview and settings are never hidden). */
   @Column({ name: 'hidden_sections', type: 'jsonb', default: () => "'[]'" })
   hiddenSections: string[];

@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { checkPlan, computeRows, parentIndexes, statusOf, type PlanItemInput, type PlanStoredItem } from '@arweqah-platform/shared';
 
-const input = (level: number, name = 'x', extra: Partial<PlanItemInput> = {}): PlanItemInput => ({ id: null, level, name, start: null, end: null, progress: 0, assigneeUserId: null, milestone: false, ...extra });
+const input = (level: number, name = 'x', extra: Partial<PlanItemInput> = {}): PlanItemInput => ({ id: null, level, name, start: null, end: null, progress: 0, assigneeUserId: null, milestone: false, ref: null, dependencies: [], ...extra });
 const leaf = (level: number, start: string, end: string, extra: Partial<PlanItemInput> = {}) => input(level, 'a', { start, end, ...extra });
-const view = (i: number, level: number, extra: Partial<PlanStoredItem> = {}): PlanStoredItem => ({ id: `i${i}`, parentId: null, level, name: `n${i}`, start: null, end: null, progress: 0, assigneeUserId: null, milestone: false, ...extra });
+const view = (i: number, level: number, extra: Partial<PlanStoredItem> = {}): PlanStoredItem => ({ id: `i${i}`, parentId: null, level, name: `n${i}`, start: null, end: null, progress: 0, assigneeUserId: null, milestone: false, dependencies: [], ...extra });
 
 describe('plan tree rules (FR-265)', () => {
   it('accepts a stage → deliverable → general → detailed plan and refuses a first row that is not a stage, a skipped level and a level past the last', () => {

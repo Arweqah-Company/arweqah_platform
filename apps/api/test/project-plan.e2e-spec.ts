@@ -104,6 +104,37 @@ describe('Project plan: the tree, the totals and the progress (FR-266)', () => {
     expect((await agent.get(`${base}/plan/draft`).expect(200)).text).toBe('');
   });
 
+  it('FR-266: saves dependencies by ref, reads them back with the predecessor WBS and a conflict flag, keeps them after a re-save by id, and stores the date mode', async () => {
+    const { agent, base } = await world();
+    const items = [
+      row(0, 'م'),
+      leaf(1, 'أ', ['2026-12-01', '2026-12-05'], { ref: 'a' }),
+      leaf(1, 'ب', ['2026-12-03', '2026-12-06'], { ref: 'b', dependencies: [{ pred: 'a', type: 'FS', lag: 2 }] }),
+    ];
+    const saved = (await agent.put(`${base}/plan`).send({ items, dateMode: 'auto' }).expect(200)).body as PlanDto;
+    expect(saved.dateMode).toBe('auto');
+    expect(saved.rows[2]).toMatchObject({ conflict: true, dependencies: [{ predecessorId: saved.rows[1]!.id, predecessorWbs: '1.1', type: 'FS', lag: 2 }] });
+    expect(saved.rows[1]).toMatchObject({ conflict: false, dependencies: [] });
+    const again = (await agent.put(`${base}/plan`).send({ items: saved.rows.map((r) => ({ id: r.id, level: r.level, name: r.name, start: r.leaf ? r.start : undefined, end: r.leaf ? r.end : undefined, dependencies: r.dependencies.map((d) => ({ pred: d.predecessorId, type: d.type, lag: d.lag })) })) }).expect(200)).body as PlanDto;
+    expect(again.dateMode).toBe('manual');
+    expect(again.rows[2]!.dependencies).toHaveLength(1);
+    const gone = (await agent.put(`${base}/plan`).send({ items: [items[0], items[1]] }).expect(200)).body as PlanDto;
+    expect(gone.rows.every((r) => r.dependencies.length === 0)).toBe(true);
+  });
+
+  it('FR-266: refuses a dependency on itself, a repeated one, an unknown or parent predecessor and a circle (422 with the row)', async () => {
+    const { agent, base } = await world();
+    const dep = (pred: string) => ({ pred, type: 'FS', lag: 0 });
+    const put = (items: unknown[]) => agent.put(`${base}/plan`).send({ items });
+    const a = leaf(1, 'أ', ['2026-12-01', '2026-12-05'], { ref: 'a' });
+    expect((await put([row(0, 'م'), { ...a, dependencies: [dep('a')] }]).expect(422)).body).toMatchObject({ code: 'PLAN_DEP_SELF', details: { row: 2 } });
+    expect((await put([row(0, 'م'), a, { ...leaf(1, 'ب', ['2026-12-06', '2026-12-07']), dependencies: [dep('a'), dep('a')] }]).expect(422)).body.code).toBe('PLAN_DEP_DUPLICATE');
+    expect((await put([row(0, 'م'), { ...a, dependencies: [dep('nope')] }]).expect(422)).body.code).toBe('PLAN_DEP_UNKNOWN');
+    expect((await put([row(0, 'م', { ref: 'p' }), { ...leaf(1, 'ب', ['2026-12-06', '2026-12-07']), dependencies: [dep('p')] }]).expect(422)).body.code).toBe('PLAN_DEP_NOT_LEAF');
+    expect((await put([row(0, 'م'), { ...a, dependencies: [dep('b')] }, { ...leaf(1, 'ب', ['2026-12-06', '2026-12-07'], { ref: 'b' }), dependencies: [dep('a')] }]).expect(422)).body.code).toBe('PLAN_DEP_CYCLE');
+    await put([row(0, 'م'), { ...a, dependencies: [{ pred: 'x', type: 'XX', lag: 0 }] }]).expect(400);
+  });
+
   it('FR-266: someone who is not on the team gets 403 on every plan route; an unknown project is 404', async () => {
     const { maker, base, agent } = await world();
     await maker.get(`${base}/plan`).expect(403);

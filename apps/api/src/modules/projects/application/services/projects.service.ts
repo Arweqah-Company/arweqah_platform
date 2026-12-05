@@ -71,7 +71,8 @@ export class ProjectsService {
 
   async create(input: UpsertProjectInput, actorId: string): Promise<ProjectDto> {
     await this.assertValid(input);
-    const { contract, removePreviousManager: _ignored, ...data } = input;
+    const { contract, removePreviousManager, ...data } = input;
+    void removePreviousManager;
     const id = await this.tx.run(async (tx) => {
       const created = await this.repo.insert(data, tx);
       if (contract) await this.contracts.save(created, contract, tx);
@@ -85,7 +86,8 @@ export class ProjectsService {
   async update(id: string, input: UpsertProjectInput, actorId: string): Promise<ProjectDto> {
     await this.require(id);
     await this.assertValid(input, id);
-    const { contract, removePreviousManager: _ignored, ...data } = input;
+    const { contract, removePreviousManager, ...data } = input;
+    void removePreviousManager;
     await this.assertContractValueKept(id, contract);
     const previous = (await this.require(id)).managerUserId;
     await this.tx.run(async (tx) => {

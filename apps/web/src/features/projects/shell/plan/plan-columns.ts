@@ -1,7 +1,7 @@
 import { useState } from 'react';
 
 /** The columns of the plan table a person can show or hide («#» and «item» stay). */
-export const PLAN_COLUMNS = ['assignee', 'start', 'end', 'days', 'progress', 'status'] as const;
+export const PLAN_COLUMNS = ['assignee', 'start', 'end', 'days', 'progress', 'status', 'deps'] as const;
 export type PlanColumn = (typeof PLAN_COLUMNS)[number];
 
 const STORAGE_KEY = 'project-plan-columns';

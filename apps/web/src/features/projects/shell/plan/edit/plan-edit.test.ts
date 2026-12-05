@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { bulkChange, moveSubtree, shiftDates, duplicate, indentRow, insertChild, insertSibling, isError, moveRow, outdentRow, removeRows, subtreeEnd, swapRows, toEditRows, toInputs, type EditResult, type EditRow } from './plan-edit';
 
 const NAMES = ['مرحلة جديدة', 'مخرج جديد', 'نشاط عام جديد', 'نشاط جديد'];
-const make = (levels: number[]): EditRow[] => toEditRows(levels.map((level, i) => ({ id: null, level, name: `r${i}`, start: '2026-12-01', end: '2026-12-05', progress: 0, assigneeUserId: null, milestone: false })));
+const make = (levels: number[]): EditRow[] => toEditRows(levels.map((level, i) => ({ id: null, level, name: `r${i}`, start: '2026-12-01', end: '2026-12-05', progress: 0, assigneeUserId: null, milestone: false, ref: null, dependencies: [] })));
 const levels = (r: EditResult) => (isError(r) ? r.error : r.rows.map((x) => `${x.level}${x.name}`).join(' '));
 
 describe('plan edit operations (FR-266)', () => {
@@ -60,7 +60,15 @@ describe('plan edit operations (FR-266)', () => {
   });
 
   it('turns rows back into what a save sends, without keys', () => {
-    expect(Object.keys(toInputs(rows)[0] as object).sort()).toEqual(['assigneeUserId', 'end', 'id', 'level', 'milestone', 'name', 'progress', 'start']);
+    expect(Object.keys(toInputs(rows)[0] as object).sort()).toEqual(['assigneeUserId', 'dependencies', 'end', 'id', 'level', 'milestone', 'name', 'progress', 'ref', 'start']);
+  });
+
+  it('sends the key as ref and drops a dependency whose predecessor was deleted', () => {
+    const base = make([0, 1, 1]);
+    const linked = base.map((r, i) => (i === 2 ? { ...r, dependencies: [{ pred: (base[1] as EditRow).key, type: 'FS' as const, lag: 0 }, { pred: 'gone', type: 'SS' as const, lag: 1 }] } : r));
+    const out = toInputs(linked);
+    expect(out[2]?.ref).toBe((linked[2] as EditRow).key);
+    expect(out[2]?.dependencies).toEqual([{ pred: (base[1] as EditRow).key, type: 'FS', lag: 0 }]);
   });
 
   it('changes only the selected rows that have nothing under them, and counts them', () => {

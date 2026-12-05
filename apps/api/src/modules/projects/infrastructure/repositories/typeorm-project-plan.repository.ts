@@ -6,22 +6,27 @@ import type { TransactionContext } from '../../../../common/domain/transaction-c
 import { managerOf } from '../../../../common/infrastructure/typeorm-transaction-runner';
 import { ProjectPlanRepository, type PlanDraftView } from '../../domain/contracts/project-plan.repository';
 import { ProjectPlanDraft } from '../../domain/entities/project-plan-draft.entity';
+import { ProjectPlanDependency } from '../../domain/entities/project-plan-dependency.entity';
 import { ProjectPlanItem } from '../../domain/entities/project-plan-item.entity';
-import type { PlanItemView, PlanItemWrite } from '../../domain/types/project-plan.types';
+import type { PlanDependencyView, PlanItemView, PlanItemWrite } from '../../domain/types/project-plan.types';
 
-const toView = (i: ProjectPlanItem): PlanItemView => ({ id: i.id, projectId: i.projectId, parentId: i.parentId, seq: i.seq, level: i.level, name: i.name, start: i.start, end: i.end, progress: i.progress, assigneeUserId: i.assigneeUserId, milestone: i.milestone });
+const toView = (i: ProjectPlanItem, links: PlanDependencyView[] = []): PlanItemView => ({ id: i.id, projectId: i.projectId, parentId: i.parentId, seq: i.seq, level: i.level, name: i.name, start: i.start, end: i.end, progress: i.progress, assigneeUserId: i.assigneeUserId, milestone: i.milestone, dependencies: links });
 
 @Injectable()
 export class TypeOrmProjectPlanRepository extends ProjectPlanRepository {
   constructor(
     @InjectRepository(ProjectPlanItem) private readonly repo: Repository<ProjectPlanItem>,
+    @InjectRepository(ProjectPlanDependency) private readonly links: Repository<ProjectPlanDependency>,
     @InjectRepository(ProjectPlanDraft) private readonly drafts: Repository<ProjectPlanDraft>,
   ) {
     super();
   }
 
   async list(projectId: string): Promise<PlanItemView[]> {
-    return (await this.repo.find({ where: { projectId }, order: { seq: 'ASC' } })).map(toView);
+    const [items, links] = await Promise.all([this.repo.find({ where: { projectId }, order: { seq: 'ASC' } }), this.links.find({ where: { projectId } })]);
+    const byItem = new Map<string, PlanDependencyView[]>();
+    for (const l of links) byItem.set(l.itemId, [...(byItem.get(l.itemId) ?? []), { predecessorId: l.predecessorId, type: l.type as PlanDependencyView['type'], lag: l.lag }]);
+    return items.map((i) => toView(i, byItem.get(i.id)));
   }
 
   async find(projectId: string, itemId: string): Promise<PlanItemView | null> {
@@ -35,7 +40,12 @@ export class TypeOrmProjectPlanRepository extends ProjectPlanRepository {
     if (keep.length) await repo.delete({ projectId, id: Not(In(keep)) });
     else await repo.delete({ projectId });
     // A row's parent comes before it in the list, so saving in order never points at a row that does not exist yet.
-    for (const item of items) await repo.upsert({ projectId, ...item }, ['id']);
+    for (const item of items) await repo.upsert({ projectId, id: item.id, parentId: item.parentId, seq: item.seq, level: item.level, name: item.name, start: item.start, end: item.end, progress: item.progress, assigneeUserId: item.assigneeUserId, milestone: item.milestone }, ['id']);
+    // Links are rewritten whole (both rows exist by now): the plan's own list is the truth.
+    const linkRepo = managerOf(tx, this.repo.manager).getRepository(ProjectPlanDependency);
+    await linkRepo.delete({ projectId });
+    const rows = items.flatMap((i) => i.dependencies.map((d) => ({ projectId, itemId: i.id, predecessorId: d.predecessorId, type: d.type, lag: d.lag })));
+    if (rows.length) await linkRepo.insert(rows);
   }
 
   async setProgress(itemId: string, progress: number, tx: TransactionContext): Promise<void> {

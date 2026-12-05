@@ -15,6 +15,19 @@ import { ProjectAccessService } from './project-access.service';
 import { ProjectActivityService } from './project-activity.service';
 import { ProjectAuditService } from './project-audit.service';
 
+/** The rows ready to store: ids kept (or new), parents, a leaf's own fields only, and the dependencies turned from ids or screen refs into final ids. */
+function toWrites(input: SavePlanInput, known: ReadonlySet<string>): PlanItemWrite[] {
+  const ids = input.items.map((i) => (i.id && known.has(i.id) ? i.id : randomUUID()));
+  const final = new Map<string, string>();
+  input.items.forEach((item, index) => { for (const k of [item.id, item.ref]) if (k) final.set(k, ids[index] as string); });
+  const parents = parentIndexes(input.items);
+  return input.items.map((item, index) => {
+    const leaf = isLeaf(input.items, index);
+    const links = leaf ? item.dependencies.flatMap((d) => (final.has(d.pred) ? [{ predecessorId: final.get(d.pred) as string, type: d.type, lag: d.lag }] : [])) : [];
+    return { id: ids[index] as string, parentId: parents[index] === null ? null : (ids[parents[index] as number] as string), seq: index, level: item.level, name: item.name, start: leaf ? item.start : null, end: leaf ? item.end : null, progress: leaf ? item.progress : 0, assigneeUserId: leaf ? item.assigneeUserId : null, milestone: leaf && item.milestone, dependencies: links };
+  });
+}
+
 const KEY = { view: projectKeyOf('plan', 'view'), draft: projectKeyOf('plan', 'save_draft'), save: projectKeyOf('plan', 'save'), progress: projectKeyOf('plan', 'edit_progress') };
 
 /** The published plan of a project: reading it (rows numbered and totalled), saving a whole new version of it, and updating the progress of one item. Each is decided by the caller's team role in this project. */
@@ -46,14 +59,10 @@ export class ProjectPlanService {
     const team = new Set((await this.members.list(projectId)).map((m) => m.userId));
     if (input.items.some((i) => i.assigneeUserId && !team.has(i.assigneeUserId))) throw new ProjectPlanAssigneeError();
     const known = new Set((await this.repo.list(projectId)).map((i) => i.id));
-    const ids = input.items.map((i) => (i.id && known.has(i.id) ? i.id : randomUUID()));
-    const parents = parentIndexes(input.items);
-    const rows: PlanItemWrite[] = input.items.map((item, index) => {
-      const leaf = isLeaf(input.items, index);
-      return { id: ids[index] as string, parentId: parents[index] === null ? null : (ids[parents[index] as number] as string), seq: index, level: item.level, name: item.name, start: leaf ? item.start : null, end: leaf ? item.end : null, progress: leaf ? item.progress : 0, assigneeUserId: leaf ? item.assigneeUserId : null, milestone: leaf && item.milestone };
-    });
+    const rows = toWrites(input, known);
     await this.tx.run(async (tx) => {
       await this.repo.replace(projectId, rows, tx);
+      await this.projects.setPlanDateMode(projectId, input.dateMode, tx);
       await this.repo.deleteDraft(projectId, tx);
       await this.log.record({ projectId, actorUserId: actorId, action: PROJECT_LOG.planSaved, params: { count: String(rows.length) } }, tx);
     });
@@ -111,6 +120,6 @@ export class ProjectPlanService {
     const people = await this.people.describe([...items.flatMap((i) => (i.assigneeUserId ? [i.assigneeUserId] : [])), ...members.map((m) => m.userId)]);
     const names = new Map([...people].map(([id, p]) => [id, { nameAr: p.nameAr, nameEn: p.nameEn }]));
     const team = members.flatMap((m) => (names.has(m.userId) ? [{ userId: m.userId, ...(names.get(m.userId) as { nameAr: string; nameEn: string }) }] : []));
-    return { lastLevel: project?.planLastLevel ?? 3, rows: computeRows(items, todayInRiyadh(), names), today: todayInRiyadh(), team };
+    return { lastLevel: project?.planLastLevel ?? 3, rows: computeRows(items, todayInRiyadh(), names), today: todayInRiyadh(), dateMode: project?.planDateMode ?? 'manual', projectStart: project?.startDate ?? null, projectEnd: project?.endDate ?? null, team };
   }
 }

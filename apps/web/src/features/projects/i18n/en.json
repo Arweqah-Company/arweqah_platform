@@ -413,7 +413,8 @@
       "end": "Planned end",
       "days": "Days",
       "progress": "Progress",
-      "status": "Status"
+      "status": "Status",
+      "deps": "Depends on"
     },
     "status": {
       "not_started": "Not started",
@@ -477,7 +478,12 @@
         "PLAN_LEVEL_TOO_DEEP": "Not possible: passes the last level of the plan (row {{row}})",
         "PLAN_DATES_REQUIRED": "The dates are required (row {{row}})",
         "PLAN_DATES_ORDER": "The end is before the start (row {{row}})",
-        "selectLeaves": "Select detailed activities"
+        "selectLeaves": "Select detailed activities",
+        "PLAN_DEP_SELF": "Row {{row}}: depends on itself",
+        "PLAN_DEP_DUPLICATE": "Row {{row}}: the same predecessor twice",
+        "PLAN_DEP_UNKNOWN": "Row {{row}}: predecessor not in the plan",
+        "PLAN_DEP_NOT_LEAF": "Row {{row}}: the predecessor has children",
+        "PLAN_DEP_CYCLE": "Row {{row}}: circular dependencies"
       },
       "ribbon": {
         "label": "Plan editing tools",
@@ -494,7 +500,19 @@
         "swap": "Swap two rows",
         "indent": "Lower the level",
         "outdent": "Raise the level",
-        "remove": "Delete selected"
+        "remove": "Delete selected",
+        "dates": "Dates and scheduling",
+        "datesGroup": "Dates",
+        "depsGroup": "Dependencies",
+        "mode": {
+          "auto": "Automatic dates",
+          "manual": "Manual dates"
+        },
+        "calculate": "Calculate now",
+        "fit": "Fit to project end",
+        "schedule": "Schedule by dependencies",
+        "link": "Link selected",
+        "unlink": "Unlink"
       },
       "tip": {
         "undo": "Undo the last change",
@@ -505,7 +523,13 @@
         "swap": "Swap two selected rows of the same level",
         "indent": "Lower the selected row so it belongs to the row above it",
         "outdent": "Raise the selected row one level",
-        "remove": "Delete the selected rows with what is under them (can be undone)"
+        "remove": "Delete the selected rows with what is under them (can be undone)",
+        "mode": "Date method: automatic from durations and dependencies, or manual",
+        "calculate": "Recalculates the dates from the project start, durations and dependencies",
+        "fit": "Scales every duration by one ratio so the plan ends at the project end",
+        "schedule": "Moves later only the activities that break their dependencies; moves nothing earlier",
+        "link": "Each selected activity depends (finish to start) on the one before it",
+        "unlink": "Removes the dependencies of the selected activities"
       },
       "addFirst": "+ Stage",
       "ghost": {
@@ -515,7 +539,10 @@
         "detailed": "+ Detailed activity"
       },
       "grip": "Drag to reorder",
-      "dragHint": "Drag to reorder"
+      "dragHint": "Drag to reorder",
+      "daysOf": "Duration of item {{n}} in days",
+      "depsOf": "Depends on: item {{n}}",
+      "openDeps": "Dependencies"
     },
     "bulk": {
       "title": "Bulk change of the selected rows",
@@ -539,6 +566,52 @@
       "note": "The item and its number always stay.",
       "reset": "Default columns",
       "done": "Done"
+    },
+    "conflict": "Conflict",
+    "sched": {
+      "cycle": "Circular dependencies: cannot schedule",
+      "none": "No dependencies to schedule",
+      "unchanged": "All dependencies are met, nothing changed",
+      "scheduled": "{{n}} activities scheduled by dependencies",
+      "manualOn": "Dates are manual: they are typed as they are",
+      "recalculated": "{{n}} activities recalculated",
+      "matches": "The dates already match the durations",
+      "fitted": "The plan was fitted to the project end ({{n}} activities)",
+      "noProjectDates": "Set the project start and end first",
+      "badLink": "Could not read “{{text}}”: type the item number, the type and the lag, like 3FS+2",
+      "linkNeedTwo": "Select two or more detailed activities",
+      "linked": "Linked in sequence (finish to start): {{n}} links",
+      "nothingToUnlink": "The selection has no dependencies",
+      "unlinked": "{{n}} dependencies removed"
+    },
+    "deps": {
+      "title": "Dependencies: {{name}}",
+      "lastLevelNote": "A dependency goes on the last level of the plan only: any item with nothing under it (a detailed activity, or a general activity with no detail). A stage, deliverable or activity that has children takes its dates from them, so it takes no links.",
+      "typesNote": "FS: this activity does not start before the predecessor ends (the usual). SS: does not start before the predecessor starts. FF: does not end before the predecessor ends. SF: does not end before the predecessor starts.",
+      "none": "This activity has no dependencies.",
+      "pred": "Predecessor",
+      "pickPred": "Choose the predecessor",
+      "type": "Type",
+      "lag": "Lag in days",
+      "lagHint": "Positive = lag, negative = lead",
+      "types": {
+        "FS": "Finish to start (FS)",
+        "SS": "Start to start (SS)",
+        "FF": "Finish to finish (FF)",
+        "SF": "Start to finish (SF)"
+      },
+      "add": "Add a dependency",
+      "remove": "Remove the dependency",
+      "save": "Save",
+      "cancel": "Cancel",
+      "error": {
+        "pickPred": "Choose the predecessor in every line",
+        "PLAN_DEP_SELF": "Circular dependency: the activity depends on itself",
+        "PLAN_DEP_DUPLICATE": "The same predecessor twice",
+        "PLAN_DEP_UNKNOWN": "The predecessor is not in the plan",
+        "PLAN_DEP_NOT_LEAF": "The predecessor has children: choose an activity of the last level",
+        "PLAN_DEP_CYCLE": "Circular dependency"
+      }
     }
   },
   "managerChange": {

@@ -3,6 +3,7 @@ import { ChevronDown } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { formatDate } from '@/shared/lib/format-date';
 import { formatNumber } from '@/shared/lib/format-number';
+import { formatLink } from '@arweqah-platform/shared';
 import { Badge, Avatar } from '@/shared/ui';
 import type { ReactNode } from 'react';
 import { PLAN_COLUMNS, type PlanColumn } from './plan-columns';
@@ -28,6 +29,7 @@ function NameCell({ row, closed, onToggle }: { row: PlanRowDto; closed: boolean;
       {row.leaf ? <span className="inline-block w-6" /> : <button type="button" aria-expanded={!closed} aria-label={t(closed ? 'plan.expand' : 'plan.collapse', { name: row.name })} onClick={onToggle} className="grid size-6 place-items-center rounded-md text-link hover:bg-neutral-50"><ChevronDown className={`size-4 transition-transform ${closed ? '-rotate-90 rtl:rotate-90' : ''}`} aria-hidden /></button>}
       <span className={row.level < 2 ? 'font-bold' : ''}>{row.name}</span>
       {row.milestone && <Badge tone="warning">{t('plan.milestone')}</Badge>}
+      {row.conflict && <Badge tone="danger">{t('plan.conflict')}</Badge>}
     </span>
   );
 }
@@ -50,6 +52,7 @@ export function PlanTable({ projectId, rows, collapsed, onToggle, canUpdateProgr
             {visible.has('days') && <th scope="col" className={head}>{t('plan.col.days')}</th>}
             {visible.has('progress') && <th scope="col" className={head}>{t('plan.col.progress')}</th>}
             {visible.has('status') && <th scope="col" className={head}>{t('plan.col.status')}</th>}
+            {visible.has('deps') && <th scope="col" className={head}>{t('plan.col.deps')}</th>}
           </tr>
         </thead>
         <tbody>
@@ -84,6 +87,7 @@ function PlanRow({ row, projectId, closed, onToggle, editable, visible }: { row:
     days: <span dir="ltr">{row.days ? formatNumber(row.days) : '—'}</span>,
     progress: <ProgressCell projectId={projectId} row={row} editable={editable} />,
     status: <StatusView status={row.status} />,
+    deps: <span dir="ltr" className={row.dependencies.length ? '' : 'text-muted'}>{row.dependencies.length ? row.dependencies.map((d) => formatLink(d.predecessorWbs, d.type, d.lag)).join(', ') : '—'}</span>,
   };
   return (
     <tr className={row.leaf ? '' : 'bg-neutral-50'}>

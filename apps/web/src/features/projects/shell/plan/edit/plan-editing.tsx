@@ -12,6 +12,8 @@ import { EditableTable } from './editable-table';
 import { BulkBar } from './bulk-bar';
 import { blankRow, bulkChange, duplicate, indentRow, insertChild, insertSibling, moveRow, moveSubtree, outdentRow, patchRow, removeRows, shiftDates, swapRows, type BulkResult, type EditRow } from './plan-edit';
 import { usePlanShortcuts } from './use-plan-shortcuts';
+import { DependenciesDialog } from './dependencies-dialog';
+import { useScheduleActions } from './use-schedule-actions';
 import { UnsavedDialog } from './unsaved-dialog';
 import { usePlanEditor } from './use-plan-editor';
 
@@ -39,6 +41,7 @@ export function PlanEditing({ projectId, plan, start, onClose }: Props) {
   const first = indexes[0];
   const needOne = (go: (index: number) => void) => (first === undefined ? fail('selectOne') : go(first));
   const opts = { today: plan.today, names, lastLevel: plan.lastLevel };
+  const sched = useScheduleActions(editor, plan, plan.dateMode);
 
   /** One bulk change over the ticked rows with nothing under them: says how many took it, or asks for detailed rows. */
   const bulk = (apply: (rows: EditRow[]) => BulkResult, done: (n: number) => string) => {
@@ -72,8 +75,8 @@ export function PlanEditing({ projectId, plan, start, onClose }: Props) {
     if (kind === 'publish' && unnamed >= 0) return toast.error(t('plan.edit.error.nameRequired', { row: unnamed + 1 }));
     if (problem) return toast.error(t(`plan.edit.error.${problem.code}`, { row: problem.row + 1 }));
     try {
-      if (kind === 'draft') await saves.saveDraft.mutateAsync({ items: editor.inputs() });
-      else await saves.publish.mutateAsync({ items: editor.inputs() });
+      if (kind === 'draft') await saves.saveDraft.mutateAsync({ items: editor.inputs(), dateMode: sched.dateMode });
+      else await saves.publish.mutateAsync({ items: editor.inputs(), dateMode: sched.dateMode });
       editor.markSaved();
       toast.success(t(kind === 'draft' ? 'plan.edit.draftSaved' : 'plan.edit.published'));
       if (kind === 'publish') onClose();
@@ -86,13 +89,13 @@ export function PlanEditing({ projectId, plan, start, onClose }: Props) {
   const busy = saves.publish.isPending || saves.saveDraft.isPending;
   return (
     <section aria-label={t('plan.edit.title')} className="flex flex-col gap-4">
-      <EditRibbon hasSelection={keys.length > 0} canUndo={editor.canUndo} canRedo={editor.canRedo} actions={actions} can={{ create: can(PROJECT_KEYS.planCreate), move: can(PROJECT_KEYS.planMove), delete: can(PROJECT_KEYS.planDelete), undo: can(PROJECT_KEYS.planUndo) }} />
+      <EditRibbon hasSelection={keys.length > 0} canUndo={editor.canUndo} canRedo={editor.canRedo} dateMode={sched.dateMode} actions={{ ...actions, toggleMode: sched.toggleMode, calculate: sched.calculate, fit: sched.fit, schedule: sched.schedule, link: sched.link, unlink: sched.unlink }} can={{ create: can(PROJECT_KEYS.planCreate), move: can(PROJECT_KEYS.planMove), delete: can(PROJECT_KEYS.planDelete), undo: can(PROJECT_KEYS.planUndo), dates: can(PROJECT_KEYS.planEdit), deps: can(PROJECT_KEYS.planEditDeps), schedule: can(PROJECT_KEYS.planScheduleDeps) }} />
       <Alert tone="info">{t('plan.edit.parentNote')}</Alert>
       <p className="text-xs text-muted">{t('plan.edit.hint')}</p>
       {keys.length > 0 && <BulkBar count={keys.length} team={plan.team} can={{ assign: can(PROJECT_KEYS.planAssign), progress: can(PROJECT_KEYS.planEditProgress), shift: can(PROJECT_KEYS.planEdit), milestone: can(PROJECT_KEYS.planMilestone) }} {...bulkActions} onClear={() => editor.setSelected(new Set())} />}
       {editor.rows.length === 0 && <div><Button variant="secondary" onClick={() => editor.commit([blankRow(0, plan.today, names)])}>{t('plan.edit.addFirst')}</Button></div>}
       <EditableTable
-        rows={editor.rows} today={plan.today} team={plan.team} lastLevel={plan.lastLevel} selected={editor.selected} focus={editor.focus}
+        rows={editor.rows} today={plan.today} dateMode={sched.dateMode} onDuration={sched.duration} onOpenDeps={sched.openDeps} onLinksText={sched.typed} canDeps={can(PROJECT_KEYS.planEditDeps)} team={plan.team} lastLevel={plan.lastLevel} selected={editor.selected} focus={editor.focus}
         onSelect={(key, on) => editor.setSelected((s) => { const n = new Set(s); if (on) n.add(key); else n.delete(key); return n; })}
         onSelectAll={(on) => editor.setSelected(on ? new Set(editor.rows.map((r) => r.key)) : new Set())}
         onPatch={(key, patch) => editor.commit(patchRow(editor.rows, key, patch))}
@@ -103,15 +106,34 @@ export function PlanEditing({ projectId, plan, start, onClose }: Props) {
         onAddRoot={() => editor.commit([...editor.rows, blankRow(0, plan.today, names)])}
         onDelete={(i) => { editor.commit(removeRows(editor.rows, [i])); toast.success(t('plan.edit.removedOne')); }}
       />
-      <div className="sticky bottom-2 z-10 flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-neutral-200 bg-white p-3 shadow-lg shadow-ink/10">
-        <span className="text-sm text-muted">{editor.dirty ? t('plan.edit.unsavedBadge') : t('plan.edit.noChanges')}</span>
-        <span className="flex flex-wrap items-center gap-2">
-          <Button variant="secondary" onClick={leave}>{tc('actions.cancel')}</Button>
-          {can(PROJECT_KEYS.planSaveDraft) && <Button variant="secondary" disabled={busy || !editor.dirty} onClick={() => save('draft')}>{t('plan.edit.saveDraft')}</Button>}
-          {can(PROJECT_KEYS.planSave) && <Button disabled={busy} onClick={() => save('publish')}>{t('plan.edit.save')}</Button>}
-        </span>
-      </div>
+      <SaveBar dirty={editor.dirty} busy={busy} canDraft={can(PROJECT_KEYS.planSaveDraft)} canSave={can(PROJECT_KEYS.planSave)} onLeave={leave} onSave={save} />
+      <DependenciesDialog key={sched.depsOf ?? 'none'} open={sched.depsOf !== null} row={sched.depsOf === null ? null : (editor.rows[sched.depsOf] ?? null)} rows={editor.rows} today={plan.today} onSave={sched.saveDeps} onClose={sched.closeDeps} />
       <UnsavedDialog open={asking} count={editor.dirty ? 1 : 0} onClose={() => setAsking(false)} onDiscard={onClose} onKeep={() => setAsking(false)} onSaveDraft={async () => { await save('draft'); setAsking(false); onClose(); }} canDraft={can(PROJECT_KEYS.planSaveDraft)} />
     </section>
+  );
+}
+
+interface SaveBarProps {
+  dirty: boolean;
+  busy: boolean;
+  canDraft: boolean;
+  canSave: boolean;
+  onLeave: () => void;
+  onSave: (kind: 'draft' | 'publish') => void;
+}
+
+/** The bar under the table: whether there are unsaved changes, and cancel, save as a draft and save the plan (each with its key). */
+function SaveBar({ dirty, busy, canDraft, canSave, onLeave, onSave }: SaveBarProps) {
+  const { t } = useTranslation('projects');
+  const { t: tc } = useTranslation();
+  return (
+    <div className="sticky bottom-2 z-10 flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-neutral-200 bg-white p-3 shadow-lg shadow-ink/10">
+      <span className="text-sm text-muted">{dirty ? t('plan.edit.unsavedBadge') : t('plan.edit.noChanges')}</span>
+      <span className="flex flex-wrap items-center gap-2">
+        <Button variant="secondary" onClick={onLeave}>{tc('actions.cancel')}</Button>
+        {canDraft && <Button variant="secondary" disabled={busy || !dirty} onClick={() => onSave('draft')}>{t('plan.edit.saveDraft')}</Button>}
+        {canSave && <Button disabled={busy} onClick={() => onSave('publish')}>{t('plan.edit.save')}</Button>}
+      </span>
+    </div>
   );
 }

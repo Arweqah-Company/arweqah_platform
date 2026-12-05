@@ -11,6 +11,13 @@ export interface PlanItemView {
   progress: number;
   assigneeUserId: string | null;
   milestone: boolean;
+  dependencies: PlanDependencyView[];
+}
+
+export interface PlanDependencyView {
+  predecessorId: string;
+  type: 'FS' | 'SS' | 'FF' | 'SF';
+  lag: number;
 }
 
 /** A row ready to be stored: already checked, with its id (kept or new) and the id of its parent. */
@@ -24,5 +31,5 @@ export interface PlanItemWrite {
   end: string | null;
   progress: number;
   assigneeUserId: string | null;
-  milestone: boolean;
+  milestone: boolean;  dependencies: PlanDependencyView[];
 }

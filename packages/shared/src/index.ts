@@ -34,6 +34,7 @@ export * from './projects/files';
 export * from './projects/settings';
 export * from './projects/plan';
 export * from './projects/plan-rules';
+export * from './projects/plan-schedule';
 export * from './org/schemas';
 export * from './org/levels-and-rules';
 export * from './org/org-units';

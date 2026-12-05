@@ -2,6 +2,22 @@ import { z } from 'zod';
 
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 
+/** How an activity depends on another: FS finish to start (the usual), SS start to start, FF finish to finish, SF start to finish. */
+export const DEPENDENCY_TYPES = ['FS', 'SS', 'FF', 'SF'] as const;
+export type DependencyType = (typeof DEPENDENCY_TYPES)[number];
+
+/** One dependency of an item on another (`pred` is the other row's id, or the `ref` the screen gave a row that has no id yet) with a lag in days (negative = lead). */
+export const planDependencyInputSchema = z.strictObject({
+  pred: z.string().min(1).max(64),
+  type: z.enum(DEPENDENCY_TYPES).default('FS'),
+  lag: z.number().int().min(-365).max(365).default(0),
+});
+export type PlanDependencyInput = z.infer<typeof planDependencyInputSchema>;
+
+/** How the dates of the plan are filled: typed by hand, or calculated from the project start, the durations and the dependencies. */
+export const PLAN_DATE_MODES = ['manual', 'auto'] as const;
+export type PlanDateMode = (typeof PLAN_DATE_MODES)[number];
+
 /** One row of the plan the screen sends when the plan is saved: its level (0 stage, 1 deliverable, 2 general activity, 3 detailed activity), name, and for an item with nothing under it the planned dates, progress and the one person in charge. Items keep their `id` between saves (new ones have none). */
 export const planItemInputSchema = z.strictObject({
   id: z.uuid().nullish().transform((v) => v ?? null),
@@ -12,11 +28,14 @@ export const planItemInputSchema = z.strictObject({
   progress: z.number().int().min(0).max(100).default(0),
   assigneeUserId: z.uuid().nullish().transform((v) => v ?? null),
   milestone: z.boolean().default(false),
+  /** A name the screen gives a row without an id so dependencies can point at it in the same save. */
+  ref: z.string().max(64).nullish().transform((v) => v ?? null),
+  dependencies: z.array(planDependencyInputSchema).max(20).default([]),
 });
 export type PlanItemInput = z.infer<typeof planItemInputSchema>;
 
 /** The whole plan in its order: a save replaces the published plan with this list. */
-export const savePlanSchema = z.strictObject({ items: z.array(planItemInputSchema).max(2000) });
+export const savePlanSchema = z.strictObject({ items: z.array(planItemInputSchema).max(2000), dateMode: z.enum(PLAN_DATE_MODES).default('manual') });
 export type SavePlanInput = z.infer<typeof savePlanSchema>;
 
 /** Updating the progress of one item that has nothing under it (does not need the plan's edit mode). */
@@ -44,6 +63,17 @@ export interface PlanRowDto {
   status: PlanItemStatus | null;
   milestone: boolean;
   assignee: { userId: string; nameAr: string; nameEn: string } | null;
+  dependencies: PlanDependencyDto[];
+  /** True when a dependency is not respected by the dates. */
+  conflict: boolean;
+}
+
+export interface PlanDependencyDto {
+  predecessorId: string;
+  /** The WBS number of the predecessor, for «3FS+2». */
+  predecessorWbs: string;
+  type: DependencyType;
+  lag: number;
 }
 
 export interface PlanDto {
@@ -52,6 +82,10 @@ export interface PlanDto {
   rows: PlanRowDto[];
   /** Today (Riyadh) the statuses were computed for. */
   today: string;
+  dateMode: PlanDateMode;
+  /** The project's own dates: the plan starts on the start and should end by the end. */
+  projectStart: string | null;
+  projectEnd: string | null;
   /** The people of the project team: whom a leaf can be given to. */
   team: { userId: string; nameAr: string; nameEn: string }[];
 }
@@ -67,6 +101,7 @@ export interface PlanStoredItem {
   progress: number;
   assigneeUserId: string | null;
   milestone: boolean;
+  dependencies: { predecessorId: string; type: DependencyType; lag: number }[];
 }
 
 /** The saved draft of the plan (null when there is none): the rows as the screen sent them, who saved it and when. */

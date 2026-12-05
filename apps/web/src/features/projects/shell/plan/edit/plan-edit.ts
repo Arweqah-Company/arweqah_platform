@@ -1,4 +1,4 @@
-import type { PlanItemInput } from '@arweqah-platform/shared';
+import { addDays, type PlanItemInput } from '@arweqah-platform/shared';
 
 /** A row of the plan being edited: the saved fields and a `key` that stays the same while the row is edited (its id, or a made-up one for a new row). */
 export type EditRow = PlanItemInput & { key: string };
@@ -9,11 +9,11 @@ export type EditResult = { rows: EditRow[]; focus?: string } | { error: EditErro
 
 export const isError = (r: EditResult): r is { error: EditError } => 'error' in r;
 
-const DAY = 86_400_000;
-export const addDays = (iso: string, n: number): string => new Date(Date.parse(`${iso}T00:00:00Z`) + n * DAY).toISOString().slice(0, 10);
+export { addDays };
 
 let counter = 0;
-const newKey = () => `new-${(counter += 1)}`;
+const session = Math.random().toString(36).slice(2, 7);
+const newKey = () => `new-${session}-${(counter += 1)}`;
 
 /** The index after the last row of the subtree that starts at `index`. */
 export function subtreeEnd(rows: EditRow[], index: number): number {
@@ -23,11 +23,12 @@ export function subtreeEnd(rows: EditRow[], index: number): number {
   return end;
 }
 
-export const toEditRows = (items: PlanItemInput[]): EditRow[] => items.map((i) => ({ ...i, key: i.id ?? newKey() }));
+/** Rows from saved items (a draft saved before dependencies existed has none); a row is known by its id, or by the ref it was saved with. */
+export const toEditRows = (items: PlanItemInput[]): EditRow[] => items.map((i) => ({ ...i, dependencies: i.dependencies ?? [], key: i.id ?? i.ref ?? newKey() }));
 
 /** A new row of a level, with the default name and the dates «today to today+4» (a row with nothing under it needs dates). */
 export function blankRow(level: number, today: string, names: readonly string[]): EditRow {
-  return { key: newKey(), id: null, level, name: names[level] ?? names[3] ?? '', start: today, end: addDays(today, 4), progress: 0, assigneeUserId: null, milestone: false };
+  return { key: newKey(), id: null, level, name: names[level] ?? names[3] ?? '', start: today, end: addDays(today, 4), progress: 0, assigneeUserId: null, milestone: false, ref: null, dependencies: [] };
 }
 
 export interface InsertOptions {
@@ -118,8 +119,11 @@ export function patchRow(rows: EditRow[], key: string, patch: Partial<EditRow>):
   return rows.map((r) => (r.key === key ? { ...r, ...patch } : r));
 }
 
-/** What a save sends: the rows without their keys. */
-export const toInputs = (rows: EditRow[]): PlanItemInput[] => rows.map(({ key: _key, ...item }) => item);
+/** What a save sends: the rows with their key as `ref` (so links can point at rows that have no id yet), and only the links whose predecessor is still in the plan. */
+export const toInputs = (rows: EditRow[]): PlanItemInput[] => {
+  const keys = new Set(rows.map((r) => r.key));
+  return rows.map(({ key, ...item }) => ({ ...item, ref: key, dependencies: item.dependencies.filter((d) => keys.has(d.pred)) }));
+};
 
 /** The rows of one bulk change: only rows with nothing under them take it. */
 export interface BulkResult {

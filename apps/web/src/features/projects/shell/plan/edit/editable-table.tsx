@@ -1,11 +1,12 @@
-import { computeRows, type PlanRowDto, type PlanStoredItem } from '@arweqah-platform/shared';
-import { ArrowDown, ArrowUp, CornerDownRight, GripVertical, Plus } from 'lucide-react';
+import { formatLink, type PlanDateMode, type PlanRowDto } from '@arweqah-platform/shared';
+import { ArrowDown, ArrowUp, CornerDownRight, GripVertical, Link2, Plus } from 'lucide-react';
 import { Fragment } from 'react';
 import { useTranslation } from 'react-i18next';
 import { formatNumber } from '@/shared/lib/format-number';
 import { Badge, DateInput, RowAction, Select } from '@/shared/ui';
 import { TrashBin } from '@/shared/ui/trash-bin-icon';
 import { subtreeEnd, type EditRow } from './plan-edit';
+import { calcRows } from './plan-schedule-ops';
 import { useDragRows } from './use-drag-rows';
 
 const INDENT = ['ps-0', 'ps-4', 'ps-8', 'ps-12'] as const;
@@ -38,10 +39,16 @@ export interface EditableTableProps {
   onDelete: (index: number) => void;
   /** Drag and drop: the row at `from` goes before the row at `before`. */
   onDrop: (from: number, before: number) => void;
+  /** Dates typed by hand, or calculated (then the date cells are read-only). */
+  dateMode: PlanDateMode;
+  /** The duration of the row at `index` in days (a parent spreads it over its activities). */
+  onDuration: (index: number, days: number) => void;
+  /** Opens the dependencies window of the row at `index`. */
+  onOpenDeps: (index: number) => void;
+  /** The typed «3FS+2» text of a row: tells why when it cannot be read. */
+  onLinksText: (key: string, text: string, wbsToKey: ReadonlyMap<string, string>) => void;
+  canDeps: boolean;
 }
-
-/** The rows with their computed totals (a parent's dates and progress), for the cells that are not typed. */
-const computed = (rows: EditRow[], today: string): PlanRowDto[] => computeRows(rows.map<PlanStoredItem>((r) => ({ id: r.key, parentId: null, level: r.level, name: r.name, start: r.start, end: r.end, progress: r.progress, assigneeUserId: r.assigneeUserId, milestone: r.milestone })), today, new Map());
 
 interface CellProps {
   row: EditRow;
@@ -58,6 +65,7 @@ function NameCell({ row, calc, props }: CellProps) {
       <span className={`flex items-center gap-1.5 ${INDENT[row.level] ?? INDENT[3]}`}>
         <input data-col="name" onKeyDown={enterDown} autoFocus={props.focus === row.key} aria-label={t('plan.edit.nameOf', { n: calc.wbs })} className={`${field} w-full min-w-40 ${row.level < 2 ? 'font-bold' : ''}`} value={row.name} onChange={(e) => props.onPatch(row.key, { name: e.target.value })} />
         {calc.leaf && row.milestone && <Badge tone="warning">{t('plan.milestone')}</Badge>}
+        {calc.conflict && <Badge tone="danger">{t('plan.conflict')}</Badge>}
       </span>
     </td>
   );
@@ -80,10 +88,36 @@ function AssigneeCell({ row, calc, props }: CellProps) {
 /** A date cell: a date box for a leaf, the calculated date (grey) for a parent. */
 function DateCell({ row, calc, props, which }: CellProps & { which: 'start' | 'end' }) {
   const { t } = useTranslation('projects');
-  if (!calc.leaf) return <td className={td}><span dir="ltr" className="text-muted">{calc[which] ?? '—'}</span></td>;
+  if (!calc.leaf || props.dateMode === 'auto') return <td className={td}><span dir="ltr" className="text-muted">{calc[which] ?? '—'}</span></td>;
   return (
     <td className={td}>
       <DateInput aria-label={t(`plan.edit.${which}Of`, { n: calc.wbs })} min={which === 'end' ? (row.start ?? undefined) : undefined} value={row[which] ?? ''} onChange={(e) => props.onPatch(row.key, { [which]: e.target.value || null })} />
+    </td>
+  );
+}
+
+/** Days: a number box (a parent spreads what is typed over its activities). */
+function DurationCell({ calc, index, props }: { calc: PlanRowDto; index: number; props: EditableTableProps }) {
+  const { t } = useTranslation('projects');
+  return (
+    <td className={td}>
+      <input data-col="days" onKeyDown={enterDown} type="number" min={1} dir="ltr" aria-label={t('plan.edit.daysOf', { n: calc.wbs })} className={`${field} w-16`} value={calc.days || ''} onChange={(e) => e.target.value && props.onDuration(index, Number(e.target.value))} />
+    </td>
+  );
+}
+
+/** «Depends on»: the links as text (`3FS+2`, typed or read) and the link icon that opens the window; only a row with nothing under it takes links. */
+function DepsCell({ row, calc, props, index }: CellProps & { index: number }) {
+  const { t } = useTranslation('projects');
+  const text = calc.dependencies.map((d) => formatLink(d.predecessorWbs, d.type, d.lag)).join(', ');
+  const wbs = new Map(calcRows(props.rows, props.today).map((r, i) => [r.wbs, (props.rows[i] as EditRow).key]));
+  if (!calc.leaf) return <td className={td} />;
+  return (
+    <td className={td}>
+      <span className="flex items-center gap-1">
+        <input data-col="deps" key={text} onKeyDown={enterDown} dir="ltr" aria-label={t('plan.edit.depsOf', { n: calc.wbs })} disabled={!props.canDeps} className={`${field} w-28`} defaultValue={text} onBlur={(e) => e.target.value.trim() !== text && props.onLinksText(row.key, e.target.value, wbs)} />
+        {props.canDeps && <RowAction label={t('plan.edit.openDeps')} icon={Link2} onClick={() => props.onOpenDeps(index)} />}
+      </span>
     </td>
   );
 }
@@ -116,12 +150,12 @@ function RowButtons({ row, props, index }: { row: EditRow; props: EditableTableP
 /** The plan table in edit mode: a box to tick each row, then the cells typed in place (name, person in charge, dates, progress) and the five icons of the row. A row with something under it shows totals instead of boxes. */
 export function EditableTable(props: EditableTableProps) {
   const { t } = useTranslation('projects');
-  const calc = computed(props.rows, props.today);
+  const calc = calcRows(props.rows, props.today);
   const head = 'whitespace-nowrap bg-neutral-50 px-2 py-2.5 text-start text-sm font-medium text-muted';
   const all = props.rows.length > 0 && props.rows.every((r) => props.selected.has(r.key));
   return (
     <div className="max-h-[70vh] overflow-auto rounded-3xl border border-neutral-200 bg-white">
-      <table className="w-full min-w-[64rem] border-separate border-spacing-0 text-sm">
+      <table className="w-full min-w-[72rem] border-separate border-spacing-0 text-sm">
         <caption className="sr-only">{t('shell.tab.plan')}</caption>
         <thead className="sticky top-0 z-10">
           <tr>
@@ -134,6 +168,7 @@ export function EditableTable(props: EditableTableProps) {
             <th scope="col" className={head}>{t('plan.col.end')}</th>
             <th scope="col" className={head}>{t('plan.col.days')}</th>
             <th scope="col" className={head}>{t('plan.col.progress')}</th>
+            <th scope="col" className={head}>{t('plan.col.deps')}</th>
             <th scope="col" className={head}>{t('plan.edit.actions')}</th>
           </tr>
         </thead>
@@ -160,7 +195,7 @@ function GhostRow({ level, onClick }: { level: number; onClick: () => void }) {
   const { t } = useTranslation('projects');
   return (
     <tr className="bg-neutral-50/50">
-      <td colSpan={10} className="border-t border-neutral-200 px-2 py-1">
+      <td colSpan={11} className="border-t border-neutral-200 px-2 py-1">
         <button type="button" onClick={onClick} className={`flex w-full max-w-sm items-center gap-2 rounded-lg border border-dashed border-transparent px-2 py-1 text-start text-xs font-semibold text-muted hover:border-link hover:bg-petrol-50 hover:text-link ${INDENT[level] ?? INDENT[3]}`}>
           <span aria-hidden className="grid size-5 place-items-center rounded-full border border-neutral-500 bg-white text-link">+</span>
           {t(`plan.edit.ghost.${GHOST_KEYS[level] ?? 'detailed'}`)}
@@ -198,8 +233,9 @@ function RowWithGhosts({ row, index, props, calc, drag, addTo }: { row: EditRow;
         <AssigneeCell row={row} calc={here} props={props} />
         <DateCell row={row} calc={here} props={props} which="start" />
         <DateCell row={row} calc={here} props={props} which="end" />
-        <td className={td}><span dir="ltr">{here.days ? formatNumber(here.days) : '—'}</span></td>
+        <DurationCell calc={here} index={index} props={props} />
         <ProgressEditCell row={row} calc={here} props={props} />
+        <DepsCell row={row} calc={here} props={props} index={index} />
         <RowButtons row={row} props={props} index={index} />
       </tr>
       {ghostsAfter(props.rows, index, props.lastLevel).map((g) => <GhostRow key={`${g.parent}-${g.level}`} level={g.level} onClick={() => addTo(g.parent, g.level)} />)}
