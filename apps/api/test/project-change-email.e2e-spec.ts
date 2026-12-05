@@ -1,11 +1,9 @@
 import type { ChangeEmailDto, ChangeEmailPreviewDto, ProjectContractPageDto, ProjectFilesDto } from '@arweqah-platform/shared';
 import { describe, expect, it, vi } from 'vitest';
-import { CONTRACT, PLAN } from './helpers/project-contract-fixtures';
+import { CONTRACT, PLAN, change } from './helpers/project-contract-fixtures';
 import { UNKNOWN } from './helpers/project-request-fixtures';
 import { projectWorld } from './helpers/project-world';
 import { useTestApp } from './setup/test-app';
-
-const change = (over: Record<string, unknown> = {}) => ({ title: 'زيادة الكمية', requestedOn: '2026-12-01', valueImpact: 10_000, durationImpact: 5, ...over });
 
 describe('Emailing a change request to the client (FR-271)', () => {
   const t = useTestApp();
