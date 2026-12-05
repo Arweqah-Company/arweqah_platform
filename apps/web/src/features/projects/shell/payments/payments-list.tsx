@@ -58,7 +58,7 @@ export function PaymentsList({ projectId, page }: { projectId: string; page: Pro
   const fields: FilterField[] = [{ id: 'status', label: t('payments.pay.status'), type: 'select', options: [{ value: 'late', label: t('payments.pay.late') }, { value: 'ontime', label: t('payments.pay.onTime') }] }];
   const views = [{ id: 'table' as const, label: t('requests.views.table'), icon: Table2 }, { id: 'cards' as const, label: t('requests.views.cards'), icon: LayoutGrid }];
   const editButton = can(PROJECT_KEYS.paysEdit) ? <EditButton page={page} onOpen={() => setOpen({ kind: 'edit' })} /> : undefined;
-  const toolbar = <ListToolbar {...list.toolbar({ label: t('payments.pay.searchLabel'), placeholder: t('payments.pay.searchPlaceholder') }, fields, false)} actions={<>{editButton}<ViewSwitch value={mode} onChange={setMode} choices={views} /><ExchangeButtons can={can} permissions={{ export: PROJECT_KEYS.payExport }} exporting={{ columns: exportColumns, filename: 'project-payments', pageRows: rows, total: rows.length, loadAll: async () => rows }} /></>} />;
+  const toolbar = <ListToolbar {...list.toolbar({ label: t('payments.pay.searchLabel'), placeholder: t('payments.pay.searchPlaceholder') }, fields, false)} actions={<><ViewSwitch value={mode} onChange={setMode} choices={views} /><ExchangeButtons can={can} permissions={{ export: PROJECT_KEYS.payExport }} exporting={{ columns: exportColumns, filename: 'project-payments', pageRows: rows, total: rows.length, loadAll: async () => rows }} />{editButton}</>} />;
   const viewed = open?.kind === 'view' ? page.payments.find((p) => p.id === open.id) : undefined;
   return (
     <div className="flex flex-col gap-4">
