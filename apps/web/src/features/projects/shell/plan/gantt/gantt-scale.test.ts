@@ -10,6 +10,21 @@ describe('gantt timeline (FR-266)', () => {
     expect(t.width).toBe(t.days * 28);
   });
 
+  it('draws only the working weekdays (the weekly days off take no room) and shades holidays', () => {
+    const t = buildTimeline('2026-12-01', '2026-12-31', 'day', { calendar: { workDays: [0, 1, 2, 3, 4], holidays: [{ day: '2026-12-09', name: 'x' }] } });
+    expect(t.x('2026-12-04') - t.x('2026-12-03')).toBe(28); // Thursday then Friday: Friday is not drawn, so Sunday follows at once
+    expect(t.x('2026-12-06') - t.x('2026-12-03')).toBe(28);
+    expect(t.xEnd('2026-12-03') - t.x('2026-12-01')).toBe(3 * 28);
+    expect(t.holidays).toEqual([t.x('2026-12-09')]);
+    expect(t.bottom).toHaveLength(t.days);
+  });
+
+  it('stretches to the room it has: a zoomed-out chart fills the box', () => {
+    const t = buildTimeline('2026-02-01', '2027-05-01', 'quarter', { minWidth: 900 });
+    expect(t.width).toBeGreaterThanOrEqual(900);
+    expect(t.width).toBeLessThan(900 + t.perDay);
+  });
+
   it('labels with numbers: months as 2026-12, years and quarters when zoomed out, no month names', () => {
     const week = buildTimeline('2026-11-20', '2027-01-15', 'week');
     expect(week.top.map((x) => x.label)).toEqual(expect.arrayContaining(['2026-11', '2026-12', '2027-01']));

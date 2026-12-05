@@ -5,14 +5,14 @@ import { useTranslation } from 'react-i18next';
 import { Alert, Button, Dialog, DialogFooter, RowAction, Select } from '@/shared/ui';
 import { TrashBin } from '@/shared/ui/trash-bin-icon';
 import type { EditRow } from './plan-edit';
-import { calcRows } from './plan-schedule-ops';
+import { calcRows, type Ctx } from './plan-schedule-ops';
 
 interface Props {
   open: boolean;
   /** The row whose dependencies are edited. */
   row: EditRow | null;
   rows: EditRow[];
-  today: string;
+  ctx: Ctx;
   onSave: (dependencies: PlanDependencyInput[]) => void;
   onClose: () => void;
 }
@@ -26,13 +26,13 @@ function wrong(row: EditRow, links: PlanDependencyInput[], rows: EditRow[], calc
 }
 
 /** «Dependencies: <activity>»: the predecessor (only activities with nothing under them, shown «WBS · name»), the type (FS, SS, FF, SF) and the lag in days, add and remove; refuses itself, repeats and circles. */
-export function DependenciesDialog({ open, row, rows, today, onSave, onClose }: Props) {
+export function DependenciesDialog({ open, row, rows, ctx, onSave, onClose }: Props) {
   const { t } = useTranslation('projects');
   const [links, setLinks] = useState<PlanDependencyInput[]>(row?.dependencies ?? []);
   const [error, setError] = useState<string | null>(null);
-  const calc = calcRows(rows, today);
+  const calc = calcRows(rows, ctx);
   if (!row) return null;
-  const options = rows.flatMap((r, i) => ((calc[i] as PlanRowDto).leaf && r.key !== row.key ? [{ key: r.key, label: `${(calc[i] as PlanRowDto).wbs} · ${r.name}` }] : []));
+  const options = rows.flatMap((r, i) => ((calc[i] as PlanRowDto).leaf && r.key !== row.key ? [{ key: r.key, label: `${(calc[i] as PlanRowDto).num} · ${r.name}` }] : []));
   const patch = (i: number, p: Partial<PlanDependencyInput>) => setLinks((l) => l.map((x, k) => (k === i ? { ...x, ...p } : x)));
   const save = () => {
     const code = wrong(row, links, rows, calc);

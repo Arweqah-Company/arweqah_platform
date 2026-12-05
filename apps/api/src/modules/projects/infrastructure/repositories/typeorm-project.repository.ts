@@ -3,11 +3,11 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Between, In, LessThanOrEqual, MoreThanOrEqual, Not, Repository, type FindOptionsWhere } from 'typeorm';
 import type { TransactionContext } from '../../../../common/domain/transaction-context';
 import { managerOf } from '../../../../common/infrastructure/typeorm-transaction-runner';
-import { ProjectRepository } from '../../domain/contracts/project.repository';
+import { ProjectRepository, type PlanStateChange } from '../../domain/contracts/project.repository';
 import { Project } from '../../domain/entities/project.entity';
 import type { ProjectFilter, ProjectView, ProjectWrite } from '../../domain/types/project.types';
 
-const toView = (p: Project): ProjectView => ({ id: p.id, name: p.name, zohoCode: p.zohoCode, managerUserId: p.managerUserId, portfolioId: p.portfolioId, clientId: p.clientId, startDate: p.startDate, endDate: p.endDate, stage: p.stage, planLastLevel: p.planLastLevel === 2 ? 2 : 3, planDateMode: p.planDateMode === 'auto' ? 'auto' : 'manual', planBaselineState: (['proposed', 'submitted', 'approved'].includes(p.planBaselineState) ? p.planBaselineState : 'none') as ProjectView['planBaselineState'], planDataDate: p.planDataDate, hiddenSections: p.hiddenSections });
+const toView = (p: Project): ProjectView => ({ id: p.id, name: p.name, zohoCode: p.zohoCode, managerUserId: p.managerUserId, portfolioId: p.portfolioId, clientId: p.clientId, startDate: p.startDate, endDate: p.endDate, stage: p.stage, planLastLevel: p.planLastLevel === 2 ? 2 : 3, planDateMode: p.planDateMode === 'auto' ? 'auto' : 'manual', planBaselineState: (['proposed', 'submitted', 'approved', 'open'].includes(p.planBaselineState) ? p.planBaselineState : 'none') as ProjectView['planBaselineState'], planBaselineAt: p.planBaselineAt, planBaselineReason: p.planBaselineReason, planDataDate: p.planDataDate, planCalendar: { workDays: p.planWorkDays, holidays: p.planHolidays }, planToneNames: p.planToneNames, hiddenSections: p.hiddenSections });
 
 function startRange(filter: ProjectFilter): FindOptionsWhere<Project>['startDate'] | undefined {
   if (filter.startFrom && filter.startTo) return Between(filter.startFrom, filter.startTo);
@@ -59,8 +59,20 @@ export class TypeOrmProjectRepository extends ProjectRepository {
     await managerOf(tx, this.repo.manager).update(Project, { id }, { planDateMode: mode });
   }
 
-  async setPlanState(id: string, data: { baselineState?: string; dataDate?: string | null }, tx: TransactionContext): Promise<void> {
-    await managerOf(tx, this.repo.manager).update(Project, { id }, { ...(data.baselineState !== undefined ? { planBaselineState: data.baselineState } : {}), ...(data.dataDate !== undefined ? { planDataDate: data.dataDate } : {}) });
+  async setStartDate(id: string, startDate: string, tx: TransactionContext): Promise<void> {
+    await managerOf(tx, this.repo.manager).update(Project, { id }, { startDate });
+  }
+
+  async setPlanToneNames(id: string, names: Record<string, string>, tx: TransactionContext): Promise<void> {
+    await managerOf(tx, this.repo.manager).update(Project, { id }, { planToneNames: names });
+  }
+
+  async setPlanCalendar(id: string, calendar: ProjectView['planCalendar'], tx: TransactionContext): Promise<void> {
+    await managerOf(tx, this.repo.manager).update(Project, { id }, { planWorkDays: calendar.workDays, planHolidays: calendar.holidays });
+  }
+
+  async setPlanState(id: string, data: PlanStateChange, tx: TransactionContext): Promise<void> {
+    await managerOf(tx, this.repo.manager).update(Project, { id }, { ...(data.baselineState !== undefined ? { planBaselineState: data.baselineState } : {}), ...(data.baselineAt !== undefined ? { planBaselineAt: data.baselineAt } : {}), ...(data.baselineReason !== undefined ? { planBaselineReason: data.baselineReason } : {}), ...(data.dataDate !== undefined ? { planDataDate: data.dataDate } : {}) });
   }
 
   async setStage(id: string, stage: number, tx: TransactionContext): Promise<void> {

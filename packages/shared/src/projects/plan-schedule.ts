@@ -1,11 +1,13 @@
-/** Dependencies and dates of the plan, shared by the API (when a plan is saved) and the screen (the dependencies window, «schedule by dependencies», automatic dates), so both agree on what a conflict is and where an activity goes. Days are calendar days (the working-days calendar comes later). */
+/** Dependencies and dates of the plan, shared by the API (when a plan is saved) and the screen (the dependencies window, «schedule by dependencies», automatic dates), so both agree on what a conflict is and where an activity goes. Durations and lags count working days of the project's calendar (every day when none is given). */
 import type { DependencyType } from './plan';
+import { EVERY_DAY, type WorkCalendar } from './plan-calendar';
 
 const DAY_MS = 86_400_000;
 const dayNumber = (iso: string) => Date.parse(`${iso}T00:00:00Z`) / DAY_MS;
 const dayIso = (n: number) => new Date(n * DAY_MS).toISOString().slice(0, 10);
 
 export const addDays = (iso: string, n: number): string => dayIso(dayNumber(iso) + n);
+/** Calendar days from `start` to `end`, both counted (the time axis of the chart); durations use the calendar's `span`. */
 export const spanDays = (start: string, end: string): number => dayNumber(end) - dayNumber(start) + 1;
 
 export interface Link {
@@ -25,19 +27,18 @@ export interface DepNode {
   notBefore?: string | null;
   /** The binding date: the day it must end by. */
   mustEnd?: string | null;
+  /** Finished work is never critical. */
+  done?: boolean;
 }
 
 export type DependencyProblemCode = 'PLAN_DEP_SELF' | 'PLAN_DEP_DUPLICATE' | 'PLAN_DEP_UNKNOWN' | 'PLAN_DEP_NOT_LEAF' | 'PLAN_DEP_CYCLE';
 
-/** The earliest start an activity of `days` days may have under one link to a predecessor with these dates. */
-export function earliestStart(link: Link, pred: { start: string; end: string }, days: number): string {
-  const by: Record<DependencyType, string> = {
-    FS: addDays(pred.end, 1 + link.lag),
-    SS: addDays(pred.start, link.lag),
-    FF: addDays(pred.end, link.lag - (days - 1)),
-    SF: addDays(pred.start, link.lag - (days - 1)),
-  };
-  return by[link.type];
+/** The earliest start an activity of `days` working days may have under one link to a predecessor with these dates (SF: it finishes on or after the predecessor's start day). */
+export function earliestStart(link: Link, pred: { start: string; end: string }, days: number, cal: WorkCalendar = EVERY_DAY): string {
+  const ps = cal.first(pred.start);
+  const pf = cal.after(pred.end);
+  const by: Record<DependencyType, number> = { FS: pf + link.lag, SS: ps + link.lag, FF: pf + link.lag - days, SF: ps + link.lag - days + 1 };
+  return cal.at(by[link.type]);
 }
 
 const nodeProblem = (node: DepNode, byId: Map<string, DepNode>): DependencyProblemCode | null => {
@@ -84,22 +85,26 @@ export function dependencyProblem(nodes: DepNode[]): { code: DependencyProblemCo
   return { code: 'PLAN_DEP_CYCLE', index: live.findIndex((n) => n.links.length > 0) };
 }
 
+type Dated = { start: string | null; end: string | null };
+
+/** The start each link asks of an activity of `days` days, given where the predecessors stand now. */
+const linkStarts = (node: DepNode, days: number, where: (id: string) => Dated | undefined, cal: WorkCalendar): string[] =>
+  node.links.flatMap((l) => {
+    const p = where(l.pred);
+    return p?.start && p.end ? [earliestStart(l, { start: p.start, end: p.end }, days, cal)] : [];
+  });
+
+/** Whether a dated activity breaks a link, starts before its «not earlier than», or ends after its binding date. */
+function isBroken(node: DepNode & { start: string; end: string }, byId: Map<string, DepNode>, cal: WorkCalendar): boolean {
+  if ((node.notBefore && node.start < node.notBefore) || (node.mustEnd && node.end > node.mustEnd)) return true;
+  const own = cal.first(node.start);
+  return linkStarts(node, cal.span(node.start, node.end), (id) => byId.get(id), cal).some((s) => own < cal.first(s));
+}
+
 /** The ids of the rows whose dates break one of their links. */
-export function conflictsOf(nodes: DepNode[]): Set<string> {
+export function conflictsOf(nodes: DepNode[], cal: WorkCalendar = EVERY_DAY): Set<string> {
   const byId = new Map(nodes.map((n) => [n.id, n]));
-  const out = new Set<string>();
-  for (const node of nodes) {
-    if (!node.leaf || !node.start || !node.end) continue;
-    const days = spanDays(node.start, node.end);
-    const early = !!node.notBefore && node.start < node.notBefore;
-    const late = !!node.mustEnd && node.end > node.mustEnd;
-    const broken = early || late || node.links.some((l) => {
-      const pred = byId.get(l.pred);
-      return pred?.start && pred.end && node.start !== null && node.start < earliestStart(l, { start: pred.start, end: pred.end }, days);
-    });
-    if (broken) out.add(node.id);
-  }
-  return out;
+  return new Set(nodes.filter((n): n is DepNode & { start: string; end: string } => n.leaf && !!n.start && !!n.end && isBroken(n as DepNode & { start: string; end: string }, byId, cal)).map((n) => n.id));
 }
 
 export interface ScheduleResult {
@@ -108,40 +113,43 @@ export interface ScheduleResult {
   dates: Map<string, { start: string; end: string }>;
 }
 
+/** Where one activity must move to respect its links and «not earlier than», or null when it stays (it only ever moves later, with the same length). */
+function laterSpan(node: DepNode, own: { start: string; end: string }, where: (id: string) => Dated | undefined, cal: WorkCalendar): { start: string; end: string } | null {
+  const days = cal.span(own.start, own.end);
+  const asked = [...linkStarts(node, days, where, cal), ...(node.notBefore ? [cal.at(cal.first(node.notBefore))] : [])];
+  const latest = asked.reduce((a, b) => (b > a ? b : a), own.start);
+  return latest <= own.start ? null : { start: latest, end: cal.finish(latest, days) };
+}
+
+const hasLinks = (nodes: DepNode[]): boolean => nodes.some((n) => n.leaf && (n.links.length > 0 || !!n.notBefore));
+
 /** «Schedule by dependencies»: moves later (never earlier), with the same length, every activity that breaks a link. Stops on a circle. */
-export function scheduleByDependencies(nodes: DepNode[]): ScheduleResult {
-  const linked = nodes.filter((n) => n.leaf && (n.links.length > 0 || n.notBefore));
-  if (linked.length === 0) return { status: 'none', dates: new Map() };
+export function scheduleByDependencies(nodes: DepNode[], cal: WorkCalendar = EVERY_DAY): ScheduleResult {
+  if (!hasLinks(nodes)) return { status: 'none', dates: new Map() };
   const order = dependencyOrder(nodes.map((n) => (n.leaf ? n : { ...n, links: [] })));
   if (!order) return { status: 'cycle', dates: new Map() };
-  const now = new Map(nodes.map((n) => [n.id, { start: n.start, end: n.end }]));
+  const byId = new Map(nodes.map((n) => [n.id, n]));
+  const now = new Map<string, Dated>(nodes.map((n) => [n.id, { start: n.start, end: n.end }]));
   const moved = new Map<string, { start: string; end: string }>();
   for (const id of order) {
-    const node = nodes.find((n) => n.id === id) as DepNode;
-    const own = now.get(id) as { start: string | null; end: string | null };
-    if (!node.leaf || !own.start || !own.end) continue;
-    const days = spanDays(own.start, own.end);
-    const need = node.links.flatMap((l) => {
-      const p = now.get(l.pred);
-      return p?.start && p.end ? [earliestStart(l, { start: p.start, end: p.end }, days)] : [];
-    });
-    const latest = [...need, ...(node.notBefore ? [node.notBefore] : [])].reduce((a, b) => (b > a ? b : a), own.start);
-    if (latest === own.start) continue;
-    const next = { start: latest, end: addDays(latest, days - 1) };
+    const node = byId.get(id) as DepNode;
+    const own = now.get(id) as Dated;
+    const next = node.leaf && own.start && own.end ? laterSpan(node, { start: own.start, end: own.end }, (other) => now.get(other), cal) : null;
+    if (!next) continue;
     now.set(id, next);
     moved.set(id, next);
   }
   return { status: moved.size ? 'changed' : 'unchanged', dates: moved };
 }
 
-/** What one link looks like typed: the predecessor's WBS, the type, and the lag with its sign («3FS+2», «1.2SS-1», «4FS»). */
-export const formatLink = (wbs: string, type: DependencyType, lag: number): string => `${wbs}${type}${lag > 0 ? `+${lag}` : lag < 0 ? String(lag) : ''}`;
+/** What one link looks like typed: the predecessor's row number, the type (left out for a plain finish-to-start), and the lag with its sign («3», «3FS+2», «5SS−1»). */
+export const formatLink = (num: string | number, type: DependencyType, lag: number): string => `${num}${type === 'FS' && lag === 0 ? '' : type}${lag > 0 ? `+${lag}` : lag < 0 ? `−${-lag}` : ''}`;
 
 const LAG_TEXT = /^[+-]\d{1,3}$/;
 
 /** One typed link split into its WBS number, type and lag, or null when it cannot be read («3FS+2» → 3, FS, +2). */
 function splitLink(piece: string): { wbs: string; type: DependencyType; lag: number } | null {
-  const text = piece.replace(/\s+/g, '').toUpperCase();
+  const text = piece.replace(/\s+/g, '').replace(/[−–]/g, '-').replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 1632)).toUpperCase();
   const cut = text.search(/[^\d.]/);
   const wbs = cut < 0 ? text : text.slice(0, cut);
   let rest = cut < 0 ? '' : text.slice(cut);
@@ -196,7 +204,7 @@ type Span = { start: string; end: string };
 const mergeSpans = (spans: Span[]): Span => ({ start: spans.map((s) => s.start).sort()[0] as string, end: spans.map((s) => s.end).sort().at(-1) as string });
 
 /** Dates from the project start, the durations and the links: an activity with no link starts the day after the one before it in its group (stages and deliverables start together with the project), with links it starts at the latest of what they allow, and nothing starts before the project. Null when the links go in a circle. */
-export function autoDates(items: AutoItem[], projectStart: string): Map<string, { start: string; end: string }> | null {
+export function autoDates(items: AutoItem[], projectStart: string, cal: WorkCalendar = EVERY_DAY): Map<string, { start: string; end: string }> | null {
   const index = new Map(items.map((it, i) => [it.id, i]));
   const before = items.map((it, i) => {
     for (let j = i - 1; j >= 0; j -= 1) if ((items[j] as AutoItem).parent === it.parent) return j;
@@ -208,8 +216,8 @@ export function autoDates(items: AutoItem[], projectStart: string): Map<string, 
   const anchor = (i: number): string => {
     const it = items[i] as AutoItem;
     const b = before[i];
-    if (b !== null && b !== undefined && it.level >= 2) return addDays(resolve(b).end, 1);
-    return it.parent === null ? projectStart : anchor(it.parent);
+    if (b !== null && b !== undefined && it.level >= 2) return cal.at(cal.after(resolve(b).end));
+    return it.parent === null ? cal.at(cal.first(projectStart)) : anchor(it.parent);
   };
   const resolve = (i: number): { start: string; end: string } => {
     const known = memo.get(i);
@@ -225,10 +233,10 @@ export function autoDates(items: AutoItem[], projectStart: string): Map<string, 
       const days = Math.max(1, it.days);
       const need = it.links.flatMap((l) => {
         const p = index.get(l.pred);
-        return p === undefined ? [] : [earliestStart(l, resolve(p), days)];
+        return p === undefined ? [] : [earliestStart(l, resolve(p), days, cal)];
       });
-      const start = [anchor(i), projectStart, ...need, ...(it.notBefore ? [it.notBefore] : [])].reduce((a, b) => (b > a ? b : a));
-      out = { start, end: addDays(start, days - 1) };
+      const start = [anchor(i), cal.at(cal.first(projectStart)), ...need, ...(it.notBefore ? [cal.at(cal.first(it.notBefore))] : [])].reduce((a, b) => (b > a ? b : a));
+      out = { start, end: cal.finish(start, days) };
     }
     visiting.delete(i);
     return memo.set(i, out).get(i) as Span;

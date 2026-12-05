@@ -10,7 +10,7 @@ import { ProjectPlanDependency } from '../../domain/entities/project-plan-depend
 import { ProjectPlanItem } from '../../domain/entities/project-plan-item.entity';
 import type { PlanDependencyView, PlanItemView, PlanItemWrite } from '../../domain/types/project-plan.types';
 
-const toView = (i: ProjectPlanItem, links: PlanDependencyView[] = []): PlanItemView => ({ id: i.id, projectId: i.projectId, parentId: i.parentId, seq: i.seq, level: i.level, name: i.name, start: i.start, end: i.end, progress: i.progress, assigneeUserId: i.assigneeUserId, milestone: i.milestone, dependencies: links, actualStart: i.actualStart, actualEnd: i.actualEnd, noEarlierThan: i.noEarlierThan, bindingDate: i.bindingDate, baselineStart: i.baselineStart, baselineEnd: i.baselineEnd });
+const toView = (i: ProjectPlanItem, links: PlanDependencyView[] = []): PlanItemView => ({ id: i.id, projectId: i.projectId, parentId: i.parentId, seq: i.seq, level: i.level, name: i.name, start: i.start, end: i.end, progress: i.progress, assigneeUserId: i.assigneeUserId, milestone: i.milestone, dependencies: links, actualStart: i.actualStart, actualEnd: i.actualEnd, noEarlierThan: i.noEarlierThan, bindingDate: i.bindingDate, note: i.note, tone: i.tone as PlanItemView['tone'], baselineStart: i.baselineStart, baselineEnd: i.baselineEnd });
 
 @Injectable()
 export class TypeOrmProjectPlanRepository extends ProjectPlanRepository {
@@ -40,7 +40,7 @@ export class TypeOrmProjectPlanRepository extends ProjectPlanRepository {
     if (keep.length) await repo.delete({ projectId, id: Not(In(keep)) });
     else await repo.delete({ projectId });
     // A row's parent comes before it in the list, so saving in order never points at a row that does not exist yet.
-    for (const item of items) await repo.upsert({ projectId, id: item.id, parentId: item.parentId, seq: item.seq, level: item.level, name: item.name, start: item.start, end: item.end, progress: item.progress, assigneeUserId: item.assigneeUserId, milestone: item.milestone, actualStart: item.actualStart, actualEnd: item.actualEnd, noEarlierThan: item.noEarlierThan, bindingDate: item.bindingDate }, ['id']);
+    for (const item of items) await repo.upsert({ projectId, id: item.id, parentId: item.parentId, seq: item.seq, level: item.level, name: item.name, start: item.start, end: item.end, progress: item.progress, assigneeUserId: item.assigneeUserId, milestone: item.milestone, actualStart: item.actualStart, actualEnd: item.actualEnd, noEarlierThan: item.noEarlierThan, bindingDate: item.bindingDate, note: item.note, tone: item.tone }, ['id']);
     // Links are rewritten whole (both rows exist by now): the plan's own list is the truth.
     const linkRepo = managerOf(tx, this.repo.manager).getRepository(ProjectPlanDependency);
     await linkRepo.delete({ projectId });

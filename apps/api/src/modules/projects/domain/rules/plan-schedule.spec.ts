@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { autoDates, checkPlan, conflictsOf, floatsOf, dependencyProblem, distributeDays, fitDurations, formatLink, parseLinks, scheduleByDependencies, type DepNode, type PlanItemInput } from '@arweqah-platform/shared';
+import { autoDates, calendarProblem, earliestStart, sameCalendar, workCalendar, checkPlan, conflictsOf, floatsOf, dependencyProblem, distributeDays, fitDurations, formatLink, parseLinks, scheduleByDependencies, type DepNode, type PlanItemInput } from '@arweqah-platform/shared';
 
 const node = (id: string, start: string, end: string, links: DepNode['links'] = []): DepNode => ({ id, leaf: true, start, end, links });
 const parent = (id: string, start: string, end: string): DepNode => ({ id, leaf: false, start, end, links: [] });
@@ -28,7 +28,7 @@ describe('plan dependencies (FR-266)', () => {
   });
 
   it('checkPlan applies the dependency rules to rows given by id or by ref', () => {
-    const row = (level: number, extra: Partial<PlanItemInput> = {}): PlanItemInput => ({ id: null, level, name: 'x', start: '2026-12-01', end: '2026-12-03', progress: 0, assigneeUserId: null, milestone: false, ref: null, dependencies: [], actualStart: null, actualEnd: null, noEarlierThan: null, bindingDate: null, ...extra });
+    const row = (level: number, extra: Partial<PlanItemInput> = {}): PlanItemInput => ({ id: null, level, name: 'x', start: '2026-12-01', end: '2026-12-03', progress: 0, assigneeUserId: null, milestone: false, ref: null, dependencies: [], actualStart: null, actualEnd: null, noEarlierThan: null, bindingDate: null, note: '', tone: null, ...extra });
     const items = [row(0), row(1, { ref: 'p' }), row(1, { ref: 'q', dependencies: [{ pred: 'p', type: 'FS', lag: 0 }] })];
     expect(checkPlan(items, 3)).toBeNull();
     expect(checkPlan([row(0), row(1, { ref: 'p', dependencies: [{ pred: 'q', type: 'FS', lag: 0 }] }), row(1, { ref: 'q', dependencies: [{ pred: 'p', type: 'FS', lag: 0 }] })], 3)).toMatchObject({ code: 'PLAN_DEP_CYCLE' });
@@ -47,8 +47,9 @@ describe('plan dependencies (FR-266)', () => {
 
   it('writes and reads «3FS+2»', () => {
     expect(formatLink('3', 'FS', 2)).toBe('3FS+2');
-    expect(formatLink('1.2', 'SS', -1)).toBe('1.2SS-1');
-    expect(formatLink('4', 'FS', 0)).toBe('4FS');
+    expect(formatLink('1.2', 'SS', -1)).toBe('1.2SS−1');
+    expect(formatLink('4', 'FS', 0)).toBe('4'); // a plain finish-to-start is just the number
+    expect(formatLink(5, 'FF', 0)).toBe('5FF');
     const ids = new Map([['3', 'x'], ['1.2', 'y']]);
     expect(parseLinks('3FS+2, 1.2ss-1', ids)).toEqual({ links: [{ pred: 'x', type: 'FS', lag: 2 }, { pred: 'y', type: 'SS', lag: -1 }] });
     expect(parseLinks('3', ids)).toEqual({ links: [{ pred: 'x', type: 'FS', lag: 0 }] });
@@ -93,5 +94,50 @@ describe('critical path and float (FR-266)', () => {
     expect(floats.get('b')).toEqual({ float: 0, critical: true });
     expect(floats.get('c')).toEqual({ float: 7, critical: false });
     expect(floatsOf([node('x', '2026-12-01', '2026-12-02', [{ pred: 'y', type: 'FS', lag: 0 }]), node('y', '2026-12-01', '2026-12-02', [{ pred: 'x', type: 'FS', lag: 0 }])]).size).toBe(0);
+  });
+});
+
+describe('plan calendar: working days (FR-266)', () => {
+  const cal = workCalendar({ workDays: [0, 1, 2, 3, 4], holidays: [{ day: '2026-12-07', name: 'إجازة' }] });
+
+  it('counts only working days: the weekend and a holiday are skipped', () => {
+    expect(cal.span('2026-12-03', '2026-12-08')).toBe(3); // Thu 3, (Fri, Sat), Sun 6, (Mon 7 holiday), Tue 8
+    expect(cal.finish('2026-12-03', 3)).toBe('2026-12-08');
+    expect(cal.isWorking('2026-12-04')).toBe(false);
+    expect(cal.shift('2026-12-03', 1)).toBe('2026-12-06');
+    expect(cal.shift('2026-12-03', -1)).toBe('2026-12-02');
+  });
+
+  it('a link and its lag count in working days', () => {
+    const pred = { start: '2026-12-01', end: '2026-12-03' };
+    expect(earliestStart({ pred: 'a', type: 'FS', lag: 0 }, pred, 2, cal)).toBe('2026-12-06');
+    expect(earliestStart({ pred: 'a', type: 'FS', lag: 2 }, pred, 2, cal)).toBe('2026-12-09'); // the holiday on Monday is not counted
+    expect(earliestStart({ pred: 'a', type: 'SS', lag: 3 }, pred, 2, cal)).toBe('2026-12-06');
+  });
+
+  it('automatic dates and «schedule by dependencies» keep the length in working days', () => {
+    const items = [{ id: 'a', level: 0, days: 3, leaf: true, parent: null, links: [] }, { id: 'b', level: 0, days: 2, leaf: true, parent: null, links: [{ pred: 'a', type: 'FS' as const, lag: 0 }] }];
+    const dates = autoDates(items, '2026-12-01', cal);
+    expect(dates?.get('a')).toEqual({ start: '2026-12-01', end: '2026-12-03' });
+    expect(dates?.get('b')).toEqual({ start: '2026-12-06', end: '2026-12-08' });
+    const moved = scheduleByDependencies([node('a', '2026-12-01', '2026-12-03'), node('b', '2026-12-02', '2026-12-03', [{ pred: 'a', type: 'FS', lag: 0 }])], cal);
+    expect(moved.dates.get('b')).toEqual({ start: '2026-12-06', end: '2026-12-08' });
+  });
+
+  it('float counts working days; finished work and a binding date are respected', () => {
+    const a = node('a', '2026-12-01', '2026-12-03');
+    const b = { ...node('b', '2026-12-06', '2026-12-06', [{ pred: 'a', type: 'FS' as const, lag: 0 }]), mustEnd: '2026-12-08' };
+    const last = node('c', '2026-12-13', '2026-12-13');
+    expect(floatsOf([a, b, last], cal).get('b')).toEqual({ float: 1, critical: false }); // Sun 6 → Tue 8 is one working day (Monday is a holiday)
+    expect(floatsOf([a, { ...b, done: true, mustEnd: '2026-12-06' }, last], cal).get('b')).toEqual({ float: 0, critical: false });
+  });
+
+  it('refuses a holiday on a day off or the same holiday twice; compares calendars without order', () => {
+    const ok = { workDays: [0, 1, 2, 3, 4], holidays: [{ day: '2026-12-02', name: 'x' }] };
+    expect(calendarProblem(ok)).toBeNull();
+    expect(calendarProblem({ ...ok, holidays: [{ day: '2026-12-04', name: 'جمعة' }] })).toEqual({ code: 'PLAN_CAL_HOLIDAY_WEEKEND', row: 0 });
+    expect(calendarProblem({ ...ok, holidays: [ok.holidays[0] as { day: string; name: string }, ok.holidays[0] as { day: string; name: string }] })).toEqual({ code: 'PLAN_CAL_HOLIDAY_DUP', row: 1 });
+    expect(sameCalendar({ ...ok, workDays: [4, 3, 2, 1, 0] }, ok)).toBe(true);
+    expect(sameCalendar({ ...ok, workDays: [0, 1] }, ok)).toBe(false);
   });
 });

@@ -47,6 +47,13 @@ export class ProjectPlanItem extends BaseEntity {
   @Column({ name: 'binding_date', type: 'date', nullable: true })
   bindingDate: string | null;
 
+  @Column({ type: 'varchar', length: 300, default: '' })
+  note: string;
+
+  /** The colour given to the row (`c1`, `c2`, …), or null. */
+  @Column({ type: 'varchar', length: 8, nullable: true })
+  tone: string | null;
+
   /** The planned dates as they were when the baseline was set. */
   @Column({ name: 'baseline_start', type: 'date', nullable: true })
   baselineStart: string | null;

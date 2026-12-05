@@ -1,12 +1,10 @@
 /** The rules of the plan tree, shared by the API (when a plan is saved and read) and the screen (while a plan is being edited), so both give the same numbering, totals and verdicts. */
 import type { PlanItemInput, PlanItemStatus, PlanRowDto, PlanStoredItem } from './plan';
+import { EVERY_DAY, type WorkCalendar } from './plan-calendar';
 import { conflictsOf, dependencyProblem, type DependencyProblemCode, type DepNode } from './plan-schedule';
 
 /** What is wrong with a plan being saved: the first row, a level that skips, a level deeper than the project's last level, a leaf without dates or with the end before the start. */
 export type PlanProblem = { code: 'PLAN_FIRST_LEVEL' | 'PLAN_LEVEL_SKIP' | 'PLAN_LEVEL_TOO_DEEP' | 'PLAN_DATES_REQUIRED' | 'PLAN_DATES_ORDER' | DependencyProblemCode; row: number };
-
-const DAY_MS = 86_400_000;
-const dayNumber = (iso: string) => Date.parse(`${iso}T00:00:00Z`) / DAY_MS;
 
 /** A row is a leaf when the next row is not deeper than it. */
 export const isLeaf = (items: { level: number }[], index: number): boolean => !(items[index + 1] && (items[index + 1] as { level: number }).level > (items[index] as { level: number }).level);
@@ -73,21 +71,21 @@ const leavesUnder = (rows: PlanRowDto[], index: number): PlanRowDto[] => {
 };
 
 /** A parent's dates (earliest start, latest end), days, and progress (the leaves' average weighted by their days). */
-function totalOf(row: PlanRowDto, leaves: PlanRowDto[]): void {
+function totalOf(row: PlanRowDto, leaves: PlanRowDto[], cal: WorkCalendar): void {
   const based = leaves.filter((x) => x.baselineStart && x.baselineEnd);
   row.baselineStart = based.map((x) => x.baselineStart as string).sort()[0] ?? null;
   row.baselineEnd = based.map((x) => x.baselineEnd as string).sort().at(-1) ?? null;
   row.start = leaves.reduce((a, x) => ((x.start as string) < a ? (x.start as string) : a), leaves[0]?.start as string);
   row.end = leaves.reduce((a, x) => ((x.end as string) > a ? (x.end as string) : a), leaves[0]?.end as string);
   const total = leaves.reduce((a, x) => a + x.days, 0);
-  row.days = dayNumber(row.end) - dayNumber(row.start) + 1;
+  row.days = cal.span(row.start, row.end);
   row.progress = total ? leaves.reduce((a, x) => a + x.days * x.progress, 0) / total : 0;
 }
 
 /** What a leaf with both dates adds: its days and its status. */
-function leafFacts(item: PlanStoredItem, leaf: boolean, today: string): Pick<PlanRowDto, 'days' | 'status'> {
+function leafFacts(item: PlanStoredItem, leaf: boolean, today: string, cal: WorkCalendar): Pick<PlanRowDto, 'days' | 'status'> {
   if (!leaf || !item.start || !item.end) return { days: 0, status: null };
-  return { days: dayNumber(item.end) - dayNumber(item.start) + 1, status: statusOf({ progress: item.progress, start: item.start, end: item.end }, today) };
+  return { days: cal.span(item.start, item.end), status: statusOf({ progress: item.progress, start: item.start, end: item.end }, today) };
 }
 
 const EXTRA_DATES = ['actualStart', 'actualEnd', 'noEarlierThan', 'bindingDate', 'baselineStart', 'baselineEnd'] as const;
@@ -97,41 +95,41 @@ const extraDates = (item: PlanStoredItem, leaf: boolean): Pick<PlanRowDto, (type
   Object.fromEntries(EXTRA_DATES.map((k) => [k, leaf ? item[k] : null])) as Pick<PlanRowDto, (typeof EXTRA_DATES)[number]>;
 
 /** One stored row as the screen shows it, with its numbering; a parent's totals are filled in after. */
-function toRow(item: PlanStoredItem, leaf: boolean, wbs: string, facts: { today: string; person: Person | undefined }): PlanRowDto {
+function toRow(item: PlanStoredItem, leaf: boolean, ids: { wbs: string; num: number }, facts: { today: string; person: Person | undefined; cal: WorkCalendar }): PlanRowDto {
   return {
-    id: item.id, parentId: item.parentId, level: item.level, wbs, name: item.name, leaf,
+    id: item.id, parentId: item.parentId, level: item.level, wbs: ids.wbs, num: ids.num, name: item.name, leaf,
     start: leaf ? item.start : null, end: leaf ? item.end : null, progress: leaf ? item.progress : 0,
-    ...leafFacts(item, leaf, facts.today),
+    ...leafFacts(item, leaf, facts.today, facts.cal),
     milestone: leaf && item.milestone, assignee: leaf && item.assigneeUserId && facts.person ? { userId: item.assigneeUserId, ...facts.person } : null,
     dependencies: [], conflict: false,
-    ...extraDates(item, leaf), deviation: null,
+    ...extraDates(item, leaf), note: item.note, tone: item.tone, deviation: null,
   };
 }
 
 /** The rows as the screen shows them: numbering (1, 1.1, 1.1.1), leaves, a parent's totals from its leaves, and the status of each leaf. */
-export function computeRows(items: PlanStoredItem[], today: string, people: Map<string, Person>): PlanRowDto[] {
+export function computeRows(items: PlanStoredItem[], today: string, people: Map<string, Person>, cal: WorkCalendar = EVERY_DAY): PlanRowDto[] {
   const counters = [0, 0, 0, 0];
   const rows = items.map((item, index) => {
     counters[item.level] = (counters[item.level] ?? 0) + 1;
     for (let k = item.level + 1; k < counters.length; k += 1) counters[k] = 0;
-    return toRow(item, isLeaf(items, index), counters.slice(0, item.level + 1).join('.'), { today, person: item.assigneeUserId ? people.get(item.assigneeUserId) : undefined });
+    return toRow(item, isLeaf(items, index), { wbs: counters.slice(0, item.level + 1).join('.'), num: index + 1 }, { today, cal, person: item.assigneeUserId ? people.get(item.assigneeUserId) : undefined });
   });
   rows.forEach((row, index) => {
     const leaves = row.leaf ? [] : leavesUnder(rows, index);
-    if (leaves.length > 0) totalOf(row, leaves);
+    if (leaves.length > 0) totalOf(row, leaves, cal);
   });
-  withDependencies(rows, items);
-  for (const row of rows) row.deviation = row.baselineEnd && row.end ? dayNumber(row.end) - dayNumber(row.baselineEnd) : null;
+  withDependencies(rows, items, cal);
+  for (const row of rows) row.deviation = row.baselineEnd && row.end ? cal.after(row.end) - cal.after(row.baselineEnd) : null;
   return rows;
 }
 
 /** Fills each leaf's dependencies (with the predecessor's WBS number) and marks the ones whose dates break a link. */
-function withDependencies(rows: PlanRowDto[], items: PlanStoredItem[]): void {
-  const wbs = new Map(rows.map((r) => [r.id, r.wbs]));
+function withDependencies(rows: PlanRowDto[], items: PlanStoredItem[], cal: WorkCalendar): void {
+  const at = new Map(rows.map((r) => [r.id, r]));
   rows.forEach((row, index) => {
-    const links = row.leaf ? ((items[index] as PlanStoredItem).dependencies ?? []).filter((d) => wbs.has(d.predecessorId)) : [];
-    row.dependencies = links.map((d) => ({ predecessorId: d.predecessorId, predecessorWbs: wbs.get(d.predecessorId) as string, type: d.type, lag: d.lag }));
+    const links = row.leaf ? ((items[index] as PlanStoredItem).dependencies ?? []).filter((d) => at.has(d.predecessorId)) : [];
+    row.dependencies = links.map((d) => ({ predecessorId: d.predecessorId, predecessorWbs: (at.get(d.predecessorId) as PlanRowDto).wbs, predecessorNum: (at.get(d.predecessorId) as PlanRowDto).num, type: d.type, lag: d.lag }));
   });
-  const bad = conflictsOf(rows.map((r) => ({ id: r.id, leaf: r.leaf, start: r.start, end: r.end, notBefore: r.noEarlierThan, mustEnd: r.bindingDate, links: r.dependencies.map((d) => ({ pred: d.predecessorId, type: d.type, lag: d.lag })) })));
+  const bad = conflictsOf(rows.map((r) => ({ id: r.id, leaf: r.leaf, start: r.start, end: r.end, notBefore: r.noEarlierThan, mustEnd: r.bindingDate, links: r.dependencies.map((d) => ({ pred: d.predecessorId, type: d.type, lag: d.lag })) })), cal);
   for (const row of rows) row.conflict = bad.has(row.id);
 }

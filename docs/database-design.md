@@ -1634,6 +1634,15 @@ erDiagram
     date start_date
     date end_date
     smallint stage "0..4"
+    smallint plan_last_level "3 or 2"
+    varchar plan_date_mode "manual or auto"
+    varchar plan_baseline_state "none, proposed, submitted, approved, open"
+    date plan_baseline_at "day the baseline was approved"
+    varchar plan_baseline_reason "why it was opened again"
+    date plan_data_date
+    smallint_array plan_work_days "weekdays worked, 0 = Sunday"
+    jsonb plan_holidays "day + name"
+    jsonb plan_tone_names "names given to the row colours"
     timestamptz deleted_at
   }
   project_contracts {
@@ -1735,6 +1744,8 @@ erDiagram
     date actual_end
     date no_earlier_than
     date binding_date
+    varchar note "free note, 300"
+    varchar tone "row colour c1…ctl"
     date baseline_start
     date baseline_end
   }
@@ -1755,6 +1766,87 @@ erDiagram
   projects ||--o{ project_plan_items : "plan"
   project_plan_items ||--o{ project_plan_items : "children"
   project_plan_items ||--o{ project_plan_dependencies : "depends on"
+  project_budget_lines {
+    uuid id PK
+    uuid project_id FK
+    uuid deliverable_id FK
+    uuid expense_item_id FK
+    varchar description
+    numeric planned
+    date expected_on
+    varchar beneficiary
+    varchar stage
+    numeric spent
+    uuid created_by
+  }
+  projects ||--o{ project_budget_lines : "budget"
+  project_plan_items ||--o{ project_budget_lines : "deliverable"
+  expense_categories ||--o{ project_budget_lines : "catalog item"
+  project_requests {
+    uuid id PK
+    uuid project_id FK
+    int seq "number in the project, never reused (UK with project_id)"
+    varchar type "approval | info"
+    varchar origin "team | owner"
+    varchar priority "high medium low none"
+    varchar title
+    text description
+    timestamptz due_at
+    varchar due_reason
+    smallint step "index in the flow of origin and type"
+    boolean cancelled
+    boolean shared_with_owner
+    boolean rejected_by_owner
+    uuid assignee_user_id FK
+    uuid created_by FK
+    timestamptz reminded_at "due-tomorrow notice sent"
+    timestamptz due_day_notified_at "due-today notice sent"
+    timestamptz overdue_notified_at "overdue notice sent"
+    timestamptz deleted_at
+  }
+  project_request_actions {
+    uuid id PK
+    uuid request_id FK
+    uuid actor_user_id FK
+    varchar action "created advanced responded rejected due_changed edited cancelled shared unshared assigned attached"
+    jsonb params
+    varchar side "team | owner"
+    timestamptz created_at
+  }
+  project_request_files {
+    uuid id PK
+    uuid request_id FK
+    uuid file_id FK "core files"
+    varchar name
+    uuid added_by FK
+  }
+  projects ||--o{ project_requests : "requests"
+  project_requests ||--o{ project_request_actions : "action log"
+  project_requests ||--o{ project_request_files : "attachments"
+  project_request_messages {
+    uuid id PK
+    uuid request_id FK
+    uuid parent_id FK "self, the message it answers"
+    uuid author_user_id FK
+    varchar side "team | owner"
+    text body
+    boolean edited
+    boolean deleted "text and files removed, row kept"
+  }
+  project_request_message_files {
+    uuid id PK
+    uuid message_id FK
+    uuid file_id FK "core files"
+    varchar name
+  }
+  project_request_message_likes {
+    uuid message_id PK,FK
+    uuid user_id PK,FK
+  }
+  project_requests ||--o{ project_request_messages : "conversation"
+  project_request_messages ||--o{ project_request_messages : "replies"
+  project_request_messages ||--o{ project_request_message_files : "attachments"
+  project_request_messages ||--o{ project_request_message_likes : "likes"
   projects ||--o| project_plan_drafts : "one draft"
   projects ||--o| project_invoice_settings : "billing path"
   projects ||--o{ project_document_required : "required override"
@@ -1988,17 +2080,20 @@ erDiagram
 | `project_stage_templates` | The items of the five stage lists of a project (FR-260): `stage` (0 setup … 4 closing), `name` (unique inside its stage among the live rows), `link_kind` (`none`, `document` or `condition`) with `link_ref` (the document type code such as `0.1`, stored as text, not a foreign key, so a catalog row is not tied to it; or a condition key such as `plan`) and `seq` (order inside the stage; a new item goes last). Seeded once with the owner's 21 items. |
 | `portfolios` | The organization units designated as portfolios (FR-263): `org_node_id` (unique among the live rows). The portfolio's name, path and head come from the unit itself, so nothing is copied here. Ending a designation soft-deletes the row. |
 | `portfolio_extra_managers` | People added as manager or operations manager of one portfolio (FR-263): `portfolio_id`, `user_id` (unique together) and `role`. They take that role's permissions on the portfolio and its projects; their title in the organization does not change. |
-| `projects` | The projects (FR-264; FR-265 adds `plan_last_level` (3 detailed activity, 2 general) and `hidden_sections`): `name`, an optional unique `zoho_code`, the manager (a user), the `portfolio_id` and `client_id` (restricted: a portfolio or client with projects is not removed), the planned `start_date` and `end_date` and the `stage` (0 setup … 4 closing). Phase 1 holds only this; the interior of a project (contract, plan, budget…) comes with phase 2. |
+| `projects` | The projects (FR-264; FR-265 adds `plan_last_level` (3 detailed activity, 2 general) and `hidden_sections`): `name`, an optional unique `zoho_code`, the manager (a user), the `portfolio_id` and `client_id` (restricted: a portfolio or client with projects is not removed), the planned `start_date` and `end_date` and the `stage` (0 setup … 4 closing). The plan keeps its settings here (FR-266): `plan_date_mode`, `plan_baseline_state` with `plan_baseline_at` (approval day) and `plan_baseline_reason` (why it was reopened), `plan_data_date`, and the calendar: `plan_work_days` (default Sunday–Thursday) and `plan_holidays` (`{day, name}` list). Phase 1 holds only this; the interior of a project (contract, plan, budget…) comes with phase 2. |
 | `project_contracts` | The contract of a project (FR-264), written from the optional «Contract details» box of the project form and edited later in the phase-2 tab «Payments and contract»: one row per project (`project_id` unique, removed with the project), `contract_no`, `signed_on`, `value` before tax (numeric 14,2; once the row exists the API refuses to change it, `PROJECT_CONTRACT_VALUE_LOCKED`: it moves only by an approved change request), `vat_percent` (default 15), `party` and `our_role` (`solo`, `lead_partner`, `partner`). The number and the value are given together or not at all. |
 | `project_members` | The team of a project (FR-265): `project_id`, `user_id` (unique together), the `role_id` of the project role and the day it starts (`starts_on`). The manager joins with the first seeded role when a project is made or the manager changes (and by the migration for projects that existed). |
 | `project_activity` | The project log (FR-265): one row per event on a project: who (`actor_user_id`), a code the screens translate (`action`, e.g. `member_added`) with its `params`, and when. Rows are only added. |
 | `project_stage_checks`, `project_stage_skips`, `project_stage_extra_items` | The stage lists inside one project (FR-265): items marked complete, items skipped (with an optional reason), and exceptional items made for that project alone (a stage, a name and an optional link to a document type or a condition). An item is a stage-list item or an extra; a deleted extra takes its ticks and skips with it. |
 | `project_stakeholders`, `project_stakeholder_access` | The people of the owner party in a project and their access to the owner link (FR-265): name, e-mail (unique among the live ones of the project) and phone; the access row says `on` or `off`, keeps only a scrypt hash of the one-time password and the last sign-in. |
 | `project_invoice_settings` | The billing path of one project (FR-265): the order of the five fixed stages (`stage_order`, each once), the day it is effective from and the two durations; no row = the defaults. |
-| `project_plan_items` | The published plan of a project (FR-266): one row per stage, deliverable, general activity or detailed activity (`level` 0–3) in plan order (`seq`) with its `parent_id`. Only an item with nothing under it keeps `planned_start` / `planned_end`, `progress`, one `assignee_user_id`, the `milestone` mark, the actual dates, `no_earlier_than`, `binding_date` and the `baseline_*` dates; the others are totalled from their leaves when shown. |
+| `project_plan_items` | The published plan of a project (FR-266): one row per stage, deliverable, general activity or detailed activity (`level` 0–3) in plan order (`seq`) with its `parent_id`. Only an item with nothing under it keeps `planned_start` / `planned_end`, `progress`, one `assignee_user_id`, the `milestone` mark, the actual dates, `no_earlier_than`, `binding_date` and the `baseline_*` dates (every row, parent or not, keeps its `note` and its `tone`, one of eight row colours; the names the project gave the colours are `projects.plan_tone_names`); the others are totalled from their leaves when shown. |
 | `project_plan_dependencies` | The links between plan items (FR-266): `item_id` depends on `predecessor_id` by `type` (FS, SS, FF, SF) with a `lag` in days (negative = lead); unique per pair, removed with either row. Only items with nothing under them take part. |
 | `project_plan_drafts` | The one saved working copy of a project's plan (FR-266): the rows as the screen sent them (`items`, jsonb), who saved it and when; publishing the plan deletes it. |
 | `project_document_required` | «Required» of a document type changed for one project only (FR-265); no row = the default of the document types page. |
+| `project_budget_lines` | A budget line of a project (FR-270): one catalog item (`expense_item_id`) on one deliverable of the plan (`deliverable_id`, unique together), with the planned amount (tax included), the expected date, the beneficiary and the stage (`planned`, `due`, `spent`, `unsettled`, `cancelled`); `spent` is the amount actually spent for the last two. It is also the spending item. A deliverable or catalog item with lines cannot be deleted (RESTRICT). |
+| `project_requests` | A request of a project (FR-267): approval or information, from the team (or, later, the owner party); its `seq` is the number shown as «ط-001» and never repeats, the `step` is an index in the flow of its `origin` and `type` (who holds it comes from the flow), and the due moment, the priority, the share flag, the owner party's rejection flag and the person in charge are kept on it; soft-deleted; three `*_at` marks record which due-date notices were sent (cleared when the due date changes). Its `project_request_actions` are the action log (what, by whom, on which side, when) and its `project_request_files` the attachments (core `files`). |
+| `project_request_messages` | The conversation inside a request (FR-268): a message with its author and side, optionally a reply to another message (`parent_id`); a deleted message keeps its row with no text so its replies stay. Its `project_request_message_files` are the files on it (core `files`) and `project_request_message_likes` one row per person who liked it. |
 | `project_file_entries` | A file or an https link added under a document type of one project (FR-265): the document type's `doc_code`, the `kind`, the stored file (the core `files` table) or the link, the name, who added it; soft-deleted so it can be restored. |
 | `project_roles` | The team roles granted per project to members (FR-262): `name` (unique among the live rows, compared without case or edge spaces) and `is_system` (the eight roles seeded once: they can be renamed but never deleted). A role held by a project member cannot be deleted (checked through a port until the project team exists). |
 | `project_role_keys` | The team keys of a role (FR-262): one row per (`role_id`, `permission_key`). The keys come from the catalog of team keys of a project (`projects.<section>.<action>`, in `packages/shared`); the seeder gives each seeded role its defaults once, and `project_roles.set_keys` replaces the set. Deleted with its role. |

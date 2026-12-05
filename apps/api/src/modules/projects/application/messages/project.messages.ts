@@ -24,6 +24,13 @@ export const PROJECT_AUDIT = {
   planDraftSaved: 'project.plan_draft_saved',
   planDraftDeleted: 'project.plan_draft_deleted',
   baselineChanged: 'project.plan_baseline_changed',
+  requestCreated: 'project.request_created',
+  requestChanged: 'project.request_changed',
+  requestDeleted: 'project.request_deleted',
+  requestMessage: 'project.request_message',
+  budgetAdded: 'project.budget_lines_added',
+  budgetChanged: 'project.budget_line_changed',
+  budgetDeleted: 'project.budget_line_deleted',
 } as const;
 
 /** Codes of the project log lines (the settings → project log tab); the web translates each with its params. */
@@ -55,4 +62,17 @@ export const PROJECT_LOG = {
   planDraftSaved: 'plan_draft_saved',
   planDraftDeleted: 'plan_draft_deleted',
   baselineChanged: 'plan_baseline_changed',
+  requestCreated: 'request_created',
+  requestChanged: 'request_changed',
+  requestDeleted: 'request_deleted',
+  budgetAdded: 'budget_lines_added',
+  budgetChanged: 'budget_line_changed',
+  budgetDeleted: 'budget_line_deleted',
+} as const;
+
+/** The wording of the due-date notices of a request (in the app, in both languages). `{code}` is «ط-001» and `{title}` the request's title. */
+export const REQUEST_NOTICE = {
+  tomorrow: { titleAr: 'موعد طلب غدًا', titleEn: 'A request is due tomorrow', bodyAr: 'الطلب {code} «{title}» يستحق غدًا.', bodyEn: 'Request {code} “{title}” is due tomorrow.' },
+  today: { titleAr: 'موعد طلب اليوم', titleEn: 'A request is due today', bodyAr: 'الطلب {code} «{title}» يستحق اليوم.', bodyEn: 'Request {code} “{title}” is due today.' },
+  overdue: { titleAr: 'فات موعد طلب', titleEn: 'A request is overdue', bodyAr: 'فات موعد الطلب {code} «{title}» ولم يكتمل.', bodyEn: 'Request {code} “{title}” is past its due date and not done.' },
 } as const;

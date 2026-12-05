@@ -1,4 +1,5 @@
 import type { PlanDto } from '@arweqah-platform/shared';
+import { Download } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { downloadBlob } from '@/shared/data-exchange/export-file';
@@ -14,6 +15,8 @@ const MAX_BYTES = 5 * 1024 * 1024;
 const FORMATS = ['csv', 'msp', 'template'] as const;
 type Format = (typeof FORMATS)[number];
 
+const downloadTemplate = () => downloadBlob(new Blob([planTemplateCsv()], { type: 'text/csv;charset=utf-8' }), 'plan-template.csv');
+
 /** «Export»: the plan as a CSV for Excel, an MS Project XML, or the empty template. */
 export function PlanExportDialog({ open, plan, title, onClose }: { open: boolean; plan: PlanDto; title: string; onClose: () => void }) {
   const { t, i18n } = useTranslation('projects');
@@ -23,7 +26,7 @@ export function PlanExportDialog({ open, plan, title, onClose }: { open: boolean
   const download = () => {
     if (format === 'csv') downloadBlob(new Blob([planToCsv(plan.rows, person)], { type: 'text/csv;charset=utf-8' }), `plan-${day}.csv`);
     else if (format === 'msp') downloadBlob(new Blob([planToMspXml(plan.rows, title)], { type: 'application/xml' }), `plan-${day}.xml`);
-    else downloadBlob(new Blob([planTemplateCsv()], { type: 'text/csv;charset=utf-8' }), 'plan-template.csv');
+    else downloadTemplate();
     onClose();
   };
   return (
@@ -56,6 +59,10 @@ export function PlanImportDialog({ open, plan, onClose, onOpen }: { open: boolea
   const close = () => { setResult(null); setUnreadable(false); onClose(); };
   return (
     <Dialog open={open} onOpenChange={(o) => !o && close()} title={t('plan.files.importTitle')} wide>
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-neutral-200 bg-neutral-50 p-3">
+        <span className="text-sm text-muted">{t('plan.files.templateNote')}</span>
+        <Button variant="secondary" size="sm" onClick={downloadTemplate}><Download className="size-4" aria-hidden />{t('plan.files.downloadTemplate')}</Button>
+      </div>
       <FileDropzone label={t('plan.files.dropLabel')} accept=".csv,.xml" maxBytes={MAX_BYTES} hint={t('plan.files.dropHint')} onFiles={pick} />
       {unreadable && <div className="mt-3"><Alert tone="danger">{t('plan.files.unreadable')}</Alert></div>}
       {result && (

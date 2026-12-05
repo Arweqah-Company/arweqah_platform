@@ -15,7 +15,8 @@ import { toEditRowsFrom } from './edit/edit-rows';
 import { PlanEditing } from './edit/plan-editing';
 import type { EditRow } from './edit/plan-edit';
 import { PlanColumnsDialog } from './plan-columns-dialog';
-import { usePlanColumns, type PlanColumn } from './plan-columns';
+import { TRACK_COLUMNS, usePlanColumns, type PlanColumn } from './plan-columns';
+import { BaselineBand, NegativeFloatAlert, PlanLegend, StatusBand, usedTones } from './plan-bands';
 import { PlanStatsBar } from './plan-stats';
 import { PlanTable } from './plan-table';
 import { PlanGantt } from './gantt/plan-gantt';
@@ -74,17 +75,28 @@ interface BrowserProps {
 /** The figures, the ribbon, the view tabs with search, and the table or the chart. */
 function PlanBrowser({ projectId, plan, me, columns, projectEnd, on }: BrowserProps) {
   const { can } = useProjectKeys(projectId);
+  const { t } = useTranslation('projects');
   const [todayTick, setTodayTick] = useState(0);
   const b = usePlanBrowse(plan, me);
   const update = can(PROJECT_KEYS.planEditProgress);
+  const stats = planStats(plan.rows, projectEnd, plan.today);
+  const go = (id: string) => {
+    b.setView('all');
+    b.expandAll();
+    setTimeout(() => document.getElementById(`plan-row-${id}`)?.scrollIntoView({ block: 'center', behavior: 'smooth' }), 50);
+  };
   return (
     <>
-      <PlanStatsBar stats={planStats(plan.rows, projectEnd, plan.today)} projectEnd={projectEnd} critical={b.criticalCount} />
+      <PlanStatsBar stats={stats} projectEnd={projectEnd} critical={b.criticalCount} />
+      <NegativeFloatAlert rows={plan.rows} floats={b.floats} onGo={go} />
+      <StatusBand plan={plan} stats={stats} critical={b.criticalCount} />
+      <BaselineBand projectId={projectId} plan={plan} canSave={can(PROJECT_KEYS.planSave)} />
       <ViewRibbon state={b.look} onChange={b.setLook} baseline={can(PROJECT_KEYS.planSave) || plan.baselineState !== 'none' ? <BaselineActions projectId={projectId} state={plan.baselineState} canSave={can(PROJECT_KEYS.planSave)} /> : null} can={{ gantt: can(PROJECT_KEYS.planViewGantt), columns: can(PROJECT_KEYS.planColumns), import: can(PROJECT_KEYS.planImport) && can(PROJECT_KEYS.planEdit), export: can(PROJECT_KEYS.planExport) }} actions={{ today: () => setTodayTick((n) => n + 1), expand: b.expandAll, collapse: b.collapseAll, ...on }} />
       <PlanToolbar view={b.view} onView={b.setView} term={b.term} onTerm={b.setTerm} />
       {b.look.layout === 'table'
-        ? <PlanTable projectId={projectId} rows={b.rows} collapsed={b.collapsed} onToggle={b.toggle} canUpdateProgress={update} visible={columns} />
-        : <PlanGantt projectId={projectId} rows={b.rows} all={plan.rows} today={plan.today} me={me} layout={b.look.layout} scale={b.look.scale} colorBy={b.look.colorBy} highlight={b.look.highlight} showCritical={b.look.showCritical} showBaseline={b.look.showBaseline} dataDate={plan.dataDate} collapsed={b.collapsed} onToggle={b.toggle} canUpdateProgress={update} todayTick={todayTick} />}
+        ? <PlanTable projectId={projectId} rows={b.rows} collapsed={b.collapsed} onToggle={b.toggle} canUpdateProgress={update} visible={b.look.chart === 'track' ? new Set([...columns, ...TRACK_COLUMNS]) : columns} floats={b.floats} showCritical={b.look.showCritical} />
+        : <PlanGantt projectId={projectId} rows={b.rows} all={plan.rows} today={plan.today} me={me} layout={b.look.layout} scale={b.look.scale} colorBy={b.look.colorBy} highlight={b.look.highlight} showCritical={b.look.showCritical} showBaseline={b.look.showBaseline} chart={b.look.chart} dataDate={plan.dataDate} calendar={plan.calendar} collapsed={b.collapsed} onToggle={b.toggle} canUpdateProgress={update} todayTick={todayTick} />}
+      <PlanLegend tones={b.look.colorBy === 'plan' ? usedTones(plan.rows, plan.toneNames, (tone) => t(`plan.tone.${tone}`)) : []} />
     </>
   );
 }

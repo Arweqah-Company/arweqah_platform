@@ -11,7 +11,7 @@ const leafPart = (r: PlanRowDto) => ({
 });
 
 /** A published row as the item a save would send. */
-const itemOf = (r: PlanRowDto): PlanItemInput => ({ id: r.id, level: r.level, name: r.name, ref: null, milestone: r.milestone, ...(r.leaf ? leafPart(r) : NOT_LEAF) });
+const itemOf = (r: PlanRowDto): PlanItemInput => ({ id: r.id, level: r.level, name: r.name, ref: null, milestone: r.milestone, note: r.note, tone: r.tone, ...(r.leaf ? leafPart(r) : NOT_LEAF) });
 
 /** The rows to start editing from: the published plan, or the saved draft. */
 export const toEditRowsFrom = (source: PlanDto | { items: PlanItemInput[] }): EditRow[] => toEditRows('rows' in source ? source.rows.map(itemOf) : source.items);

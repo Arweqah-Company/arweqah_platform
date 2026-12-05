@@ -1,8 +1,8 @@
-import type { PlanRowDto } from '@arweqah-platform/shared';
+import { workCalendar, type PlanRowDto } from '@arweqah-platform/shared';
 import { describe, expect, it } from 'vitest';
-import { filterRows, hiddenByCollapse, planStats } from './plan-view';
+import { filterRows, hiddenByCollapse, planPace, planStats } from './plan-view';
 
-const row = (id: string, level: number, extra: Partial<PlanRowDto> = {}): PlanRowDto => ({ id, parentId: null, level, wbs: id, name: `n-${id}`, leaf: false, start: null, end: null, days: 0, progress: 0, status: null, milestone: false, assignee: null, dependencies: [], conflict: false, actualStart: null, actualEnd: null, noEarlierThan: null, bindingDate: null, baselineStart: null, baselineEnd: null, deviation: null, ...extra });
+const row = (id: string, level: number, extra: Partial<PlanRowDto> = {}): PlanRowDto => ({ id, parentId: null, level, wbs: id, num: 0, name: `n-${id}`, leaf: false, start: null, end: null, days: 0, progress: 0, status: null, milestone: false, assignee: null, dependencies: [], conflict: false, actualStart: null, actualEnd: null, noEarlierThan: null, bindingDate: null, note: '', tone: null, baselineStart: null, baselineEnd: null, deviation: null, ...extra });
 const leaf = (id: string, level: number, extra: Partial<PlanRowDto>) => row(id, level, { leaf: true, days: 5, status: 'in_progress', ...extra });
 
 const ROWS = [row('1', 0), row('1.1', 1), leaf('1.1.1', 2, { start: '2026-12-01', end: '2026-12-05', status: 'late', assignee: { userId: 'me', nameAr: 'أنا', nameEn: 'Me' } }), leaf('1.1.2', 2, { start: '2026-12-08', end: '2026-12-12', milestone: true }), row('2', 0), leaf('2.1', 1, { start: '2026-12-20', end: '2026-12-31', progress: 100, status: 'done' })];
@@ -35,5 +35,16 @@ describe('plan view helpers (FR-266)', () => {
     expect(stats).toMatchObject({ activities: 3, done: 1, late: 1, nextMilestone: { name: 'n-1.1.2', end: '2026-12-12' }, planEnd: '2026-12-31', overrun: 6 });
     expect(stats.progress).toBeCloseTo(33.33, 1);
     expect(planStats([], null, '2026-12-10')).toMatchObject({ progress: 0, activities: 0, nextMilestone: null, overrun: null });
+  });
+});
+
+describe('the pace of the plan against today (FR-266)', () => {
+  const cal = workCalendar({ workDays: [0, 1, 2, 3, 4], holidays: [] });
+  it('is on track, at risk or off track by the gap between planned and real progress', () => {
+    const rows = [leaf('a', 0, { start: '2026-12-06', end: '2026-12-10', progress: 0 })];
+    expect(planPace(rows, '2026-12-05', cal)).toMatchObject({ planned: 0, health: 'on_track' });
+    expect(planPace(rows, '2026-12-08', cal)).toMatchObject({ planned: 60, health: 'off_track' });
+    expect(planPace([{ ...(rows[0] as PlanRowDto), progress: 50 }], '2026-12-08', cal)).toMatchObject({ progress: 50, health: 'on_track' });
+    expect(planPace([{ ...(rows[0] as PlanRowDto), progress: 40 }], '2026-12-08', cal).health).toBe('at_risk');
   });
 });

@@ -77,6 +77,14 @@
     "project-plan": {
       "title": "The project plan",
       "body": "Inside a project the «Plan» tab shows a tree of stages, deliverables and activities with their dates and progress, a Gantt chart with the critical path and the baseline, dependencies between activities, and import and export (CSV or MS Project). Whoever holds the edit key opens «Edit the plan» on a working copy nobody else sees until it is saved."
+    },
+    "project-requests": {
+      "title": "Project requests",
+      "body": "The «Requests» tab inside a project follows approval and information requests between the team and the owner party on a board, a table or cards; each request has its steps, who holds it now, its due date and a log of what happened. What you can do depends on your role in the project team."
+    },
+    "project-costs": {
+      "title": "Costs and spending",
+      "body": "The budget on the plan's deliverables from the expense catalog, each line's stage, the spending statistics and the months table."
     }
   },
   "codeShort": "Code",
@@ -410,7 +418,9 @@
       "withProject": "Ends with the project",
       "spare": "{{n}} days to spare",
       "critical": "Critical path",
-      "criticalHint": "activities with zero float or less"
+      "criticalHint": "activities with zero float or less",
+      "deviation": "Largest deviation from the baseline",
+      "deviationUnit": "working days"
     },
     "col": {
       "item": "Item",
@@ -425,7 +435,17 @@
       "actualStart": "Actual start",
       "actualEnd": "Actual end",
       "noEarlierThan": "Not earlier than",
-      "bindingDate": "Binding date"
+      "bindingDate": "Binding date",
+      "code": "Code",
+      "type": "Type",
+      "float": "Float",
+      "milestone": "Milestone",
+      "delivery": "Delivery",
+      "payment": "Payment",
+      "comments": "Comments",
+      "note": "Note",
+      "baselineStart": "Baseline start",
+      "baselineEnd": "Baseline end"
     },
     "status": {
       "not_started": "Not started",
@@ -450,7 +470,10 @@
       "delete": "Delete",
       "parentNote": "A parent (stage, deliverable or general activity) takes its dates and progress from its detailed activities. Durations are in calendar days for now.",
       "hint": "Tick a row and use the buttons above · or add under or after a row with the row's icons.",
+      "rowMenu": "Row menu",
       "unsavedBadge": "Unsaved changes",
+      "unsavedCount": "{{count}} unsaved changes",
+      "unsavedCount_one": "1 unsaved change",
       "noChanges": "No changes yet",
       "saveDraft": "Save as draft",
       "save": "Save the plan",
@@ -494,7 +517,12 @@
         "PLAN_DEP_DUPLICATE": "Row {{row}}: the same predecessor twice",
         "PLAN_DEP_UNKNOWN": "Row {{row}}: predecessor not in the plan",
         "PLAN_DEP_NOT_LEAF": "Row {{row}}: the predecessor has children",
-        "PLAN_DEP_CYCLE": "Row {{row}}: circular dependencies"
+        "PLAN_DEP_CYCLE": "Row {{row}}: circular dependencies",
+        "PLAN_CAL_HOLIDAY_WEEKEND": "This day is already a weekly day off · error code PLN-25",
+        "PLAN_CAL_HOLIDAY_DUP": "The holiday is already entered · error code PLN-26",
+        "PLN-20": "This day is not a working day in the project calendar · error code PLN-20",
+        "PLAN_START_NOT_WORKDAY": "This day is not a working day in the project calendar",
+        "PLAN_START_AFTER_ACTUAL": "An activity actually started before this day, so the project start cannot be after it"
       },
       "ribbon": {
         "label": "Plan editing tools",
@@ -524,7 +552,9 @@
         "schedule": "Schedule by dependencies",
         "link": "Link selected",
         "unlink": "Unlink",
-        "dataDate": "Data date"
+        "dataDate": "Data date",
+        "calendar": "Calendar",
+        "start": "Project start"
       },
       "tip": {
         "undo": "Undo the last change",
@@ -542,7 +572,9 @@
         "schedule": "Moves later only the activities that break their dependencies; moves nothing earlier",
         "link": "Each selected activity depends (finish to start) on the one before it",
         "unlink": "Removes the dependencies of the selected activities",
-        "dataDate": "The day progress is measured up to; shown as a line on the chart"
+        "dataDate": "The day progress is measured up to; shown as a line on the chart",
+        "calendar": "The working days and holidays that durations, lags and float are counted in",
+        "start": "The day every activity with no predecessor starts from"
       },
       "addFirst": "+ Stage",
       "ghost": {
@@ -559,7 +591,8 @@
       "actualStartOf": "Actual start of item {{n}}",
       "actualEndOf": "Actual end of item {{n}}",
       "noEarlierThanOf": "Not earlier than: item {{n}}",
-      "bindingDateOf": "Binding date of item {{n}}"
+      "bindingDateOf": "Binding date of item {{n}}",
+      "noteOf": "Note of item {{n}}"
     },
     "bulk": {
       "title": "Bulk change of the selected rows",
@@ -577,11 +610,48 @@
       "shifted": "Moved {{n}} activities {{way}}{{days}} days",
       "milestoneSet": "Milestone mark changed on {{n}} activities"
     },
+    "splitter": "Splitter between the table and the chart",
+    "paste": {
+      "done": "Pasted {{count}} cells",
+      "done_one": "Pasted 1 cell",
+      "refused": "{{count}} refused (row {{row}}: {{reason}})",
+      "leafOnly": "Only for detailed activities",
+      "badDate": "Dates are written 2026-12-01",
+      "notWorkday": "Not a working day",
+      "badNumber": "Not a valid number",
+      "notInTeam": "Person is not on the project team",
+      "readOnly": "Read-only column",
+      "autoDates": "Dates are calculated automatically",
+      "outside": "Outside the table"
+    },
+    "tone": {
+      "c1": "Petrol",
+      "c2": "Green",
+      "c4": "Sand",
+      "mx1": "Olive",
+      "mx2": "Brown",
+      "mx3": "Lavender",
+      "mx4": "Gold",
+      "ctl": "Grey",
+      "tone_label": "Colour",
+      "none": "No colour",
+      "rename": "Name the colours…",
+      "title": "Name the colours",
+      "note": "The name is optional and shows in the colour key under the chart.",
+      "save": "Save",
+      "colored": "{{n}} rows coloured",
+      "cleared": "Colour removed from {{n}} rows",
+      "of": "Name of colour {{name}}",
+      "legend": "Plan colours",
+      "planBy": "Plan colours"
+    },
+    "resize": "Resize column",
+    "resizeHint": "Drag to resize, double-click to reset",
     "columns": {
       "button": "Plan columns",
       "title": "Plan columns",
       "note": "The item and its number always stay.",
-      "reset": "Default columns",
+      "reset": "Default columns and widths",
       "done": "Done",
       "tip": "Choose the table columns"
     },
@@ -664,6 +734,7 @@
       "criticalTip": "Colour the activities with no float",
       "colorBy": "Colour by",
       "color": {
+        "plan": "Plan colours",
         "status": "Status",
         "assignee": "Person in charge",
         "stage": "Stage"
@@ -686,7 +757,42 @@
       "float": "float {{n}} days",
       "baseline": "Baseline",
       "baselineTip": "Grey bars with the baseline dates under the bars",
-      "dataDate": "Data date"
+      "dataDate": "Data date",
+      "tip": {
+        "float": "Float: {{n}} {{days}}",
+        "deviation": "Baseline deviation: {{n}} working days (baseline {{end}})",
+        "preds": "Predecessors: {{list}}",
+        "succs": "Successors: {{list}}",
+        "binding": "Binding date: {{day}}",
+        "frozen": "Does not move: {{why}}",
+        "sep": ", "
+      },
+      "drag": {
+        "PARENT": "A summary row takes its dates from its activities",
+        "DONE": "A finished activity is not moved",
+        "STARTED": "An activity that has started is not moved: change its length by dragging its edge",
+        "AUTO": "Dates are calculated from durations and links: change the length by dragging the end",
+        "PLN-10": "The baseline is sent or approved: dates are locked (PLN-10)"
+      },
+      "done": {
+        "move": "Moved «{{name}}»: {{start}} → {{end}} ({{days}})",
+        "left": "Start of «{{name}}» changed: {{start}} → {{end}} ({{days}})",
+        "right": "Length of «{{name}}» changed: {{start}} → {{end}} ({{days}})"
+      },
+      "link": {
+        "made": "{{type}} link: «{{from}}» → «{{to}}»",
+        "self": "An activity cannot depend on itself",
+        "notLeaf": "Links are between detailed activities only",
+        "cycle": "This link makes a circle: «{{from}}» already depends on «{{to}}»",
+        "locked": "The baseline is sent or approved: the structure is locked (PLN-10)"
+      },
+      "earliest": "The predecessors do not allow a start before {{day}}",
+      "chartLabel": "Chart",
+      "chart": {
+        "gantt": "Gantt chart",
+        "track": "Plan tracking",
+        "slack": "Float details"
+      }
     },
     "daysShort": "d",
     "baseline": {
@@ -696,7 +802,8 @@
         "none": "No baseline",
         "proposed": "Baseline proposed",
         "submitted": "Baseline sent for approval (locked)",
-        "approved": "Baseline approved (locked)"
+        "approved": "Baseline approved (locked)",
+        "open": "Open again"
       },
       "set": "Set the baseline",
       "setTip": "Copies the current dates into the baseline",
@@ -749,7 +856,88 @@
         "unknownPerson": "the person is not on the project team: left unassigned",
         "badLink": "unreadable dependency: ignored"
       },
-      "openDraft": "Open for editing"
+      "openDraft": "Open for editing",
+      "downloadTemplate": "Download the plan template",
+      "templateNote": "Download the template, fill it in (stage, deliverable, general activity, detailed activity), then upload it here."
+    },
+    "calendar": {
+      "title": "Calendar",
+      "workDays": "Working days",
+      "holidays": "Holidays",
+      "none": "No holidays.",
+      "remove": "Delete the holiday {{day}}",
+      "date": "Date",
+      "name": "Holiday",
+      "add": "Add",
+      "defaultName": "Holiday",
+      "done": "Done",
+      "note": "Every calculation skips the days off and the holidays, and the dates already entered stay on their days. The weekly days off are not on the Gantt chart, and a holiday is a shaded column. The calendar is saved with the plan.",
+      "day": {
+        "0": "Sunday",
+        "1": "Monday",
+        "2": "Tuesday",
+        "3": "Wednesday",
+        "4": "Thursday",
+        "5": "Friday",
+        "6": "Saturday"
+      },
+      "error": {
+        "PLN-24": "At least one working day is required · error code PLN-24",
+        "PLAN_CAL_DATE": "The date format is 2026-12-10 · error code PLN-14",
+        "PLAN_CAL_HOLIDAY_WEEKEND": "This day is already a weekly day off · error code PLN-25",
+        "PLAN_CAL_HOLIDAY_DUP": "The holiday is already entered · error code PLN-26"
+      }
+    },
+    "band": {
+      "workDays_one": "{{count}} working day",
+      "workDays_other": "{{count}} working days",
+      "negative": "Negative float: “{{name}}” passes its binding date",
+      "by": "by",
+      "go": "Go to it",
+      "end": "Project end",
+      "fromBaseline": "working days from the baseline",
+      "critical": "Critical activities",
+      "start": "Project start",
+      "baselineLabel": "Baseline:",
+      "baseline": {
+        "proposed": "The baseline is proposed, waiting for approval",
+        "submitted": "Waiting for approval · dates and quantities are locked",
+        "approved": "The baseline is approved {{date}}",
+        "open": "A re-approval cycle is open · reason: {{reason}}"
+      },
+      "legend": {
+        "label": "Colour key",
+        "progress": "In progress",
+        "done": "Done",
+        "late": "Late",
+        "critical": "Critical",
+        "baseline": "Baseline",
+        "milestone": "Milestone",
+        "binding": "Binding date",
+        "float": "Float",
+        "today": "Today",
+        "holiday": "Holiday"
+      }
+    },
+    "levelName": {
+      "0": "Phase",
+      "1": "Deliverable",
+      "2": "General activity",
+      "3": "Detailed activity"
+    },
+    "startDlg": {
+      "title": "Project start",
+      "date": "Date",
+      "hint": "Every activity with no predecessor starts from it. It cannot be after the first actual start.",
+      "save": "Save",
+      "changed": "Project start changed to {{day}} (kept with the plan)",
+      "error": {
+        "PLN-14": "The date must look like 2026-12-02",
+        "PLAN_START_NOT_WORKDAY": "This day is not a working day in the project calendar",
+        "PLAN_START_AFTER_ACTUAL": "An activity actually started on {{day}}, so the project start cannot be after it",
+        "PLN-20": "This day is not a working day in the project calendar",
+        "PLN-23": "An activity actually started on {{day}}, so the project start cannot be after it"
+      }
     }
   },
   "managerChange": {
@@ -757,5 +945,269 @@
     "body": "Do you really want to remove “{{name}}” from the project team? If you do, they are replaced by the new manager; if not, they stay on the team and the new manager is added.",
     "remove": "Yes, remove them from the team",
     "keep": "No, keep them on the team"
+  },
+  "requests": {
+    "intro": "Approval and information requests between the team and the owner party; each has its steps and shows who holds it now.",
+    "count": "{{n}} of {{m}} requests",
+    "new": "New request",
+    "newTitle": "New request",
+    "editTitle": "Edit request",
+    "open": "Open the request",
+    "empty": "No requests match.",
+    "searchLabel": "Search requests",
+    "searchPlaceholder": "Search by title or number",
+    "holderFilter": "Held by",
+    "views": {
+      "board": "Board",
+      "table": "Table",
+      "cards": "Cards"
+    },
+    "col": {
+      "number": "Number",
+      "title": "Request",
+      "direction": "Direction",
+      "type": "Type",
+      "priority": "Priority",
+      "due": "Due",
+      "state": "Status"
+    },
+    "priority": {
+      "high": "High",
+      "medium": "Medium",
+      "low": "Low",
+      "none": "No priority"
+    },
+    "direction": {
+      "team": "Team to owner party",
+      "owner": "Owner party to team"
+    },
+    "type": {
+      "approval": "Approval request",
+      "info": "Information request"
+    },
+    "holder": {
+      "team": "The team",
+      "owner": "The owner party"
+    },
+    "step": {
+      "in_progress": "In progress",
+      "approval": "Approval",
+      "new": "New",
+      "confirm": "Confirm receipt",
+      "awaiting_approval": "Awaiting approval",
+      "done": "Done"
+    },
+    "column": {
+      "new": "New",
+      "in_progress": "In progress",
+      "waiting": "Waiting for approval or confirmation",
+      "done": "Done"
+    },
+    "noneInColumn": "No requests",
+    "cancelled": "Cancelled",
+    "rejected": "Rejected by the owner party",
+    "assignee": "Person answering in the team",
+    "assigneeLabel": "Person answering in the team",
+    "noAssignee": "Nobody",
+    "createdBy": "Requested by",
+    "description": "Description",
+    "dueDate": "Due date",
+    "dueTime": "Due time",
+    "dueTimeHint": "Riyadh time, 24 hours like 17:30",
+    "dueTimeInvalid": "Write the time like 17:30",
+    "shareToggle": "Shown to the owner party, who receives every update automatically",
+    "attachments": "Add attachments",
+    "attached": "Attachments added",
+    "saved": "Request saved",
+    "created": "Request created",
+    "deleted": "Request deleted",
+    "stepsLabel": "Request steps",
+    "heldBy": "With {{who}}",
+    "log": "Action log",
+    "logOpen": "View",
+    "logMore": "Show more ({{n}})",
+    "action": {
+      "created": "Request created",
+      "advanced": "Moved to «{{step}}»",
+      "responded": "Owner party response recorded: accepted",
+      "rejected": "Owner party response recorded: changes requested",
+      "due_changed": "Due date changed",
+      "edited": "Request edited",
+      "cancelled": "Request cancelled",
+      "shared": "Request shown to the owner party",
+      "unshared": "Request hidden from the owner party",
+      "assigned": "Person in charge set: {{name}}",
+      "attached": "Attachment added: {{name}}"
+    },
+    "dueReason": "Reason for the new due date: {{reason}}",
+    "rejectedNote": "The owner party rejected this request and asked for changes; it stays at the same step until the team moves it on.",
+    "moveTo": "Move to «{{step}}»",
+    "recordAccept": "Record the owner party's approval",
+    "recordReject": "Record the owner party's rejection",
+    "changeDue": "Change the due date",
+    "cancel": "Cancel the request",
+    "dueReasonLabel": "Reason for changing the date",
+    "rejectReason": "Reason for the rejection",
+    "cancelReason": "Reason for cancelling (optional)",
+    "syncTitle": "Sync with the owner party",
+    "visible": "Shown to the owner party",
+    "hidden": "Hidden from the owner party",
+    "deleteTitle": "Delete the request",
+    "deleteBody": "The request «{{title}}» is removed from the list; its trace stays in the project log.",
+    "chat": {
+      "title": "Conversation",
+      "titleCount": "Conversation with the owner party ({{n}})",
+      "empty": "No messages yet. Start the conversation.",
+      "placeholder": "Write a reply or a question for the owner party…",
+      "composerLabel": "Message text",
+      "editLabel": "Edit the message",
+      "attach": "Attach a file",
+      "send": "Send",
+      "reply": "Reply",
+      "like": "Like",
+      "liked": "Liked",
+      "edited": "edited",
+      "deleted": "This message was deleted",
+      "filesOnly": "(files only)",
+      "replyingTo": "Replying to {{who}}: {{text}}",
+      "cancelReply": "Cancel the reply",
+      "rejectedHint": "The owner party rejected this request: read its message, then answer.",
+      "age": {
+        "now": "Just now",
+        "minutes": "{{n}} minutes ago",
+        "hours": "{{n}} hours ago",
+        "yesterday": "Yesterday",
+        "days": "{{n}} days ago"
+      }
+    }
+  },
+  "costs": {
+    "stage": {
+      "planned": "Planned",
+      "due": "Due",
+      "spent": "Spent",
+      "unsettled": "Unsettled",
+      "cancelled": "Cancelled"
+    },
+    "hint": {
+      "planned": "Not due yet and not spent.",
+      "due": "Time to spend it, not spent yet.",
+      "spent": "Spent and settled.",
+      "unsettled": "Spent, documents not settled yet.",
+      "cancelled": "Will not be spent; not in the budget or the expected."
+    },
+    "stageFilter": "Filter by stage",
+    "allStages": "All stages",
+    "sar": "SAR",
+    "card": {
+      "contract": "Contract value (before tax)",
+      "budget": "Budget (sum of deliverables)",
+      "expected": "Expected {{n}}",
+      "spent": "Spent",
+      "due": "Due",
+      "remaining": "Budget remaining",
+      "plannedPart": "of it planned {{n}}",
+      "margin": "Expected margin (before tax)",
+      "marginHint": "The budget is turned to before tax (suggestion)"
+    },
+    "tab": {
+      "budget": "Budget",
+      "stats": "Spending items",
+      "months": "By month"
+    },
+    "months": {
+      "month": "Month",
+      "note": "Worked out from the expected dates and the stages; cancelled lines and lines without a date are left out.",
+      "empty": "No lines have an expected date."
+    },
+    "stats": {
+      "col": {
+        "stamp": "Stamp",
+        "group": "Group",
+        "item": "Item",
+        "path": "Path",
+        "lines": "Lines",
+        "deliverables": "Deliverables",
+        "share": "Share of the budget",
+        "stages": "By stage"
+      },
+      "level": "Grouping level",
+      "by": {
+        "stamp": "By stamp",
+        "group": "By group",
+        "item": "By item"
+      },
+      "card": {
+        "items": "Spending lines in the project",
+        "nodes": "{{n}} stamps / groups / items of the catalog",
+        "ofBudget": "{{n}}% of the budget",
+        "biggest": "Biggest"
+      },
+      "empty": "No spending lines in the project yet."
+    },
+    "col": {
+      "deliverable": "Deliverable",
+      "item": "Item",
+      "path": "Path",
+      "stage": "Stage",
+      "budget": "Budget",
+      "spent": "Spent",
+      "remaining": "Remaining",
+      "date": "Expected date",
+      "beneficiary": "Beneficiary"
+    },
+    "filter": {
+      "stamp": "Stamp",
+      "group": "Group"
+    },
+    "searchLabel": "Search the budget lines",
+    "searchPlaceholder": "Search the item, description, beneficiary or deliverable",
+    "new": "+ Budget lines",
+    "empty": "No lines match. Click a line to set its stage: planned, due, spent, unsettled, cancelled.",
+    "editLine": "Edit and set the stage",
+    "deleteTitle": "Delete the budget line",
+    "deleteBody": "The line “{{name}}” will be deleted from the deliverable “{{deliverable}}”.",
+    "deleted": "Budget line deleted",
+    "saved": "Budget line saved",
+    "added": "Budget lines added",
+    "total": "Total ({{n}} lines, without cancelled): {{sum}} SAR",
+    "form": {
+      "addTitle": "Add budget lines to a deliverable",
+      "editTitle": "Edit a budget line",
+      "tip": "Pick the deliverable, then add as many lines as you like in the same form, each with its stage.",
+      "deliverable": "Deliverable",
+      "pickDeliverable": "Pick the deliverable",
+      "item": "Item",
+      "itemPlaceholder": "Pick the item from the catalog",
+      "planned": "Planned, tax included (SAR)",
+      "description": "Line description",
+      "descriptionPlaceholder": "e.g. Booking the workshop hall",
+      "expectedOn": "Expected spending date",
+      "beneficiary": "Beneficiary",
+      "stage": "Stage",
+      "spent": "Amount actually spent (SAR)",
+      "spentHint": "It counts in «Spent» and in the deliverable's budget.",
+      "another": "+ Another line",
+      "removeLine": "Remove line {{n}}",
+      "total": "{{n}} lines · total {{sum}} SAR (tax included)",
+      "saveLines": "Save the lines",
+      "save": "Save"
+    },
+    "byDeliverable": {
+      "search": "Search the deliverables",
+      "over": "Over",
+      "line": "{{n}} lines · {{budget}} · spent {{spent}}",
+      "none": "No deliverables match.",
+      "footer": "{{n}} of {{m}} deliverables · pick one for its details",
+      "groups": "Budget by group",
+      "count": "{{n}} lines",
+      "addLines": "+ Lines",
+      "overHint": "Spent is over the budget",
+      "on": "Expected {{date}}",
+      "to": "· Beneficiary {{name}}"
+    },
+    "views": {
+      "deliverable": "By deliverable"
+    }
   }
 }

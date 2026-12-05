@@ -3,7 +3,7 @@ import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Ribbon, RibbonButton, Select, SegmentedControl } from '@/shared/ui';
 import type { RibbonGroup, RibbonTab } from '@/shared/ui/ribbon';
-import { GANTT_COLOR_BY, GANTT_HIGHLIGHT, SHOW_UNTIL, type GanttColorBy, type GanttHighlight, type PlanLayout, type ShowUntil } from './gantt/gantt-options';
+import { GANTT_CHART_VIEWS, GANTT_COLOR_BY, GANTT_HIGHLIGHT, SHOW_UNTIL, type GanttChartView, type GanttColorBy, type GanttHighlight, type PlanLayout, type ShowUntil } from './gantt/gantt-options';
 import { GANTT_SCALES, type GanttScale } from './gantt/gantt-scale';
 
 export interface ViewState {
@@ -14,6 +14,7 @@ export interface ViewState {
   colorBy: GanttColorBy;
   highlight: GanttHighlight;
   showUntil: ShowUntil;
+  chart: GanttChartView;
 }
 
 export interface ViewRibbonProps {
@@ -58,6 +59,7 @@ function AnalysisGroup({ state, onChange }: Pick<Props, 'state' | 'onChange'>) {
   const { t } = useTranslation('projects');
   return (
     <div className="flex flex-wrap items-center gap-2">
+      <Choice label={t('plan.gantt.chartLabel')} value={state.chart} ids={GANTT_CHART_VIEWS} prefix="plan.gantt.chart" onPick={(chart) => onChange({ chart })} />
       <RibbonButton icon={Flame} label={t('plan.gantt.critical')} tip={t('plan.gantt.criticalTip')} pressed={state.showCritical} onClick={() => onChange({ showCritical: !state.showCritical })} />
       <RibbonButton icon={Layers} label={t('plan.gantt.baseline')} tip={t('plan.gantt.baselineTip')} pressed={state.showBaseline} onClick={() => onChange({ showBaseline: !state.showBaseline })} />
       <Choice label={t('plan.gantt.colorBy')} value={state.colorBy} ids={GANTT_COLOR_BY} prefix="plan.gantt.color" onPick={(colorBy) => onChange({ colorBy })} />

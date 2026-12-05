@@ -44,6 +44,26 @@ export class Project extends SoftDeletableEntity {
   @Column({ name: 'plan_baseline_state', type: 'varchar', length: 12, default: 'none' })
   planBaselineState: string;
 
+  /** The day the baseline was approved. */
+  @Column({ name: 'plan_baseline_at', type: 'date', nullable: true })
+  planBaselineAt: string | null;
+
+  /** Why the baseline was opened again (kept while it is open again). */
+  @Column({ name: 'plan_baseline_reason', type: 'varchar', length: 500, nullable: true })
+  planBaselineReason: string | null;
+
+  /** The working weekdays of the plan (0 = Sunday … 6 = Saturday): durations and lags count only these. */
+  @Column({ name: 'plan_work_days', type: 'smallint', array: true, default: () => "'{0,1,2,3,4}'" })
+  planWorkDays: number[];
+
+  /** The holidays of the plan's calendar, `{ day, name }` each. */
+  @Column({ name: 'plan_holidays', type: 'jsonb', default: () => "'[]'" })
+  planHolidays: { day: string; name: string }[];
+
+  /** The names the project gave its plan row colours, by colour key. */
+  @Column({ name: 'plan_tone_names', type: 'jsonb', default: () => "'{}'" })
+  planToneNames: Record<string, string>;
+
   /** The data date of the plan: progress is measured up to it. */
   @Column({ name: 'plan_data_date', type: 'date', nullable: true })
   planDataDate: string | null;

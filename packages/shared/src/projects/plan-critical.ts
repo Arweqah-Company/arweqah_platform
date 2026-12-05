@@ -1,39 +1,49 @@
-/** The critical path of the plan: for each activity with nothing under it, how many days it can slip without moving the end of the plan (total float). Zero or less is critical. Calendar days, from the dates as planned and the links between activities. */
-import { addDays, dependencyOrder, spanDays, type DepNode } from './plan-schedule';
+/** The critical path of the plan: for each activity with nothing under it, how many working days it can slip without moving the end of the plan (total float). Zero or less is critical, unless the work is done. Worked out on working-day indexes from the dates as planned, the links between activities and the binding dates. */
+import { EVERY_DAY, type WorkCalendar } from './plan-calendar';
+import { dependencyOrder, type DepNode } from './plan-schedule';
 
 export interface Float {
-  /** Days the activity can slip without moving the end of the plan. */
+  /** Working days the activity can slip without moving the end of the plan. */
   float: number;
   critical: boolean;
 }
 
-/** The latest finish a link allows the predecessor, given the successor's latest start and finish. */
-function latestFinish(link: { type: string; lag: number }, successor: { ls: string; lf: string }, predDays: number): string {
+interface Late {
+  /** Latest exclusive finish index. */
+  lf: number;
+  /** Duration in working days. */
+  days: number;
+}
+
+/** The latest exclusive finish a link allows the predecessor (of `days` days), given the successor's latest finish. */
+function latestFinish(link: { type: string; lag: number }, successor: Late, days: number): number {
+  const lateStart = successor.lf - successor.days;
   switch (link.type) {
-    case 'FS': return addDays(successor.ls, -1 - link.lag);
-    case 'SS': return addDays(successor.ls, predDays - 1 - link.lag);
-    case 'FF': return addDays(successor.lf, -link.lag);
-    default: return addDays(successor.lf, predDays - 1 - link.lag);
+    case 'FS': return lateStart - link.lag;
+    case 'SS': return lateStart - link.lag + days;
+    case 'FF': return successor.lf - link.lag;
+    default: return successor.lf - link.lag - 1 + days;
   }
 }
 
 /** Total float of every dated leaf; empty when the links go in a circle or nothing has dates. */
-export function floatsOf(nodes: DepNode[]): Map<string, Float> {
+export function floatsOf(nodes: DepNode[], cal: WorkCalendar = EVERY_DAY): Map<string, Float> {
   const leaves = nodes.filter((n) => n.leaf && n.start && n.end);
   const order = dependencyOrder(leaves);
   const out = new Map<string, Float>();
   if (!order || leaves.length === 0) return out;
   const byId = new Map(leaves.map((n) => [n.id, n]));
-  const end = leaves.map((n) => n.end as string).sort().at(-1) as string;
-  const late = new Map<string, { ls: string; lf: string }>();
+  const finish = (n: DepNode) => cal.after(n.end as string);
+  const end = Math.max(...leaves.map(finish));
+  const late = new Map<string, Late>();
   for (const id of [...order].reverse()) {
     const node = byId.get(id) as DepNode;
-    const days = spanDays(node.start as string, node.end as string);
-    const caps = leaves.flatMap((s) => s.links.filter((l) => l.pred === id).map((l) => latestFinish(l, late.get(s.id) as { ls: string; lf: string }, days)));
-    const lf = [end, ...caps].sort()[0] as string;
-    late.set(id, { lf, ls: addDays(lf, -(days - 1)) });
-    const float = spanDays(node.end as string, lf) - 1;
-    out.set(id, { float, critical: float <= 0 });
+    const days = cal.span(node.start as string, node.end as string);
+    const caps = leaves.flatMap((s) => s.links.filter((l) => l.pred === id).map((l) => latestFinish(l, late.get(s.id) as Late, days)));
+    const lf = Math.min(end, ...caps, ...(node.mustEnd ? [cal.after(node.mustEnd)] : []));
+    late.set(id, { lf, days });
+    const float = lf - finish(node);
+    out.set(id, { float, critical: !node.done && float <= 0 });
   }
   return out;
 }

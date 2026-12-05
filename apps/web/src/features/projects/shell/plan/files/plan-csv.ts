@@ -10,10 +10,14 @@ export function planToCsv(rows: PlanRowDto[], personName: (row: PlanRowDto) => s
   return toCsv([...PLAN_CSV_HEADER], rows.map((r) => [r.wbs, r.level, r.name, r.start, r.end, r.days || null, Math.round(r.progress), r.leaf ? personName(r) : '', r.leaf && r.milestone ? 'yes' : '', r.dependencies.map((d) => formatLink(d.predecessorWbs, d.type, d.lag)).join(', '), r.actualStart, r.actualEnd, r.noEarlierThan, r.bindingDate]));
 }
 
-/** An empty plan with two example rows, to show how a file is filled. */
+/** A small example plan to overwrite: one row of each level, two activities with a link between them, and a milestone. «Depends on» is the WBS of the other row, then the type and lag (`1.1.1.1FS+2`). */
 export const planTemplateCsv = (): string => toCsv([...PLAN_CSV_HEADER], [
   ['1', 0, 'Stage 1', '', '', '', 0, '', '', '', '', '', '', ''],
-  ['1.1', 1, 'Deliverable', '2026-12-01', '2026-12-10', 10, 0, '', '', '', '', '', '', ''],
+  ['1.1', 1, 'Deliverable 1', '', '', '', 0, '', '', '', '', '', '', ''],
+  ['1.1.1', 2, 'General activity 1', '', '', '', 0, '', '', '', '', '', '', ''],
+  ['1.1.1.1', 3, 'Detailed activity 1', '2026-12-01', '2026-12-10', 8, 0, '', '', '', '', '', '', ''],
+  ['1.1.1.2', 3, 'Detailed activity 2', '2026-12-13', '2026-12-17', 5, 0, '', '', '1.1.1.1', '', '', '', ''],
+  ['1.1.1.3', 3, 'Milestone', '2026-12-17', '2026-12-17', 1, 0, '', 'yes', '1.1.1.2', '', '', '', ''],
 ]);
 
 const day = (v: string | undefined): string | null => (v && ISO_DAY.test(v.trim()) ? v.trim() : null);

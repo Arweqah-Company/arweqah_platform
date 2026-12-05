@@ -8,6 +8,8 @@ import { ProjectHero } from './project-hero';
 import { FilesTab } from './files/files-tab';
 import { PlanTab } from './plan/plan-tab';
 import { OverviewTab } from './overview/overview-tab';
+import { CostsTab } from './costs/costs-tab';
+import { RequestsTab } from './requests/requests-tab';
 import { StakeholdersTab } from './stakeholders/stakeholders-tab';
 import { ProjectSettings } from './project-settings';
 import { ProjectTabBar, useVisibleTabs } from './project-tab-bar';
@@ -43,6 +45,8 @@ function ProjectView({ project, tabs, tab }: { project: ProjectDto; tabs: Projec
 const SECTIONS: Record<string, (p: ProjectDto) => ReactNode> = {
   overview: (p) => <OverviewTab projectId={p.id} />,
   plan: (p) => <PlanTab projectId={p.id} />,
+  requests: (p) => <RequestsTab projectId={p.id} />,
+  costs: (p) => <CostsTab projectId={p.id} />,
   files: (p) => <FilesTab projectId={p.id} />,
   stake: (p) => <StakeholdersTab projectId={p.id} />,
   settings: (p) => <ProjectSettings project={p} />,

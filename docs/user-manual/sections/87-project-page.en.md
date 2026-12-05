@@ -4,9 +4,9 @@ A project opens from the «View» icon or by clicking its row in the projects li
 
 ### Who sees it
 
-- **The platform key of each section (read only):** «Overview» `projects.overview.view`, «Files» `projects.files.view`, «Stakeholders» `projects.stakeholders.view`. A person given a section's key sees it and changes nothing in it. «Settings» has no view key in the permissions page.
+- **The platform key of each section (read only):** «Overview» `projects.overview.view`, «Requests» `projects.requests.view`, «Files» `projects.files.view`, «Stakeholders» `projects.stakeholders.view`. A person given a section's key sees it and changes nothing in it. «Settings» has no view key in the permissions page.
 - **What goes beyond reading is decided by your role in the project's own team** (the «Roles and permissions» page): someone who is not on the team sees the sections they may see and cannot add or edit. A project's manager is added to its team automatically with the first role.
-- The bar lists only a section that is built, that you may see and that is not hidden for this project. The plan, requests, payments, costs, reports and conversations come in later releases; records and targets are not built yet.
+- The bar lists only a section that is built, that you may see and that is not hidden for this project. The payments, costs, reports and conversations come in later releases; records and targets are not built yet.
 
 ### Overview
 
@@ -74,6 +74,84 @@ The «Plan» tab is a tree of four levels (stage › deliverable › general act
 | Dependencies | The window «Dependencies: <activity>»: the predecessor, the type (finish to start FS, start to start SS, finish to finish FF, start to finish SF) and the lag in days; or type them in the cell, like `3FS+2`. A «Conflict» badge shows when the dates break one | `plan.edit_dependencies` |
 | Dates and scheduling | The date method (manual, or automatic from the durations), calculate now, fit to the project end, data date, schedule by dependencies (moves only what breaks one), link selected, unlink | `plan.edit_plan`, `plan.schedule_deps` |
 | Baseline | The «Data and baseline» tab: set the baseline (copies the current dates), send for approval, approve, and open a re-approval cycle with a written reason. **After it is sent or approved the dates and the structure are locked** (error code PLN-10); progress and actual dates can still change | `plan.save` |
+| Calendar | In edit mode, «Calendar»: switch weekdays on and off (at least one stays on) and add holidays with a name (a holiday on a day off or twice is refused). Durations, lags and float follow it at once; it cannot change while the baseline is sent or approved (PLN-10) | `plan.edit_plan`, `plan.save` |
+| Project start | In edit mode, «Project start»: the day every activity with no predecessor starts from. It must be a working day (PLN-20) and not after the first actual start (PLN-23); it is kept with the plan and becomes the project's start date | `plan.edit_plan`, `plan.save` |
+| Plan bands | Under the figures: a red alert when an activity cannot meet its binding date (with a button to go to it), the status band (plan end, critical activities, project start), and the baseline band (state, approval day, the reason when reopened) | `plan.view` |
+| Note | A free note (up to 300 characters) on any row, typed in edit mode, shown in the «Note» column | `plan.edit_plan` |
 | Import and export | Export a CSV for Excel, MS Project or an empty template; import a CSV or XML: an item is matched by its path, so it is updated and never duplicated, and it opens for editing as a working copy | `plan.import`, `plan.export` |
 
-**Rules:** a dependency goes on an item with nothing under it, and may not point at itself, repeat, or go in a circle. Dates and lags are in calendar days. Publishing a plan with a conflict is allowed, with the badge.
+**Rules:** a dependency goes on an item with nothing under it, and may not point at itself, repeat, or go in a circle. Numbering in the table (`#`) is the row number of the whole plan; a predecessor is typed by it (`3`, `3FS+2`), and the code `1.1.1` is the optional «Code» column. Durations, lags and float count **working days** (Sunday to Thursday unless the calendar says otherwise, holidays excluded); a typed date on a day off is refused (PLN-20). Publishing a plan with a conflict is allowed, with the badge.
+
+#### Dragging on the time chart (edit mode)
+With `plan.edit`, in «table and Gantt» or «Gantt» while editing: drag a bar to move it (its length in working days stays), drag its left or right edge to change the start or the end, and drag from the round handle at either end of a bar onto another bar to link them (end→start is finish-to-start; the end you drop on decides the type). The dates in the table follow at once and **Undo** brings them back in one step. Parents, finished or started activities, and everything while the baseline is sent or approved refuse with a short message. In automatic dates a move sets «not earlier than» and is refused if the links need a later start. **Import** offers a downloadable template before you upload your plan.
+
+#### Editing like a sheet (edit mode)
+The bar under the table says how many changes are unsaved. Right-click a row for add under, add after, move and delete (each only if your role holds its key). Drag the grip on a column header to resize it (double-click gives the width back); in «table and Gantt» drag the bar between them. Copy cells from Excel or Sheets and paste into a cell: the cells fill to the right and downward; any cell that cannot be taken (a person not on the team, a date that is not a working day, a parent's dates) is refused with its reason and the rest are kept. The project header's progress, planned share and status come from the plan.
+
+#### Colours and blocks of cells
+With `plan.edit_plan`, colour rows from the bar over the table (ticked rows) or from a row's right-click menu; each colour may be renamed («Name the colours…», up to 24 characters, saved with the plan). The chart's «Plan colours» option paints each bar by its row's colour (a row with none shows its status) and the key under the chart names the colours in use. Select a block of cells by clicking one and Shift + clicking another, by dragging, or by clicking a column header or a row number; Ctrl + C copies it, a paste fills it (one value fills the whole block), Delete clears it and Ctrl + D fills the first row down. Cells that cannot take the value are refused with their reason and the rest are kept.
+
+### Requests
+
+Approval and information requests between the project team and the owner party. Each has a number in the project («ط-001», never reused), a type (approval or information), a priority (high, medium, low, none), a title, a description, a due date and time (Riyadh time) and attachments. `projects.requests.view` opens the tab; each button has its key in your role in the team.
+
+Where the request stands comes from its steps: a **team approval** goes in progress (team) › approval (owner party) › done; a **team information request** goes new and in progress (owner party) › confirm receipt (team) › done; a request **from the owner party** is awaiting approval (team) › done, or new and in progress (team) › confirm receipt (owner party) › done. The board has four columns: New, In progress, Waiting for approval or confirmation, Done; the table and the cards show the same requests, and the search and the filters (direction, priority, type, held by) feed all three. A line shows «N of M requests». The list refreshes by itself every 30 seconds.
+
+| Action | What happens | Role key |
+|---|---|---|
+| New request | A window: type, title, description, priority (medium by default), due date and time (17:30 by default), a switch «Shown to the owner party» and attachments | `projects.requests.create` |
+| Share with the owner party | The switch in the new-request window and in the request's view; without this key a new request is always shown to the owner party | `projects.requests.share_client` |
+| Move to the next step | Only when the step is held by the team | `projects.requests.advance` |
+| Record the owner party's response | Accept moves the request on; **reject** (approvals only) needs a written reason, keeps the step and marks the request «Rejected by the owner party» until the team moves it on; the log line says it was the owner party's | `projects.requests.respond` |
+| Change the due date | A new day and time and a **reason** (3 characters or more) shown on the request | `projects.requests.change_due` |
+| Edit | Title, description and priority of an open request | `projects.requests.edit` |
+| Add attachments | The drop box in the request's view; a file opens in a window inside the system | `projects.requests.attach` |
+| Cancel | With an optional reason; a cancelled request is closed | `projects.requests.cancel` |
+| Delete | After confirming; the number is not given again | `projects.requests.delete` |
+| Person in charge of a request from the owner party | A list of the project team | `projects.requests.assign_from_owner` |
+| Requests from the owner party | Without this key they do not appear at all | `projects.requests.view_from_owner` |
+| Export | Scope, columns and file type | `projects.requests.export` |
+
+The request's view shows the steps with who holds each, the facts, the files and the **action log** (a «View» button beside the title opens a window with the latest five entries and «Show more» for the rest; what was done, by whom, for which side and when). A done or cancelled request cannot be changed. The owner party's own screen, the conversation inside the request and the reminders come in the next stages.
+
+#### The conversation inside a request
+
+In the request's view, a request **shared with the owner party** (or one that came from it) has a conversation: messages in threads, a reply sits under the message it answers, each with its author, a team / owner party mark and its age (the full moment shows on hover). Write text and/or attach up to five files with the paperclip. It refreshes every 30 seconds and stays open after the request is closed. A request not shared with the owner party has no conversation.
+
+| Action | Role key |
+|---|---|
+| See the conversation | `projects.chat.view` (and `projects.requests.view`) |
+| Write, edit **my** message, like | `projects.chat.write` |
+| Reply to a message | `projects.chat.reply` |
+| Attach files | `projects.chat.attach` |
+| Delete my messages / any message | `projects.chat.delete_own` / `projects.chat.delete_any` |
+
+A deleted message that has replies stays as «This message was deleted». Mentioning a person with @ and writing from the owner party's side come later.
+
+#### Due-date notices
+
+Every morning (06:00, Riyadh time) an open request tells, in the app, the person who made it and the person in charge the day before its due date and on the day; when the due date has passed it tells them again and also the project manager. Each notice goes once per due date; changing the due date makes them come again. A request that is done, cancelled or deleted sends none. The notice opens the project's «Requests» tab.
+
+### Costs and spending
+
+**Who sees it:** anyone whose role in the project holds «Costs and spending» (`projects.costs.view`). The figure cards and the «Budget» tab need «Budget tab» (`view_budget`); «Spending items» and «By month» need only `view`.
+
+**The idea:** the budget goes on the **deliverables of the plan** (the level under a stage) from the **expense catalog**, and a budget line is also the spending item, in one of five stages: **planned**, **due**, **spent**, **unsettled**, **cancelled**. Amounts include tax; a cancelled line is not in the budget or in the expected.
+
+**The six figures:** contract value before tax, budget (with the expected = planned + due + spent), spent, due, remaining (with how much of it is only planned), and the expected margin (contract value − budget ÷ (1 + tax rate)).
+
+| Action | Key |
+|---|---|
+| «+ Budget lines»: pick the deliverable, then several lines in the same form | `budget_add` |
+| Edit a line (click the row or the pen icon) | `budget_edit` |
+| Delete a line | `budget_delete` |
+| Move a line to «planned» or «due» | `set_status` |
+| Move it to «spent» or «unsettled» and record the amount spent | `mark_spent` |
+| Move it to «cancelled» | `cancel` |
+| Export the list | `export` |
+
+**Budget tab:** stage chips with counts, a search over the item, description, beneficiary or deliverable, filters for deliverable, stamp and group, a table or cards view, and a total «N lines without cancelled». **The amount actually spent** is required for «spent» and «unsettled». The same item cannot be on one deliverable twice, and a deliverable with lines cannot be removed from the plan.
+
+**By deliverable:** the third view of the budget: a compact list of deliverables (search, lines, budget, spent, a spending bar and an «Over» mark) and the chosen deliverable in full (four cards, the budget by group, its lines with their stages, edit, delete and «+ Lines»); a deliverable's name in the table opens it.
+
+**Spending items:** cards (lines, budget, spent with its percentage, the biggest) and a table gathered from the catalog by a level switch (by stamp, group or item) with each node's share of the budget, a spending bar and its stages. **By month:** planned, due and spent per month of the expected dates.

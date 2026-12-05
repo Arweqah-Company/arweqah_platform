@@ -28,9 +28,10 @@ describe('Project plan: the tree, the totals and the progress (FR-266)', () => {
     const saved = (await agent.put(`${base}/plan`).send(PLAN).expect(200)).body as PlanDto;
     expect(saved.rows.map((r) => r.wbs)).toEqual(['1', '1.1', '1.1.1', '1.1.1.1', '1.1.1.2', '1.1.2', '1.1.2.1']);
     const stage = saved.rows[0]!;
-    expect(stage).toMatchObject({ leaf: false, start: '2026-11-24', end: '2026-12-22', days: 29, assignee: null });
-    expect(stage.progress).toBeCloseTo((7 * 100 + 10 * 40) / (7 + 10 + 8), 1);
-    expect(saved.rows[3]).toMatchObject({ leaf: true, status: 'done', days: 7 });
+    expect(stage).toMatchObject({ leaf: false, start: '2026-11-24', end: '2026-12-22', days: 21, assignee: null });
+    // Durations count the working days (Sunday to Thursday): 5, 8 and 6 days.
+    expect(stage.progress).toBeCloseTo((5 * 100 + 8 * 40) / (5 + 8 + 6), 1);
+    expect(saved.rows[3]).toMatchObject({ leaf: true, status: 'done', days: 5 });
     expect(saved.rows[6]).toMatchObject({ milestone: true, progress: 0 });
   });
 
@@ -144,7 +145,7 @@ describe('Project plan: the tree, the totals and the progress (FR-266)', () => {
     expect(baselined.rows[3]).toMatchObject({ baselineStart: '2026-11-24', baselineEnd: '2026-11-30', deviation: 0 });
     const moved = baselined.rows.map((r) => ({ id: r.id, level: r.level, name: r.name, start: r.leaf ? (r.name === 'كتابة المسودة' ? '2026-12-03' : r.start) : undefined, end: r.leaf ? (r.name === 'كتابة المسودة' ? '2026-12-14' : r.end) : undefined, progress: Math.round(r.progress) }));
     const later = (await agent.put(`${base}/plan`).send({ items: moved }).expect(200)).body as PlanDto;
-    expect(later.rows[4]).toMatchObject({ deviation: 4, baselineEnd: '2026-12-10' });
+    expect(later.rows[4]).toMatchObject({ deviation: 2, baselineEnd: '2026-12-10' });
     await agent.post(`${base}/plan/baseline`).send({ action: 'approve' }).expect(422);
     expect((await agent.post(`${base}/plan/baseline`).send({ action: 'submit' }).expect(200)).body.baselineState).toBe('submitted');
     const again = later.rows.map((r) => ({ id: r.id, level: r.level, name: r.name, start: r.leaf ? r.start : undefined, end: r.leaf ? r.end : undefined, progress: Math.round(r.progress) }));
@@ -152,10 +153,14 @@ describe('Project plan: the tree, the totals and the progress (FR-266)', () => {
     expect((await agent.put(`${base}/plan`).send({ items: shifted }).expect(422)).body.code).toBe('PLN-10');
     expect((await agent.put(`${base}/plan`).send({ items: again.slice(0, 4) }).expect(422)).body.code).toBe('PLN-10');
     await agent.put(`${base}/plan`).send({ items: again.map((r) => (r.name === 'كتابة المسودة' ? { ...r, progress: 90, actualStart: '2026-12-03' } : r)) }).expect(200);
-    expect((await agent.post(`${base}/plan/baseline`).send({ action: 'approve' }).expect(200)).body.baselineState).toBe('approved');
+    const approved = (await agent.post(`${base}/plan/baseline`).send({ action: 'approve' }).expect(200)).body as PlanDto;
+    expect(approved).toMatchObject({ baselineState: 'approved', baselineReason: null });
+    expect(approved.baselineAt).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     await agent.post(`${base}/plan/baseline`).send({ action: 'reopen' }).expect(422);
     await agent.post(`${base}/plan/baseline`).send({ action: 'reopen', reason: 'ab' }).expect(400);
-    expect((await agent.post(`${base}/plan/baseline`).send({ action: 'reopen', reason: 'تغيّر نطاق العمل' }).expect(200)).body.baselineState).toBe('proposed');
+    expect((await agent.post(`${base}/plan/baseline`).send({ action: 'reopen', reason: 'تغيّر نطاق العمل' }).expect(200)).body).toMatchObject({ baselineState: 'open', baselineReason: 'تغيّر نطاق العمل', baselineAt: null });
+    await agent.post(`${base}/plan/baseline`).send({ action: 'submit' }).expect(422); // an open cycle saves a new baseline first
+    expect((await agent.post(`${base}/plan/baseline`).send({ action: 'set' }).expect(200)).body).toMatchObject({ baselineState: 'proposed', baselineReason: null });
     await agent.put(`${base}/plan`).send({ items: shifted }).expect(200);
     await agent.post(`${base}/plan/baseline`).send({ action: 'nope' }).expect(400);
   });
@@ -168,6 +173,54 @@ describe('Project plan: the tree, the totals and the progress (FR-266)', () => {
     expect(saved.rows[1]).toMatchObject({ actualStart: '2026-12-01', noEarlierThan: '2026-12-03', bindingDate: '2026-12-04', conflict: true });
     expect(saved.rows[2]).toMatchObject({ conflict: false });
     expect(saved.rows[0]).toMatchObject({ noEarlierThan: null, actualStart: null });
+  });
+
+  it('FR-266: a free note is kept on any row (parent or leaf), read back, empty by default, and over 300 characters is refused (400)', async () => {
+    const { agent, base } = await world();
+    const items = [{ ...row(0, 'م'), note: 'ملاحظة المرحلة' }, { ...leaf(1, 'أ', ['2026-12-01', '2026-12-05']), note: 'ملاحظة النشاط' }, leaf(1, 'ب', ['2026-12-06', '2026-12-08'])];
+    const saved = (await agent.put(`${base}/plan`).send({ items }).expect(200)).body as PlanDto;
+    expect(saved.rows.map((r) => r.note)).toEqual(['ملاحظة المرحلة', 'ملاحظة النشاط', '']);
+    await agent.put(`${base}/plan`).send({ items: [{ ...row(0, 'م'), note: 'x'.repeat(301) }] }).expect(400);
+  });
+
+  it('FR-266: a row colour (any level) and the names a project gives its colours are kept and read back; an unknown colour or an over-long name is refused (400)', async () => {
+    const { agent, base } = await world();
+    const items = [{ ...row(0, 'م'), tone: 'c1' }, { ...leaf(1, 'أ', ['2026-12-01', '2026-12-05']), tone: 'mx3' }, leaf(1, 'ب', ['2026-12-06', '2026-12-08'])];
+    const saved = (await agent.put(`${base}/plan`).send({ items, toneNames: { c1: 'التصميم', mx3: 'مراجعة' } }).expect(200)).body as PlanDto;
+    expect(saved.rows.map((r) => r.tone)).toEqual(['c1', 'mx3', null]);
+    expect(saved.toneNames).toEqual({ c1: 'التصميم', mx3: 'مراجعة' });
+    const kept = (await agent.put(`${base}/plan`).send({ items }).expect(200)).body as PlanDto;
+    expect(kept.toneNames).toEqual({ c1: 'التصميم', mx3: 'مراجعة' });
+    await agent.put(`${base}/plan`).send({ items: [{ ...row(0, 'م'), tone: 'red' }] }).expect(400);
+    await agent.put(`${base}/plan`).send({ items, toneNames: { c1: 'x'.repeat(25) } }).expect(400);
+  });
+
+  it('FR-266: the project start sent with a save is kept on the project; a day off (PLN-20) or a day after the first actual start (PLN-23) is refused (422)', async () => {
+    const { agent, base } = await world();
+    const items = [row(0, 'م'), leaf(1, 'أ', ['2026-12-01', '2026-12-05'], { actualStart: '2026-12-02' })];
+    const bad = async (projectStart: string) => (await agent.put(`${base}/plan`).send({ items, projectStart }).expect(422)).body;
+    await bad('2026-12-04');
+    await bad('2026-12-03');
+    await agent.put(`${base}/plan`).send({ items, projectStart: '2026-11-29' }).expect(200);
+    expect((await agent.get(`${base}/plan`).expect(200)).body).toMatchObject({ projectStart: '2026-11-29' });
+  });
+
+  it('FR-266: the calendar (working weekdays and holidays) is kept with the plan and durations count only working days; a holiday on a day off or twice is refused; it cannot change while the baseline is locked (PLN-10)', async () => {
+    const { agent, base } = await world();
+    const first = (await agent.get(`${base}/plan`).expect(200)).body as PlanDto;
+    expect(first.calendar).toEqual({ workDays: [0, 1, 2, 3, 4], holidays: [] });
+    const items = [row(0, 'م'), leaf(1, 'أ', ['2026-12-01', '2026-12-10'])];
+    const withHoliday = (await agent.put(`${base}/plan`).send({ items, calendar: { workDays: [0, 1, 2, 3, 4], holidays: [{ day: '2026-12-02', name: 'إجازة' }] } }).expect(200)).body as PlanDto;
+    expect(withHoliday.calendar.holidays).toEqual([{ day: '2026-12-02', name: 'إجازة' }]);
+    expect(withHoliday.rows[1]).toMatchObject({ days: 7 });
+    const kept = (await agent.put(`${base}/plan`).send({ items }).expect(200)).body as PlanDto;
+    expect(kept.calendar.holidays).toHaveLength(1);
+    await agent.put(`${base}/plan`).send({ items, calendar: { workDays: [0, 1, 2, 3, 4], holidays: [{ day: '2026-12-04', name: 'جمعة' }] } }).expect(422);
+    await agent.put(`${base}/plan`).send({ items, calendar: { workDays: [0, 1, 2, 3, 4], holidays: [{ day: '2026-12-02', name: 'أ' }, { day: '2026-12-02', name: 'ب' }] } }).expect(422);
+    await agent.put(`${base}/plan`).send({ items, calendar: { workDays: [], holidays: [] } }).expect(400);
+    await agent.post(`${base}/plan/baseline`).send({ action: 'set' }).expect(200);
+    await agent.post(`${base}/plan/baseline`).send({ action: 'submit' }).expect(200);
+    await agent.put(`${base}/plan`).send({ items: kept.rows.map((r) => ({ id: r.id, level: r.level, name: r.name, start: r.leaf ? r.start : undefined, end: r.leaf ? r.end : undefined })), calendar: { workDays: [0, 1, 2, 3], holidays: [] } }).expect(422);
   });
 
   it('FR-266: someone who is not on the team gets 403 on every plan route; an unknown project is 404', async () => {

@@ -1,4 +1,4 @@
-import type { PlanRowDto } from '@arweqah-platform/shared';
+import type { PlanRowDto, WorkCalendar } from '@arweqah-platform/shared';
 
 export const PLAN_VIEWS = ['all', 'deliverables', 'late', 'owner', 'mine'] as const;
 export type PlanView = (typeof PLAN_VIEWS)[number];
@@ -47,7 +47,7 @@ function keepWithParents(rows: PlanRowDto[], match: (r: PlanRowDto) => boolean):
 export function filterRows(rows: PlanRowDto[], opts: { view: PlanView; term: string; me: string; today: string }): PlanRowDto[] {
   const term = opts.term.trim().toLowerCase();
   const byTab = opts.view === 'all' ? rows : keepWithParents(rows, (r) => matchesTab(r, opts.view, opts.me, opts.today));
-  return term ? keepWithParents(byTab, (r) => r.name.toLowerCase().includes(term) || r.wbs === term) : byTab;
+  return term ? keepWithParents(byTab, (r) => r.name.toLowerCase().includes(term) || r.wbs === term || String(r.num) === term) : byTab;
 }
 
 export interface PlanStats {
@@ -59,6 +59,10 @@ export interface PlanStats {
   /** Days the plan ends after the project end (negative = before it); null while the plan or the project has no dates. */
   overrun: number | null;
   planEnd: string | null;
+  /** The most working days any activity ends after its baseline end (0 when none does or there is no baseline). */
+  maxDeviation: number;
+  /** The latest baseline end over the activities. */
+  baselineEnd: string | null;
 }
 
 /** The figures over the plan's leaves: progress weighted by days, counts, the nearest milestone to come, and the plan's end against the project's end. */
@@ -75,5 +79,18 @@ export function planStats(rows: PlanRowDto[], projectEnd: string | null, today: 
     nextMilestone: milestones[0] ? { name: milestones[0].name, end: milestones[0].end as string } : null,
     overrun: planEnd && projectEnd ? dayNumber(planEnd) - dayNumber(projectEnd) : null,
     planEnd,
+    maxDeviation: Math.max(0, ...leaves.map((r) => r.deviation ?? 0)),
+    baselineEnd: leaves.reduce<string | null>((a, r) => (r.baselineEnd && (a === null || r.baselineEnd > a) ? r.baselineEnd : a), null),
   };
+}
+
+/** The share of the plan that should be done by today (each activity by the working days passed of its own span, weighted by its days) and the health it gives against the real progress: a gap of up to 10 points is on track, up to 25 at risk, more is off track. */
+export function planPace(rows: PlanRowDto[], today: string, cal: WorkCalendar): { progress: number; planned: number; health: 'on_track' | 'at_risk' | 'off_track' } {
+  const leaves = rows.filter((r) => r.leaf && r.start && r.end);
+  const days = leaves.reduce((a, r) => a + r.days, 0);
+  const passed = (r: PlanRowDto) => (today < (r.start as string) ? 0 : Math.min(r.days, cal.span(r.start as string, today < (r.end as string) ? today : (r.end as string))));
+  const planned = days ? (leaves.reduce((a, r) => a + passed(r), 0) / days) * 100 : 0;
+  const progress = planStats(rows, null, today).progress;
+  const gap = planned - progress;
+  return { progress, planned, health: gap <= 10 ? 'on_track' : gap <= 25 ? 'at_risk' : 'off_track' };
 }

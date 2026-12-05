@@ -7,10 +7,10 @@ import { Badge, Button, Dialog, DialogFooter, FormField, Textarea } from '@/shar
 import { useBaselineAction } from '../../api';
 
 /** What each state of the baseline cycle allows next. */
-export const NEXT_ACTIONS: Record<BaselineState, BaselineActionInput['action'][]> = { none: ['set'], proposed: ['set', 'submit'], submitted: ['approve', 'reopen'], approved: ['reopen'] };
+export const NEXT_ACTIONS: Record<BaselineState, BaselineActionInput['action'][]> = { none: ['set'], proposed: ['set', 'submit'], submitted: ['approve', 'reopen'], approved: ['reopen'], open: ['set'] };
 
 /** The baseline cycle in the plan's «Data and baseline» tab: the state, and the step that follows (set, send for approval, approve, open again with a reason). */
-export function BaselineActions({ projectId, state, canSave }: { projectId: string; state: BaselineState; canSave: boolean }) {
+export function BaselineActions({ projectId, state, canSave, bare }: { projectId: string; state: BaselineState; canSave: boolean; bare?: boolean }) {
   const { t } = useTranslation('projects');
   const { t: tc } = useTranslation();
   const act = useBaselineAction(projectId);
@@ -29,7 +29,7 @@ export function BaselineActions({ projectId, state, canSave }: { projectId: stri
   const next = canSave ? NEXT_ACTIONS[state] : [];
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <Badge tone={state === 'approved' ? 'success' : state === 'submitted' ? 'warning' : 'neutral'}>{t(`plan.baseline.state.${state}`)}</Badge>
+      {!bare && <Badge tone={state === 'approved' ? 'success' : state === 'submitted' ? 'warning' : 'neutral'}>{t(`plan.baseline.state.${state}`)}</Badge>}
       {next.map((a) => (
         <Button key={a} size="sm" variant={a === 'reopen' ? 'secondary' : 'primary'} title={t(`plan.baseline.${a}Tip`)} disabled={act.isPending} onClick={() => (a === 'reopen' ? setAsking(true) : run({ action: a }))}>{t(`plan.baseline.${a}`)}</Button>
       ))}

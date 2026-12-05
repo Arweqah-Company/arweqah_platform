@@ -16,10 +16,10 @@ export interface ProjectTab {
 export const PROJECT_TABS: ProjectTab[] = [
   { id: 'overview', roleKey: 'projects.overview.view', labelKey: 'shell.tab.overview', built: true, permission: CorePermission.ProjectsOverviewView, fixed: true },
   { id: 'plan', roleKey: 'projects.plan.view', labelKey: 'shell.tab.plan', built: true, permission: CorePermission.ProjectsPlanView },
-  { id: 'requests', labelKey: 'shell.tab.requests', built: false },
+  { id: 'requests', roleKey: 'projects.requests.view', labelKey: 'shell.tab.requests', built: true, permission: CorePermission.ProjectsRequestsView },
   { id: 'files', roleKey: 'projects.files.view', labelKey: 'shell.tab.files', built: true, permission: CorePermission.ProjectsFilesView },
   { id: 'payments', labelKey: 'shell.tab.payments', built: false },
-  { id: 'costs', labelKey: 'shell.tab.costs', built: false },
+  { id: 'costs', roleKey: 'projects.costs.view', labelKey: 'shell.tab.costs', built: true, permission: CorePermission.ProjectsCostsView },
   { id: 'reports', labelKey: 'shell.tab.reports', built: false },
   { id: 'chat', labelKey: 'shell.tab.chat', built: false },
   { id: 'stake', roleKey: 'projects.stake.view', labelKey: 'shell.tab.stake', built: true, permission: CorePermission.ProjectsStakeholdersView },

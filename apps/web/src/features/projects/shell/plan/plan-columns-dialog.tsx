@@ -1,10 +1,12 @@
 import { useTranslation } from 'react-i18next';
 import { Button, Dialog, DialogFooter } from '@/shared/ui';
+import { useColumnWidths } from './column-widths';
 import { PLAN_COLUMNS, type PlanColumn } from './plan-columns';
 
 /** «Plan columns»: a check box per optional column; the item and its number always stay. */
 export function PlanColumnsDialog({ open, visible, onChange, onReset, onClose }: { open: boolean; visible: ReadonlySet<PlanColumn>; onChange: (next: Set<PlanColumn>) => void; onReset: () => void; onClose: () => void }) {
   const { t } = useTranslation('projects');
+  const sizes = useColumnWidths();
   const toggle = (c: PlanColumn, on: boolean) => {
     const next = new Set(visible);
     if (on) next.add(c);
@@ -25,7 +27,7 @@ export function PlanColumnsDialog({ open, visible, onChange, onReset, onClose }:
         ))}
       </ul>
       <DialogFooter>
-        <Button variant="secondary" onClick={onReset}>{t('plan.columns.reset')}</Button>
+        <Button variant="secondary" onClick={() => { onReset(); sizes.clear(); }}>{t('plan.columns.reset')}</Button>
         <Button onClick={onClose}>{t('plan.columns.done')}</Button>
       </DialogFooter>
     </Dialog>

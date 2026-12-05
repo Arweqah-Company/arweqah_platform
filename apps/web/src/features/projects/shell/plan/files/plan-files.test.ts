@@ -1,12 +1,12 @@
 import type { PlanRowDto } from '@arweqah-platform/shared';
 import { describe, expect, it } from 'vitest';
-import { planToCsv, rowsFromCsv } from './plan-csv';
+import { planTemplateCsv, planToCsv, rowsFromCsv } from './plan-csv';
 import { buildEditRows } from './plan-import';
 
 type Spec = Pick<PlanRowDto, 'id' | 'level' | 'wbs' | 'name'> & Partial<PlanRowDto>;
-const row = ({ id, level, wbs, name, ...extra }: Spec): PlanRowDto => ({ id, parentId: null, level, wbs, name, leaf: false, start: null, end: null, days: 0, progress: 0, status: null, milestone: false, assignee: null, dependencies: [], conflict: false, actualStart: null, actualEnd: null, noEarlierThan: null, bindingDate: null, baselineStart: null, baselineEnd: null, deviation: null, ...extra });
+const row = ({ id, level, wbs, name, ...extra }: Spec): PlanRowDto => ({ id, parentId: null, level, wbs, num: 0, name, leaf: false, start: null, end: null, days: 0, progress: 0, status: null, milestone: false, assignee: null, dependencies: [], conflict: false, actualStart: null, actualEnd: null, noEarlierThan: null, bindingDate: null, note: '', tone: null, baselineStart: null, baselineEnd: null, deviation: null, ...extra });
 const leaf = (spec: Spec) => row({ leaf: true, start: '2026-12-01', end: '2026-12-05', days: 5, ...spec });
-const PLAN = [row({ id: 's', level: 0, wbs: '1', name: 'مرحلة' }), leaf({ id: 'a', level: 1, wbs: '1.1', name: 'أ' }), leaf({ id: 'b', level: 1, wbs: '1.2', name: 'ب, مع فاصلة', progress: 40, milestone: true, dependencies: [{ predecessorId: 'a', predecessorWbs: '1.1', type: 'SS', lag: 2 }] })];
+const PLAN = [row({ id: 's', level: 0, wbs: '1', name: 'مرحلة' }), leaf({ id: 'a', level: 1, wbs: '1.1', name: 'أ' }), leaf({ id: 'b', level: 1, wbs: '1.2', name: 'ب, مع فاصلة', progress: 40, milestone: true, dependencies: [{ predecessorId: 'a', predecessorNum: 2, predecessorWbs: '1.1', type: 'SS', lag: 2 }] })];
 const TEAM = [{ userId: 'u1', nameAr: 'سارة', nameEn: 'Sara' }];
 
 describe('plan files (FR-266)', () => {
@@ -37,5 +37,16 @@ describe('plan files (FR-266)', () => {
     expect(out.rows[3]?.id).toBeNull();
     expect(out.rows[2]?.dependencies).toEqual([{ pred: 'a', type: 'FS', lag: 1 }]);
     expect(out.problems).toEqual([{ line: 4, code: 'unknownPerson' }]);
+  });
+
+  it('the downloadable template reads back with no problem and every row becomes new in an empty plan, with its links', () => {
+    const parsed = rowsFromCsv(planTemplateCsv());
+    expect(parsed.problems).toEqual([]);
+    const out = buildEditRows(parsed.rows, { existing: [], team: [], fileProblems: parsed.problems });
+    expect(out.problems).toEqual([]);
+    expect(out.rows.map((r) => r.level)).toEqual([0, 1, 2, 3, 3, 3]);
+    expect(out.added).toBe(6);
+    expect(out.rows[4]?.dependencies).toHaveLength(1);
+    expect(out.rows[5]?.milestone).toBe(true);
   });
 });

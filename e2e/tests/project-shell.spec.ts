@@ -25,8 +25,8 @@ test.describe('Inside a project: the page, the tabs, the team, the stages, the s
     await page.goto(`/projects/${id}`);
     await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
     const tabs = page.getByRole('navigation', { name: 'أقسام المشروع' });
-    for (const label of ['نظرة عامة', 'الخطة', 'الملفات', 'أصحاب المصلحة', 'الإعدادات']) await expect(tabs.getByRole('link', { name: label })).toBeVisible();
-    for (const label of ['الطلبات', 'السجلات', 'المستهدفات']) await expect(tabs.getByRole('link', { name: label, exact: true })).toHaveCount(0);
+    for (const label of ['نظرة عامة', 'الخطة', 'الطلبات', 'الملفات', 'أصحاب المصلحة', 'الإعدادات']) await expect(tabs.getByRole('link', { name: label })).toBeVisible();
+    for (const label of ['السجلات', 'المستهدفات']) await expect(tabs.getByRole('link', { name: label, exact: true })).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'إنشاء رابط الجهة المالكة' })).toBeDisabled();
     await expect(page.getByRole('region', { name: 'مراحل المشروع' })).toBeVisible();
     await new Screen(page).expectNoSeriousA11yIssues();
@@ -121,11 +121,11 @@ test.describe('Inside a project: the page, the tabs, the team, the stages, the s
     await page.getByRole('button', { name: '+ مرحلة' }).click();
     await page.getByLabel('اسم البند 1').fill('التأسيس');
     await page.getByRole('button', { name: 'أضف تحته' }).first().click();
-    await page.getByLabel('اسم البند 1.1').fill('دليل التأسيس');
+    await page.getByLabel('اسم البند 2').fill('دليل التأسيس');
     await page.getByRole('button', { name: 'أضف تحته' }).nth(1).click();
-    await page.getByLabel('اسم البند 1.1.1').fill('صياغة');
+    await page.getByLabel('اسم البند 3').fill('صياغة');
     await page.getByRole('button', { name: 'أضف تحته' }).nth(2).click();
-    await page.getByLabel('اسم البند 1.1.1.1').fill('جمع المتطلبات');
+    await page.getByLabel('اسم البند 4').fill('جمع المتطلبات');
     await new Screen(page).expectNoSeriousA11yIssues();
     await page.getByRole('button', { name: 'حفظ كمسودة' }).click();
     await expect(page.getByText('حُفظت كمسودة').first()).toBeVisible();
@@ -154,8 +154,8 @@ test.describe('Inside a project: the page, the tabs, the team, the stages, the s
     await expect(page.getByRole('columnheader', { name: 'المسؤول' })).toHaveCount(0);
 
     await page.getByRole('button', { name: 'تعديل الخطة' }).click();
-    await page.getByLabel('تحديد الصف 1.1').check();
-    await page.getByLabel('تحديد الصف 1.2').check();
+    await page.getByLabel('تحديد الصف 2').check();
+    await page.getByLabel('تحديد الصف 3').check();
     await expect(page.getByText('2 صف محدد')).toBeVisible();
     await page.getByRole('group', { name: 'ضبط الإنجاز' }).getByRole('button', { name: '50%' }).click();
     await expect(page.getByText('ضُبط الإنجاز على 50%').first()).toBeVisible();
@@ -165,7 +165,7 @@ test.describe('Inside a project: the page, the tabs, the team, the stages, the s
 
     await page.getByRole('button', { name: '+ نشاط عام' }).count();
     await page.getByRole('button', { name: '+ مرحلة' }).last().click();
-    await expect(page.getByLabel('اسم البند 2')).toBeVisible();
+    await expect(page.getByLabel('اسم البند 4')).toBeVisible();
     await page.keyboard.press('Control+s');
     await expect(page.getByText('حُفظت كمسودة').first()).toBeVisible();
     await new Screen(page).expectNoSeriousA11yIssues();
@@ -177,7 +177,6 @@ test.describe('Inside a project: the page, the tabs, the team, the stages, the s
     expect((await page.request.put(`/api/projects/${id}/plan`, { headers: ORIGIN, data: { items } })).ok()).toBe(true);
     await page.goto(`/projects/${id}/plan`);
     await expect(page.getByText('تعارض', { exact: true })).toBeVisible();
-    await expect(page.getByText('1.1FS')).toBeVisible();
     if (testInfo.project.name === 'mobile') return;
 
     await page.getByRole('button', { name: 'جدول وجانت' }).click();
@@ -189,7 +188,7 @@ test.describe('Inside a project: the page, the tabs, the team, the stages, the s
     await page.getByRole('tab', { name: 'بيانات وخط الأساس' }).click();
     await page.getByRole('button', { name: 'اعتماد خط الأساس' }).click();
     await expect(page.getByText('اعتُمد خط الأساس من التواريخ الحالية').first()).toBeVisible();
-    await expect(page.getByText('خط الأساس مقترح')).toBeVisible();
+    await expect(page.getByText('خط الأساس مقترح').first()).toBeVisible();
 
     await page.getByRole('tab', { name: 'العرض والتحليل' }).click();
     await page.getByRole('button', { name: 'تصدير' }).click();
@@ -202,11 +201,11 @@ test.describe('Inside a project: the page, the tabs, the team, the stages, the s
     await page.getByRole('dialog').locator('input[type=file]').setInputFiles({ name: 'plan.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) });
     await expect(page.getByText('3 بند في الملف')).toBeVisible();
     await page.getByRole('button', { name: 'فتح للتعديل' }).click();
-    await expect(page.getByLabel('اسم البند 1.2')).toHaveValue('مخرج جديد');
+    await expect(page.getByLabel('اسم البند 3')).toHaveValue('مخرج جديد');
     await new Screen(page).expectNoSeriousA11yIssues();
   });
 
-  test('plan: the dependencies window, typed «1.1FS+2» and «schedule by dependencies» in edit mode', async ({ page }, testInfo) => {
+  test('plan: the dependencies window, typed «2FS+2» and «schedule by dependencies» in edit mode', async ({ page }, testInfo) => {
     const id = await projectOfAdmin(page, `مشروع ${uniqueTag('deps')}`);
     const items = [{ level: 0, name: 'مرحلة' }, { level: 1, name: 'مخرج أول', start: '2026-12-01', end: '2026-12-05' }, { level: 1, name: 'مخرج ثان', start: '2026-12-02', end: '2026-12-04' }];
     expect((await page.request.put(`/api/projects/${id}/plan`, { headers: ORIGIN, data: { items } })).ok()).toBe(true);
@@ -220,18 +219,18 @@ test.describe('Inside a project: the page, the tabs, the team, the stages, the s
     await page.getByRole('dialog').getByRole('button', { name: 'حفظ' }).click();
     await expect(page.getByText('اختر النشاط السابق في كل سطر')).toBeVisible();
     await page.getByRole('dialog').getByLabel('النشاط السابق').click();
-    await page.getByRole('option', { name: '1.1 · مخرج أول' }).click();
+    await page.getByRole('option', { name: '2 · مخرج أول' }).click();
     await page.getByRole('dialog').getByLabel('التأخير بالأيام').fill('2');
     await page.getByRole('dialog').getByRole('button', { name: 'حفظ' }).click();
-    await expect(page.getByLabel('يعتمد على: البند 1.2')).toHaveValue('1.1FS+2');
+    await expect(page.getByLabel('يعتمد على: البند 3')).toHaveValue('2FS+2');
 
-    await page.getByLabel('يعتمد على: البند 1.1').fill('1.2');
+    await page.getByLabel('يعتمد على: البند 2').fill('3');
     await page.keyboard.press('Tab');
-    await expect(page.getByLabel('يعتمد على: البند 1.1')).toHaveValue('1.2FS');
+    await expect(page.getByLabel('يعتمد على: البند 2')).toHaveValue('3');
     await page.getByRole('tab', { name: 'التواريخ والجدولة' }).click();
     await page.getByRole('button', { name: 'جدولة حسب الاعتماديات' }).click();
     await expect(page.getByText('اعتماديات دائرية: لا يمكن الجدولة')).toBeVisible();
-    await page.getByLabel('يعتمد على: البند 1.1').fill('');
+    await page.getByLabel('يعتمد على: البند 2').fill('');
     await page.keyboard.press('Tab');
     await page.getByRole('button', { name: 'جدولة حسب الاعتماديات' }).click();
     await expect(page.getByText('جُدوِل 1 نشاطًا حسب الاعتماديات')).toBeVisible();

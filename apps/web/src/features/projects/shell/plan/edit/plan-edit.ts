@@ -1,4 +1,4 @@
-import { addDays, type PlanItemInput } from '@arweqah-platform/shared';
+import { EVERY_DAY, type PlanItemInput, type WorkCalendar } from '@arweqah-platform/shared';
 
 /** A row of the plan being edited: the saved fields and a `key` that stays the same while the row is edited (its id, or a made-up one for a new row). */
 export type EditRow = PlanItemInput & { key: string };
@@ -9,7 +9,6 @@ export type EditResult = { rows: EditRow[]; focus?: string } | { error: EditErro
 
 export const isError = (r: EditResult): r is { error: EditError } => 'error' in r;
 
-export { addDays };
 
 let counter = 0;
 const session = Math.random().toString(36).slice(2, 7);
@@ -26,30 +25,32 @@ export function subtreeEnd(rows: EditRow[], index: number): number {
 /** Rows from saved items (a draft saved before dependencies existed has none); a row is known by its id, or by the ref it was saved with. */
 export const toEditRows = (items: PlanItemInput[]): EditRow[] => items.map((i) => ({ ...i, dependencies: i.dependencies ?? [], key: i.id ?? i.ref ?? newKey() }));
 
-/** A new row of a level, with the default name and the dates «today to today+4» (a row with nothing under it needs dates). */
-export function blankRow(level: number, today: string, names: readonly string[]): EditRow {
-  return { key: newKey(), id: null, level, name: names[level] ?? names[3] ?? '', start: today, end: addDays(today, 4), progress: 0, assigneeUserId: null, milestone: false, ref: null, dependencies: [], actualStart: null, actualEnd: null, noEarlierThan: null, bindingDate: null };
+/** A new row of a level, with the default name and five working days from today (a row with nothing under it needs dates). */
+export function blankRow(level: number, today: string, names: readonly string[], cal: WorkCalendar = EVERY_DAY): EditRow {
+  const start = cal.at(cal.first(today));
+  return { key: newKey(), id: null, level, name: names[level] ?? names[3] ?? '', start, end: cal.finish(start, 5), progress: 0, assigneeUserId: null, milestone: false, ref: null, dependencies: [], actualStart: null, actualEnd: null, noEarlierThan: null, bindingDate: null, note: '', tone: null };
 }
 
 export interface InsertOptions {
   position: 'below' | 'above';
   today: string;
+  cal?: WorkCalendar;
   names: readonly string[];
 }
 
 /** A new row of the same level as `index`, below its subtree or above it. */
 export function insertSibling(rows: EditRow[], index: number, opts: InsertOptions): EditResult {
   const at = opts.position === 'below' ? subtreeEnd(rows, index) : index;
-  const row = blankRow((rows[index] as EditRow).level, opts.today, opts.names);
+  const row = blankRow((rows[index] as EditRow).level, opts.today, opts.names, opts.cal);
   return { rows: [...rows.slice(0, at), row, ...rows.slice(at)], focus: row.key };
 }
 
 /** A new row one level under `index`, at the end of what is under it; refused past the project's last level. */
-export function insertChild(rows: EditRow[], index: number, opts: { lastLevel: number; today: string; names: readonly string[] }): EditResult {
+export function insertChild(rows: EditRow[], index: number, opts: { lastLevel: number; today: string; names: readonly string[]; cal?: WorkCalendar }): EditResult {
   const level = (rows[index] as EditRow).level;
   if (level + 1 > opts.lastLevel) return { error: 'tooDeep' };
   const at = subtreeEnd(rows, index);
-  const row = blankRow(level + 1, opts.today, opts.names);
+  const row = blankRow(level + 1, opts.today, opts.names, opts.cal);
   return { rows: [...rows.slice(0, at), row, ...rows.slice(at)], focus: row.key };
 }
 
@@ -146,9 +147,9 @@ export function bulkChange(rows: EditRow[], keys: ReadonlySet<string>, change: (
   return { rows: next, count };
 }
 
-/** Moves both dates of the selected rows with nothing under them by `days` (a later date when positive, an earlier one when negative); a row with no dates keeps none. */
-export const shiftDates = (rows: EditRow[], keys: ReadonlySet<string>, days: number): BulkResult =>
-  bulkChange(rows, keys, (r) => ({ start: r.start ? addDays(r.start, days) : r.start, end: r.end ? addDays(r.end, days) : r.end }));
+/** Moves both dates of the selected rows with nothing under them by `days` working days (later when positive, earlier when negative); a row with no dates keeps none. */
+export const shiftDates = (rows: EditRow[], keys: ReadonlySet<string>, days: number, cal: WorkCalendar = EVERY_DAY): BulkResult =>
+  bulkChange(rows, keys, (r) => ({ start: r.start ? cal.shift(r.start, days) : r.start, end: r.end ? cal.at(cal.after(r.end) - 1 + days) : r.end }));
 
 /** Do the levels still make a plan: the first row a stage and no row more than one level under the row above. */
 const validLevels = (rows: EditRow[]): boolean => rows.every((r, i) => (i === 0 ? r.level === 0 : r.level <= (rows[i - 1] as EditRow).level + 1));

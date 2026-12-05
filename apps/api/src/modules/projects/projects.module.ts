@@ -11,6 +11,25 @@ import { ProjectAuditService } from './application/services/project-audit.servic
 import { ProjectAccessService } from './application/services/project-access.service';
 import { ProjectActivityService } from './application/services/project-activity.service';
 import { ProjectStakeholdersService } from './application/services/project-stakeholders.service';
+import { ExpenseItemsModule } from '../expense-items/expense-items.module';
+import { ProjectExpenseUsageAdapter } from './infrastructure/adapters/project-expense-usage.adapter';
+import { ProjectCostsService } from './application/services/project-costs.service';
+import { ProjectBudgetRepository } from './domain/contracts/project-budget.repository';
+import { ProjectBudgetLine } from './domain/entities/project-budget-line.entity';
+import { TypeOrmProjectBudgetRepository } from './infrastructure/repositories/typeorm-project-budget.repository';
+import { ProjectCostsController } from './presentation/controllers/project-costs.controller';
+import { ProjectRequest, ProjectRequestAction, ProjectRequestFile } from './domain/entities/project-request.entities';
+import { ProjectRequestMessagesService } from './application/services/project-request-messages.service';
+import { ProjectRequestMessageRepository } from './domain/contracts/project-request-message.repository';
+import { ProjectRequestMessage, ProjectRequestMessageFile, ProjectRequestMessageLike } from './domain/entities/project-request-message.entities';
+import { TypeOrmProjectRequestMessageRepository } from './infrastructure/repositories/typeorm-project-request-message.repository';
+import { ProjectRequestMessagesController } from './presentation/controllers/project-request-messages.controller';
+import { ProjectRequestRemindersService } from './application/services/project-request-reminders.service';
+import { ProjectRequestRemindersJob } from './infrastructure/jobs/project-request-reminders.job';
+import { ProjectRequestsService } from './application/services/project-requests.service';
+import { ProjectRequestRepository } from './domain/contracts/project-request.repository';
+import { TypeOrmProjectRequestRepository } from './infrastructure/repositories/typeorm-project-request.repository';
+import { ProjectRequestsController } from './presentation/controllers/project-requests.controller';
 import { ProjectFilesService } from './application/services/project-files.service';
 import { ProjectBaselineService } from './application/services/project-baseline.service';
 import { ProjectPlanService } from './application/services/project-plan.service';
@@ -64,10 +83,10 @@ import { ProjectsController } from './presentation/controllers/projects.controll
 
 /** The projects: the «Projects» page of the project management menu (phase 1: the list and the form; the interior comes in phase 2). It answers the clients and portfolios modules about their projects. */
 @Module({
-  imports: [TypeOrmModule.forFeature([Project, ProjectContract, ProjectMember, ProjectActivity, ProjectStageCheck, ProjectStageSkip, ProjectStageExtraItem, ProjectStakeholder, ProjectStakeholderAccess, ProjectFileEntry, ProjectDocumentRequired, ProjectInvoiceSettings, ProjectPlanItem, ProjectPlanDependency, ProjectPlanDraft]), AccessModule, forwardRef(() => ClientsModule), forwardRef(() => PortfoliosModule), forwardRef(() => ProjectRolesModule), StageListsModule, ProjectDocumentsModule],
-  controllers: [ProjectsController, ProjectTeamController, ProjectStagesController, ProjectStakeholdersController, ProjectFilesController, ProjectSettingsController, ProjectPlanController],
-  providers: [ProjectsService, ProjectTeamGrantsProvider, ProjectPlanService, ProjectBaselineService, { provide: ProjectPlanRepository, useClass: TypeOrmProjectPlanRepository }, ProjectAuditService, ProjectSettingsService, { provide: ProjectInvoiceSettingsRepository, useClass: TypeOrmProjectInvoiceSettingsRepository }, ProjectFilesService, { provide: ProjectFileRepository, useClass: TypeOrmProjectFileRepository }, ProjectStakeholdersService, { provide: ProjectStakeholderRepository, useClass: TypeOrmProjectStakeholderRepository }, ProjectStagesService, { provide: ProjectStageRepository, useClass: TypeOrmProjectStageRepository }, { provide: ProjectStageEvidencePort, useClass: ProjectStageEvidenceAdapter }, ProjectTeamService, ProjectAccessService, ProjectActivityService, ProjectRoleUsageAdapter, { provide: ProjectMemberRepository, useClass: TypeOrmProjectMemberRepository }, { provide: ProjectActivityRepository, useClass: TypeOrmProjectActivityRepository }, ProjectClientsUsageAdapter, ProjectPortfolioStatsAdapter, { provide: ProjectRepository, useClass: TypeOrmProjectRepository }, { provide: ProjectContractRepository, useClass: TypeOrmProjectContractRepository }],
-  exports: [ProjectClientsUsageAdapter, ProjectPortfolioStatsAdapter, ProjectRoleUsageAdapter],
+  imports: [TypeOrmModule.forFeature([Project, ProjectContract, ProjectMember, ProjectActivity, ProjectStageCheck, ProjectStageSkip, ProjectStageExtraItem, ProjectStakeholder, ProjectStakeholderAccess, ProjectFileEntry, ProjectDocumentRequired, ProjectInvoiceSettings, ProjectPlanItem, ProjectPlanDependency, ProjectPlanDraft, ProjectRequest, ProjectRequestAction, ProjectRequestFile, ProjectRequestMessage, ProjectRequestMessageFile, ProjectRequestMessageLike, ProjectBudgetLine]), AccessModule, forwardRef(() => ExpenseItemsModule), forwardRef(() => ClientsModule), forwardRef(() => PortfoliosModule), forwardRef(() => ProjectRolesModule), StageListsModule, ProjectDocumentsModule],
+  controllers: [ProjectsController, ProjectTeamController, ProjectStagesController, ProjectStakeholdersController, ProjectFilesController, ProjectRequestsController, ProjectRequestMessagesController, ProjectCostsController, ProjectSettingsController, ProjectPlanController],
+  providers: [ProjectsService, ProjectExpenseUsageAdapter, ProjectCostsService, { provide: ProjectBudgetRepository, useClass: TypeOrmProjectBudgetRepository }, ProjectRequestsService, ProjectRequestRemindersService, ProjectRequestRemindersJob, ProjectRequestMessagesService, { provide: ProjectRequestMessageRepository, useClass: TypeOrmProjectRequestMessageRepository }, { provide: ProjectRequestRepository, useClass: TypeOrmProjectRequestRepository }, ProjectTeamGrantsProvider, ProjectPlanService, ProjectBaselineService, { provide: ProjectPlanRepository, useClass: TypeOrmProjectPlanRepository }, ProjectAuditService, ProjectSettingsService, { provide: ProjectInvoiceSettingsRepository, useClass: TypeOrmProjectInvoiceSettingsRepository }, ProjectFilesService, { provide: ProjectFileRepository, useClass: TypeOrmProjectFileRepository }, ProjectStakeholdersService, { provide: ProjectStakeholderRepository, useClass: TypeOrmProjectStakeholderRepository }, ProjectStagesService, { provide: ProjectStageRepository, useClass: TypeOrmProjectStageRepository }, { provide: ProjectStageEvidencePort, useClass: ProjectStageEvidenceAdapter }, ProjectTeamService, ProjectAccessService, ProjectActivityService, ProjectRoleUsageAdapter, { provide: ProjectMemberRepository, useClass: TypeOrmProjectMemberRepository }, { provide: ProjectActivityRepository, useClass: TypeOrmProjectActivityRepository }, ProjectClientsUsageAdapter, ProjectPortfolioStatsAdapter, { provide: ProjectRepository, useClass: TypeOrmProjectRepository }, { provide: ProjectContractRepository, useClass: TypeOrmProjectContractRepository }],
+  exports: [ProjectExpenseUsageAdapter, ProjectClientsUsageAdapter, ProjectPortfolioStatsAdapter, ProjectRoleUsageAdapter],
 })
 export class ProjectsModule implements OnModuleInit {
   constructor(private readonly catalog: PermissionCatalog) {}

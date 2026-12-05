@@ -1,6 +1,8 @@
+import { PLAN_TONES, type PlanTone, type PlanToneNames } from '@arweqah-platform/shared';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button, Select } from '@/shared/ui';
+import { toneLabel } from '../plan-tones';
 
 interface Props {
   count: number;
@@ -11,12 +13,15 @@ interface Props {
   onShift: (days: number) => void;
   onMilestone: () => void;
   onClear: () => void;
+  /** Colours the ticked rows (null clears); absent without the edit key. */
+  onTone?: (tone: PlanTone | null) => void;
+  toneNames?: PlanToneNames;
 }
 
 const STEPS = [0, 25, 50, 75, 100] as const;
 
 /** The bar that appears once rows are ticked: «N rows selected», assign a person, set progress (0 / 25 / 50 / 75 / 100), move the dates by a number of days (later or earlier), mark or unmark a milestone, clear the selection. It acts on the detailed rows among those ticked. */
-export function BulkBar({ count, team, can, onAssign, onProgress, onShift, onMilestone, onClear }: Props) {
+export function BulkBar({ count, team, can, onAssign, onProgress, onShift, onMilestone, onClear, onTone, toneNames = {} }: Props) {
   const { t, i18n } = useTranslation('projects');
   const [days, setDays] = useState(1);
   const name = (m: { nameAr: string; nameEn: string }) => (i18n.language === 'ar' ? m.nameAr : m.nameEn) || m.nameAr;
@@ -38,6 +43,15 @@ export function BulkBar({ count, team, can, onAssign, onProgress, onShift, onMil
           <input type="number" min={1} dir="ltr" aria-label={t('plan.bulk.shiftDays')} className={`${box} w-16`} value={days} onChange={(e) => setDays(Math.max(1, Math.round(Number(e.target.value) || 1)))} />
           <Button size="sm" variant="secondary" onClick={() => onShift(days)}>{t('plan.bulk.delay')}</Button>
           <Button size="sm" variant="secondary" onClick={() => onShift(-days)}>{t('plan.bulk.advance')}</Button>
+        </span>
+      )}
+      {onTone && (
+        <span className="w-44">
+          <Select aria-label={t('plan.tone.tone_label')} value="" onChange={(e) => e.target.value && onTone(e.target.value === '-' ? null : (e.target.value as PlanTone))}>
+            <option value="">{t('plan.tone.tone_label')}</option>
+            {PLAN_TONES.map((k) => <option key={k} value={k}>{toneLabel(k, toneNames, (x) => t(`plan.tone.${x}`))}</option>)}
+            <option value="-">{t('plan.tone.none')}</option>
+          </Select>
         </span>
       )}
       {can.milestone && <Button size="sm" variant="secondary" onClick={onMilestone}>{t('plan.bulk.milestone')}</Button>}

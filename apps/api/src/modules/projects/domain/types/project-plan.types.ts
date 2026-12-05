@@ -1,3 +1,5 @@
+import type { PlanTone } from '@arweqah-platform/shared';
+
 /** A plan item as stored. `seq` is its place in the whole plan (the list is in plan order); `parentId` follows from the levels. */
 export interface PlanItemView {
   id: string;
@@ -16,6 +18,8 @@ export interface PlanItemView {
   actualEnd: string | null;
   noEarlierThan: string | null;
   bindingDate: string | null;
+  note: string;
+  tone: PlanTone | null;
   baselineStart: string | null;
   baselineEnd: string | null;
 }

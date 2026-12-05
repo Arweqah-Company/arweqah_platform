@@ -13,8 +13,8 @@ export function breaksLock(stored: PlanItemView[], incoming: PlanItemInput[]): b
 
 /** The baseline cycle: where each action may start and where it ends. */
 export const BASELINE_FLOW = {
-  set: { from: ['none', 'proposed'], to: 'proposed' },
+  set: { from: ['none', 'proposed', 'open'], to: 'proposed' },
   submit: { from: ['proposed'], to: 'submitted' },
   approve: { from: ['submitted'], to: 'approved' },
-  reopen: { from: ['submitted', 'approved'], to: 'proposed' },
+  reopen: { from: ['submitted', 'approved'], to: 'open' },
 } as const;

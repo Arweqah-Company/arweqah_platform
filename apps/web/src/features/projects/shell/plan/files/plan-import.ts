@@ -44,7 +44,7 @@ export function buildEditRows(file: FileRow[], ctx: { existing: PlanRowDto[]; te
     refOf.set(row.uid, ref);
     const assignee = row.assignee ? people.get(row.assignee.toLowerCase()) : undefined;
     if (row.assignee && !assignee) problems.push({ line: row.line, code: 'unknownPerson' });
-    return { id, ref, level: row.level, name: row.name, start: row.start, end: row.end, progress: row.progress, assigneeUserId: assignee ?? null, milestone: row.milestone, actualStart: row.actualStart, actualEnd: row.actualEnd, noEarlierThan: row.noEarlierThan, bindingDate: row.bindingDate, dependencies: [] };
+    return { id, ref, level: row.level, name: row.name, start: row.start, end: row.end, progress: row.progress, assigneeUserId: assignee ?? null, milestone: row.milestone, actualStart: row.actualStart, actualEnd: row.actualEnd, noEarlierThan: row.noEarlierThan, bindingDate: row.bindingDate, note: '', tone: null, dependencies: [] };
   });
   file.forEach((row, i) => {
     (items[i] as PlanItemInput).dependencies = row.preds.flatMap((p) => (refOf.has(p.uid) && refOf.get(p.uid) !== (items[i] as PlanItemInput).ref ? [{ pred: refOf.get(p.uid) as string, type: p.type, lag: p.lag }] : []));

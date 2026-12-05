@@ -1,4 +1,4 @@
-import type { BaselineActionInput, PlanDraftDto, SavePlanInput, PlanDto, DeletedItemDto, InvoiceSettingsDto, ProjectSettingsInput, ProjectFilesDto, StakeholderDto, StakeholderInput, StakeholderPasswordDto, MoveStageResultDto, ProjectStagesDto, SkipItemInput, UpsertStageListInput, AddMemberInput, EditMemberInput, PortfolioPersonDto, ProjectAccessDto, ProjectActivityDto, ProjectDto, ProjectOptionsDto, ProjectTeamDto, UpsertProjectInput } from '@arweqah-platform/shared';
+import type { CostLevel, CostLevelRowDto, CostMonthRowDto, ProjectCostsDto, ProjectRequestMessageDto, ProjectRequestDto, BaselineActionInput, PlanDraftDto, SavePlanInput, PlanDto, DeletedItemDto, InvoiceSettingsDto, ProjectSettingsInput, ProjectFilesDto, StakeholderDto, StakeholderInput, StakeholderPasswordDto, MoveStageResultDto, ProjectStagesDto, SkipItemInput, UpsertStageListInput, AddMemberInput, EditMemberInput, PortfolioPersonDto, ProjectAccessDto, ProjectActivityDto, ProjectDto, ProjectOptionsDto, ProjectTeamDto, UpsertProjectInput } from '@arweqah-platform/shared';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '@/core/api/api-client';
 
@@ -181,4 +181,52 @@ export function usePlanSaves(projectId: string) {
   const saveDraft = useMutation({ mutationFn: (input: SavePlanInput) => apiClient.put<PlanDraftDto | null>(`/projects/${projectId}/plan/draft`, input), onSuccess: refresh });
   const deleteDraft = useMutation({ mutationFn: () => apiClient.delete(`/projects/${projectId}/plan/draft`), onSuccess: refresh });
   return { publish, saveDraft, deleteDraft };
+}
+
+/** The requests of a project; the screen asks again every half minute so a change by the owner party or a colleague shows without a reload. */
+export const useProjectRequests = (projectId: string) => useQuery({ queryKey: ['projects', 'requests', projectId], refetchInterval: 30_000, queryFn: () => apiClient.get<ProjectRequestDto[]>(`/projects/${projectId}/requests`) });
+
+/** One call on a request (`POST`/`PUT` with a body, or a `DELETE`); the list and the project log are read again. */
+export function useRequestCall(projectId: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, path = '', method = 'post', body }: { id?: string; path?: string; method?: 'post' | 'put' | 'delete'; body?: unknown }) => {
+      const url = `/projects/${projectId}/requests${id ? `/${id}` : ''}${path}`;
+      return method === 'delete' ? apiClient.delete(url) : method === 'put' ? apiClient.put<unknown>(url, body) : apiClient.post<unknown>(url, body);
+    },
+    onSuccess: () => Promise.all([client.invalidateQueries({ queryKey: ['projects', 'requests', projectId] }), client.invalidateQueries({ queryKey: ['projects', 'activity', projectId] })]),
+  });
+}
+
+/** The budget lines of a project with the figures, the deliverables and the catalog items a line may pick. */
+export const useProjectCosts = (projectId: string) => useQuery({ queryKey: ['projects', 'costs', projectId], queryFn: () => apiClient.get<ProjectCostsDto>(`/projects/${projectId}/costs`) });
+/** The spending-items statistics at one catalog level, and the months table. */
+export const useCostStats = (projectId: string, level: CostLevel, enabled: boolean) => useQuery({ queryKey: ['projects', 'costs', projectId, 'stats', level], enabled, queryFn: () => apiClient.get<CostLevelRowDto[]>(`/projects/${projectId}/costs/stats?level=${level}`) });
+export const useCostMonths = (projectId: string, enabled: boolean) => useQuery({ queryKey: ['projects', 'costs', projectId, 'months'], enabled, queryFn: () => apiClient.get<CostMonthRowDto[]>(`/projects/${projectId}/costs/months`) });
+
+/** One write on the budget lines (add several, edit one, delete one); every costs read is asked again, and the project log. */
+export function useCostCall(projectId: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ lineId, method, body }: { lineId?: string; method: 'post' | 'put' | 'delete'; body?: unknown }) => {
+      const url = `/projects/${projectId}/costs/lines${lineId ? `/${lineId}` : ''}`;
+      return method === 'delete' ? apiClient.delete(url) : method === 'put' ? apiClient.put<unknown>(url, body) : apiClient.post<unknown>(url, body);
+    },
+    onSuccess: () => Promise.all([client.invalidateQueries({ queryKey: ['projects', 'costs', projectId] }), client.invalidateQueries({ queryKey: ['projects', 'activity', projectId] }), client.invalidateQueries({ queryKey: ['expense-items'] })]),
+  });
+}
+
+/** The conversation of one request (team side); asked again every half minute. */
+export const useRequestMessages = (projectId: string, requestId: string, enabled: boolean) => useQuery({ queryKey: ['projects', 'request-messages', projectId, requestId], enabled, refetchInterval: 30_000, queryFn: () => apiClient.get<ProjectRequestMessageDto[]>(`/projects/${projectId}/requests/${requestId}/messages`) });
+
+/** One call on the conversation (write, edit, delete, like); the messages are read again. */
+export function useMessageCall(projectId: string, requestId: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, path = '', method = 'post', body }: { id?: string; path?: string; method?: 'post' | 'put' | 'delete'; body?: unknown }) => {
+      const url = `/projects/${projectId}/requests/${requestId}/messages${id ? `/${id}` : ''}${path}`;
+      return method === 'delete' ? apiClient.delete(url) : method === 'put' ? apiClient.put<unknown>(url, body) : apiClient.post<unknown>(url, body);
+    },
+    onSuccess: () => client.invalidateQueries({ queryKey: ['projects', 'request-messages', projectId, requestId] }),
+  });
 }
