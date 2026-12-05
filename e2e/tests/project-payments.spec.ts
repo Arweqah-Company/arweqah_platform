@@ -76,7 +76,7 @@ test.describe('Project payments and contract: the contract and its change reques
     await page.getByRole('button', { name: 'مسار الدفعة' }).click();
     const dialog = page.getByRole('dialog', { name: /مسار الفوترة/ });
     await dialog.getByRole('combobox', { name: 'مرحلة الدفعة الآن' }).click();
-    await page.getByRole('option', { name: 'مسودة الفاتورة' }).click();
+    await page.getByRole('option', { name: '2. مسودة الفاتورة' }).click();
     await expect(dialog.getByText('(نقل يدوي)').first()).toBeVisible();
     await dialog.getByRole('button', { name: 'اعتماد' }).first().click();
     await expect(dialog.getByRole('button', { name: 'إعادة الخطوة' })).toBeVisible();

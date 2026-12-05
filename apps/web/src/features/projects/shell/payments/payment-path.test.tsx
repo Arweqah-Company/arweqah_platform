@@ -55,7 +55,7 @@ describe('The payment billing path (FR-271)', () => {
     const calls: string[] = [];
     await openPath(BASE, http.put('*/api/projects/p1/payments/y1/stage', async ({ request }) => { calls.push(JSON.stringify(await request.json())); return new HttpResponse(null, { status: 204 }); }));
     fireEvent.click(await screen.findByRole('combobox', { name: 'مرحلة الدفعة الآن' }));
-    fireEvent.click(await screen.findByRole('option', { name: 'فاتورة الدفعة' }));
+    fireEvent.click(await screen.findByRole('option', { name: '3. فاتورة الدفعة' }));
     await waitFor(() => expect(calls).toEqual(['{"stage":"inv"}']));
   });
 

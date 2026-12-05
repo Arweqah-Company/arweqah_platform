@@ -1,7 +1,7 @@
 import type { PathStageDto, PathStepDto } from '@arweqah-platform/shared';
 import { CircleCheck, Undo2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { Badge, Button } from '@/shared/ui';
+import { Badge, Button, ProgressBar } from '@/shared/ui';
 import { formatDateTime } from '@/shared/lib/format-date';
 import { cn } from '@/shared/lib/cn';
 import { useBillingText } from './billing-text';
@@ -63,7 +63,7 @@ export function PathStageCard({ stage, position, onAct, canRevise }: { stage: Pa
       {d && (
         <div className="mt-2 flex flex-col gap-1">
           <span className="text-sm">{t('payments.path.delivLine', { done: d.done, total: d.total })}</span>
-          <progress className="h-2 w-full" max={Math.max(1, d.total)} value={d.done} aria-label={t('payments.path.delivLine', { done: d.done, total: d.total })} />
+          <ProgressBar className="w-full" tone="green" value={(d.done / Math.max(1, d.total)) * 100} label={t('payments.path.delivLine', { done: d.done, total: d.total })} />
           {stage.status !== 'done' && <Badge tone="warning">{t('payments.path.awaitingPlan')}</Badge>}
         </div>
       )}

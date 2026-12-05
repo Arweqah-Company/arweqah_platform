@@ -30,7 +30,7 @@ function StageSelect({ path, onPick, busy }: { path: PaymentPathDto; onPick: (st
     <FormField label={t('payments.path.stageNow')} hint={t('payments.path.stageHint')}>
       {(p) => (
         <Select id={p.id} aria-label={t('payments.path.stageNow')} value={path.current} disabled={busy} onChange={(e) => onPick(e.target.value)}>
-          {path.stages.map((s) => <option key={s.id} value={s.id}>{text.stage(s.id).name}</option>)}
+          {path.stages.map((s, i) => <option key={s.id} value={s.id}>{`${i + 1}. ${text.stage(s.id).name}`}</option>)}
           <option value="done">{t('payments.path.allDone')}</option>
         </Select>
       )}
