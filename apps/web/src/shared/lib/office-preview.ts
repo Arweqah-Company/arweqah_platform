@@ -33,7 +33,7 @@ function sanitizer(): typeof DOMPurify {
 export async function docxToFragment(blob: Blob): Promise<DocumentFragment> {
   const mammoth = await import('mammoth/mammoth.browser');
   const { value } = await mammoth.convertToHtml({ arrayBuffer: await blob.arrayBuffer() });
-  return sanitizer().sanitize(value, { USE_PROFILES: { html: true }, FORBID_TAGS: ['style', 'form', 'input', 'button', 'iframe', 'object', 'embed'], RETURN_DOM_FRAGMENT: true });
+  return sanitizer().sanitize(value, { USE_PROFILES: { html: true }, FORBID_TAGS: ['style', 'form', 'input', 'button', 'iframe', 'object', 'embed'], RETURN_DOM_FRAGMENT: true }) ?? document.createDocumentFragment();
 }
 
 /** Every sheet of an Excel file as plain text cells (never run: a cell is only ever shown as text). */
