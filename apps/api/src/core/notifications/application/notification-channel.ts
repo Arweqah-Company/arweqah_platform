@@ -17,11 +17,19 @@ export abstract class NotificationChannel {
 /** DI token for the list of external channels. */
 export const NOTIFICATION_CHANNELS = Symbol('NOTIFICATION_CHANNELS');
 
+/** A file sent with a mail (a PDF of a change request, for one). */
+export interface MailAttachment {
+  filename: string;
+  content: Buffer;
+  contentType: string;
+}
+
 export interface OutgoingMail {
   to: string;
   subject: string;
   text: string;
   html?: string;
+  attachments?: MailAttachment[];
   /** Why it is sent; recorded in the e-mail log (never the body). */
   purpose?: EmailPurpose;
 }
