@@ -57,3 +57,23 @@ Seven tabs, of which only the ones your role shows appear.
 | Project log | By, event, when; search and export | `tab_log`, `log_export` |
 | Deleted items | The item, section, who deleted it and when, and a «Restore» button | `tab_deleted`, `restore` |
 | Project details | The form's data with «Edit», the «Last level of the plan» (detailed or general activity) and the «Visible sections of this project» (a switch per section, saved at once) | `tab_details`, `plan_last_level`, `sections` |
+
+
+### The plan
+
+The «Plan» tab is a tree of four levels (stage › deliverable › general activity › detailed activity; or three, by «Last level of the plan» in the project settings). Numbering is 1, 1.1, 1.1.1, and a parent's dates and progress are worked out from its children (progress weighted by days). Only an **item with nothing under it** takes dates, progress, a person in charge, a milestone mark and dependencies. `projects.plan.view` opens the tab; each button has its key in your role in the team.
+
+| What | What you see | Key |
+|---|---|---|
+| Figures | Plan progress, activities (done / late), critical path, nearest milestone, plan end against the project end | `plan.view` |
+| View | Table, table and Gantt, Gantt; the scale day / week / month / quarter; «Today»; expand / collapse all | `plan.view`, and `plan.view_gantt` for the Gantt |
+| Analysis | Critical path (activities with no float), baseline (grey bars), colour by (status / person / stage), highlight, show until | `plan.view_gantt` |
+| Plan columns | Choose the columns, including baseline deviation, actual dates, «Not earlier than» and «Binding date» | `plan.columns` |
+| Update progress | The percentage box in the table is saved at once | `plan.edit_progress` |
+| Edit the plan | A working copy nobody else sees: type in cells, drag rows, insert, duplicate, indent, outdent, move, delete, a bulk bar, undo and redo (Ctrl+Z / Ctrl+Y), save as a draft (Ctrl+S), then «Save the plan» | `plan.edit_plan`, `plan.save_draft`, `plan.save` |
+| Dependencies | The window «Dependencies: <activity>»: the predecessor, the type (finish to start FS, start to start SS, finish to finish FF, start to finish SF) and the lag in days; or type them in the cell, like `3FS+2`. A «Conflict» badge shows when the dates break one | `plan.edit_dependencies` |
+| Dates and scheduling | The date method (manual, or automatic from the durations), calculate now, fit to the project end, data date, schedule by dependencies (moves only what breaks one), link selected, unlink | `plan.edit_plan`, `plan.schedule_deps` |
+| Baseline | The «Data and baseline» tab: set the baseline (copies the current dates), send for approval, approve, and open a re-approval cycle with a written reason. **After it is sent or approved the dates and the structure are locked** (error code PLN-10); progress and actual dates can still change | `plan.save` |
+| Import and export | Export a CSV for Excel, MS Project or an empty template; import a CSV or XML: an item is matched by its path, so it is updated and never duplicated, and it opens for editing as a working copy | `plan.import`, `plan.export` |
+
+**Rules:** a dependency goes on an item with nothing under it, and may not point at itself, repeat, or go in a circle. Dates and lags are in calendar days. Publishing a plan with a conflict is allowed, with the badge.

@@ -1719,6 +1719,43 @@ erDiagram
     varchar doc_code PK
     boolean required "for this project only"
   }
+  project_plan_items {
+    uuid id PK
+    uuid project_id FK
+    uuid parent_id FK "self"
+    int seq "order in the plan"
+    smallint level "0 stage, 1 deliverable, 2 general, 3 detailed"
+    varchar name
+    date planned_start "leaf only"
+    date planned_end "leaf only"
+    smallint progress
+    uuid assignee_user_id FK
+    boolean milestone
+    date actual_start
+    date actual_end
+    date no_earlier_than
+    date binding_date
+    date baseline_start
+    date baseline_end
+  }
+  project_plan_dependencies {
+    uuid id PK
+    uuid project_id FK
+    uuid item_id FK "the dependent item"
+    uuid predecessor_id FK
+    varchar type "FS SS FF SF"
+    smallint lag "days, negative = lead"
+  }
+  project_plan_drafts {
+    uuid project_id PK,FK
+    jsonb items
+    uuid saved_by FK
+    timestamptz saved_at
+  }
+  projects ||--o{ project_plan_items : "plan"
+  project_plan_items ||--o{ project_plan_items : "children"
+  project_plan_items ||--o{ project_plan_dependencies : "depends on"
+  projects ||--o| project_plan_drafts : "one draft"
   projects ||--o| project_invoice_settings : "billing path"
   projects ||--o{ project_document_required : "required override"
   projects ||--o{ project_members : "team"
@@ -1958,6 +1995,9 @@ erDiagram
 | `project_stage_checks`, `project_stage_skips`, `project_stage_extra_items` | The stage lists inside one project (FR-265): items marked complete, items skipped (with an optional reason), and exceptional items made for that project alone (a stage, a name and an optional link to a document type or a condition). An item is a stage-list item or an extra; a deleted extra takes its ticks and skips with it. |
 | `project_stakeholders`, `project_stakeholder_access` | The people of the owner party in a project and their access to the owner link (FR-265): name, e-mail (unique among the live ones of the project) and phone; the access row says `on` or `off`, keeps only a scrypt hash of the one-time password and the last sign-in. |
 | `project_invoice_settings` | The billing path of one project (FR-265): the order of the five fixed stages (`stage_order`, each once), the day it is effective from and the two durations; no row = the defaults. |
+| `project_plan_items` | The published plan of a project (FR-266): one row per stage, deliverable, general activity or detailed activity (`level` 0–3) in plan order (`seq`) with its `parent_id`. Only an item with nothing under it keeps `planned_start` / `planned_end`, `progress`, one `assignee_user_id`, the `milestone` mark, the actual dates, `no_earlier_than`, `binding_date` and the `baseline_*` dates; the others are totalled from their leaves when shown. |
+| `project_plan_dependencies` | The links between plan items (FR-266): `item_id` depends on `predecessor_id` by `type` (FS, SS, FF, SF) with a `lag` in days (negative = lead); unique per pair, removed with either row. Only items with nothing under them take part. |
+| `project_plan_drafts` | The one saved working copy of a project's plan (FR-266): the rows as the screen sent them (`items`, jsonb), who saved it and when; publishing the plan deletes it. |
 | `project_document_required` | «Required» of a document type changed for one project only (FR-265); no row = the default of the document types page. |
 | `project_file_entries` | A file or an https link added under a document type of one project (FR-265): the document type's `doc_code`, the `kind`, the stored file (the core `files` table) or the link, the name, who added it; soft-deleted so it can be restored. |
 | `project_roles` | The team roles granted per project to members (FR-262): `name` (unique among the live rows, compared without case or edge spaces) and `is_system` (the eight roles seeded once: they can be renamed but never deleted). A role held by a project member cannot be deleted (checked through a port until the project team exists). |

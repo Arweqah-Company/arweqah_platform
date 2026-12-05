@@ -15,6 +15,7 @@ export const projectsFeature: FeatureModule = {
   tour: [
     { key: 'projects', target: PAGE_MAIN_TARGET, route: '/projects', placement: 'auto', can: [{ id: 'create', permission: CorePermission.ProjectsCreate }, { id: 'update', permission: CorePermission.ProjectsUpdate }, { id: 'delete', permission: CorePermission.ProjectsDelete }, { id: 'export', permission: CorePermission.ProjectsExport }] },
     { key: 'project-page', target: PAGE_MAIN_TARGET, route: '/projects', placement: 'auto' },
+    { key: 'project-plan', target: PAGE_MAIN_TARGET, route: '/projects', placement: 'auto' },
   ],
   i18n: { ar, en },
 };

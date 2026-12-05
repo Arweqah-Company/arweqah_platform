@@ -73,6 +73,10 @@
     "project-page": {
       "title": "The project page",
       "body": "Press the «View» icon or any row to open a project: the dark header shows its name, stage and health, and under it its sections (Overview, Files, Stakeholders, Settings). What you can do inside depends on your role in its team."
+    },
+    "project-plan": {
+      "title": "The project plan",
+      "body": "Inside a project the «Plan» tab shows a tree of stages, deliverables and activities with their dates and progress, a Gantt chart with the critical path and the baseline, dependencies between activities, and import and export (CSV or MS Project). Whoever holds the edit key opens «Edit the plan» on a working copy nobody else sees until it is saved."
     }
   },
   "codeShort": "Code",

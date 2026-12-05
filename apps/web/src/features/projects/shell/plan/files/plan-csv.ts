@@ -18,7 +18,7 @@ export const planTemplateCsv = (): string => toCsv([...PLAN_CSV_HEADER], [
 
 const day = (v: string | undefined): string | null => (v && ISO_DAY.test(v.trim()) ? v.trim() : null);
 const DATE_COLUMNS = ['Start', 'End', 'Actual start', 'Actual end', 'Not earlier than', 'Binding date'] as const;
-const isYes = (v: string) => /^(yes|true|1|نعم)$/i.test(v);
+const isYes = (v: string) => /^(yes|true|1)$/i.test(v);
 
 /** The level of a line: the «Level» cell, or the dots of «WBS»; NaN when neither says. */
 const levelOf = (get: (name: string) => string): number => {

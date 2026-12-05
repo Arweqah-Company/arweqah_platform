@@ -170,4 +170,71 @@ test.describe('Inside a project: the page, the tabs, the team, the stages, the s
     await expect(page.getByText('حُفظت كمسودة').first()).toBeVisible();
     await new Screen(page).expectNoSeriousA11yIssues();
   });
+
+  test('plan: dependencies show a conflict, the Gantt opens with the critical path, the baseline is set, and a CSV is exported and uploaded', async ({ page }, testInfo) => {
+    const id = await projectOfAdmin(page, `مشروع ${uniqueTag('gantt')}`);
+    const items = [{ level: 0, name: 'مرحلة', ref: 's' }, { level: 1, name: 'مخرج أول', start: '2026-12-01', end: '2026-12-05', ref: 'a' }, { level: 1, name: 'مخرج ثان', start: '2026-12-03', end: '2026-12-08', ref: 'b', dependencies: [{ pred: 'a', type: 'FS', lag: 0 }] }];
+    expect((await page.request.put(`/api/projects/${id}/plan`, { headers: ORIGIN, data: { items } })).ok()).toBe(true);
+    await page.goto(`/projects/${id}/plan`);
+    await expect(page.getByText('تعارض', { exact: true })).toBeVisible();
+    await expect(page.getByText('1.1FS')).toBeVisible();
+    if (testInfo.project.name === 'mobile') return;
+
+    await page.getByRole('button', { name: 'جدول وجانت' }).click();
+    await expect(page.getByRole('img', { name: 'الجدول الزمني للخطة' })).toBeVisible();
+    await page.getByRole('button', { name: 'المسار الحرج' }).first().click();
+    await expect(page.getByRole('button', { name: 'المسار الحرج' }).first()).toHaveAttribute('aria-pressed', 'true');
+    await new Screen(page).expectNoSeriousA11yIssues();
+
+    await page.getByRole('tab', { name: 'بيانات وخط الأساس' }).click();
+    await page.getByRole('button', { name: 'اعتماد خط الأساس' }).click();
+    await expect(page.getByText('اعتُمد خط الأساس من التواريخ الحالية').first()).toBeVisible();
+    await expect(page.getByText('خط الأساس مقترح')).toBeVisible();
+
+    await page.getByRole('tab', { name: 'العرض والتحليل' }).click();
+    await page.getByRole('button', { name: 'تصدير' }).click();
+    const download = page.waitForEvent('download');
+    await page.getByRole('dialog').getByRole('button', { name: 'تنزيل' }).click();
+    expect((await download).suggestedFilename()).toMatch(/\.csv$/);
+
+    await page.getByRole('button', { name: 'استيراد' }).click();
+    const csv = 'WBS,Level,Name,Start,End\n1,0,مرحلة,,\n1.1,1,مخرج أول,2026-12-10,2026-12-12\n1.2,1,مخرج جديد,2026-12-13,2026-12-14\n';
+    await page.getByRole('dialog').locator('input[type=file]').setInputFiles({ name: 'plan.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) });
+    await expect(page.getByText('3 بند في الملف')).toBeVisible();
+    await page.getByRole('button', { name: 'فتح للتعديل' }).click();
+    await expect(page.getByLabel('اسم البند 1.2')).toHaveValue('مخرج جديد');
+    await new Screen(page).expectNoSeriousA11yIssues();
+  });
+
+  test('plan: the dependencies window, typed «1.1FS+2» and «schedule by dependencies» in edit mode', async ({ page }, testInfo) => {
+    const id = await projectOfAdmin(page, `مشروع ${uniqueTag('deps')}`);
+    const items = [{ level: 0, name: 'مرحلة' }, { level: 1, name: 'مخرج أول', start: '2026-12-01', end: '2026-12-05' }, { level: 1, name: 'مخرج ثان', start: '2026-12-02', end: '2026-12-04' }];
+    expect((await page.request.put(`/api/projects/${id}/plan`, { headers: ORIGIN, data: { items } })).ok()).toBe(true);
+    await page.goto(`/projects/${id}/plan`);
+    if (testInfo.project.name === 'mobile') return;
+    await page.getByRole('button', { name: 'تعديل الخطة' }).click();
+
+    await page.getByRole('button', { name: 'اعتماديات' }).nth(1).click();
+    await expect(page.getByRole('dialog').getByText('اعتماديات: مخرج ثان')).toBeVisible();
+    await page.getByRole('dialog').getByRole('button', { name: 'إضافة اعتمادية' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'حفظ' }).click();
+    await expect(page.getByText('اختر النشاط السابق في كل سطر')).toBeVisible();
+    await page.getByRole('dialog').getByLabel('النشاط السابق').click();
+    await page.getByRole('option', { name: '1.1 · مخرج أول' }).click();
+    await page.getByRole('dialog').getByLabel('التأخير بالأيام').fill('2');
+    await page.getByRole('dialog').getByRole('button', { name: 'حفظ' }).click();
+    await expect(page.getByLabel('يعتمد على: البند 1.2')).toHaveValue('1.1FS+2');
+
+    await page.getByLabel('يعتمد على: البند 1.1').fill('1.2');
+    await page.keyboard.press('Tab');
+    await expect(page.getByLabel('يعتمد على: البند 1.1')).toHaveValue('1.2FS');
+    await page.getByRole('tab', { name: 'التواريخ والجدولة' }).click();
+    await page.getByRole('button', { name: 'جدولة حسب الاعتماديات' }).click();
+    await expect(page.getByText('اعتماديات دائرية: لا يمكن الجدولة')).toBeVisible();
+    await page.getByLabel('يعتمد على: البند 1.1').fill('');
+    await page.keyboard.press('Tab');
+    await page.getByRole('button', { name: 'جدولة حسب الاعتماديات' }).click();
+    await expect(page.getByText('جُدوِل 1 نشاطًا حسب الاعتماديات')).toBeVisible();
+    await new Screen(page).expectNoSeriousA11yIssues();
+  });
 });
