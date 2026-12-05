@@ -66,6 +66,28 @@ test.describe('Project payments and contract: the contract and its change reques
     await new Screen(page).expectNoSeriousA11yIssues();
   });
 
+  test('a payment path: the payment is moved to the draft stage, the first step is done and taken back, and the draft preview opens', async ({ page }) => {
+    const id = await projectWithPlan(page);
+    expect((await page.request.put(`/api/projects/${id}/contract`, { headers: ORIGIN, data: { contractNo: 'C-7', signedOn: '2026-11-20', value: 10000, vatPercent: 15, party: 'عميل', ourRole: 'solo' } })).ok()).toBe(true);
+    expect((await page.request.put(`/api/projects/${id}/payments`, { headers: ORIGIN, data: { payments: [{ name: 'دفعة المسار', percent: 100, dueOn: '2099-01-10', deliverableIds: [] }] } })).ok()).toBe(true);
+    await page.goto(`/projects/${id}/payments`);
+    await page.getByRole('tab', { name: 'الدفعات', exact: true }).click();
+    await expect(page.getByText('1. إنجاز المخرجات')).toBeVisible();
+    await page.getByRole('button', { name: 'مسار الدفعة' }).click();
+    const dialog = page.getByRole('dialog', { name: /مسار الفوترة/ });
+    await dialog.getByRole('combobox', { name: 'مرحلة الدفعة الآن' }).click();
+    await page.getByRole('option', { name: 'مسودة الفاتورة' }).click();
+    await expect(dialog.getByText('(نقل يدوي)').first()).toBeVisible();
+    await dialog.getByRole('button', { name: 'اعتماد' }).first().click();
+    await expect(dialog.getByRole('button', { name: 'إعادة الخطوة' })).toBeVisible();
+    await new Screen(page).expectNoSeriousA11yIssues();
+    await dialog.getByRole('button', { name: 'إعادة الخطوة' }).click();
+    await expect(dialog.getByRole('button', { name: 'إعادة الخطوة' })).toHaveCount(0);
+    await dialog.getByRole('button', { name: 'طباعة المسودة' }).click();
+    await expect(page.getByText(/DR-.+-1/)).toBeVisible();
+    await expect(page.getByText('4,000').or(page.getByText('11,500')).first()).toBeVisible();
+  });
+
   test('the welcome tour has a step for the payments tab for someone who holds its key', async ({ page }) => {
     const steps = ((await (await page.request.get('/api/me/tour/general')).json()) as { steps: { key: string }[] }).steps.map((x) => x.key);
     expect(steps).toContain('project-payments');

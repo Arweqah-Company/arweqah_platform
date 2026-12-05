@@ -41,3 +41,52 @@ export class ProjectPaymentDeliverable {
   @JoinColumn({ name: 'deliverable_id', foreignKeyConstraintName: 'FK_project_payment_deliverables_item' })
   deliverable?: unknown;
 }
+
+/** A step of a payment's billing path that was done: who, when, the file of an attaching step, and whether it was moved by hand or skipped. The first stage has no steps; moving it by hand is the pseudo-step `deliv`. */
+@Entity('project_payment_steps')
+export class ProjectPaymentStep {
+  @PrimaryColumn({ name: 'payment_id', type: 'uuid' })
+  paymentId: string;
+
+  @PrimaryColumn({ name: 'step_key', type: 'varchar', length: 20 })
+  stepKey: string;
+
+  @Column({ name: 'done_by', type: 'uuid', nullable: true })
+  doneBy: string | null;
+
+  @Column({ name: 'done_at', type: 'timestamptz' })
+  doneAt: Date;
+
+  @Column({ name: 'file_id', type: 'uuid', nullable: true })
+  fileId: string | null;
+
+  @Column({ name: 'file_name', type: 'varchar', length: 255, nullable: true })
+  fileName: string | null;
+
+  @Column({ type: 'boolean', default: false })
+  manual: boolean;
+
+  @Column({ type: 'boolean', default: false })
+  skipped: boolean;
+
+  @ManyToOne('ProjectPayment', { onDelete: 'CASCADE' })
+  @JoinColumn({ name: 'payment_id', foreignKeyConstraintName: 'FK_project_payment_steps_payment' })
+  payment?: unknown;
+}
+
+/** A request to change an issued invoice draft: the reason, who asked, when. Kept for good. */
+@Entity('project_payment_draft_revisions')
+export class ProjectPaymentDraftRevision extends BaseEntity {
+  @Column({ name: 'payment_id', type: 'uuid' })
+  paymentId: string;
+
+  @Column({ type: 'text' })
+  reason: string;
+
+  @Column({ name: 'requested_by', type: 'uuid', nullable: true })
+  requestedBy: string | null;
+
+  @ManyToOne('ProjectPayment', { onDelete: 'CASCADE' })
+  @JoinColumn({ name: 'payment_id', foreignKeyConstraintName: 'FK_project_payment_draft_revisions_payment' })
+  payment?: unknown;
+}

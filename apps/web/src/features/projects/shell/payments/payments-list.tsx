@@ -1,5 +1,5 @@
 import type { PaymentDto, ProjectPaymentsPageDto } from '@arweqah-platform/shared';
-import { Eye, LayoutGrid, PenLine, Plus, Table2 } from 'lucide-react';
+import { Eye, GitBranch, LayoutGrid, PenLine, Plus, Printer, Table2 } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ExchangeButtons } from '@/shared/data-exchange/exchange-buttons';
@@ -12,6 +12,8 @@ import { useProjectKeys } from '../project-access';
 import { PROJECT_KEYS } from '../project-keys';
 import { usePaymentColumns } from './payments-columns';
 import { PaymentsForecast } from './payments-forecast';
+import { PaymentPathDialog } from './path/payment-path-dialog';
+import { PrintDialog } from './path/print-dialog';
 import { PaymentsFormDialog } from './payments-form-dialog';
 import { filterPayments } from './payments-list-model';
 
@@ -34,6 +36,21 @@ function Details({ payment, onClose }: { payment: PaymentDto; onClose: () => voi
   );
 }
 
+type Open = { kind: 'view'; id: string } | { kind: 'edit' } | { kind: 'path'; id: string } | { kind: 'print'; id: string } | null;
+
+function PaymentRowActions({ payment, projectId, setOpen }: { payment: PaymentDto; projectId: string; setOpen: (o: Open) => void }) {
+  const { t } = useTranslation('projects');
+  const { can } = useProjectKeys(projectId);
+  const printable = can(PROJECT_KEYS.payPrintDraft) || can(PROJECT_KEYS.payPrintInvoice);
+  return (
+    <>
+      {can(PROJECT_KEYS.payPathView) && <RowAction label={t('payments.path.open')} icon={GitBranch} onClick={() => setOpen({ kind: 'path', id: payment.id })} />}
+      {printable && <RowAction label={t('payments.path.printRow')} icon={Printer} onClick={() => setOpen({ kind: 'print', id: payment.id })} />}
+      <RowAction label={t('payments.change.open')} icon={Eye} onClick={() => setOpen({ kind: 'view', id: payment.id })} />
+    </>
+  );
+}
+
 function EditButton({ page, onOpen }: { page: ProjectPaymentsPageDto; onOpen: () => void }) {
   const { t } = useTranslation('projects');
   const has = page.payments.length > 0;
@@ -46,30 +63,44 @@ function TotalWarning({ page }: { page: ProjectPaymentsPageDto }) {
   return <div><Alert tone="info">{t('payments.pay.totalWarn', { n: formatNumber(page.totalPercent) })}</Alert></div>;
 }
 
+const printKeys = (can: (key: string) => boolean) => ({ canDraft: can(PROJECT_KEYS.payPrintDraft), canInvoice: can(PROJECT_KEYS.payPrintInvoice) });
+
+function RecordWindow({ kind, payment, projectId, onClose }: { kind: 'view' | 'path' | 'print'; payment: PaymentDto; projectId: string; onClose: () => void }) {
+  const { can } = useProjectKeys(projectId);
+  if (kind === 'path') return <PaymentPathDialog projectId={projectId} paymentId={payment.id} name={payment.name} onClose={onClose} />;
+  if (kind === 'print') return <PrintDialog projectId={projectId} paymentId={payment.id} {...printKeys(can)} initial={can(PROJECT_KEYS.payPrintInvoice) ? 'invoice' : 'draft'} onClose={onClose} />;
+  return <Details payment={payment} onClose={onClose} />;
+}
+
+function PaymentWindows({ projectId, page, open, onClose }: { projectId: string; page: ProjectPaymentsPageDto; open: Open; onClose: () => void }) {
+  if (open?.kind === 'edit') return <PaymentsFormDialog projectId={projectId} page={page} onClose={onClose} />;
+  const found = open ? page.payments.find((p) => p.id === open.id) : undefined;
+  return open && found ? <RecordWindow kind={open.kind} payment={found} projectId={projectId} onClose={onClose} /> : null;
+}
+
 /** The «Payments» sub-tab: the payments table (search, status filter, table or cards, export), the warning when the shares do not make 100 %, and the collection forecast by month. */
 export function PaymentsList({ projectId, page }: { projectId: string; page: ProjectPaymentsPageDto }) {
   const { t } = useTranslation('projects');
   const { can } = useProjectKeys(projectId);
   const list = useListPage('project-payments');
   const [mode, setMode] = useViewMode<Mode>('project-payments-mode', { modes: ['table', 'cards'], phoneDefault: 'cards' });
-  const [open, setOpen] = useState<{ kind: 'view'; id: string } | { kind: 'edit' } | null>(null);
-  const { columns, exportColumns } = usePaymentColumns();
+  const [open, setOpen] = useState<Open>(null);
+  const { columns, exportColumns } = usePaymentColumns((p) => setOpen({ kind: 'path', id: p.id }));
   const rows = filterPayments(page.payments, { q: list.term, ...list.filters.values });
   const fields: FilterField[] = [{ id: 'status', label: t('payments.pay.status'), type: 'select', options: [{ value: 'late', label: t('payments.pay.late') }, { value: 'ontime', label: t('payments.pay.onTime') }] }];
   const views = [{ id: 'table' as const, label: t('requests.views.table'), icon: Table2 }, { id: 'cards' as const, label: t('requests.views.cards'), icon: LayoutGrid }];
   const editButton = can(PROJECT_KEYS.paysEdit) ? <EditButton page={page} onOpen={() => setOpen({ kind: 'edit' })} /> : undefined;
   const toolbar = <ListToolbar {...list.toolbar({ label: t('payments.pay.searchLabel'), placeholder: t('payments.pay.searchPlaceholder') }, fields, false)} actions={<><ViewSwitch value={mode} onChange={setMode} choices={views} /><ExchangeButtons can={can} permissions={{ export: PROJECT_KEYS.payExport }} exporting={{ columns: exportColumns, filename: 'project-payments', pageRows: rows, total: rows.length, loadAll: async () => rows }} />{editButton}</>} />;
-  const viewed = open?.kind === 'view' ? page.payments.find((p) => p.id === open.id) : undefined;
   return (
     <div className="flex flex-col gap-4">
       {!page.hasContract && <Alert tone="warning">{t('payments.pay.noContract')}</Alert>}
+      {page.contractValue !== null && <p className="text-sm text-muted">{t('payments.path.summary', { value: formatNumber(page.contractValue), collected: formatNumber(page.collected ?? 0) })}</p>}
       <div className="flex flex-col gap-3">
-        <DataTable<PaymentDto> caption={t('payments.pay.section')} title={t('payments.pay.section')} view={mode} toolbar={toolbar} rows={rows} empty={t('payments.pay.empty')} rowKey={(p) => p.id} onRowClick={(p) => setOpen({ kind: 'view', id: p.id })} columns={columns} actions={(p) => <RowAction label={t('payments.change.open')} icon={Eye} onClick={() => setOpen({ kind: 'view', id: p.id })} />} />
+        <DataTable<PaymentDto> caption={t('payments.pay.section')} title={t('payments.pay.section')} view={mode} toolbar={toolbar} rows={rows} empty={t('payments.pay.empty')} rowKey={(p) => p.id} onRowClick={(p) => setOpen({ kind: 'view', id: p.id })} columns={columns} actions={(p) => <PaymentRowActions payment={p} projectId={projectId} setOpen={setOpen} />} />
         <TotalWarning page={page} />
       </div>
       {page.forecast.length > 0 && <PaymentsForecast months={page.forecast} />}
-      {open?.kind === 'edit' && <PaymentsFormDialog projectId={projectId} page={page} onClose={() => setOpen(null)} />}
-      {viewed && <Details payment={viewed} onClose={() => setOpen(null)} />}
+      <PaymentWindows projectId={projectId} page={page} open={open} onClose={() => setOpen(null)} />
     </div>
   );
 }
