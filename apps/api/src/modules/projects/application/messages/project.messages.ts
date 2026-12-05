@@ -31,6 +31,10 @@ export const PROJECT_AUDIT = {
   budgetAdded: 'project.budget_lines_added',
   budgetChanged: 'project.budget_line_changed',
   budgetDeleted: 'project.budget_line_deleted',
+  contractSaved: 'project.contract_saved',
+  changeCreated: 'project.change_created',
+  changeChanged: 'project.change_changed',
+  changeDeleted: 'project.change_deleted',
 } as const;
 
 /** Codes of the project log lines (the settings → project log tab); the web translates each with its params. */
@@ -68,6 +72,12 @@ export const PROJECT_LOG = {
   budgetAdded: 'budget_lines_added',
   budgetChanged: 'budget_line_changed',
   budgetDeleted: 'budget_line_deleted',
+  contractSaved: 'contract_saved',
+  changeCreated: 'change_created',
+  changeSent: 'change_sent',
+  changeApproved: 'change_approved',
+  changeRejected: 'change_rejected',
+  changeDeleted: 'change_deleted',
 } as const;
 
 /** The wording of the due-date notices of a request (in the app, in both languages). `{code}` is «ط-001» and `{title}` the request's title. */

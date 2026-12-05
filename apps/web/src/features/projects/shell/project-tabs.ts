@@ -18,7 +18,7 @@ export const PROJECT_TABS: ProjectTab[] = [
   { id: 'plan', roleKey: 'projects.plan.view', labelKey: 'shell.tab.plan', built: true, permission: CorePermission.ProjectsPlanView },
   { id: 'requests', roleKey: 'projects.requests.view', labelKey: 'shell.tab.requests', built: true, permission: CorePermission.ProjectsRequestsView },
   { id: 'files', roleKey: 'projects.files.view', labelKey: 'shell.tab.files', built: true, permission: CorePermission.ProjectsFilesView },
-  { id: 'payments', labelKey: 'shell.tab.payments', built: false },
+  { id: 'payments', roleKey: 'projects.payments.view', labelKey: 'shell.tab.payments', built: true, permission: CorePermission.ProjectsPaymentsView },
   { id: 'costs', roleKey: 'projects.costs.view', labelKey: 'shell.tab.costs', built: true, permission: CorePermission.ProjectsCostsView },
   { id: 'reports', labelKey: 'shell.tab.reports', built: false },
   { id: 'chat', labelKey: 'shell.tab.chat', built: false },

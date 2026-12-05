@@ -33,6 +33,7 @@ export * from './projects/stakeholders';
 export * from './projects/files';
 export * from './projects/requests';
 export * from './projects/costs';
+export * from './projects/contract';
 export * from './projects/settings';
 export * from './projects/plan';
 export * from './projects/plan-rules';

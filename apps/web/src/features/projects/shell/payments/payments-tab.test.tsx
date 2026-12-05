@@ -1,0 +1,77 @@
+import { projectKeyOf } from '@arweqah-platform/shared';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { http, HttpResponse } from 'msw';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { filterChanges, signed } from './payments-model';
+import { sampleChange, samplePage, showPaymentsTab } from './payments-fixtures';
+
+beforeEach(() => window.localStorage.clear());
+const key = (action: string) => projectKeyOf('payments', action);
+const ALL = [key('view'), key('view_contract'), key('view_amounts'), key('add_contract'), key('edit_contract'), key('chg_view'), key('chg_create'), key('chg_send'), key('chg_approve'), key('chg_reject'), key('chg_delete'), key('export')];
+
+describe('The payments and contract tab (FR-271)', () => {
+  it('shows the four figures, the contract card and the change request with its number, and the new button for a role that holds the key', async () => {
+    showPaymentsTab(samplePage(), ALL);
+    expect(await screen.findByText('Extra workshop')).toBeInTheDocument();
+    for (const label of ['قيمة العقد (قبل الضريبة)', 'التغييرات المعتمدة', 'القيمة الحالية', 'نهاية العقد']) expect(screen.getAllByText(label).length).toBeGreaterThan(0);
+    expect(screen.getByText('C-1')).toBeInTheDocument();
+    expect(screen.getByText('ت-001')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /طلب تغيير جديد/ })).toBeInTheDocument();
+  });
+
+  it('a project without a contract says so, offers adding it and hides the change requests', async () => {
+    showPaymentsTab(samplePage([], { contract: null, currentValue: null, approvedImpact: null }), ALL);
+    expect(await screen.findByText('لم يُضف عقد لهذا المشروع بعد.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'إضافة العقد' })).toBeInTheDocument();
+    expect(screen.queryByText('طلبات التغيير')).not.toBeInTheDocument();
+  });
+
+  it('hides the row actions and the new button from a role without their keys', async () => {
+    showPaymentsTab(samplePage(), [key('view'), key('view_contract'), key('chg_view')]);
+    await screen.findByText('Extra workshop');
+    expect(screen.queryByRole('button', { name: /طلب تغيير جديد/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'إرسال للاعتماد' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'حذف' })).not.toBeInTheDocument();
+  });
+
+  it('sending a draft from its row posts to /send; a sent one offers approve and reject only', async () => {
+    const calls: string[] = [];
+    showPaymentsTab(samplePage([sampleChange(), sampleChange({ id: 'c2', seq: 2, title: 'Second', status: 'sent' })]), ALL, http.post('*/api/projects/p1/changes/:id/:act', ({ params }) => { calls.push(`${params.id}/${params.act}`); return new HttpResponse(null, { status: 204 }); }));
+    await screen.findByText('Extra workshop');
+    expect(screen.getAllByRole('button', { name: 'اعتماد' })).toHaveLength(1);
+    fireEvent.click(screen.getByRole('button', { name: 'إرسال للاعتماد' }));
+    await waitFor(() => expect(calls).toEqual(['c1/send']));
+  });
+
+  it('the new window needs a title and a date, and saves with the deliverables chosen', async () => {
+    const bodies: unknown[] = [];
+    showPaymentsTab(samplePage([]), ALL, http.post('*/api/projects/p1/changes', async ({ request }) => { bodies.push(await request.json()); return new HttpResponse(null, { status: 204 }); }));
+    fireEvent.click(await screen.findByRole('button', { name: /طلب تغيير جديد/ }));
+    const dialog = await screen.findByRole('dialog');
+    const save = within(dialog).getByRole('button', { name: 'حفظ' });
+    expect(save).toBeDisabled();
+    fireEvent.change(within(dialog).getByLabelText(/العنوان/), { target: { value: 'Extra scope' } });
+    fireEvent.change(within(dialog).getByLabelText(/التاريخ/), { target: { value: '2026-12-02' } });
+    fireEvent.change(within(dialog).getByLabelText(/الأثر على القيمة/), { target: { value: '250' } });
+    expect(save).toBeEnabled();
+    fireEvent.click(save);
+    await waitFor(() => expect(bodies).toEqual([expect.objectContaining({ title: 'Extra scope', requestedOn: '2026-12-02', valueImpact: 250, send: false })]));
+  });
+
+  it('a click on the row opens the details', async () => {
+    showPaymentsTab(samplePage(), ALL);
+    fireEvent.click(await screen.findByText('Extra workshop'));
+    expect(await screen.findByRole('dialog')).toHaveTextContent('Small');
+  });
+});
+
+describe('The change request helpers', () => {
+  it('signs a number and filters by status, category and text', () => {
+    const f = (n: number) => String(n);
+    expect([signed(5, f), signed(-5, f), signed(0, f), signed(null, f)]).toEqual(['+5', '−5', '0', '—']);
+    const rows = [sampleChange(), sampleChange({ id: 'c2', seq: 2, title: 'Other', status: 'sent', category: 'non_commercial' })];
+    expect(filterChanges(rows, { status: 'sent' }).map((c) => c.id)).toEqual(['c2']);
+    expect(filterChanges(rows, { category: 'commercial' }).map((c) => c.id)).toEqual(['c1']);
+    expect(filterChanges(rows, { q: 'workshop' }).map((c) => c.id)).toEqual(['c1']);
+  });
+});

@@ -245,3 +245,31 @@ export class ProjectBudgetInPlanError extends BusinessRuleError {
     super('A deliverable with budget lines cannot be removed from the plan; delete its lines first');
   }
 }
+
+export class ProjectChangeStateError extends BusinessRuleError {
+  override readonly code = 'PROJECT_CHANGE_STATE';
+  constructor(status: string) {
+    super('This change request cannot be done in its current status', { status });
+  }
+}
+
+export class ProjectChangeDeliverableError extends BusinessRuleError {
+  override readonly code = 'PROJECT_CHANGE_DELIVERABLE';
+  constructor() {
+    super('A change request touches deliverables of the project plan (the level under a stage)');
+  }
+}
+
+export class ProjectContractExistsError extends ConflictError {
+  override readonly code = 'PROJECT_CONTRACT_EXISTS';
+  constructor() {
+    super('The project already has a contract');
+  }
+}
+
+export class ProjectNoContractError extends BusinessRuleError {
+  override readonly code = 'PROJECT_NO_CONTRACT';
+  constructor() {
+    super('The project has no contract yet');
+  }
+}

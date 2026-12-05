@@ -50,6 +50,7 @@ export const TOUR_STEPS = [
   { key: 'projects', tour: 'general', permission: CorePermission.ProjectsView, page: 'projects' },
   { key: 'project-page', tour: 'general', permission: CorePermission.ProjectsOverviewView, page: 'projects' },
   { key: 'project-plan', tour: 'general', permission: CorePermission.ProjectsPlanView, page: 'projects' },
+  { key: 'project-payments', tour: 'general', permission: CorePermission.ProjectsPaymentsView, page: 'projects' },
   { key: 'project-costs', tour: 'general', permission: CorePermission.ProjectsCostsView, page: 'projects' },
   { key: 'project-requests', tour: 'general', permission: CorePermission.ProjectsRequestsView, page: 'projects' },
   { key: 'portfolios', tour: 'general', permission: CorePermission.PortfoliosView, page: 'portfolios' },

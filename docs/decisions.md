@@ -2,6 +2,16 @@
 
 Short records of choices that are not obvious from the code. Newest first.
 
+## 2026-12-05 — Phase 2, release 4 (b): payments and contract, stage b-1 (FR-271)
+
+| # | Decision | Why | Revisit when |
+|---|---|---|---|
+| 671 | **A change request is its own record** (`project_change_requests`, number `ت-NNN` per project under an advisory lock, never reused) with the plan deliverables it touches in `project_change_request_deliverables` (only level-1 plan items). | The effect on value and duration is audited per request, and the approved ones feed the contract figures. | — |
+| 672 | **Status machine:** draft → sent → approved / rejected; only a draft is edited, sent or deleted; only a sent one is approved or rejected (`CHANGE_ALLOWS` in `domain/rules/contract-figures.ts`). Each step has its team key (`chg_create`, `chg_send`, `chg_approve`, `chg_reject`, `chg_delete`). | Every button its own key; the rule lives in the domain, not the screen. | The client approves from the owner portal (stage b-4). |
+| 673 | **Contract value is locked once the contract exists** (the save answers 422 when it differs); it moves only through approved change requests: current value = contract value + approved value impacts. | Keeps the signed number intact and the changes traceable. | — |
+| 674 | **Amounts need `view_amounts`:** without it the API sends `null` for the contract value, tax rate, approved impact, current value and every change's value impact, and the tab shows «—». | A role may follow the tab without seeing the money. | — |
+| 675 | **Categories are `commercial` / `non_commercial`** (the artifact's two kinds). | Matches the owner's description. | — |
+
 ## 2026-12-05 — Phase 2, release 4 (a): costs and spending, budget lines (FR-270)
 
 | # | Decision | Why | Revisit when |

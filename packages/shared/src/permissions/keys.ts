@@ -335,6 +335,7 @@ export const CorePermission = {
   ProjectsPlanView: 'projects.plan.view',
   ProjectsRequestsView: 'projects.requests.view',
   ProjectsCostsView: 'projects.costs.view',
+  ProjectsPaymentsView: 'projects.payments.view',
   PortfoliosView: 'portfolios.view',
   PortfoliosDetails: 'portfolios.details',
   PortfoliosStats: 'portfolios.stats',

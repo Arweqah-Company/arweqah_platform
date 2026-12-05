@@ -155,3 +155,23 @@ Every morning (06:00, Riyadh time) an open request tells, in the app, the person
 **By deliverable:** the third view of the budget: a compact list of deliverables (search, lines, budget, spent, a spending bar and an «Over» mark) and the chosen deliverable in full (four cards, the budget by group, its lines with their stages, edit, delete and «+ Lines»); a deliverable's name in the table opens it.
 
 **Spending items:** cards (lines, budget, spent with its percentage, the biggest) and a table gathered from the catalog by a level switch (by stamp, group or item) with each node's share of the budget, a spending bar and its stages. **By month:** planned, due and spent per month of the expected dates.
+
+### Payments and contract
+
+**Who sees it:** anyone whose role in the project holds «Payments and contract» (`projects.payments.view`). The contract card and the four figures need «View the contract» (`view_contract`); the money in them (contract value, tax rate, approved changes, current value and each change's value) needs «View amounts» (`view_amounts`), otherwise it shows «—». The change requests need `chg_view`.
+
+**The four figures:** contract value before tax, approved changes (the sum of the value effects of the approved change requests), the current value (contract + approved changes) and the end of the contract.
+
+**The contract card:** number, signing date, duration in months, the owner party, the contracting party, our role and the tax rate. «Add the contract» (`add_contract`) and «Edit the contract» (`edit_contract`) open the same fields as the project form. Once the contract exists its **value is locked**: it changes only through an approved change request.
+
+**Change requests:** a table or cards with search, status and category filters and export (`export`). «+ New change request» (`chg_create`) asks for the title, category (commercial / non-commercial), date, the effect on the value before tax (plus or minus), the effect on the days, the affected deliverables of the plan, the impact assessment and the description. A request is saved as a draft or sent for approval at once.
+
+| Action | Key | When |
+|---|---|---|
+| New or edit | `chg_create` | a draft only |
+| Send for approval | `chg_send` | a draft |
+| Approve | `chg_approve` | a sent request |
+| Reject | `chg_reject` | a sent request |
+| Delete | `chg_delete` | a draft only |
+
+A click on the row opens its details. A project without a contract shows «Not added» and the add button, and no change requests.

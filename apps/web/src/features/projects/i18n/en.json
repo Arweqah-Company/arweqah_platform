@@ -85,6 +85,10 @@
     "project-costs": {
       "title": "Costs and spending",
       "body": "The budget on the plan's deliverables from the expense catalog, each line's stage, the spending statistics and the months table."
+    },
+    "project-payments": {
+      "title": "Payments and contract",
+      "body": "The contract of the project with its value, the approved changes and the current value, and the change requests that move them: a draft is sent for approval, then approved or rejected. What you see depends on your role in the project team."
     }
   },
   "codeShort": "Code",
@@ -1208,6 +1212,70 @@
     },
     "views": {
       "deliverable": "By deliverable"
+    }
+  },
+  "payments": {
+    "contract": "Contract",
+    "notAdded": "Not added",
+    "noContract": "No contract has been added to this project yet.",
+    "addContract": "Add the contract",
+    "editContract": "Edit the contract",
+    "contractSaved": "Contract saved.",
+    "duration": "Duration",
+    "months": "{{n}} months",
+    "owner": "Owner party",
+    "card": {
+      "value": "Contract value (before tax)",
+      "approved": "Approved changes",
+      "current": "Current value",
+      "end": "Contract end"
+    },
+    "change": {
+      "section": "Change requests",
+      "new": "New change request",
+      "newTitle": "New change request",
+      "editTitle": "Edit the change request",
+      "open": "View",
+      "close": "Close",
+      "number": "No.",
+      "title": "Title",
+      "category": "Category",
+      "categoryHint": "What the change is about.",
+      "date": "Date",
+      "value": "Value impact (before tax)",
+      "valueHint": "Positive raises the contract, negative lowers it.",
+      "duration": "Duration impact (days)",
+      "affected": "Affected deliverables",
+      "deliverables": "Affected deliverables",
+      "deliverablesHint": "The deliverables of the plan this change touches.",
+      "assessment": "Impact assessment",
+      "description": "Description",
+      "status": "Status",
+      "createdBy": "Created by",
+      "decidedAt": "Decided on",
+      "categoryOf": {
+        "commercial": "Commercial",
+        "non_commercial": "Non-commercial"
+      },
+      "statusOf": {
+        "draft": "Draft",
+        "sent": "Sent for approval",
+        "approved": "Approved",
+        "rejected": "Rejected"
+      },
+      "send": "Send for approval",
+      "approve": "Approve",
+      "reject": "Reject",
+      "sent": "Sent for approval.",
+      "saved": "Saved.",
+      "approved": "Approved.",
+      "rejected": "Rejected.",
+      "deleted": "Deleted.",
+      "deleteTitle": "Delete the change request",
+      "deleteBody": "«{{title}}» will be deleted. A draft only can be deleted.",
+      "empty": "No change requests match.",
+      "searchLabel": "Search the change requests",
+      "searchPlaceholder": "Search by number, title or description"
     }
   }
 }

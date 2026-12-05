@@ -1,4 +1,4 @@
-import type { CostLevel, CostLevelRowDto, CostMonthRowDto, ProjectCostsDto, ProjectRequestMessageDto, ProjectRequestDto, BaselineActionInput, PlanDraftDto, SavePlanInput, PlanDto, DeletedItemDto, InvoiceSettingsDto, ProjectSettingsInput, ProjectFilesDto, StakeholderDto, StakeholderInput, StakeholderPasswordDto, MoveStageResultDto, ProjectStagesDto, SkipItemInput, UpsertStageListInput, AddMemberInput, EditMemberInput, PortfolioPersonDto, ProjectAccessDto, ProjectActivityDto, ProjectDto, ProjectOptionsDto, ProjectTeamDto, UpsertProjectInput } from '@arweqah-platform/shared';
+import type { ProjectContractPageDto, CostLevel, CostLevelRowDto, CostMonthRowDto, ProjectCostsDto, ProjectRequestMessageDto, ProjectRequestDto, BaselineActionInput, PlanDraftDto, SavePlanInput, PlanDto, DeletedItemDto, InvoiceSettingsDto, ProjectSettingsInput, ProjectFilesDto, StakeholderDto, StakeholderInput, StakeholderPasswordDto, MoveStageResultDto, ProjectStagesDto, SkipItemInput, UpsertStageListInput, AddMemberInput, EditMemberInput, PortfolioPersonDto, ProjectAccessDto, ProjectActivityDto, ProjectDto, ProjectOptionsDto, ProjectTeamDto, UpsertProjectInput } from '@arweqah-platform/shared';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '@/core/api/api-client';
 
@@ -213,6 +213,21 @@ export function useCostCall(projectId: string) {
       return method === 'delete' ? apiClient.delete(url) : method === 'put' ? apiClient.put<unknown>(url, body) : apiClient.post<unknown>(url, body);
     },
     onSuccess: () => Promise.all([client.invalidateQueries({ queryKey: ['projects', 'costs', projectId] }), client.invalidateQueries({ queryKey: ['projects', 'activity', projectId] }), client.invalidateQueries({ queryKey: ['expense-items'] })]),
+  });
+}
+
+/** The contract tab's data: the contract, its figures and the change requests. */
+export const useProjectContract = (projectId: string) => useQuery({ queryKey: ['projects', 'contract', projectId], queryFn: () => apiClient.get<ProjectContractPageDto>(`/projects/${projectId}/contract`) });
+
+/** One write on the contract or its change requests; the contract page, the projects list and the project log are read again. */
+export function useContractCall(projectId: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ path, method, body }: { path: string; method: 'post' | 'put' | 'delete'; body?: unknown }) => {
+      const url = `/projects/${projectId}${path}`;
+      return method === 'delete' ? apiClient.delete(url) : method === 'put' ? apiClient.put<unknown>(url, body) : apiClient.post<unknown>(url, body);
+    },
+    onSuccess: () => Promise.all([client.invalidateQueries({ queryKey: ['projects', 'contract', projectId] }), client.invalidateQueries({ queryKey: ['projects', 'activity', projectId] }), client.invalidateQueries({ queryKey: ['projects'] })]),
   });
 }
 

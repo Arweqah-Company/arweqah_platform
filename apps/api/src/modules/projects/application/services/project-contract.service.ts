@@ -1,0 +1,95 @@
+import { Injectable } from '@nestjs/common';
+import { projectKeyOf, type ChangeRequestDto, type ProjectContractPageDto, type SaveContractInput } from '@arweqah-platform/shared';
+import { TransactionRunner } from '../../../../common/application/transaction-runner';
+import { NotFoundError } from '../../../../common/domain/domain-error';
+import { PeopleLookupService } from '../../../../core/access/application/people-lookup.service';
+import { ClientsService } from '../../../clients/application/services/clients.service';
+import { ProjectChangeRepository } from '../../domain/contracts/project-change.repository';
+import { ProjectContractRepository } from '../../domain/contracts/project-contract.repository';
+import { ProjectPlanRepository } from '../../domain/contracts/project-plan.repository';
+import { ProjectRepository } from '../../domain/contracts/project.repository';
+import { ProjectContractValueLockedError } from '../../domain/errors/project.errors';
+import { approvedImpact, monthsBetween } from '../../domain/rules/contract-figures';
+import { planCodes } from '../../domain/rules/deliverable-codes';
+import type { ChangeView } from '../../domain/types/project-change.types';
+import { PROJECT_AUDIT, PROJECT_LOG } from '../messages/project.messages';
+import { ProjectAccessService } from './project-access.service';
+import { ProjectActivityService } from './project-activity.service';
+import { ProjectAuditService } from './project-audit.service';
+
+const key = (action: string) => projectKeyOf('payments', action);
+export const CONTRACT_KEY = { view: key('view_contract'), amounts: key('view_amounts'), add: key('add_contract'), edit: key('edit_contract'), changes: key('chg_view') };
+const round = (n: number) => Math.round(n * 100) / 100;
+
+type Mine = NonNullable<ProjectContractPageDto['contract']> | null;
+
+/** The contract and its figures; the amounts are left out (null) for a person without the amounts key. */
+function figuresOf({ mine, approved, amounts }: { mine: Mine; approved: number; amounts: boolean }): Pick<ProjectContractPageDto, 'contract' | 'approvedImpact' | 'currentValue'> {
+  return {
+    contract: mine ? { ...mine, value: amounts ? mine.value : null, vatPercent: amounts ? mine.vatPercent : null } : null,
+    approvedImpact: amounts ? approved : null,
+    currentValue: amounts && mine && mine.value !== null ? round(mine.value + approved) : null,
+  };
+}
+
+/** What the plan deliverables are called, for the change requests that touch them. */
+export async function describeChanges(deps: { plan: ProjectPlanRepository; people: PeopleLookupService }, projectId: string, changes: ChangeView[], amounts: boolean): Promise<ChangeRequestDto[]> {
+  const { plan, people } = deps;
+  const items = await plan.list(projectId);
+  const codes = planCodes(items);
+  const byId = new Map(items.map((i) => [i.id, i]));
+  const who = await people.describe(changes.flatMap((c) => (c.createdBy ? [c.createdBy] : [])));
+  return changes.map((c) => ({ id: c.id, seq: c.seq, title: c.title, category: c.category, requestedOn: c.requestedOn, valueImpact: amounts ? c.valueImpact : null, durationImpact: c.durationImpact, assessment: c.assessment, description: c.description, status: c.status, deliverables: c.deliverableIds.flatMap((id) => (byId.has(id) ? [{ id, code: codes.get(id) ?? '', name: (byId.get(id) as { name: string }).name }] : [])), createdBy: c.createdBy && who.get(c.createdBy) ? { userId: c.createdBy, nameAr: (who.get(c.createdBy) as { nameAr: string }).nameAr, nameEn: (who.get(c.createdBy) as { nameEn: string }).nameEn } : null, decidedAt: c.decidedAt ? c.decidedAt.toISOString() : null }));
+}
+
+/** The contract side of the «Payments and contract» tab: the contract card and the figures, adding and editing the contract. Every method starts with `ProjectAccessService.guard`. */
+@Injectable()
+export class ProjectContractService {
+  constructor(
+    private readonly contracts: ProjectContractRepository,
+    private readonly changes: ProjectChangeRepository,
+    private readonly projects: ProjectRepository,
+    private readonly plan: ProjectPlanRepository,
+    private readonly clients: ClientsService,
+    private readonly people: PeopleLookupService,
+    private readonly access: ProjectAccessService,
+    private readonly tx: TransactionRunner,
+    private readonly log: ProjectActivityService,
+    private readonly auditor: ProjectAuditService,
+  ) {}
+
+  async page(projectId: string, actorId: string): Promise<ProjectContractPageDto> {
+    await this.access.guard(projectId, actorId, CONTRACT_KEY.view);
+    const project = await this.projects.find(projectId);
+    if (!project) throw new NotFoundError('Project', projectId);
+    const keys = (await this.access.of(actorId, projectId)).keys;
+    const amounts = keys.includes(CONTRACT_KEY.amounts);
+    const [contract, changes, clients, items] = await Promise.all([this.contracts.byProjects([projectId]), this.changes.list(projectId), this.clients.options(), this.plan.list(projectId)]);
+    const mine = contract.get(projectId) ?? null;
+    const approved = approvedImpact(changes);
+    const codes = planCodes(items);
+    return {
+      ...figuresOf({ mine, approved, amounts }),
+      startDate: project.startDate,
+      endDate: project.endDate,
+      months: monthsBetween(project.startDate, project.endDate),
+      client: clients.find((c) => c.id === project.clientId)?.name ?? null,
+      changes: keys.includes(CONTRACT_KEY.changes) ? await describeChanges({ plan: this.plan, people: this.people }, projectId, changes, amounts) : [],
+      deliverables: items.filter((i) => i.level === 1).map((i) => ({ id: i.id, code: codes.get(i.id) ?? '', name: i.name })),
+    };
+  }
+
+  /** Adds the contract (needs `add_contract`) or edits its details (needs `edit_contract`); the value stays as it is once the contract exists, it changes only by an approved change request. */
+  async save(projectId: string, input: SaveContractInput, actorId: string): Promise<void> {
+    await this.access.guard(projectId, actorId, CONTRACT_KEY.view);
+    const existing = (await this.contracts.byProjects([projectId])).get(projectId);
+    await this.access.assertKey(actorId, projectId, existing ? CONTRACT_KEY.edit : CONTRACT_KEY.add);
+    if (existing && existing.value !== input.value) throw new ProjectContractValueLockedError();
+    await this.tx.run(async (tx) => {
+      await this.contracts.save(projectId, input, tx);
+      await this.log.record({ projectId, actorUserId: actorId, action: PROJECT_LOG.contractSaved, params: { added: existing ? 'no' : 'yes' } }, tx);
+    });
+    this.auditor.emit(actorId, PROJECT_AUDIT.contractSaved, projectId, { added: !existing });
+  }
+}
+
