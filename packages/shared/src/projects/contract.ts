@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { InvoiceSettingsDto } from './settings';
 import { projectContractSchema, type ProjectContractDto } from './schemas';
 
 export const CHANGE_CATEGORIES = ['commercial', 'non_commercial'] as const;
@@ -58,6 +59,8 @@ export interface ProjectContractPageDto {
   months: number | null;
   client: string | null;
   changes: ChangeRequestDto[];
+  /** The project's billing path (the order of the five stages and its periods), shown on the contract tab. */
+  billing: InvoiceSettingsDto;
   /** The plan's deliverables a change request can touch. */
   deliverables: { id: string; code: string; name: string }[];
 }

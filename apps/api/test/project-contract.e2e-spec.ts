@@ -1,11 +1,10 @@
 import type { PlanDto, ProjectContractPageDto } from '@arweqah-platform/shared';
 import { describe, expect, it } from 'vitest';
+import { CONTRACT, PLAN } from './helpers/project-contract-fixtures';
 import { UNKNOWN } from './helpers/project-request-fixtures';
 import { projectWorld } from './helpers/project-world';
 import { useTestApp } from './setup/test-app';
 
-const PLAN = { items: [{ level: 0, name: 'مرحلة' }, { level: 1, name: 'مخرج أول' }, { level: 2, name: 'نشاط' }, { level: 3, name: 'ورقة', start: '2026-12-06', end: '2026-12-10' }] };
-const CONTRACT = { contractNo: 'C-2026-001', signedOn: '2026-11-20', value: 100_000, vatPercent: 15, party: 'شركة العميل', ourRole: 'solo' };
 const change = (over: Record<string, unknown> = {}) => ({ title: 'زيادة الكمية', category: 'commercial', requestedOn: '2026-12-01', valueImpact: 10_000, durationImpact: 5, ...over });
 
 describe('Project contract and change requests (FR-271)', () => {
@@ -23,7 +22,7 @@ describe('Project contract and change requests (FR-271)', () => {
     const { read } = await setup();
     const page = await read();
     expect(page.contract).toMatchObject({ contractNo: 'C-2026-001', value: 100_000, vatPercent: 15, party: 'شركة العميل', ourRole: 'solo' });
-    expect(page).toMatchObject({ approvedImpact: 0, currentValue: 100_000, changes: [] });
+    expect(page).toMatchObject({ approvedImpact: 0, currentValue: 100_000, changes: [], billing: { issueDays: 3, certAlertDays: 30 } });
     expect(page.deliverables.map((d) => [d.code, d.name])).toEqual([['1.1', 'مخرج أول']]);
   });
 
@@ -53,13 +52,14 @@ describe('Project contract and change requests (FR-271)', () => {
 
   it('FR-271: only a draft is edited or deleted; numbers stay unique when requests are made together', async () => {
     const { agent, base, read } = await setup();
-    const ids = await Promise.all([1, 2, 3].map(async () => (await agent.post(`${base}/changes`).send(change()).expect(201)).body.id as string));
-    expect((await read()).changes.map((c) => c.seq).sort()).toEqual([1, 2, 3]);
-    await agent.put(`${base}/changes/${ids[0]}`).send(change({ title: 'عنوان معدل', send: true })).expect(204);
-    await agent.put(`${base}/changes/${ids[0]}`).send(change()).expect(422);
-    await agent.delete(`${base}/changes/${ids[0]}`).expect(422);
-    await agent.delete(`${base}/changes/${ids[1]}`).expect(204);
-    await agent.delete(`${base}/changes/${ids[1]}`).expect(404);
+    await Promise.all([1, 2, 3].map(async () => agent.post(`${base}/changes`).send(change()).expect(201)));
+    const byNumber = Object.fromEntries((await read()).changes.map((c) => [c.seq, c.id])) as Record<number, string>;
+    expect(Object.keys(byNumber).map(Number).sort()).toEqual([1, 2, 3]);
+    await agent.put(`${base}/changes/${byNumber[1]}`).send(change({ title: 'عنوان معدل', send: true })).expect(204);
+    await agent.put(`${base}/changes/${byNumber[1]}`).send(change()).expect(422);
+    await agent.delete(`${base}/changes/${byNumber[1]}`).expect(422);
+    await agent.delete(`${base}/changes/${byNumber[2]}`).expect(204);
+    await agent.delete(`${base}/changes/${byNumber[2]}`).expect(404);
     await agent.post(`${base}/changes`).send(change()).expect(201);
     expect((await read()).changes.map((c) => c.seq).sort()).toEqual([1, 3, 4]);
   });

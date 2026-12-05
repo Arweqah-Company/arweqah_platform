@@ -1226,9 +1226,10 @@
     "owner": "Owner party",
     "card": {
       "value": "Contract value (before tax)",
-      "approved": "Approved changes",
+      "approved": "Approved change requests",
       "current": "Current value",
-      "end": "Contract end"
+      "end": "Contract end",
+      "currentHint": "Contract + approved changes"
     },
     "change": {
       "section": "Change requests",
@@ -1276,6 +1277,46 @@
       "empty": "No change requests match.",
       "searchLabel": "Search the change requests",
       "searchPlaceholder": "Search by number, title or description"
+    },
+    "pay": {
+      "tab": "Payments",
+      "section": "Payments",
+      "name": "Payment",
+      "percent": "Share of the contract %",
+      "amount": "Amount before tax",
+      "due": "Due date",
+      "deliverables": "Deliverables",
+      "status": "Status",
+      "late": "Collection late",
+      "onTime": "On time",
+      "add": "Payment",
+      "add2": "Add the payments",
+      "edit": "Edit the payments",
+      "remove": "Delete the payment",
+      "addTitle": "Add the payments",
+      "editTitle": "Edit the payments",
+      "formHint": "Add every payment once in one form. After saving, «Edit the payments» deletes one or adds more if the plan changes.",
+      "sum": "{{n}} payments · sum of the shares",
+      "need100": "100% required",
+      "save": "Save the payments",
+      "saved": "Payments saved.",
+      "noContract": "No contract yet, so the amounts are zero. Add the contract from the «Contract» tab to calculate them from its value.",
+      "totalWarn": "The shares add up to {{n}}%. They should equal 100% of the contract value.",
+      "empty": "No payments match.",
+      "searchLabel": "Search the payments",
+      "searchPlaceholder": "Search by name or deliverable code"
+    },
+    "forecast": {
+      "title": "Collection forecast by month",
+      "planned": "Planned",
+      "expected": "Expected",
+      "note": "A late payment moves to a later month in «Expected»: two months after its due month."
+    },
+    "billing": {
+      "title": "Billing path",
+      "from": "In force from {{date}}",
+      "set": "Set it from the settings",
+      "note": "Five fixed stages whose order is set once from the project settings. Every payment walks them with their steps. Issue the invoice within {{days}} working days · certificate alert after {{alert}} days."
     }
   }
 }

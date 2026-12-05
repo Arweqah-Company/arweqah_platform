@@ -18,7 +18,7 @@ function Facts({ page }: { page: ProjectContractPageDto }) {
     [t('ourRole'), t(`ourRoleOf.${c.ourRole}`)],
     [t('vatPercent'), c.vatPercent === null ? '—' : `${c.vatPercent}%`],
   ];
-  return <dl className="mt-3 grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-4">{rows.map(([label, value]) => <div key={label}><dt className="text-xs text-muted">{label}</dt><dd className="font-medium" dir="auto">{value}</dd></div>)}</dl>;
+  return <dl className="grid gap-3 sm:col-span-2 text-sm sm:grid-cols-2 lg:grid-cols-4">{rows.map(([label, value]) => <div key={label}><dt className="text-xs text-muted">{label}</dt><dd className="font-medium" dir="auto">{value}</dd></div>)}</dl>;
 }
 
 /** The contract card: its number, signing date, duration, the owner party, the contracting party, our role and the tax rate; or «no contract yet» with the add button. */
@@ -30,7 +30,7 @@ export function ContractCard({ page, canAdd, canEdit, onOpen }: { page: ProjectC
   ) : null;
   return (
     <SectionCard id="project-contract-card" title={t('payments.contract')} action={<span className="flex items-center gap-2">{!exists && <Badge tone="warning">{t('payments.notAdded')}</Badge>}{button}</span>}>
-      {exists ? <Facts page={page} /> : <p className="mt-3 text-sm text-muted">{t('payments.noContract')}</p>}
+      {exists ? <Facts page={page} /> : <p className="text-sm text-muted sm:col-span-2">{t('payments.noContract')}</p>}
     </SectionCard>
   );
 }

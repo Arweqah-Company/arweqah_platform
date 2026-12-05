@@ -93,7 +93,7 @@ export function ChangesTable({ projectId, page }: { projectId: string; page: Pro
   const toolbar = <ListToolbar {...list.toolbar({ label: t('payments.change.searchLabel'), placeholder: t('payments.change.searchPlaceholder') }, fields, false)} actions={<><ViewSwitch value={mode} onChange={setMode} choices={views} /><ExchangeButtons can={can} permissions={{ export: PROJECT_KEYS.payExport }} exporting={{ columns: exportColumns, filename: 'project-changes', pageRows: rows, total: rows.length, loadAll: async () => rows }} /></>} />;
   return (
     <SectionCard id="project-changes" title={t('payments.change.section')} action={can(PROJECT_KEYS.chgCreate) && page.contract ? <Button size="sm" data-tour="project-payments-new-change" onClick={() => setOpen({ kind: 'new' })}><Plus className="size-4" aria-hidden />{t('payments.change.new')}</Button> : undefined}>
-      <div className="mt-3">
+      <div className="sm:col-span-2">
         <DataTable<ChangeRequestDto> caption={t('payments.change.section')} view={mode} toolbar={toolbar} rows={rows} empty={t('payments.change.empty')} rowKey={(c) => c.id} onRowClick={(c) => setOpen({ kind: 'view', id: c.id })} columns={columns} actions={(c) => <RowActions projectId={projectId} change={c} setOpen={setOpen} />} />
       </div>
       <Windows projectId={projectId} page={page} open={open} onClose={() => setOpen(null)} />

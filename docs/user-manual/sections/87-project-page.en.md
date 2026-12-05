@@ -175,3 +175,7 @@ Every morning (06:00, Riyadh time) an open request tells, in the app, the person
 | Delete | `chg_delete` | a draft only |
 
 A click on the row opens its details. A project without a contract shows «Not added» and the add button, and no change requests.
+
+**Payments tab** (`view_pays`): the contract's payments with name, share, amount before tax, deliverables, due date and status («On time» or «Collection late» once the due date has passed), with search, a status filter, table or cards and export (`export`). «Add the payments» / «Edit the payments» (`pays_edit`) opens one form for every payment (name, share of the contract %, due date, deliverables): add, delete or change them and save together; the sum of the shares is shown and should be 100 % (a warning, not a block). Under the table the **collection forecast by month** shows the planned amount (by due month) and the expected one (a late payment moves two months on). Without a contract the amounts are zero and a note says to add it. Amounts need `view_amounts`.
+
+**Billing path card** on the contract tab: the five stages in the order set for this project and its periods; «Set it from the settings» (needs `psettings.invoice_path`) opens the settings tab.

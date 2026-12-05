@@ -273,3 +273,17 @@ export class ProjectNoContractError extends BusinessRuleError {
     super('The project has no contract yet');
   }
 }
+
+export class ProjectPaymentDeliverableError extends BusinessRuleError {
+  override readonly code = 'PROJECT_PAYMENT_DELIVERABLE';
+  constructor() {
+    super('A payment is tied to deliverables of the project plan (the level under a stage)');
+  }
+}
+
+export class ProjectPaymentUnknownError extends BusinessRuleError {
+  override readonly code = 'PROJECT_PAYMENT_UNKNOWN';
+  constructor() {
+    super('A payment in the list does not belong to this project');
+  }
+}

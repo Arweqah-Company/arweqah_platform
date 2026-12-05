@@ -3,17 +3,17 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { filterChanges, signed } from './payments-model';
-import { sampleChange, samplePage, showPaymentsTab } from './payments-fixtures';
+import { sampleChange, samplePage, samplePayment, samplePays, showPaymentsTab } from './payments-fixtures';
 
 beforeEach(() => window.localStorage.clear());
 const key = (action: string) => projectKeyOf('payments', action);
-const ALL = [key('view'), key('view_contract'), key('view_amounts'), key('add_contract'), key('edit_contract'), key('chg_view'), key('chg_create'), key('chg_send'), key('chg_approve'), key('chg_reject'), key('chg_delete'), key('export')];
+const ALL = [key('view'), key('view_contract'), key('view_amounts'), key('add_contract'), key('edit_contract'), key('chg_view'), key('chg_create'), key('chg_send'), key('chg_approve'), key('chg_reject'), key('chg_delete'), key('view_pays'), key('pays_edit'), key('export')];
 
 describe('The payments and contract tab (FR-271)', () => {
   it('shows the four figures, the contract card and the change request with its number, and the new button for a role that holds the key', async () => {
     showPaymentsTab(samplePage(), ALL);
     expect(await screen.findByText('Extra workshop')).toBeInTheDocument();
-    for (const label of ['قيمة العقد (قبل الضريبة)', 'التغييرات المعتمدة', 'القيمة الحالية', 'نهاية العقد']) expect(screen.getAllByText(label).length).toBeGreaterThan(0);
+    for (const label of ['قيمة العقد (قبل الضريبة)', 'طلبات التغيير المعتمدة', 'القيمة الحالية', 'نهاية العقد']) expect(screen.getAllByText(label).length).toBeGreaterThan(0);
     expect(screen.getByText('C-1')).toBeInTheDocument();
     expect(screen.getByText('ت-001')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /طلب تغيير جديد/ })).toBeInTheDocument();
@@ -62,6 +62,42 @@ describe('The payments and contract tab (FR-271)', () => {
     showPaymentsTab(samplePage(), ALL);
     fireEvent.click(await screen.findByText('Extra workshop'));
     expect(await screen.findByRole('dialog')).toHaveTextContent('Small');
+  });
+});
+
+describe('The payments sub-tab (FR-271)', () => {
+  it('lists the payments with amount and status, the forecast, and warns when the shares are not 100', async () => {
+    showPaymentsTab(samplePage(), ALL, http.get('*/api/projects/p1/payments', () => HttpResponse.json(samplePays([samplePayment(), samplePayment({ id: 'y2', name: 'Late one', percent: 30, late: true })]))));
+    fireEvent.click(await screen.findByRole('tab', { name: 'الدفعات' }));
+    expect(await screen.findByText('First payment')).toBeInTheDocument();
+    expect(screen.getByText('التحصيل متأخر')).toBeInTheDocument();
+    expect(screen.getByText(/مجموع النسب 70%/)).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'توقع التحصيل بالشهر' })).toBeInTheDocument();
+  });
+
+  it('the edit form shows the running sum, needs a name and a share, and saves the whole list', async () => {
+    const bodies: unknown[] = [];
+    showPaymentsTab(samplePage(), ALL, http.put('*/api/projects/p1/payments', async ({ request }) => { bodies.push(await request.json()); return new HttpResponse(null, { status: 204 }); }));
+    fireEvent.click(await screen.findByRole('tab', { name: 'الدفعات' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'تعديل الدفعات' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByText('40%')).toBeInTheDocument();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'دفعة' }));
+    const save = within(dialog).getByRole('button', { name: 'حفظ الدفعات' });
+    expect(save).toBeDisabled();
+    const names = within(dialog).getAllByLabelText(/الدفعة \*/);
+    fireEvent.change(names[1]!, { target: { value: 'Second' } });
+    fireEvent.change(within(dialog).getAllByLabelText(/النسبة من العقد/)[1]!, { target: { value: '60' } });
+    expect(within(dialog).getByText('100%', { selector: 'b' })).toBeInTheDocument();
+    fireEvent.click(save);
+    await waitFor(() => expect(bodies).toEqual([{ payments: [expect.objectContaining({ id: 'y1', percent: 40 }), expect.objectContaining({ name: 'Second', percent: 60, dueOn: null })] }]));
+  });
+
+  it('hides the edit button from a role without pays_edit', async () => {
+    showPaymentsTab(samplePage(), [key('view'), key('view_contract'), key('view_pays')]);
+    fireEvent.click(await screen.findByRole('tab', { name: 'الدفعات' }));
+    await screen.findByText('First payment');
+    expect(screen.queryByRole('button', { name: /الدفعات/ })).not.toBeInTheDocument();
   });
 });
 

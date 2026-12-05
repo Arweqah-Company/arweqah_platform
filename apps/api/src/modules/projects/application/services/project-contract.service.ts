@@ -1,10 +1,11 @@
 import { Injectable } from '@nestjs/common';
-import { projectKeyOf, type ChangeRequestDto, type ProjectContractPageDto, type SaveContractInput } from '@arweqah-platform/shared';
+import { DEFAULT_INVOICE_ORDER, projectKeyOf, type ChangeRequestDto, type ProjectContractPageDto, type SaveContractInput } from '@arweqah-platform/shared';
 import { TransactionRunner } from '../../../../common/application/transaction-runner';
 import { NotFoundError } from '../../../../common/domain/domain-error';
 import { PeopleLookupService } from '../../../../core/access/application/people-lookup.service';
 import { ClientsService } from '../../../clients/application/services/clients.service';
 import { ProjectChangeRepository } from '../../domain/contracts/project-change.repository';
+import { ProjectInvoiceSettingsRepository } from '../../domain/contracts/project-invoice-settings.repository';
 import { ProjectContractRepository } from '../../domain/contracts/project-contract.repository';
 import { ProjectPlanRepository } from '../../domain/contracts/project-plan.repository';
 import { ProjectRepository } from '../../domain/contracts/project.repository';
@@ -56,6 +57,7 @@ export class ProjectContractService {
     private readonly tx: TransactionRunner,
     private readonly log: ProjectActivityService,
     private readonly auditor: ProjectAuditService,
+    private readonly invoices: ProjectInvoiceSettingsRepository,
   ) {}
 
   async page(projectId: string, actorId: string): Promise<ProjectContractPageDto> {
@@ -64,7 +66,7 @@ export class ProjectContractService {
     if (!project) throw new NotFoundError('Project', projectId);
     const keys = (await this.access.of(actorId, projectId)).keys;
     const amounts = keys.includes(CONTRACT_KEY.amounts);
-    const [contract, changes, clients, items] = await Promise.all([this.contracts.byProjects([projectId]), this.changes.list(projectId), this.clients.options(), this.plan.list(projectId)]);
+    const [contract, changes, clients, items, billing] = await Promise.all([this.contracts.byProjects([projectId]), this.changes.list(projectId), this.clients.options(), this.plan.list(projectId), this.invoices.find(projectId)]);
     const mine = contract.get(projectId) ?? null;
     const approved = approvedImpact(changes);
     const codes = planCodes(items);
@@ -75,6 +77,7 @@ export class ProjectContractService {
       months: monthsBetween(project.startDate, project.endDate),
       client: clients.find((c) => c.id === project.clientId)?.name ?? null,
       changes: keys.includes(CONTRACT_KEY.changes) ? await describeChanges({ plan: this.plan, people: this.people }, projectId, changes, amounts) : [],
+      billing: billing ?? { stageOrder: DEFAULT_INVOICE_ORDER, effectiveFrom: null, issueDays: 3, certAlertDays: 30 },
       deliverables: items.filter((i) => i.level === 1).map((i) => ({ id: i.id, code: codes.get(i.id) ?? '', name: i.name })),
     };
   }

@@ -1,4 +1,4 @@
-import type { ProjectContractPageDto, CostLevel, CostLevelRowDto, CostMonthRowDto, ProjectCostsDto, ProjectRequestMessageDto, ProjectRequestDto, BaselineActionInput, PlanDraftDto, SavePlanInput, PlanDto, DeletedItemDto, InvoiceSettingsDto, ProjectSettingsInput, ProjectFilesDto, StakeholderDto, StakeholderInput, StakeholderPasswordDto, MoveStageResultDto, ProjectStagesDto, SkipItemInput, UpsertStageListInput, AddMemberInput, EditMemberInput, PortfolioPersonDto, ProjectAccessDto, ProjectActivityDto, ProjectDto, ProjectOptionsDto, ProjectTeamDto, UpsertProjectInput } from '@arweqah-platform/shared';
+import type { ProjectContractPageDto, ProjectPaymentsPageDto, SavePaymentsInput, CostLevel, CostLevelRowDto, CostMonthRowDto, ProjectCostsDto, ProjectRequestMessageDto, ProjectRequestDto, BaselineActionInput, PlanDraftDto, SavePlanInput, PlanDto, DeletedItemDto, InvoiceSettingsDto, ProjectSettingsInput, ProjectFilesDto, StakeholderDto, StakeholderInput, StakeholderPasswordDto, MoveStageResultDto, ProjectStagesDto, SkipItemInput, UpsertStageListInput, AddMemberInput, EditMemberInput, PortfolioPersonDto, ProjectAccessDto, ProjectActivityDto, ProjectDto, ProjectOptionsDto, ProjectTeamDto, UpsertProjectInput } from '@arweqah-platform/shared';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '@/core/api/api-client';
 
@@ -218,6 +218,17 @@ export function useCostCall(projectId: string) {
 
 /** The contract tab's data: the contract, its figures and the change requests. */
 export const useProjectContract = (projectId: string) => useQuery({ queryKey: ['projects', 'contract', projectId], queryFn: () => apiClient.get<ProjectContractPageDto>(`/projects/${projectId}/contract`) });
+
+export const useProjectPayments = (projectId: string) => useQuery({ queryKey: ['projects', 'payments', projectId], queryFn: () => apiClient.get<ProjectPaymentsPageDto>(`/projects/${projectId}/payments`) });
+
+/** Saves the whole list of payments; the payments page and the project log are read again. */
+export function useSavePayments(projectId: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (body: SavePaymentsInput) => apiClient.put<unknown>(`/projects/${projectId}/payments`, body),
+    onSuccess: () => Promise.all([client.invalidateQueries({ queryKey: ['projects', 'payments', projectId] }), client.invalidateQueries({ queryKey: ['projects', 'activity', projectId] })]),
+  });
+}
 
 /** One write on the contract or its change requests; the contract page, the projects list and the project log are read again. */
 export function useContractCall(projectId: string) {

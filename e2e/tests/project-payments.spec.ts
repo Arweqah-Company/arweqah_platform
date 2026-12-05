@@ -44,6 +44,28 @@ test.describe('Project payments and contract: the contract and its change reques
     await expect(page.getByText('+1,000').first()).toBeVisible();
   });
 
+  test('the payments are added in one form, listed with their amounts and the forecast, and the page is accessible', async ({ page }) => {
+    const id = await projectWithPlan(page);
+    expect((await page.request.put(`/api/projects/${id}/contract`, { headers: ORIGIN, data: { contractNo: 'C-9', signedOn: '2026-11-20', value: 10000, vatPercent: 15, party: 'عميل', ourRole: 'solo' } })).ok()).toBe(true);
+    await page.goto(`/projects/${id}/payments`);
+    await page.getByRole('tab', { name: 'الدفعات', exact: true }).click();
+    await page.getByRole('button', { name: 'إضافة الدفعات' }).click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByLabel('الدفعة *').fill('الدفعة الأولى');
+    await dialog.getByLabel('النسبة من العقد % *').fill('40');
+    await dialog.getByLabel('موعد الدفعة').fill('2026-11-10');
+    await dialog.getByRole('button', { name: 'دفعة', exact: true }).click();
+    await dialog.getByLabel('الدفعة *').nth(1).fill('الدفعة الثانية');
+    await dialog.getByLabel('النسبة من العقد % *').nth(1).fill('60');
+    await dialog.getByLabel('موعد الدفعة').nth(1).fill('2027-02-10');
+    await dialog.getByRole('button', { name: 'حفظ الدفعات' }).click();
+    await expect(page.getByText('الدفعة الأولى')).toBeVisible();
+    await expect(page.getByText('4,000').first()).toBeVisible();
+    await expect(page.getByText('التحصيل متأخر').first()).toBeVisible();
+    await expect(page.getByRole('img', { name: 'توقع التحصيل بالشهر' })).toBeVisible();
+    await new Screen(page).expectNoSeriousA11yIssues();
+  });
+
   test('the welcome tour has a step for the payments tab for someone who holds its key', async ({ page }) => {
     const steps = ((await (await page.request.get('/api/me/tour/general')).json()) as { steps: { key: string }[] }).steps.map((x) => x.key);
     expect(steps).toContain('project-payments');

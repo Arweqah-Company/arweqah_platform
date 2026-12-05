@@ -6,7 +6,8 @@ import { join } from 'node:path';
 const dir = join(import.meta.dirname, '..', 'compare-out');
 const out = join(dir, 'side-by-side');
 mkdirSync(out, { recursive: true });
-const stems = readdirSync(dir).filter((f) => f.endsWith('.artifact.png')).map((f) => f.replace('.artifact.png', ''));
+const only = process.argv[2] ? new RegExp(process.argv[2]) : null;
+const stems = readdirSync(dir).filter((f) => f.endsWith('.artifact.png') && (!only || only.test(f))).map((f) => f.replace('.artifact.png', ''));
 const uri = (f) => `data:image/png;base64,${readFileSync(join(dir, f)).toString('base64')}`;
 const browser = await chromium.launch();
 for (const stem of stems) {

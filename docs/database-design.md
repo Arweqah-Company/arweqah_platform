@@ -1805,6 +1805,21 @@ erDiagram
   projects ||--o{ project_change_requests : "change requests"
   project_change_requests ||--o{ project_change_request_deliverables : "touches"
   project_plan_items ||--o{ project_change_request_deliverables : "deliverable"
+  project_payments {
+    uuid id PK
+    uuid project_id FK
+    int position "order in the list"
+    varchar name
+    numeric percent "share of the contract value"
+    date due_on
+  }
+  project_payment_deliverables {
+    uuid payment_id PK, FK
+    uuid deliverable_id PK, FK
+  }
+  projects ||--o{ project_payments : "payments"
+  project_payments ||--o{ project_payment_deliverables : "tied to"
+  project_plan_items ||--o{ project_payment_deliverables : "deliverable"
   project_requests {
     uuid id PK
     uuid project_id FK
@@ -2117,6 +2132,8 @@ erDiagram
 | `project_budget_lines` | A budget line of a project (FR-270): one catalog item (`expense_item_id`) on one deliverable of the plan (`deliverable_id`, unique together), with the planned amount (tax included), the expected date, the beneficiary and the stage (`planned`, `due`, `spent`, `unsettled`, `cancelled`); `spent` is the amount actually spent for the last two. It is also the spending item. A deliverable or catalog item with lines cannot be deleted (RESTRICT). |
 | `project_change_requests` | A change request on the project's contract (FR-271): its number in the project (`seq`, unique with `project_id`, never reused), title, category (`commercial` / `non_commercial`), date, effect on the contract value before tax and on the days, assessment, description and status (`draft`, `sent`, `approved`, `rejected`); approved ones add to the contract's current value. |
 | `project_change_request_deliverables` | The plan deliverables (level-1 items) a change request touches: one row per pair, deleted with the request or with the plan item. |
+| `project_payments` | A payment of the project's contract (FR-271): its place in the list (`position`), name, share of the contract value (`percent`) and due date; its amount is calculated, not stored. |
+| `project_payment_deliverables` | The plan deliverables (level-1 items) a payment is tied to: one row per pair, deleted with the payment or with the plan item. |
 | `project_requests` | A request of a project (FR-267): approval or information, from the team (or, later, the owner party); its `seq` is the number shown as «ط-001» and never repeats, the `step` is an index in the flow of its `origin` and `type` (who holds it comes from the flow), and the due moment, the priority, the share flag, the owner party's rejection flag and the person in charge are kept on it; soft-deleted; three `*_at` marks record which due-date notices were sent (cleared when the due date changes). Its `project_request_actions` are the action log (what, by whom, on which side, when) and its `project_request_files` the attachments (core `files`). |
 | `project_request_messages` | The conversation inside a request (FR-268): a message with its author and side, optionally a reply to another message (`parent_id`); a deleted message keeps its row with no text so its replies stay. Its `project_request_message_files` are the files on it (core `files`) and `project_request_message_likes` one row per person who liked it. |
 | `project_file_entries` | A file or an https link added under a document type of one project (FR-265): the document type's `doc_code`, the `kind`, the stored file (the core `files` table) or the link, the name, who added it; soft-deleted so it can be restored. |

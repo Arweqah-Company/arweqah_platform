@@ -35,6 +35,7 @@ export const PROJECT_AUDIT = {
   changeCreated: 'project.change_created',
   changeChanged: 'project.change_changed',
   changeDeleted: 'project.change_deleted',
+  paymentsSaved: 'project.payments_saved',
 } as const;
 
 /** Codes of the project log lines (the settings → project log tab); the web translates each with its params. */
@@ -78,6 +79,7 @@ export const PROJECT_LOG = {
   changeApproved: 'change_approved',
   changeRejected: 'change_rejected',
   changeDeleted: 'change_deleted',
+  paymentsSaved: 'payments_saved',
 } as const;
 
 /** The wording of the due-date notices of a request (in the app, in both languages). `{code}` is «ط-001» and `{title}` the request's title. */
