@@ -1240,8 +1240,6 @@
       "close": "Close",
       "number": "No.",
       "title": "Title",
-      "category": "Category",
-      "categoryHint": "What the change is about.",
       "date": "Date",
       "value": "Value impact (before tax)",
       "valueHint": "Positive raises the contract, negative lowers it.",
@@ -1254,10 +1252,6 @@
       "status": "Status",
       "createdBy": "Created by",
       "decidedAt": "Decided on",
-      "categoryOf": {
-        "commercial": "Commercial",
-        "non_commercial": "Non-commercial"
-      },
       "statusOf": {
         "draft": "Draft",
         "sent": "Sent for approval",

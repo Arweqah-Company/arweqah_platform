@@ -164,7 +164,7 @@ Every morning (06:00, Riyadh time) an open request tells, in the app, the person
 
 **The contract card:** number, signing date, duration in months, the owner party, the contracting party, our role and the tax rate. «Add the contract» (`add_contract`) and «Edit the contract» (`edit_contract`) open the same fields as the project form. Once the contract exists its **value is locked**: it changes only through an approved change request.
 
-**Change requests:** a table or cards with search, status and category filters and export (`export`). «+ New change request» (`chg_create`) asks for the title, category (commercial / non-commercial), date, the effect on the value before tax (plus or minus), the effect on the days, the affected deliverables of the plan, the impact assessment and the description. A request is saved as a draft or sent for approval at once.
+**Change requests:** a table or cards with search, a status filter and export (`export`). «+ New change request» (`chg_create`) asks for the title, date, the effect on the value before tax (plus or minus), the effect on the days, the affected deliverables of the plan, the impact assessment and the description. A request is saved as a draft or sent for approval at once.
 
 | Action | Key | When |
 |---|---|---|

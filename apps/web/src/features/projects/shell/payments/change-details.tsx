@@ -15,7 +15,6 @@ export function ChangeDetails({ change, onClose }: { change: ChangeRequestDto; o
       onClose={onClose}
       rows={[
         [t('payments.change.status'), <Badge tone={STATUS_TONE[change.status]}>{t(`payments.change.statusOf.${change.status}`)}</Badge>],
-        [t('payments.change.category'), t(`payments.change.categoryOf.${change.category}`)],
         [t('payments.change.date'), <span dir="ltr">{formatDate(change.requestedOn)}</span>],
         [t('payments.change.value'), <span dir="ltr">{signed(change.valueImpact, formatNumber)}</span>],
         [t('payments.change.duration'), <span dir="ltr">{signed(change.durationImpact, formatNumber)}</span>],

@@ -7,10 +7,11 @@ import { formatDate } from '@/shared/lib/format-date';
 import { formatNumber } from '@/shared/lib/format-number';
 import { useListPage } from '@/shared/lib/use-list-page';
 import { useViewMode } from '@/shared/lib/use-view-mode';
-import { Alert, Badge, Button, DataTable, DetailsDialog, ListToolbar, RowAction, SectionCard, ViewSwitch, type FilterField } from '@/shared/ui';
+import { Alert, Badge, Button, DataTable, DetailsDialog, ListToolbar, RowAction, ViewSwitch, type FilterField } from '@/shared/ui';
 import { useProjectKeys } from '../project-access';
 import { PROJECT_KEYS } from '../project-keys';
 import { usePaymentColumns } from './payments-columns';
+import { TableSection } from './table-section';
 import { PaymentsForecast } from './payments-forecast';
 import { PaymentsFormDialog } from './payments-form-dialog';
 import { filterPayments } from './payments-list-model';
@@ -43,7 +44,7 @@ function EditButton({ page, onOpen }: { page: ProjectPaymentsPageDto; onOpen: ()
 function TotalWarning({ page }: { page: ProjectPaymentsPageDto }) {
   const { t } = useTranslation('projects');
   if (page.payments.length === 0 || page.totalPercent === 100) return null;
-  return <div className="sm:col-span-2"><Alert tone="info">{t('payments.pay.totalWarn', { n: formatNumber(page.totalPercent) })}</Alert></div>;
+  return <div><Alert tone="info">{t('payments.pay.totalWarn', { n: formatNumber(page.totalPercent) })}</Alert></div>;
 }
 
 /** The «Payments» sub-tab: the payments table (search, status filter, table or cards, export), the warning when the shares do not make 100 %, and the collection forecast by month. */
@@ -62,12 +63,10 @@ export function PaymentsList({ projectId, page }: { projectId: string; page: Pro
   return (
     <div className="flex flex-col gap-4">
       {!page.hasContract && <Alert tone="warning">{t('payments.pay.noContract')}</Alert>}
-      <SectionCard id="project-payments-list" title={t('payments.pay.section')} action={can(PROJECT_KEYS.paysEdit) ? <EditButton page={page} onOpen={() => setOpen({ kind: 'edit' })} /> : undefined}>
-        <div className="sm:col-span-2">
-          <DataTable<PaymentDto> caption={t('payments.pay.section')} view={mode} toolbar={toolbar} rows={rows} empty={t('payments.pay.empty')} rowKey={(p) => p.id} onRowClick={(p) => setOpen({ kind: 'view', id: p.id })} columns={columns} actions={(p) => <RowAction label={t('payments.change.open')} icon={Eye} onClick={() => setOpen({ kind: 'view', id: p.id })} />} />
-        </div>
+      <TableSection id="project-payments-list" title={t('payments.pay.section')} action={can(PROJECT_KEYS.paysEdit) ? <EditButton page={page} onOpen={() => setOpen({ kind: 'edit' })} /> : undefined}>
+        <DataTable<PaymentDto> caption={t('payments.pay.section')} view={mode} toolbar={toolbar} rows={rows} empty={t('payments.pay.empty')} rowKey={(p) => p.id} onRowClick={(p) => setOpen({ kind: 'view', id: p.id })} columns={columns} actions={(p) => <RowAction label={t('payments.change.open')} icon={Eye} onClick={() => setOpen({ kind: 'view', id: p.id })} />} />
         <TotalWarning page={page} />
-      </SectionCard>
+      </TableSection>
       {page.forecast.length > 0 && <PaymentsForecast months={page.forecast} />}
       {open?.kind === 'edit' && <PaymentsFormDialog projectId={projectId} page={page} onClose={() => setOpen(null)} />}
       {viewed && <Details payment={viewed} onClose={() => setOpen(null)} />}

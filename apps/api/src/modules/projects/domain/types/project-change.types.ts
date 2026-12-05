@@ -1,11 +1,10 @@
-import type { ChangeCategory, ChangeStatus } from '@arweqah-platform/shared';
+import type { ChangeStatus } from '@arweqah-platform/shared';
 
 export interface ChangeView {
   id: string;
   projectId: string;
   seq: number;
   title: string;
-  category: ChangeCategory;
   requestedOn: string;
   valueImpact: number;
   durationImpact: number;
@@ -19,7 +18,6 @@ export interface ChangeView {
 
 export interface ChangeWrite {
   title: string;
-  category: ChangeCategory;
   requestedOn: string;
   valueImpact: number;
   durationImpact: number;

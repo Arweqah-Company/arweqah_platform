@@ -2,8 +2,6 @@ import { z } from 'zod';
 import type { InvoiceSettingsDto } from './settings';
 import { projectContractSchema, type ProjectContractDto } from './schemas';
 
-export const CHANGE_CATEGORIES = ['commercial', 'non_commercial'] as const;
-export type ChangeCategory = (typeof CHANGE_CATEGORIES)[number];
 export const CHANGE_STATUSES = ['draft', 'sent', 'approved', 'rejected'] as const;
 export type ChangeStatus = (typeof CHANGE_STATUSES)[number];
 
@@ -15,7 +13,6 @@ const impact = z.number().min(-999_999_999_999).max(999_999_999_999);
 /** A change request on the contract: its effect on the value (before tax, plus raises and minus cuts) and on the duration, and the plan deliverables it touches. `send` saves it as «sent for approval» instead of a draft. */
 export const createChangeSchema = z.strictObject({
   title: z.string().trim().min(3).max(200),
-  category: z.enum(CHANGE_CATEGORIES).default('commercial'),
   requestedOn: z.iso.date(),
   valueImpact: impact,
   durationImpact: z.number().int().min(-3650).max(3650).default(0),
@@ -36,7 +33,6 @@ export interface ChangeRequestDto {
   id: string;
   seq: number;
   title: string;
-  category: ChangeCategory;
   requestedOn: string;
   /** Null for a person without the amounts key. */
   valueImpact: number | null;

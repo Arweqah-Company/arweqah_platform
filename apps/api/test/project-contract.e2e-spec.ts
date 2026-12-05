@@ -5,7 +5,7 @@ import { UNKNOWN } from './helpers/project-request-fixtures';
 import { projectWorld } from './helpers/project-world';
 import { useTestApp } from './setup/test-app';
 
-const change = (over: Record<string, unknown> = {}) => ({ title: 'زيادة الكمية', category: 'commercial', requestedOn: '2026-12-01', valueImpact: 10_000, durationImpact: 5, ...over });
+const change = (over: Record<string, unknown> = {}) => ({ title: 'زيادة الكمية', requestedOn: '2026-12-01', valueImpact: 10_000, durationImpact: 5, ...over });
 
 describe('Project contract and change requests (FR-271)', () => {
   const t = useTestApp();

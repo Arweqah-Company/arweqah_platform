@@ -43,7 +43,7 @@ async function seed(page: Page, demo: Demo): Promise<string> {
   const idOf = (code: string) => plan.rows.find((r) => r.level === 1 && r.name === byCode.get(code))?.id;
   const ids = (codes: string[]) => codes.flatMap((c) => (idOf(c) ? [idOf(c) as string] : []));
   await post(page, `/api/projects/${id}/contract`, { contractNo: demo.contract.no, signedOn: demo.contract.sign, value: demo.contractValue, vatPercent: demo.vat, party: demo.contract.party, ourRole: 'solo' }, 'put');
-  for (const c of demo.changes) await post(page, `/api/projects/${id}/changes`, { title: c.t, category: 'commercial', requestedOn: c.date, valueImpact: c.val, durationImpact: c.dur, description: c.desc, deliverableIds: ids(c.dl) });
+  for (const c of demo.changes) await post(page, `/api/projects/${id}/changes`, { title: c.t, requestedOn: c.date, valueImpact: c.val, durationImpact: c.dur, description: c.desc, deliverableIds: ids(c.dl) });
   await post(page, `/api/projects/${id}/payments`, { payments: demo.pays.map((p) => ({ name: p.n, percent: p.pc, dueOn: p.date, deliverableIds: ids(p.dl) })) }, 'put');
   const costs = (await (await page.request.get(`/api/projects/${id}/costs`)).json()) as { catalog: { id: string; name: string }[] };
   for (const l of demo.lines) {

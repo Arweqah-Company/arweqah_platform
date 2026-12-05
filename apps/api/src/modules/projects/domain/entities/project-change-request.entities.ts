@@ -14,10 +14,6 @@ export class ProjectChangeRequest extends BaseEntity {
   @Column({ type: 'varchar', length: 200 })
   title: string;
 
-  /** `commercial` or `non_commercial`. */
-  @Column({ type: 'varchar', length: 14, default: 'commercial' })
-  category: string;
-
   @Column({ name: 'requested_on', type: 'date' })
   requestedOn: string;
 

@@ -6,12 +6,11 @@ export const STATUS_TONE: Record<ChangeStatus, 'neutral' | 'info' | 'success' | 
 export interface ChangeFilters {
   q?: string;
   status?: string;
-  category?: string;
 }
 
 /** The change requests the search and the filters leave: the search looks in the number, the title and the description. */
 export function filterChanges(rows: ChangeRequestDto[], f: ChangeFilters): ChangeRequestDto[] {
-  return rows.filter((c) => (!f.status || c.status === f.status) && (!f.category || c.category === f.category) && matchesText([changeRequestCode(c.seq), c.title, c.description], f.q ?? ''));
+  return rows.filter((c) => (!f.status || c.status === f.status) && matchesText([changeRequestCode(c.seq), c.title, c.description], f.q ?? ''));
 }
 
 /** A signed number: `+1,000` for a raise, `−200` for a cut, `0` for none. */

@@ -102,12 +102,11 @@ describe('The payments sub-tab (FR-271)', () => {
 });
 
 describe('The change request helpers', () => {
-  it('signs a number and filters by status, category and text', () => {
+  it('signs a number and filters by status and text', () => {
     const f = (n: number) => String(n);
     expect([signed(5, f), signed(-5, f), signed(0, f), signed(null, f)]).toEqual(['+5', '−5', '0', '—']);
-    const rows = [sampleChange(), sampleChange({ id: 'c2', seq: 2, title: 'Other', status: 'sent', category: 'non_commercial' })];
+    const rows = [sampleChange(), sampleChange({ id: 'c2', seq: 2, title: 'Other', status: 'sent' })];
     expect(filterChanges(rows, { status: 'sent' }).map((c) => c.id)).toEqual(['c2']);
-    expect(filterChanges(rows, { category: 'commercial' }).map((c) => c.id)).toEqual(['c1']);
     expect(filterChanges(rows, { q: 'workshop' }).map((c) => c.id)).toEqual(['c1']);
   });
 });

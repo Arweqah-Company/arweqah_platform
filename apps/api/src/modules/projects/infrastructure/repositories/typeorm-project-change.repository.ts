@@ -1,14 +1,14 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { In, Repository } from 'typeorm';
-import type { ChangeCategory, ChangeStatus } from '@arweqah-platform/shared';
+import type { ChangeStatus } from '@arweqah-platform/shared';
 import type { TransactionContext } from '../../../../common/domain/transaction-context';
 import { managerOf } from '../../../../common/infrastructure/typeorm-transaction-runner';
 import { ProjectChangeRepository } from '../../domain/contracts/project-change.repository';
 import { ProjectChangeRequest, ProjectChangeRequestDeliverable } from '../../domain/entities/project-change-request.entities';
 import type { ChangePatch, ChangeView, ChangeWrite } from '../../domain/types/project-change.types';
 
-const toView = (r: ProjectChangeRequest, ids: string[]): ChangeView => ({ id: r.id, projectId: r.projectId, seq: r.seq, title: r.title, category: r.category as ChangeCategory, requestedOn: r.requestedOn, valueImpact: Number(r.valueImpact), durationImpact: r.durationImpact, assessment: r.assessment, description: r.description, status: r.status as ChangeStatus, deliverableIds: ids, createdBy: r.createdBy, decidedAt: r.decidedAt });
+const toView = (r: ProjectChangeRequest, ids: string[]): ChangeView => ({ id: r.id, projectId: r.projectId, seq: r.seq, title: r.title, requestedOn: r.requestedOn, valueImpact: Number(r.valueImpact), durationImpact: r.durationImpact, assessment: r.assessment, description: r.description, status: r.status as ChangeStatus, deliverableIds: ids, createdBy: r.createdBy, decidedAt: r.decidedAt });
 const toColumns = (p: ChangePatch) => ({ ...p, valueImpact: p.valueImpact === undefined ? undefined : String(p.valueImpact) });
 
 @Injectable()

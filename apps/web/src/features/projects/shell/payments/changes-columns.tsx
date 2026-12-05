@@ -14,7 +14,6 @@ export function useChangeColumns(): { columns: Column<ChangeRequestDto>[]; expor
     columns: [
       { id: 'seq', header: t('payments.change.number'), cell: (c) => <b dir="ltr">{changeRequestCode(c.seq)}</b> },
       { id: 'title', header: t('payments.change.title'), cell: (c) => c.title },
-      { id: 'category', header: t('payments.change.category'), cell: (c) => t(`payments.change.categoryOf.${c.category}`) },
       { id: 'date', header: t('payments.change.date'), cell: (c) => <span dir="ltr">{formatDate(c.requestedOn)}</span> },
       { id: 'deliverables', header: t('payments.change.affected'), cell: (c) => <span dir="ltr">{codes(c) || '—'}</span> },
       { id: 'value', header: t('payments.change.value'), cell: (c) => <span dir="ltr">{signed(c.valueImpact, formatNumber)}</span> },
@@ -24,7 +23,6 @@ export function useChangeColumns(): { columns: Column<ChangeRequestDto>[]; expor
     exportColumns: [
       { id: 'seq', header: t('payments.change.number'), value: (c) => changeRequestCode(c.seq) },
       { id: 'title', header: t('payments.change.title'), value: (c) => c.title },
-      { id: 'category', header: t('payments.change.category'), value: (c) => t(`payments.change.categoryOf.${c.category}`) },
       { id: 'date', header: t('payments.change.date'), value: (c) => formatDate(c.requestedOn) },
       { id: 'deliverables', header: t('payments.change.affected'), value: codes },
       { id: 'value', header: t('payments.change.value'), value: (c) => (c.valueImpact === null ? '' : c.valueImpact) },
