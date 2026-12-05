@@ -7,7 +7,7 @@ import { ProjectRepository } from '../../domain/contracts/project.repository';
 import { Project } from '../../domain/entities/project.entity';
 import type { ProjectFilter, ProjectView, ProjectWrite } from '../../domain/types/project.types';
 
-const toView = (p: Project): ProjectView => ({ id: p.id, name: p.name, zohoCode: p.zohoCode, managerUserId: p.managerUserId, portfolioId: p.portfolioId, clientId: p.clientId, startDate: p.startDate, endDate: p.endDate, stage: p.stage, planLastLevel: p.planLastLevel === 2 ? 2 : 3, planDateMode: p.planDateMode === 'auto' ? 'auto' : 'manual', hiddenSections: p.hiddenSections });
+const toView = (p: Project): ProjectView => ({ id: p.id, name: p.name, zohoCode: p.zohoCode, managerUserId: p.managerUserId, portfolioId: p.portfolioId, clientId: p.clientId, startDate: p.startDate, endDate: p.endDate, stage: p.stage, planLastLevel: p.planLastLevel === 2 ? 2 : 3, planDateMode: p.planDateMode === 'auto' ? 'auto' : 'manual', planBaselineState: (['proposed', 'submitted', 'approved'].includes(p.planBaselineState) ? p.planBaselineState : 'none') as ProjectView['planBaselineState'], planDataDate: p.planDataDate, hiddenSections: p.hiddenSections });
 
 function startRange(filter: ProjectFilter): FindOptionsWhere<Project>['startDate'] | undefined {
   if (filter.startFrom && filter.startTo) return Between(filter.startFrom, filter.startTo);
@@ -57,6 +57,10 @@ export class TypeOrmProjectRepository extends ProjectRepository {
 
   async setPlanDateMode(id: string, mode: 'manual' | 'auto', tx: TransactionContext): Promise<void> {
     await managerOf(tx, this.repo.manager).update(Project, { id }, { planDateMode: mode });
+  }
+
+  async setPlanState(id: string, data: { baselineState?: string; dataDate?: string | null }, tx: TransactionContext): Promise<void> {
+    await managerOf(tx, this.repo.manager).update(Project, { id }, { ...(data.baselineState !== undefined ? { planBaselineState: data.baselineState } : {}), ...(data.dataDate !== undefined ? { planDataDate: data.dataDate } : {}) });
   }
 
   async setStage(id: string, stage: number, tx: TransactionContext): Promise<void> {

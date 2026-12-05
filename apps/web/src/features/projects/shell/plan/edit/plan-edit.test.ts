@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { bulkChange, moveSubtree, shiftDates, duplicate, indentRow, insertChild, insertSibling, isError, moveRow, outdentRow, removeRows, subtreeEnd, swapRows, toEditRows, toInputs, type EditResult, type EditRow } from './plan-edit';
 
 const NAMES = ['مرحلة جديدة', 'مخرج جديد', 'نشاط عام جديد', 'نشاط جديد'];
-const make = (levels: number[]): EditRow[] => toEditRows(levels.map((level, i) => ({ id: null, level, name: `r${i}`, start: '2026-12-01', end: '2026-12-05', progress: 0, assigneeUserId: null, milestone: false, ref: null, dependencies: [] })));
+const make = (levels: number[]): EditRow[] => toEditRows(levels.map((level, i) => ({ id: null, level, name: `r${i}`, start: '2026-12-01', end: '2026-12-05', progress: 0, assigneeUserId: null, milestone: false, ref: null, dependencies: [], actualStart: null, actualEnd: null, noEarlierThan: null, bindingDate: null })));
 const levels = (r: EditResult) => (isError(r) ? r.error : r.rows.map((x) => `${x.level}${x.name}`).join(' '));
 
 describe('plan edit operations (FR-266)', () => {

@@ -28,6 +28,13 @@ export const planItemInputSchema = z.strictObject({
   progress: z.number().int().min(0).max(100).default(0),
   assigneeUserId: z.uuid().nullish().transform((v) => v ?? null),
   milestone: z.boolean().default(false),
+  /** Real dates, once the work began / ended. */
+  actualStart: day.nullish().transform((v) => v ?? null),
+  actualEnd: day.nullish().transform((v) => v ?? null),
+  /** «Not earlier than»: the activity may not start before this day. */
+  noEarlierThan: day.nullish().transform((v) => v ?? null),
+  /** The binding date: the day the activity must end by. */
+  bindingDate: day.nullish().transform((v) => v ?? null),
   /** A name the screen gives a row without an id so dependencies can point at it in the same save. */
   ref: z.string().max(64).nullish().transform((v) => v ?? null),
   dependencies: z.array(planDependencyInputSchema).max(20).default([]),
@@ -35,12 +42,20 @@ export const planItemInputSchema = z.strictObject({
 export type PlanItemInput = z.infer<typeof planItemInputSchema>;
 
 /** The whole plan in its order: a save replaces the published plan with this list. */
-export const savePlanSchema = z.strictObject({ items: z.array(planItemInputSchema).max(2000), dateMode: z.enum(PLAN_DATE_MODES).default('manual') });
+export const savePlanSchema = z.strictObject({ items: z.array(planItemInputSchema).max(2000), dateMode: z.enum(PLAN_DATE_MODES).default('manual'), dataDate: day.nullish().transform((v) => v ?? null) });
 export type SavePlanInput = z.infer<typeof savePlanSchema>;
 
 /** Updating the progress of one item that has nothing under it (does not need the plan's edit mode). */
 export const planProgressSchema = z.strictObject({ progress: z.number().int().min(0).max(100) });
 export type PlanProgressInput = z.infer<typeof planProgressSchema>;
+
+/** The cycle of the baseline: none yet, proposed (open), sent for approval (locked) or approved (locked). */
+export const BASELINE_STATES = ['none', 'proposed', 'submitted', 'approved'] as const;
+export type BaselineState = (typeof BASELINE_STATES)[number];
+
+/** `set` copies the current dates into the baseline (proposed); `submit` sends it for approval (locks the plan's dates and structure); `approve` approves it (still locked); `reopen` opens it again with a required reason. */
+export const baselineActionSchema = z.strictObject({ action: z.enum(['set', 'submit', 'approve', 'reopen']), reason: z.string().trim().min(3).max(500).optional() });
+export type BaselineActionInput = z.infer<typeof baselineActionSchema>;
 
 export type PlanItemStatus = 'not_started' | 'in_progress' | 'done' | 'late';
 
@@ -64,6 +79,14 @@ export interface PlanRowDto {
   milestone: boolean;
   assignee: { userId: string; nameAr: string; nameEn: string } | null;
   dependencies: PlanDependencyDto[];
+  actualStart: string | null;
+  actualEnd: string | null;
+  noEarlierThan: string | null;
+  bindingDate: string | null;
+  baselineStart: string | null;
+  baselineEnd: string | null;
+  /** Days the end is after the baseline end (negative = before it); null without a baseline. */
+  deviation: number | null;
   /** True when a dependency is not respected by the dates. */
   conflict: boolean;
 }
@@ -83,6 +106,9 @@ export interface PlanDto {
   /** Today (Riyadh) the statuses were computed for. */
   today: string;
   dateMode: PlanDateMode;
+  baselineState: BaselineState;
+  /** The data date: progress is measured up to it (a line on the chart). */
+  dataDate: string | null;
   /** The project's own dates: the plan starts on the start and should end by the end. */
   projectStart: string | null;
   projectEnd: string | null;
@@ -102,6 +128,12 @@ export interface PlanStoredItem {
   assigneeUserId: string | null;
   milestone: boolean;
   dependencies: { predecessorId: string; type: DependencyType; lag: number }[];
+  actualStart: string | null;
+  actualEnd: string | null;
+  noEarlierThan: string | null;
+  bindingDate: string | null;
+  baselineStart: string | null;
+  baselineEnd: string | null;
 }
 
 /** The saved draft of the plan (null when there is none): the rows as the screen sent them, who saved it and when. */

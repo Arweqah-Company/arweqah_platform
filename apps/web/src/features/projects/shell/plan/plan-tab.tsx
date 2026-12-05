@@ -1,6 +1,6 @@
 import type { PlanDto } from '@arweqah-platform/shared';
 import { GanttChart } from 'lucide-react';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useMe } from '@/core/auth/session';
 import { errorMessage } from '@/shared/lib/error-message';
@@ -18,6 +18,10 @@ import { PlanColumnsDialog } from './plan-columns-dialog';
 import { usePlanColumns } from './plan-columns';
 import { PlanStatsBar } from './plan-stats';
 import { PlanTable } from './plan-table';
+import { PlanGantt, criticalFacts } from './gantt/plan-gantt';
+import { SHOW_UNTIL_LEVEL } from './gantt/gantt-options';
+import { BaselineActions } from './baseline-bar';
+import { ViewRibbon, type ViewState } from './view-ribbon';
 import { filterRows, hiddenByCollapse, planStats, PLAN_VIEWS, type PlanView } from './plan-view';
 
 /** The «Plan» tab: the figures bar, the view tabs and search, and the plan table. Release 2 builds it step by step; this step shows the published plan and updates progress. */
@@ -40,9 +44,12 @@ function PlanContent({ projectId, plan }: { projectId: string; plan: PlanDto }) 
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
   const columns = usePlanColumns();
   const [choosing, setChoosing] = useState(false);
-  const shown = filterRows(plan.rows, { view, term, me, today: plan.today });
+  const [look, setLook] = useState<ViewState>({ layout: 'table', scale: 'week', showCritical: false, showBaseline: true, colorBy: 'status', highlight: 'none', showUntil: 'all' });
+  const [todayTick, setTodayTick] = useState(0);
+  const shown = filterRows(plan.rows, { view, term, me, today: plan.today }).filter((r) => r.level <= SHOW_UNTIL_LEVEL[look.showUntil]);
   const hidden = term.trim() ? new Set<string>() : hiddenByCollapse(shown, collapsed);
   const rows = shown.filter((r) => !hidden.has(r.id));
+  const criticalCount = useMemo(() => [...criticalFacts(plan.rows).floats.values()].filter((f) => f.critical).length, [plan.rows]);
   const toggle = (id: string) => setCollapsed((s) => { const next = new Set(s); if (next.has(id)) next.delete(id); else next.add(id); return next; });
   const [editing, setEditing] = useState<EditRow[] | null>(null);
   if (editing) return <PlanEditing projectId={projectId} plan={plan} start={editing} onClose={() => setEditing(null)} />;
@@ -51,9 +58,12 @@ function PlanContent({ projectId, plan }: { projectId: string; plan: PlanDto }) 
   return (
     <section aria-label={t('shell.tab.plan')} className="flex flex-col gap-4">
       {bar}
-      <PlanStatsBar stats={planStats(plan.rows, project.data?.endDate ?? null, plan.today)} projectEnd={project.data?.endDate ?? null} />
-      <PlanToolbar view={view} onView={setView} term={term} onTerm={setTerm} canColumns={can(PROJECT_KEYS.planColumns)} onColumns={() => setChoosing(true)} onExpand={() => setCollapsed(new Set())} onCollapse={() => setCollapsed(new Set(plan.rows.filter((r) => !r.leaf).map((r) => r.id)))} />
-      <PlanTable projectId={projectId} rows={rows} collapsed={collapsed} onToggle={toggle} canUpdateProgress={can(PROJECT_KEYS.planEditProgress)} visible={columns.visible} />
+      <PlanStatsBar stats={planStats(plan.rows, project.data?.endDate ?? null, plan.today)} projectEnd={project.data?.endDate ?? null} critical={criticalCount} />
+      <ViewRibbon state={look} onChange={(patch) => setLook((s) => ({ ...s, ...patch }))} baseline={can(PROJECT_KEYS.planSave) || plan.baselineState !== 'none' ? <BaselineActions projectId={projectId} state={plan.baselineState} canSave={can(PROJECT_KEYS.planSave)} /> : null} can={{ gantt: can(PROJECT_KEYS.planViewGantt), columns: can(PROJECT_KEYS.planColumns), import: false, export: false }} actions={{ today: () => setTodayTick((n) => n + 1), expand: () => setCollapsed(new Set()), collapse: () => setCollapsed(new Set(plan.rows.filter((r) => !r.leaf).map((r) => r.id))), columns: () => setChoosing(true), import: () => undefined, export: () => undefined }} />
+      <PlanToolbar view={view} onView={setView} term={term} onTerm={setTerm} />
+      {look.layout === 'table'
+        ? <PlanTable projectId={projectId} rows={rows} collapsed={collapsed} onToggle={toggle} canUpdateProgress={can(PROJECT_KEYS.planEditProgress)} visible={columns.visible} />
+        : <PlanGantt projectId={projectId} rows={rows} all={plan.rows} today={plan.today} me={me} layout={look.layout} scale={look.scale} colorBy={look.colorBy} highlight={look.highlight} showCritical={look.showCritical} showBaseline={look.showBaseline} dataDate={plan.dataDate} collapsed={collapsed} onToggle={toggle} canUpdateProgress={can(PROJECT_KEYS.planEditProgress)} todayTick={todayTick} />}
       <PlanColumnsDialog open={choosing} visible={columns.visible} onChange={columns.set} onReset={columns.reset} onClose={() => setChoosing(false)} />
     </section>
   );
@@ -91,24 +101,15 @@ interface ToolbarProps {
   onView: (v: PlanView) => void;
   term: string;
   onTerm: (v: string) => void;
-  canColumns: boolean;
-  onColumns: () => void;
-  onExpand: () => void;
-  onCollapse: () => void;
 }
 
-/** The view tabs, the search, «Plan columns» (with its key), and expand / collapse all. */
-function PlanToolbar({ view, onView, term, onTerm, canColumns, onColumns, onExpand, onCollapse }: ToolbarProps) {
+/** The view tabs and the search over the plan. */
+function PlanToolbar({ view, onView, term, onTerm }: ToolbarProps) {
   const { t } = useTranslation('projects');
   return (
     <div className="flex flex-wrap items-center justify-between gap-3">
       <Tabs label={t('plan.views.label')} value={view} onChange={onView} tabs={PLAN_VIEWS.map((v) => ({ id: v, label: t(`plan.views.${v}`) }))} />
-      <div className="flex flex-wrap items-center gap-2">
-        <SearchInput aria-label={t('plan.search')} placeholder={t('plan.search')} value={term} onChange={(e) => onTerm(e.target.value)} />
-        {canColumns && <Button variant="secondary" size="sm" onClick={onColumns}>{t('plan.columns.button')}</Button>}
-        <Button variant="secondary" size="sm" onClick={onExpand}>{t('plan.expandAll')}</Button>
-        <Button variant="secondary" size="sm" onClick={onCollapse}>{t('plan.collapseAll')}</Button>
-      </div>
+      <SearchInput aria-label={t('plan.search')} placeholder={t('plan.search')} value={term} onChange={(e) => onTerm(e.target.value)} />
     </div>
   );
 }

@@ -40,6 +40,14 @@ export class Project extends SoftDeletableEntity {
   @Column({ name: 'plan_date_mode', type: 'varchar', length: 10, default: 'manual' })
   planDateMode: string;
 
+  /** The baseline cycle: none, proposed, submitted (locked), approved (locked). */
+  @Column({ name: 'plan_baseline_state', type: 'varchar', length: 12, default: 'none' })
+  planBaselineState: string;
+
+  /** The data date of the plan: progress is measured up to it. */
+  @Column({ name: 'plan_data_date', type: 'date', nullable: true })
+  planDataDate: string | null;
+
   /** The sections hidden for this project (overview and settings are never hidden). */
   @Column({ name: 'hidden_sections', type: 'jsonb', default: () => "'[]'" })
   hiddenSections: string[];

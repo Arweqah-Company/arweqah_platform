@@ -404,7 +404,9 @@
       "end": "Plan end against project end",
       "over": "Passes the project end {{end}} by {{n}} days",
       "withProject": "Ends with the project",
-      "spare": "{{n}} days to spare"
+      "spare": "{{n}} days to spare",
+      "critical": "Critical path",
+      "criticalHint": "activities with zero float or less"
     },
     "col": {
       "item": "Item",
@@ -414,7 +416,12 @@
       "days": "Days",
       "progress": "Progress",
       "status": "Status",
-      "deps": "Depends on"
+      "deps": "Depends on",
+      "deviation": "Baseline deviation",
+      "actualStart": "Actual start",
+      "actualEnd": "Actual end",
+      "noEarlierThan": "Not earlier than",
+      "bindingDate": "Binding date"
     },
     "status": {
       "not_started": "Not started",
@@ -512,7 +519,8 @@
         "fit": "Fit to project end",
         "schedule": "Schedule by dependencies",
         "link": "Link selected",
-        "unlink": "Unlink"
+        "unlink": "Unlink",
+        "dataDate": "Data date"
       },
       "tip": {
         "undo": "Undo the last change",
@@ -529,7 +537,8 @@
         "fit": "Scales every duration by one ratio so the plan ends at the project end",
         "schedule": "Moves later only the activities that break their dependencies; moves nothing earlier",
         "link": "Each selected activity depends (finish to start) on the one before it",
-        "unlink": "Removes the dependencies of the selected activities"
+        "unlink": "Removes the dependencies of the selected activities",
+        "dataDate": "The day progress is measured up to; shown as a line on the chart"
       },
       "addFirst": "+ Stage",
       "ghost": {
@@ -542,7 +551,11 @@
       "dragHint": "Drag to reorder",
       "daysOf": "Duration of item {{n}} in days",
       "depsOf": "Depends on: item {{n}}",
-      "openDeps": "Dependencies"
+      "openDeps": "Dependencies",
+      "actualStartOf": "Actual start of item {{n}}",
+      "actualEndOf": "Actual end of item {{n}}",
+      "noEarlierThanOf": "Not earlier than: item {{n}}",
+      "bindingDateOf": "Binding date of item {{n}}"
     },
     "bulk": {
       "title": "Bulk change of the selected rows",
@@ -565,7 +578,8 @@
       "title": "Plan columns",
       "note": "The item and its number always stay.",
       "reset": "Default columns",
-      "done": "Done"
+      "done": "Done",
+      "tip": "Choose the table columns"
     },
     "conflict": "Conflict",
     "sched": {
@@ -611,6 +625,95 @@
         "PLAN_DEP_UNKNOWN": "The predecessor is not in the plan",
         "PLAN_DEP_NOT_LEAF": "The predecessor has children: choose an activity of the last level",
         "PLAN_DEP_CYCLE": "Circular dependency"
+      }
+    },
+    "ribbon": {
+      "label": "Plan tools",
+      "view": "View and analysis",
+      "showGroup": "View",
+      "analysisGroup": "Analysis",
+      "columnsGroup": "Columns",
+      "filesGroup": "Files",
+      "import": "Import",
+      "export": "Export",
+      "importTip": "Upload a plan file (CSV or MS Project) and open the result as a draft",
+      "exportTip": "Download the plan as a CSV or MS Project file"
+    },
+    "gantt": {
+      "label": "The plan time chart",
+      "layoutLabel": "Layout",
+      "layout": {
+        "table": "Table",
+        "split": "Table and Gantt",
+        "gantt": "Gantt"
+      },
+      "scaleLabel": "Scale",
+      "scale": {
+        "day": "Day",
+        "week": "Week",
+        "month": "Month",
+        "quarter": "Quarter"
+      },
+      "today": "Today",
+      "todayTip": "Scroll to the today line",
+      "critical": "Critical path",
+      "criticalTip": "Colour the activities with no float",
+      "colorBy": "Colour by",
+      "color": {
+        "status": "Status",
+        "assignee": "Person in charge",
+        "stage": "Stage"
+      },
+      "highlightLabel": "Highlight",
+      "highlight": {
+        "none": "None",
+        "late": "Late",
+        "mine": "Mine",
+        "week": "Due this week",
+        "float": "Float of 2 days or less"
+      },
+      "showUntilLabel": "Show until",
+      "until": {
+        "stage": "Stages",
+        "deliverable": "Deliverables",
+        "general": "General activities",
+        "all": "All"
+      },
+      "float": "float {{n}} days",
+      "baseline": "Baseline",
+      "baselineTip": "Grey bars with the baseline dates under the bars",
+      "dataDate": "Data date"
+    },
+    "daysShort": "d",
+    "baseline": {
+      "group": "Baseline",
+      "tab": "Data and baseline",
+      "state": {
+        "none": "No baseline",
+        "proposed": "Baseline proposed",
+        "submitted": "Baseline sent for approval (locked)",
+        "approved": "Baseline approved (locked)"
+      },
+      "set": "Set the baseline",
+      "setTip": "Copies the current dates into the baseline",
+      "submit": "Send for approval",
+      "submitTip": "Locks the dates and structure of the plan until it is approved",
+      "approve": "Approve",
+      "approveTip": "Approves the baseline (it stays locked)",
+      "reopen": "Open a re-approval cycle",
+      "reopenTip": "Opens the baseline again for a written reason",
+      "reasonTitle": "Why the baseline is opened again",
+      "reason": "Reason",
+      "reasonHint": "At least 3 characters",
+      "reopenConfirm": "Open",
+      "done": {
+        "set": "The baseline was set from the current dates",
+        "submit": "The baseline was sent for approval and the plan is locked",
+        "approve": "The baseline was approved",
+        "reopen": "The baseline was opened again"
+      },
+      "error": {
+        "PLN-10": "The baseline is sent or approved: dates and structure are locked (PLN-10). Open a re-approval cycle first."
       }
     }
   },

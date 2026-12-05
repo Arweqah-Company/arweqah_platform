@@ -28,7 +28,7 @@ export const toEditRows = (items: PlanItemInput[]): EditRow[] => items.map((i) =
 
 /** A new row of a level, with the default name and the dates «today to today+4» (a row with nothing under it needs dates). */
 export function blankRow(level: number, today: string, names: readonly string[]): EditRow {
-  return { key: newKey(), id: null, level, name: names[level] ?? names[3] ?? '', start: today, end: addDays(today, 4), progress: 0, assigneeUserId: null, milestone: false, ref: null, dependencies: [] };
+  return { key: newKey(), id: null, level, name: names[level] ?? names[3] ?? '', start: today, end: addDays(today, 4), progress: 0, assigneeUserId: null, milestone: false, ref: null, dependencies: [], actualStart: null, actualEnd: null, noEarlierThan: null, bindingDate: null };
 }
 
 export interface InsertOptions {

@@ -35,6 +35,25 @@ export class ProjectPlanItem extends BaseEntity {
   @Column({ type: 'boolean', default: false })
   milestone: boolean;
 
+  @Column({ name: 'actual_start', type: 'date', nullable: true })
+  actualStart: string | null;
+
+  @Column({ name: 'actual_end', type: 'date', nullable: true })
+  actualEnd: string | null;
+
+  @Column({ name: 'no_earlier_than', type: 'date', nullable: true })
+  noEarlierThan: string | null;
+
+  @Column({ name: 'binding_date', type: 'date', nullable: true })
+  bindingDate: string | null;
+
+  /** The planned dates as they were when the baseline was set. */
+  @Column({ name: 'baseline_start', type: 'date', nullable: true })
+  baselineStart: string | null;
+
+  @Column({ name: 'baseline_end', type: 'date', nullable: true })
+  baselineEnd: string | null;
+
   @ManyToOne('Project', { onDelete: 'CASCADE' })
   @JoinColumn({ name: 'project_id', foreignKeyConstraintName: 'FK_project_plan_items_project' })
   project?: unknown;

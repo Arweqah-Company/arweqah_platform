@@ -1,4 +1,4 @@
-import type { PlanDraftDto, SavePlanInput, PlanDto, DeletedItemDto, InvoiceSettingsDto, ProjectSettingsInput, ProjectFilesDto, StakeholderDto, StakeholderInput, StakeholderPasswordDto, MoveStageResultDto, ProjectStagesDto, SkipItemInput, UpsertStageListInput, AddMemberInput, EditMemberInput, PortfolioPersonDto, ProjectAccessDto, ProjectActivityDto, ProjectDto, ProjectOptionsDto, ProjectTeamDto, UpsertProjectInput } from '@arweqah-platform/shared';
+import type { BaselineActionInput, PlanDraftDto, SavePlanInput, PlanDto, DeletedItemDto, InvoiceSettingsDto, ProjectSettingsInput, ProjectFilesDto, StakeholderDto, StakeholderInput, StakeholderPasswordDto, MoveStageResultDto, ProjectStagesDto, SkipItemInput, UpsertStageListInput, AddMemberInput, EditMemberInput, PortfolioPersonDto, ProjectAccessDto, ProjectActivityDto, ProjectDto, ProjectOptionsDto, ProjectTeamDto, UpsertProjectInput } from '@arweqah-platform/shared';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '@/core/api/api-client';
 
@@ -152,6 +152,18 @@ export function useSetPlanProgress(projectId: string) {
   const client = useQueryClient();
   return useMutation({
     mutationFn: ({ itemId, progress }: { itemId: string; progress: number }) => apiClient.put<PlanDto>(`/projects/${projectId}/plan/items/${itemId}/progress`, { progress }),
+    onSuccess: (plan) => {
+      client.setQueryData(['projects', 'plan', projectId], plan);
+      return client.invalidateQueries({ queryKey: ['projects', 'activity', projectId] });
+    },
+  });
+}
+
+/** One step of the baseline cycle (set, submit, approve, reopen with a reason); the answer is the plan. */
+export function useBaselineAction(projectId: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (input: BaselineActionInput) => apiClient.post<PlanDto>(`/projects/${projectId}/plan/baseline`, input),
     onSuccess: (plan) => {
       client.setQueryData(['projects', 'plan', projectId], plan);
       return client.invalidateQueries({ queryKey: ['projects', 'activity', projectId] });

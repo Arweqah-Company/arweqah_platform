@@ -21,6 +21,10 @@ export interface DepNode {
   start: string | null;
   end: string | null;
   links: Link[];
+  /** «Not earlier than»: the earliest day it may start. */
+  notBefore?: string | null;
+  /** The binding date: the day it must end by. */
+  mustEnd?: string | null;
 }
 
 export type DependencyProblemCode = 'PLAN_DEP_SELF' | 'PLAN_DEP_DUPLICATE' | 'PLAN_DEP_UNKNOWN' | 'PLAN_DEP_NOT_LEAF' | 'PLAN_DEP_CYCLE';
@@ -87,7 +91,9 @@ export function conflictsOf(nodes: DepNode[]): Set<string> {
   for (const node of nodes) {
     if (!node.leaf || !node.start || !node.end) continue;
     const days = spanDays(node.start, node.end);
-    const broken = node.links.some((l) => {
+    const early = !!node.notBefore && node.start < node.notBefore;
+    const late = !!node.mustEnd && node.end > node.mustEnd;
+    const broken = early || late || node.links.some((l) => {
       const pred = byId.get(l.pred);
       return pred?.start && pred.end && node.start !== null && node.start < earliestStart(l, { start: pred.start, end: pred.end }, days);
     });
@@ -104,7 +110,7 @@ export interface ScheduleResult {
 
 /** «Schedule by dependencies»: moves later (never earlier), with the same length, every activity that breaks a link. Stops on a circle. */
 export function scheduleByDependencies(nodes: DepNode[]): ScheduleResult {
-  const linked = nodes.filter((n) => n.leaf && n.links.length > 0);
+  const linked = nodes.filter((n) => n.leaf && (n.links.length > 0 || n.notBefore));
   if (linked.length === 0) return { status: 'none', dates: new Map() };
   const order = dependencyOrder(nodes.map((n) => (n.leaf ? n : { ...n, links: [] })));
   if (!order) return { status: 'cycle', dates: new Map() };
@@ -119,7 +125,7 @@ export function scheduleByDependencies(nodes: DepNode[]): ScheduleResult {
       const p = now.get(l.pred);
       return p?.start && p.end ? [earliestStart(l, { start: p.start, end: p.end }, days)] : [];
     });
-    const latest = need.reduce((a, b) => (b > a ? b : a), own.start);
+    const latest = [...need, ...(node.notBefore ? [node.notBefore] : [])].reduce((a, b) => (b > a ? b : a), own.start);
     if (latest === own.start) continue;
     const next = { start: latest, end: addDays(latest, days - 1) };
     now.set(id, next);
@@ -168,6 +174,7 @@ export interface AutoItem {
   leaf: boolean;
   parent: number | null;
   links: Link[];
+  notBefore?: string | null;
 }
 
 /** Splits `total` days over the durations in proportion to them, each at least a day, summing to `total` when it can (largest remainders first). */
@@ -220,7 +227,7 @@ export function autoDates(items: AutoItem[], projectStart: string): Map<string, 
         const p = index.get(l.pred);
         return p === undefined ? [] : [earliestStart(l, resolve(p), days)];
       });
-      const start = [anchor(i), projectStart, ...need].reduce((a, b) => (b > a ? b : a));
+      const start = [anchor(i), projectStart, ...need, ...(it.notBefore ? [it.notBefore] : [])].reduce((a, b) => (b > a ? b : a));
       out = { start, end: addDays(start, days - 1) };
     }
     visiting.delete(i);

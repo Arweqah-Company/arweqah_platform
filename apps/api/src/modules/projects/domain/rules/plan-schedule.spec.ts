@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { autoDates, checkPlan, conflictsOf, dependencyProblem, distributeDays, fitDurations, formatLink, parseLinks, scheduleByDependencies, type DepNode, type PlanItemInput } from '@arweqah-platform/shared';
+import { autoDates, checkPlan, conflictsOf, floatsOf, dependencyProblem, distributeDays, fitDurations, formatLink, parseLinks, scheduleByDependencies, type DepNode, type PlanItemInput } from '@arweqah-platform/shared';
 
 const node = (id: string, start: string, end: string, links: DepNode['links'] = []): DepNode => ({ id, leaf: true, start, end, links });
 const parent = (id: string, start: string, end: string): DepNode => ({ id, leaf: false, start, end, links: [] });
@@ -28,7 +28,7 @@ describe('plan dependencies (FR-266)', () => {
   });
 
   it('checkPlan applies the dependency rules to rows given by id or by ref', () => {
-    const row = (level: number, extra: Partial<PlanItemInput> = {}): PlanItemInput => ({ id: null, level, name: 'x', start: '2026-12-01', end: '2026-12-03', progress: 0, assigneeUserId: null, milestone: false, ref: null, dependencies: [], ...extra });
+    const row = (level: number, extra: Partial<PlanItemInput> = {}): PlanItemInput => ({ id: null, level, name: 'x', start: '2026-12-01', end: '2026-12-03', progress: 0, assigneeUserId: null, milestone: false, ref: null, dependencies: [], actualStart: null, actualEnd: null, noEarlierThan: null, bindingDate: null, ...extra });
     const items = [row(0), row(1, { ref: 'p' }), row(1, { ref: 'q', dependencies: [{ pred: 'p', type: 'FS', lag: 0 }] })];
     expect(checkPlan(items, 3)).toBeNull();
     expect(checkPlan([row(0), row(1, { ref: 'p', dependencies: [{ pred: 'q', type: 'FS', lag: 0 }] }), row(1, { ref: 'q', dependencies: [{ pred: 'p', type: 'FS', lag: 0 }] })], 3)).toMatchObject({ code: 'PLAN_DEP_CYCLE' });
@@ -80,5 +80,18 @@ describe('plan dependencies (FR-266)', () => {
     expect(distributeDays([5, 5, 5], 2)).toEqual([1, 1, 1]);
     expect(fitDurations([2, 4], 6, 12)).toEqual([4, 8]);
     expect(fitDurations([1], 10, 2)).toEqual([1]);
+  });
+});
+
+describe('critical path and float (FR-266)', () => {
+  it('gives zero float to the chain that ends the plan and positive float to an activity with room', () => {
+    const a = node('a', '2026-12-01', '2026-12-05');
+    const b = node('b', '2026-12-06', '2026-12-10', [{ pred: 'a', type: 'FS', lag: 0 }]);
+    const c = node('c', '2026-12-01', '2026-12-03');
+    const floats = floatsOf([a, b, c]);
+    expect(floats.get('a')).toEqual({ float: 0, critical: true });
+    expect(floats.get('b')).toEqual({ float: 0, critical: true });
+    expect(floats.get('c')).toEqual({ float: 7, critical: false });
+    expect(floatsOf([node('x', '2026-12-01', '2026-12-02', [{ pred: 'y', type: 'FS', lag: 0 }]), node('y', '2026-12-01', '2026-12-02', [{ pred: 'x', type: 'FS', lag: 0 }])]).size).toBe(0);
   });
 });

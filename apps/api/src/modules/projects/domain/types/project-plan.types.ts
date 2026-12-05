@@ -12,6 +12,12 @@ export interface PlanItemView {
   assigneeUserId: string | null;
   milestone: boolean;
   dependencies: PlanDependencyView[];
+  actualStart: string | null;
+  actualEnd: string | null;
+  noEarlierThan: string | null;
+  bindingDate: string | null;
+  baselineStart: string | null;
+  baselineEnd: string | null;
 }
 
 export interface PlanDependencyView {
@@ -32,4 +38,8 @@ export interface PlanItemWrite {
   progress: number;
   assigneeUserId: string | null;
   milestone: boolean;  dependencies: PlanDependencyView[];
+  actualStart: string | null;
+  actualEnd: string | null;
+  noEarlierThan: string | null;
+  bindingDate: string | null;
 }

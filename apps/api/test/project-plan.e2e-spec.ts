@@ -135,6 +135,41 @@ describe('Project plan: the tree, the totals and the progress (FR-266)', () => {
     await put([row(0, 'م'), { ...a, dependencies: [{ pred: 'x', type: 'XX', lag: 0 }] }]).expect(400);
   });
 
+  it('FR-266: the baseline cycle: set copies the dates, deviation shows against it, send locks dates and structure (PLN-10) but not progress, approve, and reopen needs a reason', async () => {
+    const { agent, base } = await world();
+    const saved = (await agent.put(`${base}/plan`).send(PLAN).expect(200)).body as PlanDto;
+    expect(saved.baselineState).toBe('none');
+    const baselined = (await agent.post(`${base}/plan/baseline`).send({ action: 'set' }).expect(200)).body as PlanDto;
+    expect(baselined.baselineState).toBe('proposed');
+    expect(baselined.rows[3]).toMatchObject({ baselineStart: '2026-11-24', baselineEnd: '2026-11-30', deviation: 0 });
+    const moved = baselined.rows.map((r) => ({ id: r.id, level: r.level, name: r.name, start: r.leaf ? (r.name === 'كتابة المسودة' ? '2026-12-03' : r.start) : undefined, end: r.leaf ? (r.name === 'كتابة المسودة' ? '2026-12-14' : r.end) : undefined, progress: Math.round(r.progress) }));
+    const later = (await agent.put(`${base}/plan`).send({ items: moved }).expect(200)).body as PlanDto;
+    expect(later.rows[4]).toMatchObject({ deviation: 4, baselineEnd: '2026-12-10' });
+    await agent.post(`${base}/plan/baseline`).send({ action: 'approve' }).expect(422);
+    expect((await agent.post(`${base}/plan/baseline`).send({ action: 'submit' }).expect(200)).body.baselineState).toBe('submitted');
+    const again = later.rows.map((r) => ({ id: r.id, level: r.level, name: r.name, start: r.leaf ? r.start : undefined, end: r.leaf ? r.end : undefined, progress: Math.round(r.progress) }));
+    const shifted = again.map((r) => (r.name === 'كتابة المسودة' ? { ...r, end: '2026-12-20' } : r));
+    expect((await agent.put(`${base}/plan`).send({ items: shifted }).expect(422)).body.code).toBe('PLN-10');
+    expect((await agent.put(`${base}/plan`).send({ items: again.slice(0, 4) }).expect(422)).body.code).toBe('PLN-10');
+    await agent.put(`${base}/plan`).send({ items: again.map((r) => (r.name === 'كتابة المسودة' ? { ...r, progress: 90, actualStart: '2026-12-03' } : r)) }).expect(200);
+    expect((await agent.post(`${base}/plan/baseline`).send({ action: 'approve' }).expect(200)).body.baselineState).toBe('approved');
+    await agent.post(`${base}/plan/baseline`).send({ action: 'reopen' }).expect(422);
+    await agent.post(`${base}/plan/baseline`).send({ action: 'reopen', reason: 'ab' }).expect(400);
+    expect((await agent.post(`${base}/plan/baseline`).send({ action: 'reopen', reason: 'تغيّر نطاق العمل' }).expect(200)).body.baselineState).toBe('proposed');
+    await agent.put(`${base}/plan`).send({ items: shifted }).expect(200);
+    await agent.post(`${base}/plan/baseline`).send({ action: 'nope' }).expect(400);
+  });
+
+  it('FR-266: actual dates, «not earlier than» and the binding date are kept on a leaf and flag a conflict when the plan breaks them; the data date is kept', async () => {
+    const { agent, base } = await world();
+    const items = [row(0, 'م'), leaf(1, 'أ', ['2026-12-01', '2026-12-05'], { noEarlierThan: '2026-12-03', bindingDate: '2026-12-04', actualStart: '2026-12-01' }), leaf(1, 'ب', ['2026-12-06', '2026-12-08'], { noEarlierThan: '2026-12-06', bindingDate: '2026-12-09' })];
+    const saved = (await agent.put(`${base}/plan`).send({ items, dataDate: '2026-12-02' }).expect(200)).body as PlanDto;
+    expect(saved.dataDate).toBe('2026-12-02');
+    expect(saved.rows[1]).toMatchObject({ actualStart: '2026-12-01', noEarlierThan: '2026-12-03', bindingDate: '2026-12-04', conflict: true });
+    expect(saved.rows[2]).toMatchObject({ conflict: false });
+    expect(saved.rows[0]).toMatchObject({ noEarlierThan: null, actualStart: null });
+  });
+
   it('FR-266: someone who is not on the team gets 403 on every plan route; an unknown project is 404', async () => {
     const { maker, base, agent } = await world();
     await maker.get(`${base}/plan`).expect(403);

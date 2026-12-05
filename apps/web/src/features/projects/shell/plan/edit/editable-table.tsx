@@ -96,6 +96,19 @@ function DateCell({ row, calc, props, which }: CellProps & { which: 'start' | 'e
   );
 }
 
+const EXTRA_DATES = ['actualStart', 'actualEnd', 'noEarlierThan', 'bindingDate'] as const;
+
+/** The actual dates and the two constraints: a date box for a row with nothing under it (empty means none). */
+function ExtraDateCell({ row, calc, props, field: which }: CellProps & { field: (typeof EXTRA_DATES)[number] }) {
+  const { t } = useTranslation('projects');
+  if (!calc.leaf) return <td className={td} />;
+  return (
+    <td className={td}>
+      <DateInput aria-label={t(`plan.edit.${which}Of`, { n: calc.wbs })} value={row[which] ?? ''} onChange={(e) => props.onPatch(row.key, { [which]: e.target.value || null })} />
+    </td>
+  );
+}
+
 /** Days: a number box (a parent spreads what is typed over its activities). */
 function DurationCell({ calc, index, props }: { calc: PlanRowDto; index: number; props: EditableTableProps }) {
   const { t } = useTranslation('projects');
@@ -155,7 +168,7 @@ export function EditableTable(props: EditableTableProps) {
   const all = props.rows.length > 0 && props.rows.every((r) => props.selected.has(r.key));
   return (
     <div className="max-h-[70vh] overflow-auto rounded-3xl border border-neutral-200 bg-white">
-      <table className="w-full min-w-[72rem] border-separate border-spacing-0 text-sm">
+      <table className="w-full min-w-[110rem] border-separate border-spacing-0 text-sm">
         <caption className="sr-only">{t('shell.tab.plan')}</caption>
         <thead className="sticky top-0 z-10">
           <tr>
@@ -169,6 +182,7 @@ export function EditableTable(props: EditableTableProps) {
             <th scope="col" className={head}>{t('plan.col.days')}</th>
             <th scope="col" className={head}>{t('plan.col.progress')}</th>
             <th scope="col" className={head}>{t('plan.col.deps')}</th>
+            {EXTRA_DATES.map((f) => <th key={f} scope="col" className={head}>{t(`plan.col.${f}`)}</th>)}
             <th scope="col" className={head}>{t('plan.edit.actions')}</th>
           </tr>
         </thead>
@@ -195,7 +209,7 @@ function GhostRow({ level, onClick }: { level: number; onClick: () => void }) {
   const { t } = useTranslation('projects');
   return (
     <tr className="bg-neutral-50/50">
-      <td colSpan={11} className="border-t border-neutral-200 px-2 py-1">
+      <td colSpan={15} className="border-t border-neutral-200 px-2 py-1">
         <button type="button" onClick={onClick} className={`flex w-full max-w-sm items-center gap-2 rounded-lg border border-dashed border-transparent px-2 py-1 text-start text-xs font-semibold text-muted hover:border-link hover:bg-petrol-50 hover:text-link ${INDENT[level] ?? INDENT[3]}`}>
           <span aria-hidden className="grid size-5 place-items-center rounded-full border border-neutral-500 bg-white text-link">+</span>
           {t(`plan.edit.ghost.${GHOST_KEYS[level] ?? 'detailed'}`)}
@@ -236,6 +250,7 @@ function RowWithGhosts({ row, index, props, calc, drag, addTo }: { row: EditRow;
         <DurationCell calc={here} index={index} props={props} />
         <ProgressEditCell row={row} calc={here} props={props} />
         <DepsCell row={row} calc={here} props={props} index={index} />
+        {EXTRA_DATES.map((f) => <ExtraDateCell key={f} row={row} calc={here} props={props} field={f} />)}
         <RowButtons row={row} props={props} index={index} />
       </tr>
       {ghostsAfter(props.rows, index, props.lastLevel).map((g) => <GhostRow key={`${g.parent}-${g.level}`} level={g.level} onClick={() => addTo(g.parent, g.level)} />)}

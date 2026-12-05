@@ -2,7 +2,7 @@ import type { PlanRowDto } from '@arweqah-platform/shared';
 import { describe, expect, it } from 'vitest';
 import { filterRows, hiddenByCollapse, planStats } from './plan-view';
 
-const row = (id: string, level: number, extra: Partial<PlanRowDto> = {}): PlanRowDto => ({ id, parentId: null, level, wbs: id, name: `n-${id}`, leaf: false, start: null, end: null, days: 0, progress: 0, status: null, milestone: false, assignee: null, dependencies: [], conflict: false, ...extra });
+const row = (id: string, level: number, extra: Partial<PlanRowDto> = {}): PlanRowDto => ({ id, parentId: null, level, wbs: id, name: `n-${id}`, leaf: false, start: null, end: null, days: 0, progress: 0, status: null, milestone: false, assignee: null, dependencies: [], conflict: false, actualStart: null, actualEnd: null, noEarlierThan: null, bindingDate: null, baselineStart: null, baselineEnd: null, deviation: null, ...extra });
 const leaf = (id: string, level: number, extra: Partial<PlanRowDto>) => row(id, level, { leaf: true, days: 5, status: 'in_progress', ...extra });
 
 const ROWS = [row('1', 0), row('1.1', 1), leaf('1.1.1', 2, { start: '2026-12-01', end: '2026-12-05', status: 'late', assignee: { userId: 'me', nameAr: 'أنا', nameEn: 'Me' } }), leaf('1.1.2', 2, { start: '2026-12-08', end: '2026-12-12', milestone: true }), row('2', 0), leaf('2.1', 1, { start: '2026-12-20', end: '2026-12-31', progress: 100, status: 'done' })];

@@ -74,6 +74,9 @@ const leavesUnder = (rows: PlanRowDto[], index: number): PlanRowDto[] => {
 
 /** A parent's dates (earliest start, latest end), days, and progress (the leaves' average weighted by their days). */
 function totalOf(row: PlanRowDto, leaves: PlanRowDto[]): void {
+  const based = leaves.filter((x) => x.baselineStart && x.baselineEnd);
+  row.baselineStart = based.map((x) => x.baselineStart as string).sort()[0] ?? null;
+  row.baselineEnd = based.map((x) => x.baselineEnd as string).sort().at(-1) ?? null;
   row.start = leaves.reduce((a, x) => ((x.start as string) < a ? (x.start as string) : a), leaves[0]?.start as string);
   row.end = leaves.reduce((a, x) => ((x.end as string) > a ? (x.end as string) : a), leaves[0]?.end as string);
   const total = leaves.reduce((a, x) => a + x.days, 0);
@@ -95,6 +98,8 @@ function toRow(item: PlanStoredItem, leaf: boolean, wbs: string, facts: { today:
     ...leafFacts(item, leaf, facts.today),
     milestone: leaf && item.milestone, assignee: leaf && item.assigneeUserId && facts.person ? { userId: item.assigneeUserId, ...facts.person } : null,
     dependencies: [], conflict: false,
+    actualStart: leaf ? item.actualStart : null, actualEnd: leaf ? item.actualEnd : null, noEarlierThan: leaf ? item.noEarlierThan : null, bindingDate: leaf ? item.bindingDate : null,
+    baselineStart: leaf ? item.baselineStart : null, baselineEnd: leaf ? item.baselineEnd : null, deviation: null,
   };
 }
 
@@ -111,6 +116,7 @@ export function computeRows(items: PlanStoredItem[], today: string, people: Map<
     if (leaves.length > 0) totalOf(row, leaves);
   });
   withDependencies(rows, items);
+  for (const row of rows) row.deviation = row.baselineEnd && row.end ? dayNumber(row.end) - dayNumber(row.baselineEnd) : null;
   return rows;
 }
 
@@ -121,6 +127,6 @@ function withDependencies(rows: PlanRowDto[], items: PlanStoredItem[]): void {
     const links = row.leaf ? ((items[index] as PlanStoredItem).dependencies ?? []).filter((d) => wbs.has(d.predecessorId)) : [];
     row.dependencies = links.map((d) => ({ predecessorId: d.predecessorId, predecessorWbs: wbs.get(d.predecessorId) as string, type: d.type, lag: d.lag }));
   });
-  const bad = conflictsOf(rows.map((r) => ({ id: r.id, leaf: r.leaf, start: r.start, end: r.end, links: r.dependencies.map((d) => ({ pred: d.predecessorId, type: d.type, lag: d.lag })) })));
+  const bad = conflictsOf(rows.map((r) => ({ id: r.id, leaf: r.leaf, start: r.start, end: r.end, notBefore: r.noEarlierThan, mustEnd: r.bindingDate, links: r.dependencies.map((d) => ({ pred: d.predecessorId, type: d.type, lag: d.lag })) })));
   for (const row of rows) row.conflict = bad.has(row.id);
 }

@@ -16,6 +16,7 @@ export function useScheduleActions(editor: Editor, plan: PlanDto, initialMode: P
   const { t } = useTranslation('projects');
   const [dateMode, setDateMode] = useState<PlanDateMode>(initialMode);
   const [depsOf, setDepsOf] = useState<number | null>(null);
+  const [dataDate, setDataDate] = useState<string | null>(plan.dataDate);
   const start = plan.projectStart ?? plan.today;
   const say = (r: OpResult, done: (n: number) => string) => {
     if (r.status === 'cycle') return toast.error(t('plan.sched.cycle'));
@@ -50,7 +51,7 @@ export function useScheduleActions(editor: Editor, plan: PlanDto, initialMode: P
     settle(editor.rows.map((r) => (r.key === key ? { ...r, dependencies: parsed.links } : r)));
   };
   return {
-    dateMode, depsOf, closeDeps: () => setDepsOf(null), openDeps: setDepsOf,
+    dateMode, dataDate, setDataDate, depsOf, closeDeps: () => setDepsOf(null), openDeps: setDepsOf,
     toggleMode,
     calculate: () => say(recalcRows(editor.rows, start, plan.today), (n) => t('plan.sched.recalculated', { n })),
     fit,

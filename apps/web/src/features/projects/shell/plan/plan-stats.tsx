@@ -5,13 +5,14 @@ import { Badge, StatTile } from '@/shared/ui';
 import type { PlanStats } from './plan-view';
 
 /** The figures bar over the plan: progress, activities, the nearest milestone, and the plan's end against the project's end. */
-export function PlanStatsBar({ stats, projectEnd }: { stats: PlanStats; projectEnd: string | null }) {
+export function PlanStatsBar({ stats, projectEnd, critical }: { stats: PlanStats; projectEnd: string | null; critical: number }) {
   const { t } = useTranslation('projects');
   const over = stats.overrun;
   return (
-    <section aria-label={t('plan.stats.title')} className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+    <section aria-label={t('plan.stats.title')} className="grid grid-cols-2 gap-4 lg:grid-cols-5">
       <StatTile label={t('plan.stats.progress')} value={`${formatNumber(Math.round(stats.progress))}%`} />
       <StatTile label={t('plan.stats.activities')} value={stats.activities} hint={t('plan.stats.activitiesHint', { done: stats.done, late: stats.late })} />
+      <StatTile label={t('plan.stats.critical')} value={critical} hint={t('plan.stats.criticalHint')} />
       <StatTile label={t('plan.stats.milestone')} value={stats.nextMilestone ? formatDate(stats.nextMilestone.end) : '—'} hint={stats.nextMilestone?.name} />
       <div className="rounded-[var(--radius-panel)] border border-neutral-200 bg-white p-5 shadow-sm shadow-ink/5">
         <p className="text-sm text-muted">{t('plan.stats.end')}</p>

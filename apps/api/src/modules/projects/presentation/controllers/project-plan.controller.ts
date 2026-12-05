@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, HttpCode, Param, Put } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, Param, Post, Put } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import type { PlanDraftDto, PlanDto } from '@arweqah-platform/shared';
 import { CurrentUser } from '../../../../common/presentation/current-user.decorator';
@@ -6,7 +6,8 @@ import type { SessionUser } from '../../../../common/presentation/request-contex
 import { IdParam } from '../../../../common/presentation/zod-query';
 import { HiddenWithPage } from '../../../../core/access/presentation/require-permission.decorator';
 import { ProjectPlanService } from '../../application/services/project-plan.service';
-import { PlanItemParams, PlanProgressBody, SavePlanBody } from '../dtos/project-plan.dtos';
+import { ProjectBaselineService } from '../../application/services/project-baseline.service';
+import { BaselineActionBody, PlanItemParams, PlanProgressBody, SavePlanBody } from '../dtos/project-plan.dtos';
 
 /**
  * The plan of one project.
@@ -16,7 +17,7 @@ import { PlanItemParams, PlanProgressBody, SavePlanBody } from '../dtos/project-
 @Controller('projects/:id/plan')
 @HiddenWithPage('projects')
 export class ProjectPlanController {
-  constructor(private readonly plan: ProjectPlanService) {}
+  constructor(private readonly plan: ProjectPlanService, private readonly baseline: ProjectBaselineService) {}
 
   @Get()
   read(@Param() { id }: IdParam, @CurrentUser() user: SessionUser): Promise<PlanDto> {
@@ -26,6 +27,12 @@ export class ProjectPlanController {
   @Put()
   save(@Param() { id }: IdParam, @Body() body: SavePlanBody, @CurrentUser() user: SessionUser): Promise<PlanDto> {
     return this.plan.save(id, body, user.id);
+  }
+
+  @Post('baseline')
+  @HttpCode(200)
+  setBaseline(@Param() { id }: IdParam, @Body() body: BaselineActionBody, @CurrentUser() user: SessionUser): Promise<PlanDto> {
+    return this.baseline.apply(id, body, user.id);
   }
 
   @Get('draft')

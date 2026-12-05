@@ -3,11 +3,11 @@ import { subtreeEnd, type EditRow } from './plan-edit';
 
 /** The rows the way the plan tree shows them (numbering, leaves, parent totals), keyed like the working rows. */
 export const calcRows = (rows: EditRow[], today: string): PlanRowDto[] =>
-  computeRows(rows.map<PlanStoredItem>((r) => ({ id: r.key, parentId: null, level: r.level, name: r.name, start: r.start, end: r.end, progress: r.progress, assigneeUserId: r.assigneeUserId, milestone: r.milestone, dependencies: r.dependencies.map((d) => ({ predecessorId: d.pred, type: d.type, lag: d.lag })) })), today, new Map());
+  computeRows(rows.map<PlanStoredItem>((r) => ({ id: r.key, parentId: null, level: r.level, name: r.name, start: r.start, end: r.end, progress: r.progress, assigneeUserId: r.assigneeUserId, milestone: r.milestone, dependencies: r.dependencies.map((d) => ({ predecessorId: d.pred, type: d.type, lag: d.lag })), actualStart: r.actualStart, actualEnd: r.actualEnd, noEarlierThan: r.noEarlierThan, bindingDate: r.bindingDate, baselineStart: null, baselineEnd: null })), today, new Map());
 
 const linksOf = (row: EditRow): Link[] => row.dependencies.map((d) => ({ pred: d.pred, type: d.type, lag: d.lag }));
 
-const nodes = (rows: EditRow[], calc: PlanRowDto[]): DepNode[] => rows.map((r, i) => ({ id: r.key, leaf: (calc[i] as PlanRowDto).leaf, start: r.start, end: r.end, links: linksOf(r) }));
+const nodes = (rows: EditRow[], calc: PlanRowDto[]): DepNode[] => rows.map((r, i) => ({ id: r.key, leaf: (calc[i] as PlanRowDto).leaf, start: r.start, end: r.end, links: linksOf(r), notBefore: r.noEarlierThan, mustEnd: r.bindingDate }));
 
 export interface OpResult {
   rows: EditRow[];
@@ -25,7 +25,7 @@ export function scheduleRows(rows: EditRow[], today: string): OpResult {
 
 const autoItems = (rows: EditRow[], calc: PlanRowDto[]): AutoItem[] => {
   const parents = parentIndexes(rows);
-  return rows.map((r, i) => ({ id: r.key, level: r.level, days: r.start && r.end ? spanDays(r.start, r.end) : 1, leaf: (calc[i] as PlanRowDto).leaf, parent: parents[i] ?? null, links: linksOf(r) }));
+  return rows.map((r, i) => ({ id: r.key, level: r.level, days: r.start && r.end ? spanDays(r.start, r.end) : 1, leaf: (calc[i] as PlanRowDto).leaf, parent: parents[i] ?? null, links: linksOf(r), notBefore: r.noEarlierThan }));
 };
 
 /** Dates from the project start, the durations and the links («Calculate now», and every edit in automatic mode). `cycle` when the links go in a circle. */

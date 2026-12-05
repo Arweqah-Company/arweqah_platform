@@ -147,3 +147,24 @@ export class ProjectPlanItemNotLeafError extends BusinessRuleError {
     super('Only an item with nothing under it takes progress; a parent is calculated');
   }
 }
+
+export class ProjectPlanLockedError extends BusinessRuleError {
+  override readonly code = 'PLN-10';
+  constructor() {
+    super('The baseline is sent for approval or approved: the dates and the structure of the plan are locked');
+  }
+}
+
+export class ProjectBaselineStateError extends BusinessRuleError {
+  override readonly code = 'PROJECT_BASELINE_STATE';
+  constructor(action: string, state: string) {
+    super(`The baseline cannot be “${action}” while it is “${state}”`, { action, state });
+  }
+}
+
+export class ProjectBaselineReasonError extends BusinessRuleError {
+  override readonly code = 'PROJECT_BASELINE_REASON_REQUIRED';
+  constructor() {
+    super('A reason is required to open the baseline again');
+  }
+}

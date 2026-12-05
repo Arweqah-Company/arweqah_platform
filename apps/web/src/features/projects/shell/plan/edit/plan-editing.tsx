@@ -75,13 +75,13 @@ export function PlanEditing({ projectId, plan, start, onClose }: Props) {
     if (kind === 'publish' && unnamed >= 0) return toast.error(t('plan.edit.error.nameRequired', { row: unnamed + 1 }));
     if (problem) return toast.error(t(`plan.edit.error.${problem.code}`, { row: problem.row + 1 }));
     try {
-      if (kind === 'draft') await saves.saveDraft.mutateAsync({ items: editor.inputs(), dateMode: sched.dateMode });
-      else await saves.publish.mutateAsync({ items: editor.inputs(), dateMode: sched.dateMode });
+      if (kind === 'draft') await saves.saveDraft.mutateAsync({ items: editor.inputs(), dateMode: sched.dateMode, dataDate: sched.dataDate });
+      else await saves.publish.mutateAsync({ items: editor.inputs(), dateMode: sched.dateMode, dataDate: sched.dataDate });
       editor.markSaved();
       toast.success(t(kind === 'draft' ? 'plan.edit.draftSaved' : 'plan.edit.published'));
       if (kind === 'publish') onClose();
     } catch (error) {
-      toast.error(errorMessage(tc, error));
+      toast.error((error as { code?: string }).code === 'PLN-10' ? t('plan.baseline.error.PLN-10') : errorMessage(tc, error));
     }
   };
   usePlanShortcuts({ undo: editor.undo, redo: editor.redo, saveDraft: can(PROJECT_KEYS.planSaveDraft) ? () => void save('draft') : null });
@@ -89,7 +89,7 @@ export function PlanEditing({ projectId, plan, start, onClose }: Props) {
   const busy = saves.publish.isPending || saves.saveDraft.isPending;
   return (
     <section aria-label={t('plan.edit.title')} className="flex flex-col gap-4">
-      <EditRibbon hasSelection={keys.length > 0} canUndo={editor.canUndo} canRedo={editor.canRedo} dateMode={sched.dateMode} actions={{ ...actions, toggleMode: sched.toggleMode, calculate: sched.calculate, fit: sched.fit, schedule: sched.schedule, link: sched.link, unlink: sched.unlink }} can={{ create: can(PROJECT_KEYS.planCreate), move: can(PROJECT_KEYS.planMove), delete: can(PROJECT_KEYS.planDelete), undo: can(PROJECT_KEYS.planUndo), dates: can(PROJECT_KEYS.planEdit), deps: can(PROJECT_KEYS.planEditDeps), schedule: can(PROJECT_KEYS.planScheduleDeps) }} />
+      <EditRibbon hasSelection={keys.length > 0} canUndo={editor.canUndo} canRedo={editor.canRedo} dateMode={sched.dateMode} dataDate={sched.dataDate} onDataDate={sched.setDataDate} actions={{ ...actions, toggleMode: sched.toggleMode, calculate: sched.calculate, fit: sched.fit, schedule: sched.schedule, link: sched.link, unlink: sched.unlink }} can={{ create: can(PROJECT_KEYS.planCreate), move: can(PROJECT_KEYS.planMove), delete: can(PROJECT_KEYS.planDelete), undo: can(PROJECT_KEYS.planUndo), dates: can(PROJECT_KEYS.planEdit), deps: can(PROJECT_KEYS.planEditDeps), schedule: can(PROJECT_KEYS.planScheduleDeps) }} />
       <Alert tone="info">{t('plan.edit.parentNote')}</Alert>
       <p className="text-xs text-muted">{t('plan.edit.hint')}</p>
       {keys.length > 0 && <BulkBar count={keys.length} team={plan.team} can={{ assign: can(PROJECT_KEYS.planAssign), progress: can(PROJECT_KEYS.planEditProgress), shift: can(PROJECT_KEYS.planEdit), milestone: can(PROJECT_KEYS.planMilestone) }} {...bulkActions} onClear={() => editor.setSelected(new Set())} />}

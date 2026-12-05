@@ -8,8 +8,9 @@ import { PeopleLookupService } from '../../../../core/access/application/people-
 import { ProjectMemberRepository } from '../../domain/contracts/project-member.repository';
 import { ProjectPlanRepository } from '../../domain/contracts/project-plan.repository';
 import { ProjectRepository } from '../../domain/contracts/project.repository';
-import { ProjectPlanAssigneeError, ProjectPlanInvalidError, ProjectPlanItemNotLeafError } from '../../domain/errors/project.errors';
+import { ProjectPlanAssigneeError, ProjectPlanInvalidError, ProjectPlanItemNotLeafError, ProjectPlanLockedError } from '../../domain/errors/project.errors';
 import type { PlanItemWrite } from '../../domain/types/project-plan.types';
+import { breaksLock } from '../../domain/rules/plan-lock';
 import { PROJECT_AUDIT, PROJECT_LOG } from '../messages/project.messages';
 import { ProjectAccessService } from './project-access.service';
 import { ProjectActivityService } from './project-activity.service';
@@ -24,7 +25,7 @@ function toWrites(input: SavePlanInput, known: ReadonlySet<string>): PlanItemWri
   return input.items.map((item, index) => {
     const leaf = isLeaf(input.items, index);
     const links = leaf ? item.dependencies.flatMap((d) => (final.has(d.pred) ? [{ predecessorId: final.get(d.pred) as string, type: d.type, lag: d.lag }] : [])) : [];
-    return { id: ids[index] as string, parentId: parents[index] === null ? null : (ids[parents[index] as number] as string), seq: index, level: item.level, name: item.name, start: leaf ? item.start : null, end: leaf ? item.end : null, progress: leaf ? item.progress : 0, assigneeUserId: leaf ? item.assigneeUserId : null, milestone: leaf && item.milestone, dependencies: links };
+    return { id: ids[index] as string, parentId: parents[index] === null ? null : (ids[parents[index] as number] as string), seq: index, level: item.level, name: item.name, start: leaf ? item.start : null, end: leaf ? item.end : null, progress: leaf ? item.progress : 0, assigneeUserId: leaf ? item.assigneeUserId : null, milestone: leaf && item.milestone, dependencies: links, actualStart: leaf ? item.actualStart : null, actualEnd: leaf ? item.actualEnd : null, noEarlierThan: leaf ? item.noEarlierThan : null, bindingDate: leaf ? item.bindingDate : null };
   });
 }
 
@@ -58,11 +59,13 @@ export class ProjectPlanService {
     if (problem) throw new ProjectPlanInvalidError(problem.code, problem.row);
     const team = new Set((await this.members.list(projectId)).map((m) => m.userId));
     if (input.items.some((i) => i.assigneeUserId && !team.has(i.assigneeUserId))) throw new ProjectPlanAssigneeError();
-    const known = new Set((await this.repo.list(projectId)).map((i) => i.id));
-    const rows = toWrites(input, known);
+    const stored = await this.repo.list(projectId);
+    if ((project.planBaselineState === 'submitted' || project.planBaselineState === 'approved') && breaksLock(stored, input.items)) throw new ProjectPlanLockedError();
+    const rows = toWrites(input, new Set(stored.map((i) => i.id)));
     await this.tx.run(async (tx) => {
       await this.repo.replace(projectId, rows, tx);
       await this.projects.setPlanDateMode(projectId, input.dateMode, tx);
+      await this.projects.setPlanState(projectId, { dataDate: input.dataDate }, tx);
       await this.repo.deleteDraft(projectId, tx);
       await this.log.record({ projectId, actorUserId: actorId, action: PROJECT_LOG.planSaved, params: { count: String(rows.length) } }, tx);
     });
@@ -115,11 +118,11 @@ export class ProjectPlanService {
     return this.present(projectId);
   }
 
-  private async present(projectId: string): Promise<PlanDto> {
+  async present(projectId: string): Promise<PlanDto> {
     const [project, items, members] = await Promise.all([this.projects.find(projectId), this.repo.list(projectId), this.members.list(projectId)]);
     const people = await this.people.describe([...items.flatMap((i) => (i.assigneeUserId ? [i.assigneeUserId] : [])), ...members.map((m) => m.userId)]);
     const names = new Map([...people].map(([id, p]) => [id, { nameAr: p.nameAr, nameEn: p.nameEn }]));
     const team = members.flatMap((m) => (names.has(m.userId) ? [{ userId: m.userId, ...(names.get(m.userId) as { nameAr: string; nameEn: string }) }] : []));
-    return { lastLevel: project?.planLastLevel ?? 3, rows: computeRows(items, todayInRiyadh(), names), today: todayInRiyadh(), dateMode: project?.planDateMode ?? 'manual', projectStart: project?.startDate ?? null, projectEnd: project?.endDate ?? null, team };
+    return { lastLevel: project?.planLastLevel ?? 3, rows: computeRows(items, todayInRiyadh(), names), today: todayInRiyadh(), dateMode: project?.planDateMode ?? 'manual', baselineState: project?.planBaselineState ?? 'none', dataDate: project?.planDataDate ?? null, projectStart: project?.startDate ?? null, projectEnd: project?.endDate ?? null, team };
   }
 }

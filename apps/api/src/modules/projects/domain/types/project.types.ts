@@ -10,10 +10,12 @@ export interface ProjectView {
   stage: number;
   planLastLevel: 3 | 2;
   planDateMode: 'manual' | 'auto';
+  planBaselineState: 'none' | 'proposed' | 'submitted' | 'approved';
+  planDataDate: string | null;
   hiddenSections: string[];
 }
 
-export type ProjectWrite = Omit<ProjectView, 'id' | 'stage' | 'planLastLevel' | 'planDateMode' | 'hiddenSections'>;
+export type ProjectWrite = Omit<ProjectView, 'id' | 'stage' | 'planLastLevel' | 'planDateMode' | 'planBaselineState' | 'planDataDate' | 'hiddenSections'>;
 
 /** The filters the repository applies itself (the plain ones). */
 export interface ProjectFilter {

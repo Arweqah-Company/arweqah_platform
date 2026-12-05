@@ -2,19 +2,21 @@ import { ArrowDownToLine, ArrowUpToLine, ArrowLeftRight, CalendarClock, Calculat
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { PlanDateMode } from '@arweqah-platform/shared';
-import { Ribbon, RibbonButton } from '@/shared/ui';
+import { DateInput, Ribbon, RibbonButton } from '@/shared/ui';
 
 export interface EditRibbonProps {
   hasSelection: boolean;
   canUndo: boolean;
   canRedo: boolean;
   dateMode: PlanDateMode;
+  dataDate: string | null;
+  onDataDate: (v: string | null) => void;
   can: { create: boolean; move: boolean; delete: boolean; undo: boolean; dates: boolean; deps: boolean; schedule: boolean };
   actions: { undo: () => void; redo: () => void; insertBelow: () => void; insertAbove: () => void; duplicate: () => void; swap: () => void; indent: () => void; outdent: () => void; remove: () => void; toggleMode: () => void; calculate: () => void; fit: () => void; schedule: () => void; link: () => void; unlink: () => void };
 }
 
 /** The ribbon of the edit mode: «Rows» (undo and redo, insert, duplicate, swap, indent, delete) and «Dates and scheduling» (date mode, calculate now, fit to the project end, schedule by dependencies, link and unlink the ticked rows). Each button shows only with its key and explains itself on hover. */
-export function EditRibbon({ hasSelection, canUndo, canRedo, dateMode, can, actions }: EditRibbonProps) {
+export function EditRibbon({ hasSelection, canUndo, canRedo, dateMode, dataDate, onDataDate, can, actions }: EditRibbonProps) {
   const { t } = useTranslation('projects');
   const [tab, setTab] = useState('rows');
   const b = (id: string) => ({ label: t(`plan.edit.ribbon.${id}`), tip: t(`plan.edit.tip.${id}`) });
@@ -34,7 +36,7 @@ export function EditRibbon({ hasSelection, canUndo, canRedo, dateMode, can, acti
       }, {
         id: 'dates', label: t('plan.edit.ribbon.dates'),
         groups: [
-          { id: 'mode', label: t('plan.edit.ribbon.datesGroup'), children: can.dates && (<><RibbonButton icon={CalendarClock} label={t(`plan.edit.ribbon.mode.${dateMode}`)} tip={t('plan.edit.tip.mode')} pressed={dateMode === 'auto'} onClick={actions.toggleMode} /><RibbonButton icon={Calculator} {...b('calculate')} onClick={actions.calculate} /><RibbonButton icon={Ruler} {...b('fit')} onClick={actions.fit} /></>) },
+          { id: 'mode', label: t('plan.edit.ribbon.datesGroup'), children: can.dates && (<><RibbonButton icon={CalendarClock} label={t(`plan.edit.ribbon.mode.${dateMode}`)} tip={t('plan.edit.tip.mode')} pressed={dateMode === 'auto'} onClick={actions.toggleMode} /><RibbonButton icon={Calculator} {...b('calculate')} onClick={actions.calculate} /><RibbonButton icon={Ruler} {...b('fit')} onClick={actions.fit} /><label className="flex flex-col items-center gap-1 px-2 text-[0.7rem] font-semibold" title={t('plan.edit.tip.dataDate')}>{t('plan.edit.ribbon.dataDate')}<DateInput aria-label={t('plan.edit.ribbon.dataDate')} value={dataDate ?? ''} onChange={(e) => onDataDate(e.target.value || null)} /></label></>) },
           { id: 'deps', label: t('plan.edit.ribbon.depsGroup'), children: (can.schedule || can.deps) && (<>{can.schedule && <RibbonButton icon={Workflow} {...b('schedule')} onClick={actions.schedule} />}{can.deps && <><RibbonButton icon={Link2} {...b('link')} disabled={!hasSelection} onClick={actions.link} /><RibbonButton icon={Link2Off} {...b('unlink')} disabled={!hasSelection} onClick={actions.unlink} /></>}</>) },
         ].filter((g) => !!g.children),
       }]}
