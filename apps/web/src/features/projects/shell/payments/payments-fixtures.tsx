@@ -15,10 +15,10 @@ export const samplePage = (changes: ChangeRequestDto[] = [sampleChange()], over:
   deliverables: [{ id: 'd1', code: '1.1', name: 'First deliverable' }], ...over,
 });
 
-export const samplePayment = (over: Partial<PaymentDto> = {}): PaymentDto => ({ id: 'y1', name: 'First payment', percent: 40, amount: 2000, dueOn: '2099-01-10', deliverables: [{ id: 'd1', code: '1.1', name: 'First deliverable' }], late: false, ...over });
+export const samplePayment = (over: Partial<PaymentDto> = {}): PaymentDto => ({ id: 'y1', name: 'First payment', percent: 40, amount: 2000, dueOn: '2099-01-10', deliverables: [{ id: 'd1', code: '1.1', name: 'First deliverable' }], late: false, billing: { current: 'draft', position: 2, next: { id: 'd1', canDo: true }, deliverables: { done: 1, total: 1 } }, ...over });
 
 export const samplePays = (payments: PaymentDto[] = [samplePayment()], over: Partial<ProjectPaymentsPageDto> = {}): ProjectPaymentsPageDto => ({
-  hasContract: true, contractValue: 5000, totalPercent: payments.reduce((a, p) => a + p.percent, 0), payments,
+  hasContract: true, contractValue: 5000, totalPercent: payments.reduce((a, p) => a + p.percent, 0), collected: 0, payments,
   forecast: [{ month: '2099-01', planned: 2000, expected: 2000 }], deliverables: [{ id: 'd1', code: '1.1', name: 'First deliverable' }], ...over,
 });
 

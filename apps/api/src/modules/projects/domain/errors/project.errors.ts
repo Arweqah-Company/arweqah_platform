@@ -287,3 +287,45 @@ export class ProjectPaymentUnknownError extends BusinessRuleError {
     super('A payment in the list does not belong to this project');
   }
 }
+
+export class ProjectPaymentStepNotOpenError extends BusinessRuleError {
+  override readonly code = 'PROJECT_PAYMENT_STEP_NOT_OPEN';
+  constructor() {
+    super('This step cannot be done now: the steps before it on the payment path are not done, or it is already done');
+  }
+}
+
+export class ProjectPaymentStepFileError extends BusinessRuleError {
+  override readonly code = 'PROJECT_PAYMENT_STEP_FILE';
+  constructor() {
+    super('An attaching step takes one file, and only an attaching step takes one');
+  }
+}
+
+export class ProjectPaymentStepSkipError extends BusinessRuleError {
+  override readonly code = 'PROJECT_PAYMENT_STEP_SKIP';
+  constructor() {
+    super('Only the optional step can be skipped');
+  }
+}
+
+export class ProjectPaymentStepManualError extends BusinessRuleError {
+  override readonly code = 'PROJECT_PAYMENT_STEP_MANUAL';
+  constructor() {
+    super('A step moved by hand is not taken back: move the payment to a stage instead');
+  }
+}
+
+export class ProjectPaymentReviseError extends BusinessRuleError {
+  override readonly code = 'PROJECT_PAYMENT_REVISE';
+  constructor() {
+    super('A change to the draft is asked for after it is issued and before the invoice is asked for');
+  }
+}
+
+export class ProjectPaymentStartedError extends BusinessRuleError {
+  override readonly code = 'PROJECT_PAYMENT_STARTED';
+  constructor() {
+    super('A payment whose billing path has started is not deleted: take its steps back first');
+  }
+}

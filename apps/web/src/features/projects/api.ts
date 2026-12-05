@@ -1,4 +1,4 @@
-import type { ProjectContractPageDto, ProjectPaymentsPageDto, SavePaymentsInput, CostLevel, CostLevelRowDto, CostMonthRowDto, ProjectCostsDto, ProjectRequestMessageDto, ProjectRequestDto, BaselineActionInput, PlanDraftDto, SavePlanInput, PlanDto, DeletedItemDto, InvoiceSettingsDto, ProjectSettingsInput, ProjectFilesDto, StakeholderDto, StakeholderInput, StakeholderPasswordDto, MoveStageResultDto, ProjectStagesDto, SkipItemInput, UpsertStageListInput, AddMemberInput, EditMemberInput, PortfolioPersonDto, ProjectAccessDto, ProjectActivityDto, ProjectDto, ProjectOptionsDto, ProjectTeamDto, UpsertProjectInput } from '@arweqah-platform/shared';
+import type { CompleteStepInput, PaymentPathDto, PrintDocumentDto, ReviseDraftInput, SetStageInput, ProjectContractPageDto, ProjectPaymentsPageDto, SavePaymentsInput, CostLevel, CostLevelRowDto, CostMonthRowDto, ProjectCostsDto, ProjectRequestMessageDto, ProjectRequestDto, BaselineActionInput, PlanDraftDto, SavePlanInput, PlanDto, DeletedItemDto, InvoiceSettingsDto, ProjectSettingsInput, ProjectFilesDto, StakeholderDto, StakeholderInput, StakeholderPasswordDto, MoveStageResultDto, ProjectStagesDto, SkipItemInput, UpsertStageListInput, AddMemberInput, EditMemberInput, PortfolioPersonDto, ProjectAccessDto, ProjectActivityDto, ProjectDto, ProjectOptionsDto, ProjectTeamDto, UpsertProjectInput } from '@arweqah-platform/shared';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '@/core/api/api-client';
 
@@ -227,6 +227,28 @@ export function useSavePayments(projectId: string) {
   return useMutation({
     mutationFn: (body: SavePaymentsInput) => apiClient.put<unknown>(`/projects/${projectId}/payments`, body),
     onSuccess: () => Promise.all([client.invalidateQueries({ queryKey: ['projects', 'payments', projectId] }), client.invalidateQueries({ queryKey: ['projects', 'activity', projectId] })]),
+  });
+}
+
+/** The billing path of one payment: its stages, steps and who may do what. */
+export const usePaymentPath = (projectId: string, paymentId: string) => useQuery({ queryKey: ['projects', 'payment-path', projectId, paymentId], queryFn: () => apiClient.get<PaymentPathDto>(`/projects/${projectId}/payments/${paymentId}/path`) });
+
+/** The data of the printable draft or invoice of one payment. */
+export const usePaymentDocument = (projectId: string, paymentId: string, kind: 'draft' | 'invoice') => useQuery({ queryKey: ['projects', 'payment-document', projectId, paymentId, kind], queryFn: () => apiClient.get<PrintDocumentDto>(`/projects/${projectId}/payments/${paymentId}/print/${kind}`) });
+
+type PathAction = { kind: 'complete'; step: string; body: CompleteStepInput } | { kind: 'undo'; step: string } | { kind: 'revise'; body: ReviseDraftInput } | { kind: 'stage'; body: SetStageInput };
+
+/** One write on a payment's path (do a step, take it back, ask for a change to the draft, move to a stage); the path, the payments table and the project log are read again. */
+export function usePathCall(projectId: string, paymentId: string) {
+  const client = useQueryClient();
+  const base = `/projects/${projectId}/payments/${paymentId}`;
+  return useMutation({
+    mutationFn: (a: PathAction) => {
+      if (a.kind === 'complete') return apiClient.post<unknown>(`${base}/steps/${a.step}`, a.body);
+      if (a.kind === 'undo') return apiClient.delete(`${base}/steps/${a.step}`);
+      return a.kind === 'revise' ? apiClient.post<unknown>(`${base}/draft-revision`, a.body) : apiClient.put<unknown>(`${base}/stage`, a.body);
+    },
+    onSuccess: () => Promise.all([client.invalidateQueries({ queryKey: ['projects', 'payment-path', projectId, paymentId] }), client.invalidateQueries({ queryKey: ['projects', 'payments', projectId] }), client.invalidateQueries({ queryKey: ['projects', 'activity', projectId] })]),
   });
 }
 

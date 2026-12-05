@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { PaymentBillingDto } from './billing-path';
 
 /** One payment of the contract: its name, its share of the contract value (percent), the due date and the plan deliverables it is tied to. An `id` keeps an existing payment; one without is new. */
 export const paymentInputSchema = z.strictObject({
@@ -21,8 +22,9 @@ export interface PaymentDto {
   amount: number | null;
   dueOn: string | null;
   deliverables: { id: string; code: string; name: string }[];
-  /** Due date passed. */
+  /** Due date passed and the billing path not finished. */
   late: boolean;
+  billing: PaymentBillingDto;
 }
 
 export interface PaymentForecastMonth {
@@ -36,6 +38,8 @@ export interface ProjectPaymentsPageDto {
   hasContract: boolean;
   contractValue: number | null;
   totalPercent: number;
+  /** The sum of the amounts of the payments whose path is finished; null without the amounts key. */
+  collected: number | null;
   payments: PaymentDto[];
   /** Planned and expected collection by month; empty for a person without the amounts key. */
   forecast: PaymentForecastMonth[];

@@ -1816,6 +1816,24 @@ erDiagram
     uuid payment_id PK, FK
     uuid deliverable_id PK, FK
   }
+  project_payment_steps {
+    uuid payment_id PK, FK
+    varchar step_key PK "d1…d5, i1…i4, c1, t1, t2 or deliv"
+    uuid done_by "who did it"
+    timestamptz done_at
+    uuid file_id "file of an attaching step"
+    varchar file_name
+    bool manual "moved by hand"
+    bool skipped "the optional step skipped"
+  }
+  project_payment_draft_revisions {
+    uuid id PK
+    uuid payment_id FK
+    text reason
+    uuid requested_by
+  }
+  project_payments ||--o{ project_payment_steps : "path steps done"
+  project_payments ||--o{ project_payment_draft_revisions : "draft changes asked"
   projects ||--o{ project_payments : "payments"
   project_payments ||--o{ project_payment_deliverables : "tied to"
   project_plan_items ||--o{ project_payment_deliverables : "deliverable"
@@ -2132,6 +2150,8 @@ erDiagram
 | `project_change_requests` | A change request on the project's contract (FR-271): its number in the project (`seq`, unique with `project_id`, never reused), title, date, effect on the contract value before tax and on the days, assessment, description and status (`draft`, `sent`, `approved`, `rejected`); approved ones add to the contract's current value. |
 | `project_change_request_deliverables` | The plan deliverables (level-1 items) a change request touches: one row per pair, deleted with the request or with the plan item. |
 | `project_payments` | A payment of the project's contract (FR-271): its place in the list (`position`), name, share of the contract value (`percent`) and due date; its amount is calculated, not stored. |
+| `project_payment_steps` | The steps of a payment's billing path that were done (FR-271): one row per payment and step (`d1…d5` draft, `i1…i4` invoice, `c1` certificate, `t1` client confirmation, `t2` treasury, or `deliv` when the first stage was moved by hand): who, when, the file of an attaching step, `manual` (moved by hand) and `skipped`. The stage and the next step are worked out from these rows; a step taken back is deleted. |
+| `project_payment_draft_revisions` | The requests to change an issued invoice draft (FR-271): the reason, who asked and when; kept for good (a step taken back never deletes them). |
 | `project_payment_deliverables` | The plan deliverables (level-1 items) a payment is tied to: one row per pair, deleted with the payment or with the plan item. |
 | `project_requests` | A request of a project (FR-267): approval or information, from the team (or, later, the owner party); its `seq` is the number shown as «ط-001» and never repeats, the `step` is an index in the flow of its `origin` and `type` (who holds it comes from the flow), and the due moment, the priority, the share flag, the owner party's rejection flag and the person in charge are kept on it; soft-deleted; three `*_at` marks record which due-date notices were sent (cleared when the due date changes). Its `project_request_actions` are the action log (what, by whom, on which side, when) and its `project_request_files` the attachments (core `files`). |
 | `project_request_messages` | The conversation inside a request (FR-268): a message with its author and side, optionally a reply to another message (`parent_id`); a deleted message keeps its row with no text so its replies stay. Its `project_request_message_files` are the files on it (core `files`) and `project_request_message_likes` one row per person who liked it. |

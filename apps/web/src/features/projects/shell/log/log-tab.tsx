@@ -10,15 +10,25 @@ import { useProjectActivity } from '../../api';
 import { useProjectKeys } from '../project-access';
 import { useTableView } from '../use-table-view';
 import { PROJECT_KEYS } from '../project-keys';
+import { useBillingText } from '../payments/path/billing-text';
 import { useStageNames } from '../stages/stage-names';
+
+/** The names a payment-path line shows: the step by its id, the stage a payment was moved to. */
+function paymentParams(a: ProjectActivityDto, billing: ReturnType<typeof useBillingText>): Record<string, string> {
+  const out: Record<string, string> = {};
+  if (a.action.startsWith('payment_step') && a.params.step) out.step = billing.step(a.params.step).name;
+  if (a.action === 'payment_stage_set' && a.params.to) out.to = a.params.to === 'done' ? '✓' : billing.stage(a.params.to as 'deliv').name;
+  return out;
+}
 
 /** The sentence of one log line in the language of the screen: the stage number of a move is turned into the stage's name; an unknown code (a later release's) falls back to the code itself. */
 export function useActivityText() {
   const { t } = useTranslation('projects');
   const stage = useStageNames();
+  const billing = useBillingText();
   return (a: ProjectActivityDto) => {
     const key = a.action === 'stage_moved' && Number(a.params.skipped) > 0 ? 'stage_moved_skipped' : a.action;
-    return t(`log.event.${key}`, { ...a.params, ...(a.params.stage !== undefined && { stage: stage(Number(a.params.stage)) }), defaultValue: a.action });
+    return t(`log.event.${key}`, { ...a.params, ...(a.params.stage !== undefined && { stage: stage(Number(a.params.stage)) }), ...paymentParams(a, billing), defaultValue: a.action });
   };
 }
 

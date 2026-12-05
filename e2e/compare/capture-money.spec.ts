@@ -1,4 +1,4 @@
-import { test, type Page } from '@playwright/test';
+import { test, type Locator, type Page } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { adminModeOnViaApi } from '../support/admin-mode';
@@ -21,9 +21,10 @@ interface Demo {
   lines: { dv: string; name: string; amt: number; desc: string; st: string; spent: number; date: string; who: string }[];
 }
 
-async function shoot(page: Page, file: string): Promise<void> {
+async function shoot(page: Page, file: string, of?: Locator): Promise<void> {
   await page.waitForTimeout(600);
-  await page.screenshot({ path: file, fullPage: true, animations: 'disabled', timeout: 30_000 });
+  if (of) await of.screenshot({ path: file, animations: 'disabled', timeout: 30_000 });
+  else await page.screenshot({ path: file, fullPage: true, animations: 'disabled', timeout: 30_000 });
 }
 
 const post = async (page: Page, url: string, data: unknown, method: 'post' | 'put' = 'post') => {
@@ -52,7 +53,16 @@ async function seed(page: Page, demo: Demo): Promise<string> {
     if (!item || !deliverableId) continue;
     await post(page, `/api/projects/${id}/costs/lines`, { deliverableId, lines: [{ expenseItemId: item.id, description: l.desc, planned: l.amt, expectedOn: l.date || null, beneficiary: l.who, stage: l.st, spent: l.st === 'spent' || l.st === 'unsettled' ? l.spent : null }] });
   }
+  await startFirstPayment(page, id);
   return id;
+}
+
+/** The first payment is put at the draft stage with its first steps done, as the artifact shows it (a step whose key the person lacks is left). */
+async function startFirstPayment(page: Page, id: string): Promise<void> {
+  const first = ((await (await page.request.get(`/api/projects/${id}/payments`)).json()) as { payments: { id: string }[] }).payments[0]?.id;
+  if (!first) return;
+  await page.request.put(`/api/projects/${id}/payments/${first}/stage`, { data: { stage: 'draft' }, headers: ORIGIN });
+  for (const step of ['d1', 'd2']) await page.request.post(`/api/projects/${id}/payments/${first}/steps/${step}`, { data: {}, headers: ORIGIN });
 }
 
 test('captures the costs and the payments and contract pages of the artifact and the platform', async ({ browser }) => {
@@ -69,12 +79,16 @@ test('captures the costs and the payments and contract pages of the artifact and
       lines: bLines().map((l) => ({ dv: l.dv, name: name(l.item), amt: l.amt, desc: l.desc, st: l.st, spent: l.spent, date: l.date, who: l.who })) }; })()`)) as Demo;
   await probe.close();
   const id = await seed(platform, demo);
-  const SHOTS: [string, string, string, string][] = [
+  /** Dialogs opened from the payments table: the artifact's row button and the platform's row action. */
+  const OPEN: Record<string, [string, string]> = { path: ['[data-v="paypath:0"]', 'مسار الدفعة'], print: ['[data-v="pprint:0"]', 'طباعة فاتورة أو مسودة'] };
+  const SHOTS: [string, string, string, string, string?][] = [
     ['costs-budget', 'costs', '', `A.ctab('budget')`],
     ['costs-items', 'costs', 'بنود الصرف', `A.ctab('items')`],
     ['costs-month', 'costs', 'حسب الشهر', `A.ctab('month')`],
     ['payments-contract', 'payments', '', `A.ptab('contract')`],
     ['payments-pays', 'payments', 'الدفعات', `A.ptab('pays')`],
+    ['payments-path', 'payments', 'الدفعات', `A.ptab('pays')`, 'path'],
+    ['payments-print', 'payments', 'الدفعات', `A.ptab('pays')`, 'print'],
   ];
   for (const [sizeName, viewport] of Object.entries(SIZES)) {
     for (const theme of THEMES) {
@@ -83,17 +97,21 @@ test('captures the costs and the payments and contract pages of the artifact and
       const a = await art.newPage();
       await a.setViewportSize(viewport);
       await a.addInitScript((t) => window.localStorage.setItem('pm-theme', t), theme);
-      for (const [name, tab, label, call] of SHOTS) {
+      for (const [name, tab, label, call, dialog] of SHOTS.filter(([n]) => !process.env.ONLY || new RegExp(process.env.ONLY).test(n))) {
         const stem = `${name}.${sizeName}.${theme}`;
         await platform.goto(`/projects/${id}/${tab}`);
         await platform.evaluate((t) => document.documentElement.setAttribute('data-theme', t), theme);
         await platform.waitForLoadState('networkidle');
         if (label) await platform.getByRole('tab', { name: label, exact: true }).click();
-        await shoot(platform, join(OUT, `${stem}.platform.png`));
+        if (dialog) await platform.getByRole('button', { name: (OPEN[dialog] as [string, string])[1] }).first().click();
+        await shoot(platform, join(OUT, `${stem}.platform.png`), dialog ? platform.getByRole('dialog').last() : undefined);
+        if (dialog) await platform.keyboard.press('Escape');
         await a.goto(`file://${ARTIFACT}#p-${tab}`);
         await a.evaluate(`document.documentElement.setAttribute('data-theme', '${theme}')`);
         await a.evaluate(call);
-        await shoot(a, join(OUT, `${stem}.artifact.png`));
+        if (dialog) await a.locator((OPEN[dialog] as [string, string])[0]).first().click();
+        await shoot(a, join(OUT, `${stem}.artifact.png`), dialog ? a.locator('.dlg') : undefined);
+        if (dialog) await a.locator('.dlg [data-a="dclose"]').first().click();
       }
       await a.close();
     }
