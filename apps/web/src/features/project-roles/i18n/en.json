@@ -1,6 +1,7 @@
 {
   "title": "Roles and permissions",
-  "description": "The team roles granted per project. The keys of each role appear as the sections of a project are built.",
+  "description": "Every page has a view key, and every menu, tab, button and field has its own key.",
+  "descriptionKeys": "{{count}} keys generated from the screens.",
   "add": "New role",
   "new": "New role",
   "rename": "Rename the role",
@@ -13,9 +14,9 @@
   "summary": "{{members}} members · {{keys}}/{{total}}",
   "added": "Role added.",
   "renamed": "Role renamed.",
-  "deleted": "Role deleted.",
-  "deleteTitle": "Delete the role?",
-  "deleteBody": "«{{name}}» will be deleted. A seeded role, or a role held by members in projects, cannot be deleted.",
+  "deleted": "Deleted",
+  "deleteTitle": "Confirm deletion",
+  "deleteBody": "«{{name}}» will be deleted. This cannot be undone.",
   "searchLabel": "Search the roles",
   "searchPlaceholder": "Search by role name",
   "noRoles": "No role matches.",
@@ -23,8 +24,19 @@
   "keysOf": "Keys of «{{name}}»",
   "scopeNote": "These are the team keys inside a project. The permissions given to employees from the platform are set on the permissions page in System administration.",
   "openPermissions": "Open the permissions page",
-  "keysEmptyTitle": "The keys appear as the sections of a project are built",
-  "keysEmptyBody": "A role's keys are generated from the sections of a project and are added to this card when they are built.",
+  "selectAll": "Select all",
+  "clearAll": "Clear all",
+  "keySearchLabel": "Search the keys",
+  "keySearchPlaceholder": "Search for a button, a list or a key",
+  "noKeyResult": "No results for the search.",
+  "kinds": {
+    "page": "Page",
+    "tab": "Tab",
+    "list": "List",
+    "button": "Button",
+    "field": "Field",
+    "section": "Section"
+  },
   "tour": {
     "project-roles": {
       "title": "Roles and permissions",

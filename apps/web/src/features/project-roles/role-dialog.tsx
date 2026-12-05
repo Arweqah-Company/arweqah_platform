@@ -44,8 +44,8 @@ export function RoleDialog({ role, open, onOpenChange, onSaved }: Props) {
     <Dialog open={open} onOpenChange={onOpenChange} title={role ? t('rename') : t('new')}>
       <div className="flex flex-col gap-4">
         {save.isError && <Alert>{errorMessage(tc, save.error)}</Alert>}
-        {!role && <Alert tone="info">{t('keysAfterSave')}</Alert>}
         <RoleFields name={name} setName={setName} />
+        {!role && <Alert tone="info">{t('keysAfterSave')}</Alert>}
         <div className="flex justify-end gap-2">
           <Button variant="secondary" onClick={() => onOpenChange(false)}>{tc('actions.cancel')}</Button>
           <Button disabled={name.trim().length < 2 || save.isPending} onClick={() => void submit()}>{tc('actions.save')}</Button>

@@ -11,7 +11,7 @@ const open = (node: ExpenseItemDto | null, parent: ExpenseItemDto | null) => ren
 describe('Expense node form (FR-261)', () => {
   it('a new stamp has the name only, stays quiet at first and says the name is required when it is left empty', async () => {
     open(null, null);
-    await screen.findByRole('dialog', { name: 'طابع جديد' });
+    await screen.findByRole('dialog', { name: 'إضافة طابع' });
     expect(screen.queryByText('الاسم مطلوب')).not.toBeInTheDocument();
     expect(screen.getByPlaceholderText('مثال: مصاريف ذات طابع تشغيلي')).toBeInTheDocument();
     fireEvent.blur(screen.getByLabelText('الاسم *'));
@@ -23,11 +23,11 @@ describe('Expense node form (FR-261)', () => {
 
   it('adding under a stamp is a new group and under a group a new item, with the place shown', async () => {
     const view = open(null, stamp);
-    expect(await screen.findByRole('dialog', { name: 'مجموعة جديدة' })).toBeInTheDocument();
+    expect(await screen.findByRole('dialog', { name: 'إضافة مجموعة' })).toBeInTheDocument();
     expect(screen.getByText('تحت: مصاريف تشغيلية')).toBeInTheDocument();
     view.unmount();
     open(null, group);
-    expect(await screen.findByRole('dialog', { name: 'بند جديد' })).toBeInTheDocument();
+    expect(await screen.findByRole('dialog', { name: 'إضافة بند' })).toBeInTheDocument();
     expect(screen.getByText('تحت: مصاريف تشغيلية › ضيافة')).toBeInTheDocument();
   });
 });

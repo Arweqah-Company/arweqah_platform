@@ -15,21 +15,21 @@ interface Props {
   onOpenChange: (open: boolean) => void;
 }
 
-interface Form { stage: number | null; name: string; linkKind: StageLinkKind; linkRef: string }
+export interface StageForm { stage: number | null; name: string; linkKind: StageLinkKind; linkRef: string }
 
-const isValid = (f: Form) => f.stage !== null && f.name.trim().length >= 2 && (f.linkKind === 'none' || f.linkRef !== '');
+export const isStageFormValid = (f: StageForm) => f.stage !== null && f.name.trim().length >= 2 && (f.linkKind === 'none' || f.linkRef !== '');
 
 /** The options of the «linked to» list: the document types (by code) or the platform's conditions. */
 function useLinkOptions(kind: StageLinkKind): { value: string; label: string }[] {
   const { i18n } = useTranslation();
   const documents = useProjectDocuments();
-  if (kind === 'document') return (documents.data ?? []).map((d) => ({ value: d.code, label: `${d.code} ${d.name}` }));
+  if (kind === 'document') return (documents.data ?? []).map((d) => ({ value: d.code, label: `${d.code} · ${d.name}` }));
   if (kind === 'condition') return STAGE_LIST_CONDITIONS.map((c) => ({ value: c.key, label: i18n.language === 'ar' ? c.ar : c.en }));
   return [];
 }
 
 /** The inputs sit in their own component so that "touched" starts fresh every time the dialog opens. */
-function StageFields({ form, setForm }: { form: Form; setForm: (f: Form) => void }) {
+export function StageFields({ form, setForm }: { form: StageForm; setForm: (f: StageForm) => void }) {
   const { t } = useTranslation('stage-lists');
   const rules = useRules();
   const stageName = useStageName();
@@ -37,9 +37,9 @@ function StageFields({ form, setForm }: { form: Form; setForm: (f: Form) => void
   const options = useLinkOptions(form.linkKind);
   return (
     <>
+      <FormField label={`${t('itemName')} *`} error={name.error}>{(p) => <Input {...p} placeholder={t('namePlaceholder')} onBlur={name.onBlur} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />}</FormField>
       <FormField label={`${t('stage')} *`}>{(p) => <Combobox {...p} label={t('stage')} value={form.stage === null ? '' : String(form.stage)} onChange={(v) => v !== null && setForm({ ...form, stage: Number(v) })} options={PROJECT_STAGES.map((s) => ({ value: String(s.number), label: stageName(s.number) }))} placeholder={t('stagePlaceholder')} />}</FormField>
-      <FormField label={`${t('name')} *`} error={name.error}>{(p) => <Input {...p} placeholder={t('namePlaceholder')} onBlur={name.onBlur} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />}</FormField>
-      <FormField label={t('linkKind')} hint={t('linkHint')}>{(p) => <Combobox {...p} label={t('linkKind')} value={form.linkKind} onChange={(v) => v !== null && setForm({ ...form, linkKind: v as StageLinkKind, linkRef: '' })} options={STAGE_LINK_KINDS.map((k) => ({ value: k, label: t(`kind.${k}`) }))} />}</FormField>
+      <FormField label={t('linkKind')} hint={t('linkHint')}>{(p) => <Combobox {...p} label={t('linkKind')} value={form.linkKind} onChange={(v) => v !== null && setForm({ ...form, linkKind: v as StageLinkKind, linkRef: '' })} options={STAGE_LINK_KINDS.map((k) => ({ value: k, label: t(`kindOption.${k}`) }))} />}</FormField>
       {form.linkKind !== 'none' && <FormField label={`${t(form.linkKind === 'document' ? 'documentLabel' : 'conditionLabel')} *`}>{(p) => <Combobox {...p} label={t('link')} value={form.linkRef} onChange={(v) => setForm({ ...form, linkRef: v ?? '' })} options={options} placeholder={t('linkPlaceholder')} />}</FormField>}
     </>
   );
@@ -48,7 +48,7 @@ function StageFields({ form, setForm }: { form: Form; setForm: (f: Form) => void
 function useStageForm(item: StageListDto | null, close: () => void) {
   const { t } = useTranslation('stage-lists');
   const save = useSaveStageItem();
-  const [form, setForm] = useState<Form>({ stage: item?.stage ?? null, name: item?.name ?? '', linkKind: item?.linkKind ?? 'none', linkRef: item?.linkRef ?? '' });
+  const [form, setForm] = useState<StageForm>({ stage: item?.stage ?? null, name: item?.name ?? '', linkKind: item?.linkKind ?? 'none', linkRef: item?.linkRef ?? '' });
   const submit = async () => {
     try {
       const body = { stage: form.stage as number, name: form.name.trim(), linkKind: form.linkKind, linkRef: form.linkKind === 'none' ? null : form.linkRef };
@@ -59,7 +59,7 @@ function useStageForm(item: StageListDto | null, close: () => void) {
       /* shown inside the dialog */
     }
   };
-  return { form, setForm, save, submit, valid: isValid(form) };
+  return { form, setForm, save, submit, valid: isStageFormValid(form) };
 }
 
 export function StageDialog({ item, open, onOpenChange }: Props) {

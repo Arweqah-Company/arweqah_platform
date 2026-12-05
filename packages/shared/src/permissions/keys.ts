@@ -328,6 +328,14 @@ export const CorePermission = {
   ProjectsUpdate: 'projects.update',
   ProjectsDelete: 'projects.delete',
   ProjectsExport: 'projects.export',
+  // Inside a project (phase 2): one «view» key per page of the project = read-only access to that page; what goes beyond reading comes from the team roles of the project. Settings has no view key.
+  ProjectsOverviewView: 'projects.overview.view',
+  ProjectsFilesView: 'projects.files.view',
+  ProjectsStakeholdersView: 'projects.stakeholders.view',
+  ProjectsPlanView: 'projects.plan.view',
+  ProjectsRequestsView: 'projects.requests.view',
+  ProjectsCostsView: 'projects.costs.view',
+  ProjectsPaymentsView: 'projects.payments.view',
   PortfoliosView: 'portfolios.view',
   PortfoliosDetails: 'portfolios.details',
   PortfoliosStats: 'portfolios.stats',
@@ -359,6 +367,7 @@ export const CorePermission = {
   ProjectRolesCreate: 'project_roles.create',
   ProjectRolesRename: 'project_roles.rename',
   ProjectRolesDelete: 'project_roles.delete',
+  ProjectRolesSetKeys: 'project_roles.set_keys',
   // The platform assistant (chat): opening it, talking to it, and the person's old conversations. What it does for a person always goes through the key of the action itself.
   AgentView: 'agent.view',
   AgentUse: 'agent.use',

@@ -251,7 +251,15 @@
     "PORTFOLIO_UNIT_UNKNOWN": "The chosen unit does not exist.",
     "PORTFOLIO_IN_USE": "A portfolio with projects cannot stop being a portfolio.",
     "PORTFOLIO_MANAGER_EXISTS": "This person is already a manager of the portfolio.",
-    "PORTFOLIO_PERSON_UNKNOWN": "The chosen person does not exist."
+    "PORTFOLIO_PERSON_UNKNOWN": "The chosen person does not exist.",
+    "PROJECT_MEMBER_EXISTS": "This person is already on the project team.",
+    "PROJECT_MEMBER_PERSON_UNKNOWN": "The chosen person does not exist.",
+    "PROJECT_MEMBER_ROLE_UNKNOWN": "The chosen role does not exist.",
+    "PROJECT_KEY_MISSING": "Your role in this project does not allow this.",
+    "PROJECT_STAGE_ITEMS_LEFT": "{{left}} left in the current stage list. Finish or skip them.",
+    "PROJECT_STAGE_LAST": "The project is already in its last stage.",
+    "PROJECT_STAGE_ITEM_LOCKED": "The item is locked until what it links to exists.",
+    "PROJECT_STAGE_EXTRA_LINK_UNKNOWN": "The chosen document type does not exist."
   },
   "scope": {
     "own": "Own record only",

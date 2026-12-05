@@ -8,4 +8,5 @@ export const PROJECT_ROLE_PERMISSIONS: PermissionDefinition[] = [
   def(CorePermission.ProjectRolesCreate, 'إضافة دور مشروع', 'Add a project role'),
   def(CorePermission.ProjectRolesRename, 'تغيير اسم دور مشروع', 'Rename a project role'),
   def(CorePermission.ProjectRolesDelete, 'حذف دور مشروع', 'Delete a project role'),
+  def(CorePermission.ProjectRolesSetKeys, 'تحديد مفاتيح دور مشروع', 'Set the keys of a project role'),
 ];

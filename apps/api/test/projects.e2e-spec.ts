@@ -107,4 +107,28 @@ describe('Projects: the list and the form of phase 1 (FR-264)', () => {
       expect(rows.map((r) => r.action)).toEqual(['project.created', 'project.updated', 'project.deleted']);
     });
   });
+  it('adds a project with its contract, shows it in the list, keeps it when an edit omits it, and refuses to change its value (FR-264)', async () => {
+    const agent = await as();
+    const contract = { contractNo: 'MOT-2026-001', signedOn: '2026-11-01', value: 1500000, vatPercent: 15, party: 'وزارة النقل', ourRole: 'lead_partner' };
+    const made = await agent.post('/api/projects').send({ name: 'مشروع بعقد', contract }).expect(201);
+    expect(made.body.contract).toEqual(contract);
+    const plain = await agent.post('/api/projects').send({ name: 'مشروع بلا عقد' }).expect(201);
+    expect(plain.body.contract).toBeNull();
+    const list = (await agent.get('/api/projects').expect(200)).body as ProjectDto[];
+    expect(list.find((p) => p.id === made.body.id)?.contract?.contractNo).toBe('MOT-2026-001');
+    const kept = await agent.put(`/api/projects/${made.body.id}`).send({ name: 'مشروع بعقد' }).expect(200);
+    expect(kept.body.contract).toEqual(contract);
+    const edited = await agent.put(`/api/projects/${made.body.id}`).send({ name: 'مشروع بعقد', contract: { ...contract, party: 'جهة أخرى', vatPercent: 5 } }).expect(200);
+    expect(edited.body.contract).toMatchObject({ party: 'جهة أخرى', vatPercent: 5, value: 1500000 });
+    expect((await agent.put(`/api/projects/${made.body.id}`).send({ name: 'مشروع بعقد', contract: { ...contract, value: 2000000 } }).expect(422)).body.code).toBe('PROJECT_CONTRACT_VALUE_LOCKED');
+    const late = await agent.put(`/api/projects/${plain.body.id}`).send({ name: 'مشروع بلا عقد', contract }).expect(200);
+    expect(late.body.contract?.value).toBe(1500000);
+  });
+
+  it('refuses a contract with a number but no value, a negative value, or an unknown role (400)', async () => {
+    const agent = await as();
+    await agent.post('/api/projects').send({ name: 'عقد ناقص', contract: { contractNo: 'X-1' } }).expect(400);
+    await agent.post('/api/projects').send({ name: 'عقد سالب', contract: { contractNo: 'X-2', value: -1 } }).expect(400);
+    await agent.post('/api/projects').send({ name: 'عقد دور', contract: { contractNo: 'X-3', value: 10, ourRole: 'boss' } }).expect(400);
+  });
 });

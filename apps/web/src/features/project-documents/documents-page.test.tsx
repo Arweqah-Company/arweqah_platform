@@ -27,17 +27,45 @@ describe('The document types page (FR-259)', () => {
   it('lists the types with their main section, description and a badge for required and optional', async () => {
     openPage();
     const row = (await screen.findByText('ميثاق المشروع')).closest('tr') as HTMLElement;
-    expect(within(row).getByText('00 - إدارة المشروع والحوكمة')).toBeInTheDocument();
+    expect(within(row).getByText('إدارة المشروع والحوكمة')).toBeInTheDocument();
     expect(within(row).getByText('إلزامي')).toBeInTheDocument();
     const other = screen.getByText('الميزانية المعتمدة').closest('tr') as HTMLElement;
     expect(within(other).getByText('اختياري')).toBeInTheDocument();
-    expect(within(other).getByText('03 - الإدارة المالية')).toBeInTheDocument();
+    expect(within(other).getByText('الإدارة المالية')).toBeInTheDocument();
+  });
+
+  it('shows section chips with their counts, no number prefix, and filters by the chosen one', async () => {
+    openPage();
+    await screen.findByText('ميثاق المشروع');
+    const chips = screen.getByRole('group', { name: 'القسم الرئيسي' });
+    expect(within(chips).getByRole('button', { name: /الكل/ })).toHaveAttribute('aria-pressed', 'true');
+    expect(within(chips).getByRole('button', { name: /الكل\s*2/ })).toBeInTheDocument();
+    const finance = within(chips).getByRole('button', { name: /الإدارة المالية\s*1/ });
+    expect(finance.textContent).not.toMatch(/03/);
+    fireEvent.click(finance);
+    expect(finance).toHaveAttribute('aria-pressed', 'true');
+    await waitFor(() => expect(screen.queryByText('ميثاق المشروع')).not.toBeInTheDocument());
+    expect(screen.getByText('الميزانية المعتمدة')).toBeInTheDocument();
+  });
+
+  it('shows 14 rows, then 20 more each time «show more» is pressed', async () => {
+    const many = Array.from({ length: 40 }, (_, i) => doc({ id: `d${i}`, code: `0.${i}`, name: `وثيقة رقم ${i}` }));
+    openPage([CorePermission.ProjectDocumentsView], many);
+    await screen.findByText('وثيقة رقم 0');
+    expect(screen.getAllByRole('row')).toHaveLength(15);
+    expect(screen.getByText('عرض 14 من 40')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /عرض المزيد/ }));
+    await waitFor(() => expect(screen.getAllByRole('row')).toHaveLength(35));
+    fireEvent.click(screen.getByRole('button', { name: /عرض المزيد/ }));
+    await waitFor(() => expect(screen.getAllByRole('row')).toHaveLength(41));
+    expect(screen.queryByRole('button', { name: /عرض المزيد/ })).not.toBeInTheDocument();
+    expect(screen.getByText('عرض 40 من 40')).toBeInTheDocument();
   });
 
   it('shows the page subtitle, not the name of the description column', async () => {
     openPage();
     await screen.findByText('ميثاق المشروع');
-    expect(screen.getByText('أنواع الوثائق التي تُرفع داخل كل مشروع.')).toBeInTheDocument();
+    expect(screen.getByText('أنواع الوثائق التي تُرفع داخل كل مشروع')).toBeInTheDocument();
   });
 
   it('searches by name, description or section', async () => {

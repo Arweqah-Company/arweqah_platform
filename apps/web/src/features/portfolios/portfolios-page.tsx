@@ -6,8 +6,9 @@ import { useNavigate } from 'react-router';
 import { Can, usePermissions } from '@/core/permissions/can';
 import { ExchangeButtons } from '@/shared/data-exchange/exchange-buttons';
 import { useListPage } from '@/shared/lib/use-list-page';
-import { Button, DataTable, ListToolbar, PageHeader } from '@/shared/ui';
+import { Alert, Button, DataTable, ListToolbar, PageHeader } from '@/shared/ui';
 import { usePortfolios } from './api';
+import { PortfolioCard } from './portfolio-card';
 import { narrowPortfolios, usePortfolioColumns, usePortfolioFilterFields, usePortfolioName } from './portfolio-list';
 import { PortfolioRowActions, type PortfolioDialogState } from './portfolio-row-actions';
 import { PortfoliosDialogs } from './portfolios-dialogs';
@@ -21,7 +22,7 @@ function PortfoliosExchange({ rows }: { rows: PortfolioDto[] }) {
 export function PortfoliosPage() {
   const { t } = useTranslation('portfolios');
   const portfolios = usePortfolios();
-  const list = useListPage('portfolios');
+  const list = useListPage('portfolios', undefined, 'cards');
   const name = usePortfolioName();
   const fields = usePortfolioFilterFields(portfolios.data);
   const { columns } = usePortfolioColumns();
@@ -36,6 +37,7 @@ export function PortfoliosPage() {
         listKey="portfolios"
         caption={t('title')}
         view={list.view}
+        renderCard={(p) => <PortfolioCard portfolio={p} onOpen={setOpen} />}
         toolbar={<ListToolbar listKey="portfolios" {...list.toolbar({ label: t('searchLabel'), placeholder: t('searchPlaceholder') }, fields)} actions={<PortfoliosExchange rows={rows ?? []} />} />}
         rows={rows}
         isLoading={portfolios.isPending}
@@ -45,6 +47,7 @@ export function PortfoliosPage() {
         actions={(p) => <PortfolioRowActions portfolio={p} onOpen={setOpen} />}
         columns={columns}
       />
+      <div className="mt-4"><Alert tone="info">{t('designateNote')}</Alert></div>
       <PortfoliosDialogs open={open} setOpen={setOpen} />
     </>
   );

@@ -42,6 +42,8 @@ export interface OrgTreeNodeDto {
   visibleForCompany: boolean | null;
   /** Whether a company has employees directly in this unit and no leader (full view only). */
   hasNoLeader: boolean;
+  /** The id of the portfolio this unit is designated as (project management), or null when it is not a portfolio. */
+  portfolioId: string | null;
   /** A dated change (name, switch-off, charter) waits for its day. */
   hasScheduledChange: boolean;
   /** The leaders and acting leaders in force today (FR-100), with their company. */

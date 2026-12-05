@@ -12,7 +12,7 @@ export function useDocumentsImport() {
   const { t: common } = useTranslation();
   const client = useQueryClient();
   const sectionName = useSectionName();
-  const choices: Choice[] = PROJECT_DOCUMENT_SECTIONS.map((s) => ({ id: String(s.number), labels: [sectionName(s.number), s.ar, s.en, String(s.number).padStart(2, '0'), String(s.number)] }));
+  const choices: Choice[] = PROJECT_DOCUMENT_SECTIONS.map((s) => ({ id: String(s.number), labels: [sectionName(s.number), `${String(s.number).padStart(2, '0')} - ${sectionName(s.number)}`, s.ar, s.en, String(s.number).padStart(2, '0'), String(s.number)] }));
   const yesNo = [common('dataExchange.yes'), common('dataExchange.no')];
   const columns: ImportColumn[] = [
     { id: 'section', header: t('section'), required: true, options: dropdownOf(choices) },

@@ -6,10 +6,19 @@ import en from './i18n/en.json';
 
 export const projectsFeature: FeatureModule = {
   id: 'projects',
-  routes: [{ path: '/projects', lazy: () => import('./projects-page').then((m) => ({ Component: m.ProjectsPage })) }],
-  nav: [{ to: '/projects', labelKey: 'nav.projects', icon: FolderKanban, group: 'projects', rank: 1, permission: CorePermission.ProjectsView, pageKey: 'projects' }],
+  routes: [
+    { path: '/projects', lazy: () => import('./projects-page').then((m) => ({ Component: m.ProjectsPage })) },
+    { path: '/projects/:id', lazy: () => import('./shell/project-page').then((m) => ({ Component: m.ProjectPage })) },
+    { path: '/projects/:id/:tab', lazy: () => import('./shell/project-page').then((m) => ({ Component: m.ProjectPage })) },
+  ],
+  nav: [{ to: '/projects', labelKey: 'nav.projects', icon: FolderKanban, group: 'projects', rank: 1, end: true, permission: CorePermission.ProjectsView, pageKey: 'projects' }],
   tour: [
     { key: 'projects', target: PAGE_MAIN_TARGET, route: '/projects', placement: 'auto', can: [{ id: 'create', permission: CorePermission.ProjectsCreate }, { id: 'update', permission: CorePermission.ProjectsUpdate }, { id: 'delete', permission: CorePermission.ProjectsDelete }, { id: 'export', permission: CorePermission.ProjectsExport }] },
+    { key: 'project-page', target: PAGE_MAIN_TARGET, route: '/projects', placement: 'auto' },
+    { key: 'project-plan', target: PAGE_MAIN_TARGET, route: '/projects', placement: 'auto' },
+    { key: 'project-requests', target: PAGE_MAIN_TARGET, route: '/projects', placement: 'auto' },
+    { key: 'project-payments', target: PAGE_MAIN_TARGET, route: '/projects', placement: 'auto' },
+    { key: 'project-costs', target: PAGE_MAIN_TARGET, route: '/projects', placement: 'auto' },
   ],
   i18n: { ar, en },
 };

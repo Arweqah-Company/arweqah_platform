@@ -17,6 +17,7 @@ import { AccessContextService } from './application/access-context.service';
 import { PageVisibilityService } from './application/page-visibility.service';
 import { MyAccessService } from './application/my-access.service';
 import { ProfileService } from './application/profile.service';
+import { ImplicitGrantsRegistry } from './application/implicit-grants.registry';
 import { PermissionCatalog } from './application/permission-catalog';
 import { PermissionTargetsService } from './application/permission-targets.service';
 import { RoleGroupsService } from './application/role-groups.service';
@@ -62,6 +63,7 @@ import { RolesController } from './presentation/roles.controller';
   controllers: [RolesController, AccessExceptionsController, RoleGroupsController, UserGroupsController, PermissionTargetsController, MeController, AdminModeController, ImpersonationController, PageVisibilityController],
   providers: [
     PermissionCatalog,
+    ImplicitGrantsRegistry,
     AccessContextService,
     PermissionHoldersService,
     AbilityFactory,
@@ -93,7 +95,7 @@ import { RolesController } from './presentation/roles.controller';
     { provide: ProfileRepository, useClass: TypeOrmProfileRepository },
     { provide: UserAccessRepository, useClass: TypeOrmUserAccessRepository },
   ],
-  exports: [PeopleLookupService, PermissionCatalog, PageVisibilityService, RoleGroupsService, AutoRolesService, JobTitleRolesService, AccessContextService, PermissionHoldersService, AbilityFactory, PermissionsGuard, UserAccessService, AdminModeService, AdminModeEligibility, ImpersonationService],
+  exports: [PeopleLookupService, PermissionCatalog, ImplicitGrantsRegistry, PageVisibilityService, RoleGroupsService, AutoRolesService, JobTitleRolesService, AccessContextService, PermissionHoldersService, AbilityFactory, PermissionsGuard, UserAccessService, AdminModeService, AdminModeEligibility, ImpersonationService],
 })
 export class AccessModule implements OnModuleInit {
   constructor(private readonly catalog: PermissionCatalog) {}

@@ -11,11 +11,11 @@ beforeEach(() => window.localStorage.clear());
 const stats = { projects: 3, running: 2, avgProgress: 40, avgPlanned: 50, contractValue: 1000, spent: 250, onTrack: 1, atRisk: 1, offTrack: 1 };
 const portfolio = (over: Partial<PortfolioDto> = {}): PortfolioDto => ({
   id: 'p1', orgNodeId: 'n1', nameAr: 'محفظة التمكين', nameEn: 'Empowerment', pathAr: 'قطاع › محفظة التمكين', pathEn: 'Sector › Empowerment', stats,
-  managers: [{ userId: null, employeeId: 'e1', name: 'سارة أحمد', role: 'manager', source: 'org' }, { userId: 'u2', employeeId: null, name: 'منى علي', role: 'operations', source: 'extra' }], ...over,
+  managers: [{ userId: null, employeeId: 'e1', name: 'سارة أحمد', role: 'manager', source: 'org' }, { userId: 'u2', employeeId: null, name: 'منى علي', role: 'operations', source: 'extra' }, { userId: 'u3', employeeId: null, name: 'نور حسن', role: 'manager', source: 'extra' }], ...over,
 });
 
-function openPage(keys: string[] = [CorePermission.PortfoliosView]) {
-  window.localStorage.setItem('view:portfolios', 'table');
+function openPage(keys: string[] = [CorePermission.PortfoliosView], view: 'table' | null = 'table') {
+  if (view) window.localStorage.setItem('view:portfolios', view);
   const sent: { method: string; url: string }[] = [];
   const person = me(keys.map((key) => ({ key, scope: 'all' as const })));
   server.use(
@@ -31,7 +31,7 @@ describe('The portfolios page (FR-263)', () => {
   it('lists the portfolio with its head and operations manager; the numbers show only with the numbers key', async () => {
     openPage();
     const row = (await screen.findByText('محفظة التمكين')).closest('tr') as HTMLElement;
-    expect(within(row).getByText('سارة أحمد')).toBeInTheDocument();
+    expect(within(row).getByText(/سارة أحمد/)).toBeInTheDocument();
     expect(within(row).getByText('منى علي')).toBeInTheDocument();
     expect(within(row).queryByText('1,000')).not.toBeInTheDocument();
   });
@@ -66,5 +66,22 @@ describe('The portfolios page (FR-263)', () => {
     const dialog = await screen.findByRole('dialog');
     fireEvent.click(within(dialog).getByRole('button', { name: 'حذف' }));
     await waitFor(() => expect(sent.some((s) => s.method === 'DELETE' && s.url.endsWith('/api/portfolios/p1'))).toBe(true));
+  });
+
+  it('shows cards by default with the numbers, the health bar and the extra managers', async () => {
+    window.localStorage.clear();
+    openPage([CorePermission.PortfoliosView, CorePermission.PortfoliosStats, CorePermission.PortfoliosDetails], null);
+    const link = await screen.findByRole('link', { name: 'محفظة التمكين' });
+    const card = link.closest('li') as HTMLElement;
+    expect(within(card).getByText('محفظة')).toBeInTheDocument();
+    expect(within(card).getByText(/40%.*مقابل.*50%/)).toBeInTheDocument();
+    expect(within(card).getByText('1,000')).toBeInTheDocument();
+    expect(within(card).getByRole('img', { name: 'حالة المشاريع: في المسار: 1, في خطر: 1, خارج المسار: 1' })).toBeInTheDocument();
+    expect(within(card).getByText('مديرون إضافيون: نور حسن')).toBeInTheDocument();
+  });
+
+  it('explains where a portfolio comes from, under the list', async () => {
+    openPage();
+    expect(await screen.findByText(/الخانة «هذه محفظة» تُضاف لوحدة في صفحة الهيكل التنظيمي/)).toBeInTheDocument();
   });
 });

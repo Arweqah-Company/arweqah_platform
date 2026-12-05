@@ -1,4 +1,4 @@
-import { BusinessRuleError, ConflictError } from '../../../../common/domain/domain-error';
+import { BusinessRuleError, ConflictError, ForbiddenError } from '../../../../common/domain/domain-error';
 
 export class ProjectCodeTakenError extends ConflictError {
   override readonly code = 'PROJECT_CODE_TAKEN';
@@ -25,5 +25,265 @@ export class ProjectManagerUnknownError extends BusinessRuleError {
   override readonly code = 'PROJECT_MANAGER_UNKNOWN';
   constructor() {
     super('The chosen project manager does not exist');
+  }
+}
+
+export class ProjectContractValueLockedError extends BusinessRuleError {
+  override readonly code = 'PROJECT_CONTRACT_VALUE_LOCKED';
+  constructor() {
+    super('The contract value changes only by an approved change request');
+  }
+}
+
+export class ProjectMemberExistsError extends ConflictError {
+  override readonly code = 'PROJECT_MEMBER_EXISTS';
+  constructor() {
+    super('This person is already on the project team');
+  }
+}
+
+export class ProjectMemberPersonUnknownError extends BusinessRuleError {
+  override readonly code = 'PROJECT_MEMBER_PERSON_UNKNOWN';
+  constructor() {
+    super('The chosen person does not exist');
+  }
+}
+
+export class ProjectMemberRoleUnknownError extends BusinessRuleError {
+  override readonly code = 'PROJECT_MEMBER_ROLE_UNKNOWN';
+  constructor() {
+    super('The chosen role does not exist');
+  }
+}
+
+export class ProjectKeyMissingError extends ForbiddenError {
+  override readonly code = 'PROJECT_KEY_MISSING';
+  constructor() {
+    super('Your role in this project does not allow this');
+  }
+}
+
+export class ProjectStageItemsLeftError extends BusinessRuleError {
+  override readonly code = 'PROJECT_STAGE_ITEMS_LEFT';
+  constructor(left: number) {
+    super(`${left} item(s) of the current stage are neither done nor skipped`, { left });
+  }
+}
+
+export class ProjectStageLastError extends BusinessRuleError {
+  override readonly code = 'PROJECT_STAGE_LAST';
+  constructor() {
+    super('The project is already in its last stage');
+  }
+}
+
+export class ProjectStageItemLockedError extends BusinessRuleError {
+  override readonly code = 'PROJECT_STAGE_ITEM_LOCKED';
+  constructor() {
+    super('The item is locked until what it links to exists');
+  }
+}
+
+export class ProjectStageExtraLinkError extends BusinessRuleError {
+  override readonly code = 'PROJECT_STAGE_EXTRA_LINK_UNKNOWN';
+  constructor() {
+    super('The chosen document type does not exist');
+  }
+}
+
+export class StakeholderEmailTakenError extends ConflictError {
+  override readonly code = 'STAKEHOLDER_EMAIL_TAKEN';
+  constructor() {
+    super('This e-mail already belongs to a stakeholder of the project');
+  }
+}
+
+export class StakeholderAccessStateError extends BusinessRuleError {
+  override readonly code = 'STAKEHOLDER_ACCESS_STATE';
+  constructor(message: string) {
+    super(message);
+  }
+}
+
+export class ProjectFileDocumentUnknownError extends BusinessRuleError {
+  override readonly code = 'PROJECT_FILE_DOCUMENT_UNKNOWN';
+  constructor() {
+    super('The chosen document type does not exist');
+  }
+}
+
+export class ProjectFileKindError extends BusinessRuleError {
+  override readonly code = 'PROJECT_FILE_KIND';
+  constructor() {
+    super('A link has no preview or download here');
+  }
+}
+
+export class ProjectRestoreConflictError extends ConflictError {
+  override readonly code = 'PROJECT_RESTORE_CONFLICT';
+  constructor() {
+    super('Another stakeholder of the project now has this e-mail');
+  }
+}
+
+export class ProjectPlanInvalidError extends BusinessRuleError {
+  override readonly code: string;
+  constructor(code: string, readonly row: number) {
+    super(`The plan cannot be saved: ${code} at row ${row + 1}`, { row: row + 1 });
+    this.code = code;
+  }
+}
+
+export class ProjectPlanAssigneeError extends BusinessRuleError {
+  override readonly code = 'PROJECT_PLAN_ASSIGNEE_NOT_MEMBER';
+  constructor() {
+    super('The person in charge must be a member of the project team');
+  }
+}
+
+export class ProjectPlanItemNotLeafError extends BusinessRuleError {
+  override readonly code = 'PROJECT_PLAN_ITEM_NOT_LEAF';
+  constructor() {
+    super('Only an item with nothing under it takes progress; a parent is calculated');
+  }
+}
+
+export class ProjectPlanLockedError extends BusinessRuleError {
+  override readonly code = 'PLN-10';
+  constructor() {
+    super('The baseline is sent for approval or approved: the dates and the structure of the plan are locked');
+  }
+}
+
+export class ProjectBaselineStateError extends BusinessRuleError {
+  override readonly code = 'PROJECT_BASELINE_STATE';
+  constructor(action: string, state: string) {
+    super(`The baseline cannot be “${action}” while it is “${state}”`, { action, state });
+  }
+}
+
+export class ProjectBaselineReasonError extends BusinessRuleError {
+  override readonly code = 'PROJECT_BASELINE_REASON_REQUIRED';
+  constructor() {
+    super('A reason is required to open the baseline again');
+  }
+}
+
+export class ProjectRequestClosedError extends BusinessRuleError {
+  override readonly code = 'PROJECT_REQUEST_CLOSED';
+  constructor() {
+    super('The request is already done or cancelled');
+  }
+}
+
+export class ProjectRequestTurnError extends BusinessRuleError {
+  override readonly code = 'PROJECT_REQUEST_TURN';
+  constructor(holder: string) {
+    super('This step is not held by this side of the request', { holder });
+  }
+}
+
+export class ProjectRequestRejectError extends BusinessRuleError {
+  override readonly code = 'PROJECT_REQUEST_REJECT';
+  constructor() {
+    super('Only an approval waiting for the owner party can be rejected');
+  }
+}
+
+export class ProjectRequestOriginError extends BusinessRuleError {
+  override readonly code = 'PROJECT_REQUEST_ORIGIN';
+  constructor() {
+    super('This is only for a request that came from the owner party');
+  }
+}
+
+export class ProjectRequestAssigneeError extends BusinessRuleError {
+  override readonly code = 'PROJECT_REQUEST_ASSIGNEE';
+  constructor() {
+    super('The person in charge must be on the project team');
+  }
+}
+
+export class ProjectRequestNotSharedError extends BusinessRuleError {
+  override readonly code = 'PROJECT_REQUEST_NOT_SHARED';
+  constructor() {
+    super('The conversation exists only for a request shared with the owner party');
+  }
+}
+
+export class ProjectRequestMessageOwnError extends ForbiddenError {
+  override readonly code = 'PROJECT_REQUEST_MESSAGE_OWN';
+  constructor() {
+    super('Only the author can change this message');
+  }
+}
+
+export class ProjectBudgetDeliverableError extends BusinessRuleError {
+  override readonly code = 'PROJECT_BUDGET_DELIVERABLE';
+  constructor() {
+    super('The budget goes on a deliverable of the project plan (the level under a stage)');
+  }
+}
+
+export class ProjectBudgetItemError extends BusinessRuleError {
+  override readonly code = 'PROJECT_BUDGET_ITEM';
+  constructor() {
+    super('Pick an item of the expense catalog that has nothing under it');
+  }
+}
+
+export class ProjectBudgetDuplicateError extends ConflictError {
+  override readonly code = 'PROJECT_BUDGET_DUPLICATE';
+  constructor() {
+    super('This item is already on the deliverable');
+  }
+}
+
+export class ProjectBudgetInPlanError extends BusinessRuleError {
+  override readonly code = 'PROJECT_BUDGET_IN_PLAN';
+  constructor() {
+    super('A deliverable with budget lines cannot be removed from the plan; delete its lines first');
+  }
+}
+
+export class ProjectChangeStateError extends BusinessRuleError {
+  override readonly code = 'PROJECT_CHANGE_STATE';
+  constructor(status: string) {
+    super('This change request cannot be done in its current status', { status });
+  }
+}
+
+export class ProjectChangeDeliverableError extends BusinessRuleError {
+  override readonly code = 'PROJECT_CHANGE_DELIVERABLE';
+  constructor() {
+    super('A change request touches deliverables of the project plan (the level under a stage)');
+  }
+}
+
+export class ProjectContractExistsError extends ConflictError {
+  override readonly code = 'PROJECT_CONTRACT_EXISTS';
+  constructor() {
+    super('The project already has a contract');
+  }
+}
+
+export class ProjectNoContractError extends BusinessRuleError {
+  override readonly code = 'PROJECT_NO_CONTRACT';
+  constructor() {
+    super('The project has no contract yet');
+  }
+}
+
+export class ProjectPaymentDeliverableError extends BusinessRuleError {
+  override readonly code = 'PROJECT_PAYMENT_DELIVERABLE';
+  constructor() {
+    super('A payment is tied to deliverables of the project plan (the level under a stage)');
+  }
+}
+
+export class ProjectPaymentUnknownError extends BusinessRuleError {
+  override readonly code = 'PROJECT_PAYMENT_UNKNOWN';
+  constructor() {
+    super('A payment in the list does not belong to this project');
   }
 }

@@ -4,21 +4,19 @@ import type { ExportColumn } from '@/shared/data-exchange/types';
 import { matchesText } from '@/shared/lib/text-match';
 import { Badge, type Column, type FilterField } from '@/shared/ui';
 
-/** The full name of a main section in the language of the screen: «03 - الإدارة المالية». */
+/** The name of a main section in the language of the screen, without its number: «الإدارة المالية». */
 export function useSectionName(): (n: number) => string {
   const { i18n } = useTranslation();
   return (n) => {
     const section = PROJECT_DOCUMENT_SECTIONS.find((s) => s.number === n);
-    return section ? `${String(n).padStart(2, '0')} - ${i18n.language === 'ar' ? section.ar : section.en}` : String(n);
+    return section ? (i18n.language === 'ar' ? section.ar : section.en) : String(n);
   };
 }
 
-/** The filters of the list: the main section and whether the document is required. */
+/** The filter of the popup: whether the document is required (the main section is chosen with the chips above the table). */
 export function useDocumentFilterFields(): FilterField[] {
   const { t } = useTranslation('project-documents');
-  const sectionName = useSectionName();
   return [
-    { id: 'section', label: t('section'), type: 'select', options: PROJECT_DOCUMENT_SECTIONS.map((s) => ({ value: String(s.number), label: sectionName(s.number) })) },
     { id: 'required', label: t('required'), type: 'select', options: [{ value: 'yes', label: t('requiredYes') }, { value: 'no', label: t('requiredNo') }] },
   ];
 }
@@ -36,14 +34,14 @@ export function useDocumentColumns(): { columns: Column<ProjectDocumentDto>[]; e
   const requiredText = (d: ProjectDocumentDto) => t(d.required ? 'requiredYes' : 'requiredNo');
   return {
     columns: [
-      { id: 'name', header: t('name'), cell: (d) => <span className="font-medium">{d.name}</span> },
+      { id: 'name', header: t('docName'), cell: (d) => <span className="font-medium">{d.name}</span> },
       { id: 'section', header: t('section'), cell: (d) => <span className="text-muted">{sectionName(d.mainSection)}</span> },
       { id: 'description', header: t('description'), cell: (d) => <span className="text-muted">{d.description ?? '—'}</span> },
       { id: 'required', header: t('required'), cell: (d) => <Badge tone={d.required ? 'warning' : 'neutral'}>{requiredText(d)}</Badge> },
     ],
     exportColumns: [
       { id: 'code', header: t('code'), value: (d) => d.code },
-      { id: 'name', header: t('name'), value: (d) => d.name },
+      { id: 'name', header: t('exportName'), value: (d) => d.name },
       { id: 'section', header: t('section'), value: (d) => sectionName(d.mainSection) },
       { id: 'description', header: t('description'), value: (d) => d.description ?? '' },
       { id: 'required', header: t('required'), value: requiredText },

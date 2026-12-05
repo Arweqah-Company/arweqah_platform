@@ -3,6 +3,7 @@ import { OnEvent } from '@nestjs/event-emitter';
 import { AccessContext } from '../domain/access-context';
 import { UserAccessRepository } from '../domain/access.repository';
 import { ACCESS_CHANGED } from './access.events';
+import { ImplicitGrantsRegistry } from './implicit-grants.registry';
 
 const CACHE_TTL_MS = 30_000;
 
@@ -11,7 +12,10 @@ const CACHE_TTL_MS = 30_000;
 export class AccessContextService {
   private readonly cache = new Map<string, { context: AccessContext; expiresAt: number }>();
 
-  constructor(private readonly repo: UserAccessRepository) {}
+  constructor(
+    private readonly repo: UserAccessRepository,
+    private readonly implicit: ImplicitGrantsRegistry,
+  ) {}
 
   async forUser(userId: string): Promise<AccessContext | null> {
     const hit = this.cache.get(userId);
@@ -21,7 +25,7 @@ export class AccessContextService {
     const context = new AccessContext(
       userId,
       record.placement,
-      record.grants,
+      [...record.grants, ...(await this.implicit.grantsFor(userId))],
       record.isActive,
       record.reach,
       record.elevatedGrants,

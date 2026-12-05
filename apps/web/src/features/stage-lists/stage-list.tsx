@@ -4,13 +4,19 @@ import type { ExportColumn } from '@/shared/data-exchange/types';
 import { matchesText } from '@/shared/lib/text-match';
 import { Badge, type Column, type FilterField } from '@/shared/ui';
 
-/** The name of a stage in the language of the screen: «1 - التخطيط». */
+/** The name of a stage in the language of the screen: «التخطيط». */
 export function useStageName(): (n: number) => string {
   const { i18n } = useTranslation();
   return (n) => {
     const stage = PROJECT_STAGES.find((s) => s.number === n);
-    return stage ? `${n + 1} - ${i18n.language === 'ar' ? stage.ar : stage.en}` : String(n);
+    return stage ? (i18n.language === 'ar' ? stage.ar : stage.en) : String(n);
   };
+}
+
+/** The heading of a stage's card: «2. التخطيط». */
+export function useStageHeading(): (n: number) => string {
+  const name = useStageName();
+  return (n) => `${n + 1}. ${name(n)}`;
 }
 
 /** What the item is linked to, as words: the document's name, the condition's text or «no link». */
@@ -46,7 +52,7 @@ export function useStageColumns(): { columns: Column<StageListDto>[]; exportColu
     columns: [
       { id: 'name', header: t('name'), cell: (i) => <span className="font-medium">{i.name}</span> },
       { id: 'stage', header: t('stage'), cell: (i) => <span className="text-muted">{stageName(i.stage)}</span> },
-      { id: 'link', header: t('link'), cell: (i) => <Badge tone={i.linkKind === 'none' ? 'neutral' : 'info'}>{linkText(i)}</Badge> },
+      { id: 'link', header: t('link'), cell: (i) => (i.linkKind === 'none' ? <span className="text-muted">{t('kind.none')}</span> : <span className="inline-flex flex-wrap items-center gap-2"><Badge tone="info">{t(`kind.${i.linkKind}`)}</Badge><span>{linkText(i)}</span></span>) },
     ],
     exportColumns: [
       { id: 'name', header: t('name'), value: (i) => i.name },

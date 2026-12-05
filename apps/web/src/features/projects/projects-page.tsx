@@ -2,7 +2,8 @@ import { CorePermission, type ProjectDto } from '@arweqah-platform/shared';
 import { Plus } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Can } from '@/core/permissions/can';
+import { useNavigate } from 'react-router';
+import { Can, usePermissions } from '@/core/permissions/can';
 import { ExchangeButtons } from '@/shared/data-exchange/exchange-buttons';
 import { useListPage } from '@/shared/lib/use-list-page';
 import { Button, DataTable, ListToolbar, PageHeader } from '@/shared/ui';
@@ -25,6 +26,8 @@ export function ProjectsPage() {
   const fields = useProjectFilterFields(options.data);
   const { columns } = useProjectColumns();
   const [open, setOpen] = useState<ProjectDialogState>(null);
+  const navigate = useNavigate();
+  const { can } = usePermissions();
   return (
     <>
       <PageHeader title={t('title')} description={t('description')} actions={<Can permission={CorePermission.ProjectsCreate}><Button onClick={() => setOpen({ kind: 'edit', project: null })}><Plus className="size-4" aria-hidden />{t('add')}</Button></Can>} />
@@ -34,10 +37,11 @@ export function ProjectsPage() {
         view={list.view}
         toolbar={<ListToolbar listKey="projects" {...list.toolbar({ label: t('searchLabel'), placeholder: t('searchPlaceholder') }, fields)} actions={<ProjectsExchange rows={projects.data ?? []} />} />}
         rows={projects.data}
+        empty={t('emptyList')}
         isLoading={projects.isPending}
         error={projects.error}
         rowKey={(p) => p.id}
-        onRowClick={(p) => setOpen({ kind: 'details', project: p })}
+        onRowClick={(p) => (can(CorePermission.ProjectsOverviewView) ? navigate(`/projects/${p.id}`) : setOpen({ kind: 'details', project: p }))}
         actions={(p) => <ProjectRowActions project={p} onOpen={setOpen} />}
         columns={columns}
       />

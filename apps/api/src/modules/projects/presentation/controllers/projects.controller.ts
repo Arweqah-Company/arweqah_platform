@@ -1,10 +1,11 @@
 import { Body, Controller, Delete, Get, HttpCode, Param, Post, Put, Query } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { CorePermission, type ProjectDto, type ProjectOptionsDto } from '@arweqah-platform/shared';
+import type { AccessContext } from '../../../../core/access/domain/access-context';
 import { CurrentUser } from '../../../../common/presentation/current-user.decorator';
 import type { SessionUser } from '../../../../common/presentation/request-context';
 import { IdParam } from '../../../../common/presentation/zod-query';
-import { HiddenWithPage, RequirePermission } from '../../../../core/access/presentation/require-permission.decorator';
+import { Access, HiddenWithPage, RequirePermission } from '../../../../core/access/presentation/require-permission.decorator';
 import { ProjectsService } from '../../application/services/projects.service';
 import { ProjectBody, ProjectPeopleQuery, ProjectsQueryDto } from '../dtos/project.dtos';
 
@@ -16,20 +17,26 @@ export class ProjectsController {
 
   @Get()
   @RequirePermission(CorePermission.ProjectsView)
-  list(@Query() query: ProjectsQueryDto): Promise<ProjectDto[]> {
-    return this.projects.list(query);
+  list(@Query() query: ProjectsQueryDto, @Access() ctx: AccessContext): Promise<ProjectDto[]> {
+    return this.projects.list(query, ctx);
   }
 
   @Get('options')
   @RequirePermission(CorePermission.ProjectsView)
-  options(): Promise<ProjectOptionsDto> {
-    return this.projects.options();
+  options(@Access() ctx: AccessContext): Promise<ProjectOptionsDto> {
+    return this.projects.options(ctx);
   }
 
   @Get('people')
   @RequirePermission(CorePermission.ProjectsView)
   people(@Query() { q }: ProjectPeopleQuery) {
     return this.projects.searchPeople(q);
+  }
+
+  @Get(':id')
+  @RequirePermission(CorePermission.ProjectsOverviewView)
+  details(@Param() { id }: IdParam, @Access() ctx: AccessContext): Promise<ProjectDto> {
+    return this.projects.details(id, ctx);
   }
 
   @Post()

@@ -22,7 +22,7 @@ test.describe('Document types: the catalog of project documents (FR-259)', () =>
     const dialog = page.getByRole('dialog', { name: 'مسند جديد' });
     await expect(dialog.getByRole('button', { name: 'حفظ' })).toBeDisabled();
     await dialog.getByRole('combobox', { name: 'القسم الرئيسي' }).click();
-    await page.getByRole('option', { name: /03 - الإدارة المالية/ }).click();
+    await page.getByRole('option', { name: 'الإدارة المالية' }).click();
     await dialog.getByLabel('القسم الفرعي (اسم الوثيقة) *').fill(name);
     await dialog.getByRole('button', { name: 'حفظ' }).click();
     await expect(page.getByText(/أُضيف المسند برمز 3\./)).toBeVisible();

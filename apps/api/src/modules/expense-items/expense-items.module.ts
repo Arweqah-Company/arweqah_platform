@@ -1,4 +1,4 @@
-import { Module, OnModuleInit } from '@nestjs/common';
+import { forwardRef, Module, OnModuleInit } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { PermissionCatalog } from '../../core/access/application/permission-catalog';
 import { ExpenseItemsDefaultsService } from './application/services/expense-items-defaults.service';
@@ -7,19 +7,20 @@ import { ExpenseItemRepository } from './domain/contracts/expense-item.repositor
 import { ExpenseUsagePort } from './domain/contracts/expense-usage.port';
 import { ExpenseCategory } from './domain/entities/expense-category.entity';
 import { EXPENSE_ITEM_PERMISSIONS } from './domain/permissions/expense-items.permissions';
-import { NoExpenseUsageAdapter } from './infrastructure/adapters/no-expense-usage.adapter';
+import { ProjectExpenseUsageAdapter } from '../projects/infrastructure/adapters/project-expense-usage.adapter';
+import { ProjectsModule } from '../projects/projects.module';
 import { TypeOrmExpenseItemRepository } from './infrastructure/repositories/typeorm-expense-item.repository';
 import { ExpenseItemsController } from './presentation/controllers/expense-items.controller';
 
 /** The expense catalog (stamp ← group ← item), one for all projects: the «Expense items» page of the project management menu. */
 @Module({
-  imports: [TypeOrmModule.forFeature([ExpenseCategory])],
+  imports: [TypeOrmModule.forFeature([ExpenseCategory]), forwardRef(() => ProjectsModule)],
   controllers: [ExpenseItemsController],
   providers: [
     ExpenseItemsService,
     ExpenseItemsDefaultsService,
     { provide: ExpenseItemRepository, useClass: TypeOrmExpenseItemRepository },
-    { provide: ExpenseUsagePort, useClass: NoExpenseUsageAdapter },
+    { provide: ExpenseUsagePort, useExisting: ProjectExpenseUsageAdapter },
   ],
   exports: [ExpenseItemsService, ExpenseItemsDefaultsService],
 })

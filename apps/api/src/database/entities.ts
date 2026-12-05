@@ -52,6 +52,21 @@ import { CLIENT_ENTITIES } from '../modules/clients/domain/entities/client.entit
 import { STAGE_LIST_ENTITIES } from '../modules/stage-lists/domain/entities/stage-template.entity';
 import { PORTFOLIO_ENTITIES } from '../modules/portfolios/domain/entities/portfolio.entity';
 import { PROJECT_ROLE_ENTITIES } from '../modules/project-roles/domain/entities/project-role.entity';
+import { ProjectActivity } from '../modules/projects/domain/entities/project-activity.entity';
+import { ProjectContract } from '../modules/projects/domain/entities/project-contract.entity';
+import { ProjectStageCheck, ProjectStageExtraItem, ProjectStageSkip } from '../modules/projects/domain/entities/project-stage.entities';
+import { ProjectStakeholder, ProjectStakeholderAccess } from '../modules/projects/domain/entities/project-stakeholder.entities';
+import { ProjectRequestMessage, ProjectRequestMessageFile, ProjectRequestMessageLike } from '../modules/projects/domain/entities/project-request-message.entities';
+import { ProjectPayment, ProjectPaymentDeliverable } from '../modules/projects/domain/entities/project-payment.entities';
+import { ProjectChangeRequest, ProjectChangeRequestDeliverable } from '../modules/projects/domain/entities/project-change-request.entities';
+import { ProjectBudgetLine } from '../modules/projects/domain/entities/project-budget-line.entity';
+import { ProjectRequest, ProjectRequestAction, ProjectRequestFile } from '../modules/projects/domain/entities/project-request.entities';
+import { ProjectDocumentRequired, ProjectFileEntry } from '../modules/projects/domain/entities/project-file-entry.entity';
+import { ProjectInvoiceSettings } from '../modules/projects/domain/entities/project-invoice-settings.entity';
+import { ProjectPlanDraft } from '../modules/projects/domain/entities/project-plan-draft.entity';
+import { ProjectPlanDependency } from '../modules/projects/domain/entities/project-plan-dependency.entity';
+import { ProjectPlanItem } from '../modules/projects/domain/entities/project-plan-item.entity';
+import { ProjectMember } from '../modules/projects/domain/entities/project-member.entity';
 import { PROJECT_ENTITIES } from '../modules/projects/domain/entities/project.entity';
 import { PROJECT_DOCUMENT_ENTITIES } from '../modules/project-documents/domain/entities/project-document-type.entity';
 import { EXPENSE_ENTITIES } from '../modules/expense-items/domain/entities/expense-category.entity';
@@ -122,6 +137,31 @@ export const ENTITIES = [
   ...PORTFOLIO_ENTITIES,
   ...PROJECT_ROLE_ENTITIES,
   ...PROJECT_ENTITIES,
+  ProjectContract,
+  ProjectMember,
+  ProjectActivity,
+  ProjectStageCheck,
+  ProjectStageSkip,
+  ProjectStageExtraItem,
+  ProjectStakeholder,
+  ProjectStakeholderAccess,
+  ProjectFileEntry,
+  ProjectBudgetLine,
+  ProjectChangeRequest,
+  ProjectChangeRequestDeliverable,
+  ProjectPayment,
+  ProjectPaymentDeliverable,
+  ProjectRequest,
+  ProjectRequestAction,
+  ProjectRequestFile,
+  ProjectRequestMessage,
+  ProjectRequestMessageFile,
+  ProjectRequestMessageLike,
+  ProjectDocumentRequired,
+  ProjectInvoiceSettings,
+  ProjectPlanItem,
+  ProjectPlanDependency,
+  ProjectPlanDraft,
   ...EXPENSE_ENTITIES,
   ...TASK_ENTITIES,
   ...TASK_COMMENT_ENTITIES,

@@ -42,6 +42,12 @@ export class TypeOrmProjectRoleRepository extends ProjectRoleRepository {
     await managerOf(tx, this.repo.manager).getRepository(ProjectRole).update({ id }, { name });
   }
 
+  async setKeys(id: string, keys: string[], tx: TransactionContext): Promise<void> {
+    const manager = managerOf(tx, this.repo.manager);
+    await manager.getRepository(ProjectRoleKey).delete({ roleId: id });
+    if (keys.length > 0) await manager.getRepository(ProjectRoleKey).insert(keys.map((permissionKey) => ({ roleId: id, permissionKey })));
+  }
+
   async softDelete(id: string, tx: TransactionContext): Promise<void> {
     await managerOf(tx, this.repo.manager).getRepository(ProjectRole).softDelete({ id });
   }

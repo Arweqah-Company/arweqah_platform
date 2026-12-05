@@ -52,7 +52,8 @@
     "inactive": "Stopped",
     "empty": "Empty",
     "noLeader": "No leader",
-    "scheduled": "Scheduled change"
+    "scheduled": "Scheduled change",
+    "portfolio": "Portfolio"
   },
   "alerts": {
     "hiddenIntro": "This is the structure of “{{company}}”: it shows the units that have employees of your company under them, the units above them up to the top, and the shared units that have employees.",
@@ -137,7 +138,9 @@
     "effectiveFrom": "Effective from",
     "effectiveHint": "Today, or a later day: a change dated later is recorded as a scheduled version and applied on its day.",
     "effectivePast": "A change cannot start in the past.",
-    "reason": "Reason for the change"
+    "reason": "Reason for the change",
+    "portfolio": "This unit is a project portfolio",
+    "portfolioHint": "It appears on the «Portfolios» page of project management; its head is the unit's leader."
   },
   "add": {
     "title": "Add a unit",

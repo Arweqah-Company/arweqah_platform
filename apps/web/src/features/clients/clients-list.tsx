@@ -29,8 +29,8 @@ export function useClientColumns(): { columns: Column<ClientDto>[]; exportColumn
     exportColumns: [
       { id: 'name', header: t('name'), value: (c) => c.name },
       { id: 'email', header: t('email'), value: (c) => c.email ?? '' },
-      { id: 'phone', header: t('phone'), value: (c) => c.phone ?? '' },
-      { id: 'projects', header: t('projects'), value: (c) => c.projectsCount },
+      { id: 'phone', header: t('phoneShort'), value: (c) => c.phone ?? '' },
+      { id: 'projects', header: t('projectsCount'), value: (c) => c.projectsCount },
     ],
   };
 }

@@ -25,6 +25,11 @@ export class StageListsService {
     return items.map((i) => toStageListDto(i, names));
   }
 
+  /** The names of document types by code (a project's own extra items link to document types too). */
+  documentNames(codes: string[]): Promise<Map<string, string>> {
+    return this.documents.namesByCode(codes);
+  }
+
   async create(input: UpsertStageListInput, actorId: string): Promise<StageListDto> {
     await this.check(input);
     const id = await this.tx.run((tx) => this.repo.insert(input, tx));

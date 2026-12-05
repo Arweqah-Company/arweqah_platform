@@ -17,7 +17,7 @@ function sanitize(html: string): DocumentFragment {
     });
     hooked = true;
   }
-  return DOMPurify.sanitize(html, { ...ALLOWED, RETURN_DOM_FRAGMENT: true });
+  return DOMPurify.sanitize(html, { ...ALLOWED, RETURN_DOM_FRAGMENT: true }) ?? document.createDocumentFragment();
 }
 
 /** Shows formatted text written in `RichTextEditor`, cleaned again in the browser and added as DOM nodes, never as an HTML string (no script, image or event attribute gets through). */
