@@ -715,6 +715,37 @@
       "error": {
         "PLN-10": "The baseline is sent or approved: dates and structure are locked (PLN-10). Open a re-approval cycle first."
       }
+    },
+    "files": {
+      "exportTitle": "Export the plan",
+      "importTitle": "Upload the plan",
+      "format": "File type",
+      "formats": {
+        "csv": "CSV for Excel",
+        "msp": "MS Project",
+        "template": "Plan template"
+      },
+      "formatNote": {
+        "csv": "A UTF-8 CSV that opens in Excel with Arabic: a row per item with dates, progress and dependencies.",
+        "msp": "An XML file in MS Project format: tasks with their levels, dates and predecessors.",
+        "template": "An empty CSV with the columns and two example rows, to fill and upload."
+      },
+      "download": "Download",
+      "close": "Close",
+      "dropLabel": "Plan file",
+      "dropHint": "A “Plan template” CSV or an MS Project XML. An item is matched by its path (stage › deliverable › …), so it is updated and never duplicated.",
+      "unreadable": "The file could not be read: it has no items, or it is not a CSV or MS Project file.",
+      "summary": "{{rows}} items in the file: {{updated}} match items in the plan (updated) and {{added}} are new.",
+      "problems": "{{n}} notes on the file",
+      "problemLine": "Line {{line}}",
+      "problem": {
+        "noName": "no name: skipped",
+        "badLevel": "bad level (0 to 3): skipped",
+        "badDate": "unreadable date (write 2026-12-01): left empty",
+        "unknownPerson": "the person is not on the project team: left unassigned",
+        "badLink": "unreadable dependency: ignored"
+      },
+      "openDraft": "Open for editing"
     }
   },
   "managerChange": {

@@ -10,11 +10,20 @@ import { ProjectPlanRepository } from '../../domain/contracts/project-plan.repos
 import { ProjectRepository } from '../../domain/contracts/project.repository';
 import { ProjectPlanAssigneeError, ProjectPlanInvalidError, ProjectPlanItemNotLeafError, ProjectPlanLockedError } from '../../domain/errors/project.errors';
 import type { PlanItemWrite } from '../../domain/types/project-plan.types';
+import type { ProjectView } from '../../domain/types/project.types';
 import { breaksLock } from '../../domain/rules/plan-lock';
 import { PROJECT_AUDIT, PROJECT_LOG } from '../messages/project.messages';
 import { ProjectAccessService } from './project-access.service';
 import { ProjectActivityService } from './project-activity.service';
 import { ProjectAuditService } from './project-audit.service';
+
+/** What only an item with nothing under it keeps: its dates, progress, person, milestone mark, actual dates and constraints. */
+function leafFields(item: SavePlanInput['items'][number], leaf: boolean) {
+  return {
+    start: leaf ? item.start : null, end: leaf ? item.end : null, progress: leaf ? item.progress : 0, assigneeUserId: leaf ? item.assigneeUserId : null, milestone: leaf && item.milestone,
+    actualStart: leaf ? item.actualStart : null, actualEnd: leaf ? item.actualEnd : null, noEarlierThan: leaf ? item.noEarlierThan : null, bindingDate: leaf ? item.bindingDate : null,
+  };
+}
 
 /** The rows ready to store: ids kept (or new), parents, a leaf's own fields only, and the dependencies turned from ids or screen refs into final ids. */
 function toWrites(input: SavePlanInput, known: ReadonlySet<string>): PlanItemWrite[] {
@@ -25,8 +34,18 @@ function toWrites(input: SavePlanInput, known: ReadonlySet<string>): PlanItemWri
   return input.items.map((item, index) => {
     const leaf = isLeaf(input.items, index);
     const links = leaf ? item.dependencies.flatMap((d) => (final.has(d.pred) ? [{ predecessorId: final.get(d.pred) as string, type: d.type, lag: d.lag }] : [])) : [];
-    return { id: ids[index] as string, parentId: parents[index] === null ? null : (ids[parents[index] as number] as string), seq: index, level: item.level, name: item.name, start: leaf ? item.start : null, end: leaf ? item.end : null, progress: leaf ? item.progress : 0, assigneeUserId: leaf ? item.assigneeUserId : null, milestone: leaf && item.milestone, dependencies: links, actualStart: leaf ? item.actualStart : null, actualEnd: leaf ? item.actualEnd : null, noEarlierThan: leaf ? item.noEarlierThan : null, bindingDate: leaf ? item.bindingDate : null };
+    const parent = parents[index];
+    return { id: ids[index] as string, parentId: parent === null || parent === undefined ? null : (ids[parent] as string), seq: index, level: item.level, name: item.name, ...leafFields(item, leaf), dependencies: links };
   });
+}
+
+type ProjectFacts = Pick<PlanDto, 'lastLevel' | 'dateMode' | 'baselineState' | 'dataDate' | 'projectStart' | 'projectEnd'>;
+const NO_PROJECT: ProjectFacts = { lastLevel: 3, dateMode: 'manual', baselineState: 'none', dataDate: null, projectStart: null, projectEnd: null };
+
+/** What the plan reads from the project itself. */
+function projectFacts(project: ProjectView | null): ProjectFacts {
+  if (!project) return NO_PROJECT;
+  return { lastLevel: project.planLastLevel, dateMode: project.planDateMode, baselineState: project.planBaselineState, dataDate: project.planDataDate, projectStart: project.startDate, projectEnd: project.endDate };
 }
 
 const KEY = { view: projectKeyOf('plan', 'view'), draft: projectKeyOf('plan', 'save_draft'), save: projectKeyOf('plan', 'save'), progress: projectKeyOf('plan', 'edit_progress') };
@@ -123,6 +142,6 @@ export class ProjectPlanService {
     const people = await this.people.describe([...items.flatMap((i) => (i.assigneeUserId ? [i.assigneeUserId] : [])), ...members.map((m) => m.userId)]);
     const names = new Map([...people].map(([id, p]) => [id, { nameAr: p.nameAr, nameEn: p.nameEn }]));
     const team = members.flatMap((m) => (names.has(m.userId) ? [{ userId: m.userId, ...(names.get(m.userId) as { nameAr: string; nameEn: string }) }] : []));
-    return { lastLevel: project?.planLastLevel ?? 3, rows: computeRows(items, todayInRiyadh(), names), today: todayInRiyadh(), dateMode: project?.planDateMode ?? 'manual', baselineState: project?.planBaselineState ?? 'none', dataDate: project?.planDataDate ?? null, projectStart: project?.startDate ?? null, projectEnd: project?.endDate ?? null, team };
+    return { ...projectFacts(project), rows: computeRows(items, todayInRiyadh(), names), today: todayInRiyadh(), team };
   }
 }

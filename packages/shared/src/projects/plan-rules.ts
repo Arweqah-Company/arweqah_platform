@@ -90,6 +90,12 @@ function leafFacts(item: PlanStoredItem, leaf: boolean, today: string): Pick<Pla
   return { days: dayNumber(item.end) - dayNumber(item.start) + 1, status: statusOf({ progress: item.progress, start: item.start, end: item.end }, today) };
 }
 
+const EXTRA_DATES = ['actualStart', 'actualEnd', 'noEarlierThan', 'bindingDate', 'baselineStart', 'baselineEnd'] as const;
+
+/** The extra dates of a row (actual, constraints, baseline): only a leaf has them. */
+const extraDates = (item: PlanStoredItem, leaf: boolean): Pick<PlanRowDto, (typeof EXTRA_DATES)[number]> =>
+  Object.fromEntries(EXTRA_DATES.map((k) => [k, leaf ? item[k] : null])) as Pick<PlanRowDto, (typeof EXTRA_DATES)[number]>;
+
 /** One stored row as the screen shows it, with its numbering; a parent's totals are filled in after. */
 function toRow(item: PlanStoredItem, leaf: boolean, wbs: string, facts: { today: string; person: Person | undefined }): PlanRowDto {
   return {
@@ -98,8 +104,7 @@ function toRow(item: PlanStoredItem, leaf: boolean, wbs: string, facts: { today:
     ...leafFacts(item, leaf, facts.today),
     milestone: leaf && item.milestone, assignee: leaf && item.assigneeUserId && facts.person ? { userId: item.assigneeUserId, ...facts.person } : null,
     dependencies: [], conflict: false,
-    actualStart: leaf ? item.actualStart : null, actualEnd: leaf ? item.actualEnd : null, noEarlierThan: leaf ? item.noEarlierThan : null, bindingDate: leaf ? item.bindingDate : null,
-    baselineStart: leaf ? item.baselineStart : null, baselineEnd: leaf ? item.baselineEnd : null, deviation: null,
+    ...extraDates(item, leaf), deviation: null,
   };
 }
 

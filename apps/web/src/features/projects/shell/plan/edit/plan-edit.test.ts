@@ -60,7 +60,7 @@ describe('plan edit operations (FR-266)', () => {
   });
 
   it('turns rows back into what a save sends, without keys', () => {
-    expect(Object.keys(toInputs(rows)[0] as object).sort()).toEqual(['assigneeUserId', 'dependencies', 'end', 'id', 'level', 'milestone', 'name', 'progress', 'ref', 'start']);
+    expect(Object.keys(toInputs(rows)[0] as object).sort()).toEqual(['actualEnd', 'actualStart', 'assigneeUserId', 'bindingDate', 'dependencies', 'end', 'id', 'level', 'milestone', 'name', 'noEarlierThan', 'progress', 'ref', 'start']);
   });
 
   it('sends the key as ref and drops a dependency whose predecessor was deleted', () => {
