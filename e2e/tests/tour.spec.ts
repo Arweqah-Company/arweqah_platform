@@ -8,7 +8,7 @@ import { ensureTeamSample } from '../support/org-data';
 class Screen extends BasePage {}
 test.use({ storageState: ADMIN_STATE });
 
-const GENERAL = ['أهلًا بك في منصة أروقة', 'حسابك', 'ملفي الشخصي', 'الأمان', 'صلاحياتي', 'دليل المستخدم', 'تسجيل الخروج', 'اللغة والمظهر', 'الإشعارات', 'القائمة الجانبية', 'مساعد المنصة', 'الصفحة الرئيسية', 'التذاكر', 'تذكرة جديدة', 'طرق عرض التذاكر', 'المهام', 'مهمة جديدة', 'جدول أم لوحة Kanban', 'افتح المهمة وعدّلها', 'التعاميم في الرئيسية', 'تعاميمي', 'إدارة التعاميم', 'بانتظار اعتمادي', 'قنوات النشر', 'الموظفون', 'سجل الموظف', 'الصورة الشخصية', 'فريقي', 'الهيكل التنظيمي', 'طرق عرض الهيكل', 'انتهت الجولة'];
+const GENERAL = ['أهلًا بك في منصة أروقة', 'حسابك', 'ملفي الشخصي', 'الأمان', 'صلاحياتي', 'دليل المستخدم', 'تسجيل الخروج', 'اللغة والمظهر', 'الإشعارات', 'القائمة الجانبية', 'مساعد المنصة', 'الصفحة الرئيسية', 'التذاكر', 'تذكرة جديدة', 'طرق عرض التذاكر', 'المهام', 'مهمة جديدة', 'جدول أم لوحة Kanban', 'افتح المهمة وعدّلها', 'التعاميم في الرئيسية', 'تعاميمي', 'إدارة التعاميم', 'بانتظار اعتمادي', 'قنوات النشر', 'المشاريع', 'صفحة المشروع', 'خطة المشروع', 'الدفعات والعقد', 'التكاليف والصرف', 'طلبات المشروع', 'الموظفون', 'سجل الموظف', 'الصورة الشخصية', 'فريقي', 'الهيكل التنظيمي', 'طرق عرض الهيكل', 'انتهت الجولة'];
 /** Each page has one step, on its feature (never a second one for its sidebar link, never on its title): the administration tour in order. */
 const ADMIN = ['وضع المدير', 'الشركات', 'تقسيمات الهيكل', 'إضافة وحدة', 'ميثاق الوحدة', 'الأدوار', 'الاستثناءات', 'صفحة الصلاحيات', 'سجل التدقيق', 'سجل البريد', 'الإعدادات', 'الحماية من الروبوتات', 'مواقع العناوين', 'الربط مع GitHub', 'خدمة الذكاء الاصطناعي', 'الحل التلقائي', 'إعدادات جولة الترحيب', 'إعدادات بلاغات المشاكل'];
 const bubble = (page: Page) => page.getByRole('alertdialog');
@@ -32,6 +32,11 @@ test.describe('Welcome tour (FR-67)', () => {
     // The "open the task" step points at the first row of the list: the list must have one.
     const made = await page.request.post('/api/tasks', { data: { title: 'Tour sample task' }, headers: { origin: 'http://localhost:4173' } });
     expect(made.ok()).toBe(true);
+    // The projects step points at the first row of that list, so a project must exist (other specs may or may not have made one before this one runs).
+    await adminModeOnViaApi(page); // creating a project is an administrator's act; the next line turns it off again
+    const me = (await (await page.request.get('/api/me')).json()) as { id: string };
+    const project = await page.request.post('/api/projects', { data: { name: `Tour project ${Date.now()}`, managerUserId: me.id, startDate: '2026-11-24', endDate: '2027-11-23' }, headers: { origin: 'http://localhost:4173' } });
+    expect(project.status(), await project.text()).toBe(201);
     await ensureTeamSample(page, test.info().project.name); // the card step points at the first title and the structure step at the first unit
     await adminModeOffViaApi(page); // the full-structure step belongs to those who hold the key, which works only in admin mode
     await setTour(page, 'general', 'restart');
