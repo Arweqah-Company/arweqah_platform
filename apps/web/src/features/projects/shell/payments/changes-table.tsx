@@ -15,7 +15,6 @@ import { PROJECT_KEYS } from '../project-keys';
 import { ChangeDetails } from './change-details';
 import { ChangeFormDialog } from './change-form-dialog';
 import { useChangeColumns } from './changes-columns';
-import { TableSection } from './table-section';
 import { filterChanges } from './payments-model';
 
 type Mode = 'table' | 'cards';
@@ -90,11 +89,12 @@ export function ChangesTable({ projectId, page }: { projectId: string; page: Pro
     { id: 'status', label: t('payments.change.status'), type: 'select', options: CHANGE_STATUSES.map((s) => ({ value: s, label: t(`payments.change.statusOf.${s}`) })) },
   ];
   const views = [{ id: 'table' as const, label: t('requests.views.table'), icon: Table2 }, { id: 'cards' as const, label: t('requests.views.cards'), icon: LayoutGrid }];
-  const toolbar = <ListToolbar {...list.toolbar({ label: t('payments.change.searchLabel'), placeholder: t('payments.change.searchPlaceholder') }, fields, false)} actions={<><ViewSwitch value={mode} onChange={setMode} choices={views} /><ExchangeButtons can={can} permissions={{ export: PROJECT_KEYS.payExport }} exporting={{ columns: exportColumns, filename: 'project-changes', pageRows: rows, total: rows.length, loadAll: async () => rows }} /></>} />;
+  const newButton = can(PROJECT_KEYS.chgCreate) && page.contract ? <Button size="sm" data-tour="project-payments-new-change" onClick={() => setOpen({ kind: 'new' })}><Plus className="size-4" aria-hidden />{t('payments.change.new')}</Button> : undefined;
+  const toolbar = <ListToolbar {...list.toolbar({ label: t('payments.change.searchLabel'), placeholder: t('payments.change.searchPlaceholder') }, fields, false)} actions={<>{newButton}<ViewSwitch value={mode} onChange={setMode} choices={views} /><ExchangeButtons can={can} permissions={{ export: PROJECT_KEYS.payExport }} exporting={{ columns: exportColumns, filename: 'project-changes', pageRows: rows, total: rows.length, loadAll: async () => rows }} /></>} />;
   return (
-    <TableSection id="project-changes" title={t('payments.change.section')} action={can(PROJECT_KEYS.chgCreate) && page.contract ? <Button size="sm" data-tour="project-payments-new-change" onClick={() => setOpen({ kind: 'new' })}><Plus className="size-4" aria-hidden />{t('payments.change.new')}</Button> : undefined}>
-      <DataTable<ChangeRequestDto> caption={t('payments.change.section')} view={mode} toolbar={toolbar} rows={rows} empty={t('payments.change.empty')} rowKey={(c) => c.id} onRowClick={(c) => setOpen({ kind: 'view', id: c.id })} columns={columns} actions={(c) => <RowActions projectId={projectId} change={c} setOpen={setOpen} />} />
+    <>
+      <DataTable<ChangeRequestDto> caption={t('payments.change.section')} title={t('payments.change.section')} view={mode} toolbar={toolbar} rows={rows} empty={t('payments.change.empty')} rowKey={(c) => c.id} onRowClick={(c) => setOpen({ kind: 'view', id: c.id })} columns={columns} actions={(c) => <RowActions projectId={projectId} change={c} setOpen={setOpen} />} />
       <Windows projectId={projectId} page={page} open={open} onClose={() => setOpen(null)} />
-    </TableSection>
+    </>
   );
 }
