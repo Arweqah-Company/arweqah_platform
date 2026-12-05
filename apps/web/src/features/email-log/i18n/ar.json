@@ -16,6 +16,7 @@
     "failed": "فشل"
   },
   "purposes": {
+    "change_request": "طلبات التغيير",
     "activation": "دعوة تفعيل الحساب",
     "sign_in": "رموز الدخول بالبريد",
     "tickets": "التذاكر",

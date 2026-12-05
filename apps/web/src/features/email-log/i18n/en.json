@@ -16,6 +16,7 @@
     "failed": "Failed"
   },
   "purposes": {
+    "change_request": "Change requests",
     "activation": "Account activation invitations",
     "sign_in": "Sign-in codes",
     "tickets": "Tickets",

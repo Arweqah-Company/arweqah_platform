@@ -1,5 +1,5 @@
 import { CHANGE_STATUSES, type ChangeRequestDto, type ProjectContractPageDto } from '@arweqah-platform/shared';
-import { Check, Eye, LayoutGrid, PenLine, Plus, Send, Table2, X } from 'lucide-react';
+import { Check, Eye, Mail, LayoutGrid, PenLine, Plus, Send, Table2, X } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
@@ -13,12 +13,13 @@ import { useContractCall } from '../../api';
 import { useProjectKeys } from '../project-access';
 import { PROJECT_KEYS } from '../project-keys';
 import { ChangeDetails } from './change-details';
+import { ChangeEmailDialog } from './change-email-dialog';
 import { ChangeFormDialog } from './change-form-dialog';
 import { useChangeColumns } from './changes-columns';
 import { filterChanges } from './payments-model';
 
 type Mode = 'table' | 'cards';
-type Open = { kind: 'view' | 'edit' | 'delete'; id: string } | { kind: 'new' } | null;
+type Open = { kind: 'view' | 'edit' | 'delete' | 'email'; id: string } | { kind: 'new' } | null;
 
 function RowActions({ projectId, change, setOpen }: { projectId: string; change: ChangeRequestDto; setOpen: (o: Open) => void }) {
   const { t } = useTranslation('projects');
@@ -40,6 +41,7 @@ function RowActions({ projectId, change, setOpen }: { projectId: string; change:
     { on: draft && can(PROJECT_KEYS.chgSend), label: t('payments.change.send'), icon: Send, go: () => run('/send', 'payments.change.sent') },
     { on: sent && can(PROJECT_KEYS.chgApprove), label: t('payments.change.approve'), icon: Check, go: () => run('/approve', 'payments.change.approved') },
     { on: sent && can(PROJECT_KEYS.chgReject), label: t('payments.change.reject'), icon: X, go: () => run('/reject', 'payments.change.rejected') },
+    { on: !draft && can(PROJECT_KEYS.chgEmail), label: t('payments.email.open'), icon: Mail, go: () => setOpen({ kind: 'email', id: change.id }) },
     { on: draft && can(PROJECT_KEYS.chgDelete), label: tg('actions.delete'), icon: TrashBin, go: () => setOpen({ kind: 'delete', id: change.id }), danger: true },
   ];
   return (
@@ -72,8 +74,9 @@ function Windows({ projectId, page, open, onClose }: { projectId: string; page: 
   const change = page.changes.find((c) => c.id === open.id);
   if (!change) return null;
   if (open.kind === 'edit') return <ChangeFormDialog projectId={projectId} page={page} change={change} onClose={onClose} />;
+  if (open.kind === 'email') return <ChangeEmailDialog projectId={projectId} changeId={change.id} title={change.title} onClose={onClose} />;
   if (open.kind === 'delete') return <DeleteWindow projectId={projectId} change={change} onClose={onClose} />;
-  return <ChangeDetails change={change} onClose={onClose} />;
+  return <ChangeDetails projectId={projectId} change={change} onClose={onClose} />;
 }
 
 /** The change requests of the contract: a table or cards with search and filters, the new / edit window, and the actions each status and key allow. */

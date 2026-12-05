@@ -1,16 +1,7 @@
 import { join } from 'node:path';
 import bidiFactory from 'bidi-js';
 import PDFDocument from 'pdfkit';
-
-/** One printable document: a title, an optional sub-line, and rows of label / value. Text may be Arabic, English or mixed. */
-export interface PdfSpec {
-  title: string;
-  subtitle?: string;
-  rows: { label: string; value: string }[];
-  footer?: string;
-  /** Right-to-left page (Arabic). */
-  rtl: boolean;
-}
+import { PdfRenderer, type PdfSpec } from '../../application/pdf-renderer';
 
 const bidi = bidiFactory();
 const FONTS = join(__dirname, 'fonts');
@@ -29,26 +20,36 @@ const isIsolate = (ch: string): boolean => ch === '\u2066' || ch === '\u2069';
 /** Numbers, dates and Latin words are wrapped in left-to-right isolates so «2026-12-01» stays in that order after an Arabic word (the bidi rules alone would turn it into «01-12-2026»). */
 const isolateLatin = (text: string): string => text.replace(LATIN_STRETCH, (m) => `\u2066${m}\u2069`);
 
+/** Adds a character to the last run when it has the same direction, else starts a new run. */
+function append(runs: Run[], next: Run): void {
+  const last = runs[runs.length - 1];
+  if (last && last.rtl === next.rtl) last.text += next.text;
+  else runs.push(next);
+}
+
+/** The characters of a line in the order they are drawn: the Unicode reorder segments applied to the positions. */
+function visualOrder(text: string, embedding: ReturnType<typeof bidi.getEmbeddingLevels>): number[] {
+  const order = [...text].map((_, i) => i);
+  for (const [from = 0, to = 0] of bidi.getReorderSegments(text, embedding)) {
+    const part = order.slice(from, to + 1).reverse();
+    order.splice(from, part.length, ...part);
+  }
+  return order;
+}
+
 /** Splits a logical line into runs of one direction, in the order they are drawn on the page (Unicode bidi: numbers and Latin words keep their direction inside Arabic lines; brackets are mirrored in right-to-left runs). */
 export function visualRuns(source: string, rtlBase: boolean): Run[] {
   if (!source) return [];
   const text = rtlBase ? isolateLatin(source) : source;
   const chars = [...text];
   const embedding = bidi.getEmbeddingLevels(text, rtlBase ? 'rtl' : 'ltr');
-  const order = chars.map((_, i) => i);
-  for (const [from = 0, to = 0] of bidi.getReorderSegments(text, embedding)) {
-    const part = order.slice(from, to + 1).reverse();
-    order.splice(from, part.length, ...part);
-  }
   const mirrored = bidi.getMirroredCharactersMap(text, embedding.levels);
   const runs: Run[] = [];
-  for (const i of order) {
+  for (const i of visualOrder(text, embedding)) {
+    const ch = chars[i] ?? '';
+    if (isIsolate(ch)) continue;
     const rtl = (embedding.levels[i] ?? 0) % 2 === 1;
-    const ch = rtl ? (mirrored.get(i) ?? chars[i] ?? '') : (chars[i] ?? '');
-    if (isIsolate(chars[i] ?? '')) continue;
-    const last = runs[runs.length - 1];
-    if (last && last.rtl === rtl) last.text += ch;
-    else runs.push({ text: ch, rtl });
+    append(runs, { text: rtl ? (mirrored.get(i) ?? ch) : ch, rtl });
   }
   // A right-to-left run was collected in visual order; the font wants it in reading order.
   return runs.map((r) => (r.rtl ? { ...r, text: [...r.text].reverse().join('') } : r));
@@ -92,7 +93,7 @@ function paragraph(doc: PDFKit.PDFDocument, text: string, opts: { rtl: boolean; 
 }
 
 /** Draws the document in Tajawal and returns the PDF bytes. Arabic is shaped by the font and ordered by the Unicode bidi rules, so numbers and Latin words keep their direction inside Arabic lines. */
-export function renderPdf(spec: PdfSpec): Promise<Buffer> {
+function renderPdf(spec: PdfSpec): Promise<Buffer> {
   return new Promise((resolve, reject) => {
     const doc = new PDFDocument({ size: 'A4', margin: MARGIN, info: { Title: spec.title } });
     const chunks: Buffer[] = [];
@@ -122,4 +123,10 @@ export function renderPdf(spec: PdfSpec): Promise<Buffer> {
     }
     doc.end();
   });
+}
+
+export class PdfkitRenderer extends PdfRenderer {
+  render(spec: PdfSpec): Promise<Buffer> {
+    return renderPdf(spec);
+  }
 }

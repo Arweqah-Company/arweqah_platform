@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { renderPdf, visualRuns, wrapLines } from './pdf-renderer';
+import { PdfkitRenderer, visualRuns, wrapLines } from './pdf-renderer';
 
 describe('pdf renderer', () => {
   it('orders an Arabic line with a number: the number stays one left-to-right run and is drawn on the left of the words before it', () => {
@@ -22,7 +22,7 @@ describe('pdf renderer', () => {
   });
 
   it('renders a PDF with Arabic text', async () => {
-    const pdf = await renderPdf({ title: 'طلب تغيير 1', subtitle: 'مشروع', rows: [{ label: 'العنوان', value: 'زيادة الكمية 10,000' }], footer: 'تم الإنشاء', rtl: true });
+    const pdf = await new PdfkitRenderer().render({ title: 'طلب تغيير 1', subtitle: 'مشروع', rows: [{ label: 'العنوان', value: 'زيادة الكمية 10,000' }], footer: 'تم الإنشاء', rtl: true });
     expect(pdf.subarray(0, 5).toString()).toBe('%PDF-');
     expect(pdf.length).toBeGreaterThan(2000);
   });

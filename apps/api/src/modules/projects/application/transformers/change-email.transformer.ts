@@ -1,5 +1,5 @@
 import type { ChangeRequestDto } from '@arweqah-platform/shared';
-import type { PdfSpec } from '../../../../common/infrastructure/pdf/pdf-renderer';
+import type { PdfSpec } from '../../../../common/application/pdf-renderer';
 import { CHANGE_PDF_WORDS, CHANGE_STATUS_WORDS } from '../messages/change-email.messages';
 
 const number = (n: number) => n.toLocaleString('en-US');

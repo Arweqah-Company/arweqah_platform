@@ -1,15 +1,25 @@
 import { changeRequestCode, type ChangeRequestDto } from '@arweqah-platform/shared';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { formatDate } from '@/shared/lib/format-date';
 import { formatNumber } from '@/shared/lib/format-number';
 import { Badge, DetailsDialog } from '@/shared/ui';
+import { useProjectKeys } from '../project-access';
+import { PROJECT_KEYS } from '../project-keys';
+import { ChangeEmailDialog } from './change-email-dialog';
+import { ChangeEmailsCard } from './change-emails-card';
 import { signed, STATUS_TONE } from './payments-model';
 
 /** The view of one change request: its facts, the deliverables it touches, the assessment and the description. */
-export function ChangeDetails({ change, onClose }: { change: ChangeRequestDto; onClose: () => void }) {
+export function ChangeDetails({ projectId, change, onClose }: { projectId: string; change: ChangeRequestDto; onClose: () => void }) {
   const { t, i18n } = useTranslation('projects');
+  const { can } = useProjectKeys(projectId);
+  const [emailing, setEmailing] = useState(false);
+  const sendable = change.status !== 'draft';
+  const showEmail = sendable && (can(PROJECT_KEYS.chgEmail) || can(PROJECT_KEYS.chgEmailLog));
   const by = change.createdBy ? (i18n.language === 'ar' ? change.createdBy.nameAr : change.createdBy.nameEn) || change.createdBy.nameAr : null;
   return (
+    <>
     <DetailsDialog
       title={`${changeRequestCode(change.seq)} · ${change.title}`}
       onClose={onClose}
@@ -24,6 +34,15 @@ export function ChangeDetails({ change, onClose }: { change: ChangeRequestDto; o
         [t('payments.change.createdBy'), by],
         [t('payments.change.decidedAt'), change.decidedAt ? <span dir="ltr">{formatDate(change.decidedAt)}</span> : null],
       ]}
-    />
+    >
+      {showEmail && (
+        <section className="grid gap-2">
+          <h3 className="font-bold">{t('payments.email.card')}</h3>
+          <ChangeEmailsCard projectId={projectId} changeId={change.id} canWrite={can(PROJECT_KEYS.chgEmail)} onSend={() => setEmailing(true)} />
+        </section>
+      )}
+    </DetailsDialog>
+    {emailing && <ChangeEmailDialog projectId={projectId} changeId={change.id} title={change.title} onClose={() => setEmailing(false)} />}
+    </>
   );
 }

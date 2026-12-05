@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { projectKeyOf, type ChangeEmailDto, type ChangeEmailPreviewDto, type ChangeEmailRecipientDto, type ChangeRequestDto, type SendChangeEmailInput } from '@arweqah-platform/shared';
 import { TransactionRunner } from '../../../../common/application/transaction-runner';
 import { NotFoundError } from '../../../../common/domain/domain-error';
-import { renderPdf } from '../../../../common/infrastructure/pdf/pdf-renderer';
+import { PdfRenderer } from '../../../../common/application/pdf-renderer';
 import { PeopleLookupService } from '../../../../core/access/application/people-lookup.service';
 import { FilesService } from '../../../../core/files/application/files.service';
 import { MailSender, type MailAttachment } from '../../../../core/notifications/application/notification-channel';
@@ -44,6 +44,7 @@ export class ChangeEmailDeps {
     readonly clients: ClientsService,
     readonly stakeholders: ProjectStakeholderRepository,
     readonly documents: ProjectDocumentsService,
+    readonly pdf: PdfRenderer,
   ) {}
 }
 
@@ -93,7 +94,7 @@ export class ProjectChangeEmailService {
     if (input.to.some((email) => !allowed.has(email))) throw new ProjectChangeEmailRecipientError();
     const to = [...new Set(input.to)];
     const values = changeVariables(opened.change, opened.projectName);
-    const pdf = input.attachPdf ? await renderPdf(changePdf(opened.change, opened.projectName)) : null;
+    const pdf = input.attachPdf ? await this.deps.pdf.render(changePdf(opened.change, opened.projectName)) : null;
     const subject = fillTemplate(input.subject, values);
     const body = fillTemplate(input.body, values);
     const outcome = await this.deliver(to, { subject, text: body, attachments: pdf ? [pdfAttachment(opened.change.seq, pdf)] : [] });
@@ -109,7 +110,7 @@ export class ProjectChangeEmailService {
     const sent = await this.emails.find(changeId, emailId);
     if (!sent) throw new NotFoundError('ChangeEmail', emailId);
     if (sent.failed.length === 0) throw new ProjectChangeEmailNothingToRetryError();
-    const pdf = sent.attachPdf ? await renderPdf(changePdf(opened.change, opened.projectName)) : null;
+    const pdf = sent.attachPdf ? await this.deps.pdf.render(changePdf(opened.change, opened.projectName)) : null;
     const outcome = await this.deliver(sent.failed, { subject: sent.subject, text: sent.body, attachments: pdf ? [pdfAttachment(opened.change.seq, pdf)] : [] });
     await this.emails.settle(emailId, { failed: outcome.failed, status: outcome.failed.length === 0 ? 'sent' : 'failed', error: outcome.error });
     this.deps.auditor.emit(actorId, PROJECT_AUDIT.changeEmailed, projectId, { changeId, retry: true, failed: outcome.failed.length });
