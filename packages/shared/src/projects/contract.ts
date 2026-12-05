@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { ChangeEmailSummaryDto } from './change-email';
 import type { InvoiceSettingsDto } from './settings';
 import { projectContractSchema, type ProjectContractDto } from './schemas';
 
@@ -43,6 +44,8 @@ export interface ChangeRequestDto {
   deliverables: { id: string; code: string; name: string }[];
   createdBy: { userId: string; nameAr: string; nameEn: string } | null;
   decidedAt: string | null;
+  /** The latest e-mail to the client; null when none was sent or the person lacks the e-mail log key. */
+  email: ChangeEmailSummaryDto | null;
 }
 
 /** What the contract tab shows: the contract (its amounts only for a person who may see them), the approved changes, the current value, the dates, and the change requests. */

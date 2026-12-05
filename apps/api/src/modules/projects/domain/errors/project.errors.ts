@@ -329,3 +329,24 @@ export class ProjectPaymentStartedError extends BusinessRuleError {
     super('A payment whose billing path has started is not deleted: take its steps back first');
   }
 }
+
+export class ProjectChangeEmailStateError extends BusinessRuleError {
+  override readonly code = 'PROJECT_CHANGE_EMAIL_STATE';
+  constructor() {
+    super('A draft change request is not sent to the client: send it for approval first');
+  }
+}
+
+export class ProjectChangeEmailRecipientError extends BusinessRuleError {
+  override readonly code = 'PROJECT_CHANGE_EMAIL_RECIPIENT';
+  constructor() {
+    super('The e-mail goes only to the client or to a stakeholder of this project');
+  }
+}
+
+export class ProjectChangeEmailNothingToRetryError extends BusinessRuleError {
+  override readonly code = 'PROJECT_CHANGE_EMAIL_NOTHING_TO_RETRY';
+  constructor() {
+    super('Every address of this e-mail already received it');
+  }
+}

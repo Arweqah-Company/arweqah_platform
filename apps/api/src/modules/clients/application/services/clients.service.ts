@@ -30,6 +30,12 @@ export class ClientsService {
     return (await this.repo.list()).map((c) => ({ id: c.id, name: c.name }));
   }
 
+  /** The name and e-mail of a client, for the documents a project sends it; null when the client is unknown. */
+  async contactOf(id: string): Promise<{ name: string; email: string | null } | null> {
+    const client = await this.repo.find(id);
+    return client ? { name: client.name, email: client.email } : null;
+  }
+
   async create(input: UpsertClientInput, actorId: string): Promise<ClientDto> {
     if (await this.repo.nameTaken(input.name)) throw new ClientNameTakenError();
     const id = await this.tx.run((tx) => this.repo.insert(input, tx));

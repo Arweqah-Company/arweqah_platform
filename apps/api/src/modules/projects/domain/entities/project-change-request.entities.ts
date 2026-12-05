@@ -65,3 +65,38 @@ export class ProjectChangeRequestDeliverable {
   @JoinColumn({ name: 'deliverable_id', foreignKeyConstraintName: 'FK_project_change_request_deliverables_item' })
   deliverable?: unknown;
 }
+
+/** One «send to the client» of a change request: who it went to, the subject, whether the PDF was attached and how it ended. `failed_emails` holds the addresses still to retry. */
+@Entity('project_change_emails')
+export class ProjectChangeEmail extends BaseEntity {
+  @Column({ name: 'change_id', type: 'uuid' })
+  changeId: string;
+
+  @Column({ name: 'to_emails', type: 'jsonb' })
+  toEmails: string[];
+
+  @Column({ name: 'failed_emails', type: 'jsonb', default: () => "'[]'" })
+  failedEmails: string[];
+
+  @Column({ type: 'varchar', length: 200 })
+  subject: string;
+
+  @Column({ type: 'text' })
+  body: string;
+
+  @Column({ name: 'attach_pdf', type: 'boolean' })
+  attachPdf: boolean;
+
+  @Column({ type: 'varchar', length: 10 })
+  status: string;
+
+  @Column({ type: 'text', nullable: true })
+  error: string | null;
+
+  @Column({ name: 'sent_by', type: 'uuid', nullable: true })
+  sentBy: string | null;
+
+  @ManyToOne('ProjectChangeRequest', { onDelete: 'CASCADE' })
+  @JoinColumn({ name: 'change_id', foreignKeyConstraintName: 'FK_project_change_emails_change' })
+  change?: unknown;
+}

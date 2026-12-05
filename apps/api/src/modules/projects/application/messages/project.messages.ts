@@ -40,6 +40,7 @@ export const PROJECT_AUDIT = {
   paymentStepUndone: 'project.payment_step_undone',
   paymentStageSet: 'project.payment_stage_set',
   paymentDraftRevised: 'project.payment_draft_revised',
+  changeEmailed: 'project.change_emailed',
 } as const;
 
 /** Codes of the project log lines (the settings → project log tab); the web translates each with its params. */
@@ -88,6 +89,8 @@ export const PROJECT_LOG = {
   paymentStepUndone: 'payment_step_undone',
   paymentStageSet: 'payment_stage_set',
   paymentDraftRevised: 'payment_draft_revised',
+  changeEmailed: 'change_emailed',
+  changeEmailFailed: 'change_email_failed',
 } as const;
 
 /** The wording of the due-date notices of a request (in the app, in both languages). `{code}` is «ط-001» and `{title}` the request's title. */
