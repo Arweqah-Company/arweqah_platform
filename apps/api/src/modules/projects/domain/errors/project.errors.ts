@@ -350,3 +350,17 @@ export class ProjectChangeEmailNothingToRetryError extends BusinessRuleError {
     super('Every address of this e-mail already received it');
   }
 }
+
+export class OwnerLinkStateError extends BusinessRuleError {
+  override readonly code = 'OWNER_LINK_STATE';
+  constructor(message: string) {
+    super(message);
+  }
+}
+
+export class OwnerShareUnavailableError extends BusinessRuleError {
+  override readonly code = 'OWNER_SHARE_UNAVAILABLE';
+  constructor(section: string) {
+    super(`The section «${section}» cannot be shared yet`);
+  }
+}

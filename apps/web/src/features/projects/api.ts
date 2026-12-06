@@ -1,4 +1,4 @@
-import type { ChangeEmailDto, ChangeEmailPreviewDto, SendChangeEmailInput, CompleteStepInput, PaymentPathDto, PrintDocumentDto, ReviseDraftInput, SetStageInput, ProjectContractPageDto, ProjectPaymentsPageDto, SavePaymentsInput, CostLevel, CostLevelRowDto, CostMonthRowDto, ProjectCostsDto, ProjectRequestMessageDto, ProjectRequestDto, BaselineActionInput, PlanDraftDto, SavePlanInput, PlanDto, DeletedItemDto, InvoiceSettingsDto, ProjectSettingsInput, ProjectFilesDto, StakeholderDto, StakeholderInput, StakeholderPasswordDto, MoveStageResultDto, ProjectStagesDto, SkipItemInput, UpsertStageListInput, AddMemberInput, EditMemberInput, PortfolioPersonDto, ProjectAccessDto, ProjectActivityDto, ProjectDto, ProjectOptionsDto, ProjectTeamDto, UpsertProjectInput } from '@arweqah-platform/shared';
+import type { OwnerLinkDto, OwnerLinkSettingsInput, OwnerSharesDto, OwnerSharesInput, ChangeEmailDto, ChangeEmailPreviewDto, SendChangeEmailInput, CompleteStepInput, PaymentPathDto, PrintDocumentDto, ReviseDraftInput, SetStageInput, ProjectContractPageDto, ProjectPaymentsPageDto, SavePaymentsInput, CostLevel, CostLevelRowDto, CostMonthRowDto, ProjectCostsDto, ProjectRequestMessageDto, ProjectRequestDto, BaselineActionInput, PlanDraftDto, SavePlanInput, PlanDto, DeletedItemDto, InvoiceSettingsDto, ProjectSettingsInput, ProjectFilesDto, StakeholderDto, StakeholderInput, StakeholderPasswordDto, MoveStageResultDto, ProjectStagesDto, SkipItemInput, UpsertStageListInput, AddMemberInput, EditMemberInput, PortfolioPersonDto, ProjectAccessDto, ProjectActivityDto, ProjectDto, ProjectOptionsDto, ProjectTeamDto, UpsertProjectInput } from '@arweqah-platform/shared';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '@/core/api/api-client';
 
@@ -276,6 +276,33 @@ export function useChangeEmailCall(projectId: string, changeId: string) {
   return useMutation({
     mutationFn: (input: { send: SendChangeEmailInput } | { retry: string }) => ('send' in input ? apiClient.post<ChangeEmailDto>(`/projects/${projectId}/changes/${changeId}/emails`, input.send) : apiClient.post<ChangeEmailDto>(`/projects/${projectId}/changes/${changeId}/emails/${input.retry}/retry`)),
     onSuccess: () => Promise.all([client.invalidateQueries({ queryKey: ['projects', 'change-emails', projectId, changeId] }), client.invalidateQueries({ queryKey: ['projects', 'contract', projectId] }), client.invalidateQueries({ queryKey: ['projects', 'activity', projectId] }), client.invalidateQueries({ queryKey: ['projects', 'files', projectId] })]),
+  });
+}
+
+/** The owner link of a project (status, address, behaviour); only for a team role that holds the tab key. */
+export const useOwnerLink = (projectId: string, enabled: boolean) => useQuery({ queryKey: ['projects', 'owner-link', projectId], enabled, queryFn: () => apiClient.get<OwnerLinkDto>(`/projects/${projectId}/owner-link`) });
+
+/** One call on the link: create it, disable it or save its behaviour; the link, the shares and the project log are read again. */
+export function useOwnerLinkCall(projectId: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (input: { create: true } | { disable: true } | { settings: OwnerLinkSettingsInput }) => {
+      if ('create' in input) return apiClient.post<OwnerLinkDto>(`/projects/${projectId}/owner-link`);
+      if ('disable' in input) return apiClient.post<OwnerLinkDto>(`/projects/${projectId}/owner-link/disable`);
+      return apiClient.put<OwnerLinkDto>(`/projects/${projectId}/owner-link/settings`, input.settings);
+    },
+    onSuccess: () => Promise.all([client.invalidateQueries({ queryKey: ['projects', 'owner-link', projectId] }), client.invalidateQueries({ queryKey: ['projects', 'activity', projectId] })]),
+  });
+}
+
+/** The ten sections and which of them are shared with the owner party. */
+export const useOwnerShares = (projectId: string, enabled: boolean) => useQuery({ queryKey: ['projects', 'owner-shares', projectId], enabled, queryFn: () => apiClient.get<OwnerSharesDto>(`/projects/${projectId}/owner-link/shares`) });
+
+export function useSetOwnerShares(projectId: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (input: OwnerSharesInput) => apiClient.put<OwnerSharesDto>(`/projects/${projectId}/owner-link/shares`, input),
+    onSuccess: () => Promise.all([client.invalidateQueries({ queryKey: ['projects', 'owner-shares', projectId] }), client.invalidateQueries({ queryKey: ['projects', 'activity', projectId] })]),
   });
 }
 

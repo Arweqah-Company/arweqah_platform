@@ -8,6 +8,7 @@ import { DeletedTab } from './deleted/deleted-tab';
 import { PlanLevelCard } from './details/plan-level-card';
 import { SectionsCard } from './details/sections-card';
 import { LogTab } from './log/log-tab';
+import { OwnerTab } from './owner/owner-tab';
 import { useProjectKeys } from './project-access';
 import { ProjectDetailsCard } from './project-details-card';
 import { PROJECT_KEYS } from './project-keys';
@@ -50,12 +51,11 @@ export function ProjectSettings({ project }: { project: ProjectDto }) {
 
 /** The part of the settings the chosen tab shows. */
 function SettingsPart({ id, project }: { id: (typeof SETTINGS_TABS)[number]['id']; project: ProjectDto }) {
-  const { t } = useTranslation('projects');
   const parts: Record<typeof id, ReactNode> = {
     team: <TeamTab projectId={project.id} />,
     stages: <StagesTab projectId={project.id} />,
     invoice: <BillingTab projectId={project.id} />,
-    owner: <Alert tone="info">{t('owner.soon')}</Alert>,
+    owner: <OwnerTab projectId={project.id} />,
     log: <LogTab projectId={project.id} />,
     deleted: <DeletedTab projectId={project.id} />,
     details: <div className="flex flex-col gap-4"><ProjectDetailsCard project={project} /><PlanLevelCard project={project} /><SectionsCard project={project} /></div>,

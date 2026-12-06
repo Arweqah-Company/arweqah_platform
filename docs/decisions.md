@@ -2,6 +2,16 @@
 
 Short records of choices that are not obvious from the code. Newest first.
 
+## 2026-12-06 — Phase 2, release 6: owner portal, stage j-1 the link and the shares (FR-272)
+
+| # | Decision | Why | Revisit when |
+|---|---|---|---|
+| 690 | **The owner link token is 32 random bytes (base64url), kept as a sha256 hash (the lookup) and encrypted with `FieldCipher` (so «copy the link» works later)**; it never appears in logs or audit. One row per project; a disabled or expired link is replaced by creating a new one (new token, 90 days, the switches kept); creating while one is active is 422. | A hash alone could not be shown again; a clear token in the database would be a secret at rest. | A copy-once policy is wanted. |
+| 691 | **Sharing is per section, not per item, in j-1** (`project_owner_shares`: project + section, closed by default). Requests keep their own per-request flag (`shared_with_owner`, key `share_client`) and show «one by one». Sections whose tab is not built yet (risks, targets, product log, reports, chats) are listed but cannot be switched on (422 from the API). | Plan rows and payments are re-created on every save (their ids change), so an item id is not a stable key yet; the flag on requests already has its own key and tests. | Item ids of plan rows and payments become stable. |
+| 692 | **Each control of the owner tab follows its own team key:** the tab `tab_client`; create / disable / the expiry day `client_link`; the two switches `client_allow_requests` and `client_notify` (only a changed field is checked); the sections `client_share`. The link address is returned only to those who hold the tab key. | Same rule as every other settings tab; a viewer must not be able to change what the manager decides. | |
+| 693 | **The expiry day ends at 23:59:59 Riyadh time** (UTC+3) of the chosen day; it must be in the future. | The date box shows a day, not a moment. | |
+| 694 | **The gantt e2e dates are relative to today and its two scroll panes are keyboard-focusable** (`role="region"`, `tabIndex=0`, label). | A fixed 2026-12-06 became «today» in Riyadh and changed how a drag behaves; axe (`scrollable-region-focusable`) flags a scroll box with no focusable content once the chart is wider than its box. | |
+
 ## 2026-12-05 — Phase 2, release 4 (b): payments and contract, stage b-4 (FR-271)
 
 | # | Decision | Why | Revisit when |

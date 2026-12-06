@@ -41,6 +41,10 @@ export const PROJECT_AUDIT = {
   paymentStageSet: 'project.payment_stage_set',
   paymentDraftRevised: 'project.payment_draft_revised',
   changeEmailed: 'project.change_emailed',
+  ownerLinkCreated: 'project.owner_link_created',
+  ownerLinkDisabled: 'project.owner_link_disabled',
+  ownerSettingsChanged: 'project.owner_settings_changed',
+  ownerSharesChanged: 'project.owner_shares_changed',
 } as const;
 
 /** Codes of the project log lines (the settings → project log tab); the web translates each with its params. */
@@ -90,6 +94,10 @@ export const PROJECT_LOG = {
   paymentStageSet: 'payment_stage_set',
   paymentDraftRevised: 'payment_draft_revised',
   changeEmailed: 'change_emailed',
+  ownerLinkCreated: 'owner_link_created',
+  ownerLinkDisabled: 'owner_link_disabled',
+  ownerSettingsChanged: 'owner_settings_changed',
+  ownerSharesChanged: 'owner_shares_changed',
   changeEmailFailed: 'change_email_failed',
 } as const;
 
