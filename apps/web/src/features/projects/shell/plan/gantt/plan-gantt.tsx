@@ -53,7 +53,7 @@ const splitWidth = (width: number | undefined, layout: string) => (width && layo
 
 /** The plan as a table beside the time chart (or the chart alone), in one scroll box so each chart row sits on its table row. */
 export function PlanGantt(props: PlanGanttProps) {
-  const { i18n } = useTranslation('projects');
+  const { t, i18n } = useTranslation('projects');
   const rtl = i18n.dir() === 'rtl';
   const { rows, all, scale } = props;
   const box = useRef<HTMLDivElement>(null);
@@ -83,7 +83,7 @@ export function PlanGantt(props: PlanGanttProps) {
       </div>
   );
   return (
-    <div ref={box} dir="ltr" className="flex max-h-[70vh] overflow-auto rounded-3xl border border-neutral-200 bg-white">
+    <div ref={box} dir="ltr" role="region" tabIndex={0} aria-label={t('plan.gantt.label')} className="flex max-h-[70vh] overflow-auto rounded-3xl border border-neutral-200 bg-white">
       {rtl ? <>{chart}{table}</> : <>{table}{chart}</>}
     </div>
   );
