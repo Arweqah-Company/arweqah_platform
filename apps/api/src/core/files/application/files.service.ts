@@ -40,7 +40,7 @@ export class FilesService {
       Object.assign(new StoredFile(), {
         ownerId,
         storageKey,
-        originalName: safeName(file.originalName),
+        originalName: safeName(decodeUploadName(file.originalName)),
         contentType: type,
         size: file.size,
       }),
@@ -82,6 +82,13 @@ export class FilesService {
 }
 
 /** Keeps a display name only: strips paths and control characters. */
+/** The multipart parser reads a file name's bytes as latin1, so an Arabic name arrives as mojibake; read those bytes as UTF-8 again. A name with a character above U+00FF was not decoded that way, and a result that is not valid UTF-8 is left alone. */
+export function decodeUploadName(name: string): string {
+  if (/[^\u0000-\u00ff]/.test(name) || !/[\u0080-\u00ff]/.test(name)) return name;
+  const decoded = Buffer.from(name, 'latin1').toString('utf8');
+  return decoded.includes('\ufffd') ? name : decoded;
+}
+
 export function safeName(name: string): string {
   const base = name.split(/[\\/]/).pop() ?? 'file';
   // eslint-disable-next-line no-control-regex

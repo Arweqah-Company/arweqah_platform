@@ -83,6 +83,36 @@
       "in_progress": "In progress",
       "done": "Done",
       "late": "Late"
+    },
+    "summary": {
+      "title": "Plan summary",
+      "progress": "Plan items progress",
+      "late": "Late items",
+      "of": "of {{n}} items",
+      "running": "Items in progress",
+      "doneN": "{{n}} done",
+      "next": "Next item due",
+      "nothing": "No upcoming items"
+    },
+    "open": "Open",
+    "fold": "Fold",
+    "openAll": "Open all",
+    "foldAll": "Fold all",
+    "milestone": "Milestone",
+    "search": "Search by name or number",
+    "noMatch": "No items match the search.",
+    "view": {
+      "table": "Tree",
+      "timeline": "Timeline"
+    },
+    "timeline": {
+      "label": "Plan timeline",
+      "none": "The plan has no dates yet.",
+      "today": "Today"
+    },
+    "views": {
+      "tree": "Tree",
+      "timeline": "Timeline"
     }
   },
   "payments": {

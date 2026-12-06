@@ -44,6 +44,35 @@ test.describe('The owner party portal: sign-in, session and sign-out (FR-272)', 
     await visitor.close();
   });
 
+  test('the plan the manager shared folds, switches to the time chart and passes axe, on a computer and a phone (FR-272 j-9)', async ({ page, browser }, info) => {
+    const me = (await (await page.request.get('/api/me')).json()) as { id: string };
+    const made = await page.request.post('/api/projects', { data: { name: `مشروع ${uniqueTag('plan')}`, managerUserId: me.id, startDate: '2026-11-24', endDate: '2027-11-23' }, headers: ORIGIN });
+    const id = ((await made.json()) as { id: string }).id;
+    await page.request.put(`/api/projects/${id}/plan`, { data: { items: [{ level: 0, name: 'مرحلة التحليل' }, { level: 1, name: 'مخرج الوثائق' }, { level: 2, name: 'نشاط الجمع' }, { level: 3, name: 'ورقة العمل', start: '2026-12-01', end: '2026-12-20' }] }, headers: ORIGIN });
+    await page.request.put(`/api/projects/${id}/owner-link/shares`, { data: { sections: ['plan'] }, headers: ORIGIN });
+    const link = (await (await page.request.post(`/api/projects/${id}/owner-link`, { headers: ORIGIN })).json()) as { url: string };
+    const email = `plan-${uniqueTag('p')}@example.com`;
+    const person = (await (await page.request.post(`/api/projects/${id}/stakeholders`, { data: { name: 'مندوب الخطة', email }, headers: ORIGIN })).json()) as { id: string };
+    const { password } = (await (await page.request.post(`/api/projects/${id}/stakeholders/${person.id}/access`, { headers: ORIGIN })).json()) as { password: string };
+    const visitor = await browser.newContext({ baseURL: 'http://localhost:4173', locale: 'ar', viewport: info.project.name === 'mobile' ? { width: 390, height: 844 } : { width: 1440, height: 900 } });
+    const portal = await visitor.newPage();
+    await portal.goto(new URL(link.url).pathname);
+    await portal.getByLabel('الإيميل').fill(email);
+    await portal.getByLabel('كلمة السر').fill(password);
+    await portal.getByRole('button', { name: 'دخول' }).click();
+    await expect(portal.getByRole('group', { name: 'ملخص الخطة' })).toBeVisible();
+    await portal.getByRole('button', { name: 'طيّ مرحلة التحليل' }).click();
+    await expect(portal.getByRole('button', { name: 'فتح مرحلة التحليل' })).toBeVisible();
+    await portal.getByRole('button', { name: 'فتح الكل' }).click();
+    await portal.getByRole('button', { name: 'مخطط زمني' }).click();
+    await expect(portal.getByRole('region', { name: 'المخطط الزمني للخطة' })).toBeVisible();
+    const axe = (await import('@axe-core/playwright')).default;
+    const results = await new axe({ page: portal }).analyze();
+    expect(results.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical')).toEqual([]);
+    await portal.screenshot({ path: `test-results/plan-timeline.${info.project.name}.png`, fullPage: true });
+    await visitor.close();
+  });
+
   test('five wrong passwords lock the person and the manager opens the lock from the stakeholders tab', async ({ page, browser }) => {
     const me = (await (await page.request.get('/api/me')).json()) as { id: string };
     const made = await page.request.post('/api/projects', { data: { name: `مشروع ${uniqueTag('lock')}`, managerUserId: me.id, startDate: '2026-11-24', endDate: '2027-11-23' }, headers: ORIGIN });
