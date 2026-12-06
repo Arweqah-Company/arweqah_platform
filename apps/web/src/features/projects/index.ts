@@ -18,6 +18,7 @@ export const projectsFeature: FeatureModule = {
     { key: 'project-page', target: PAGE_MAIN_TARGET, route: '/projects', placement: 'auto' },
     { key: 'project-plan', target: PAGE_MAIN_TARGET, route: '/projects', placement: 'auto' },
     { key: 'project-requests', target: PAGE_MAIN_TARGET, route: '/projects', placement: 'auto' },
+    { key: 'project-owner', target: PAGE_MAIN_TARGET, route: '/projects', placement: 'auto' },
     { key: 'project-payments', target: PAGE_MAIN_TARGET, route: '/projects', placement: 'auto' },
     { key: 'project-costs', target: PAGE_MAIN_TARGET, route: '/projects', placement: 'auto' },
   ],

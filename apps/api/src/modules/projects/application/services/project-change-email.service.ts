@@ -16,13 +16,14 @@ import { ProjectRepository } from '../../domain/contracts/project.repository';
 import { ProjectStakeholderRepository } from '../../domain/contracts/project-stakeholder.repository';
 import { ProjectChangeEmailNothingToRetryError, ProjectChangeEmailRecipientError, ProjectChangeEmailStateError } from '../../domain/errors/project.errors';
 import type { ChangeEmailView } from '../../domain/types/project-change-email.types';
-import { CHANGE_EMAIL_DEFAULT, CHANGE_EMAIL_VARIABLES } from '../messages/change-email.messages';
+import { CHANGE_EMAIL_DEFAULT, CHANGE_EMAIL_LINK_LINE, CHANGE_EMAIL_VARIABLES } from '../messages/change-email.messages';
 import { PROJECT_AUDIT, PROJECT_LOG } from '../messages/project.messages';
 import { changePdf, changePdfName, changeVariables, fillTemplate } from '../transformers/change-email.transformer';
 import { describeChanges } from './project-contract.service';
 import { ProjectAccessService } from './project-access.service';
 import { ProjectActivityService } from './project-activity.service';
 import { ProjectAuditService } from './project-audit.service';
+import { ProjectOwnerLinkService } from './project-owner-link.service';
 
 const key = (action: string) => projectKeyOf('payments', action);
 const KEY = { send: key('chg_email'), log: key('chg_email_log'), amounts: key('view_amounts') };
@@ -45,6 +46,7 @@ export class ChangeEmailDeps {
     readonly stakeholders: ProjectStakeholderRepository,
     readonly documents: ProjectDocumentsService,
     readonly pdf: PdfRenderer,
+    readonly link: ProjectOwnerLinkService,
   ) {}
 }
 
@@ -52,6 +54,7 @@ interface Opened {
   change: ChangeRequestDto;
   projectName: string;
   clientId: string | null;
+  portalUrl: string | null;
 }
 
 /** Emailing a change request to the client and its stakeholders, with the request's PDF, and the log of what was sent. Every method starts with `ProjectAccessService.guard`. */
@@ -68,13 +71,14 @@ export class ProjectChangeEmailService {
   async preview(projectId: string, changeId: string, actorId: string): Promise<ChangeEmailPreviewDto> {
     await this.deps.access.guard(projectId, actorId, KEY.send);
     const opened = await this.open(projectId, changeId, actorId);
-    const values = changeVariables(opened.change, opened.projectName);
+    const values = changeVariables(opened.change, opened.projectName, opened.portalUrl);
+    const body = opened.portalUrl ? `${CHANGE_EMAIL_DEFAULT.body}${CHANGE_EMAIL_LINK_LINE}` : CHANGE_EMAIL_DEFAULT.body;
     return {
       recipients: await this.recipientsOf(projectId, opened.clientId),
       subject: CHANGE_EMAIL_DEFAULT.subject,
-      body: CHANGE_EMAIL_DEFAULT.body,
+      body,
       renderedSubject: fillTemplate(CHANGE_EMAIL_DEFAULT.subject, values),
-      renderedBody: fillTemplate(CHANGE_EMAIL_DEFAULT.body, values),
+      renderedBody: fillTemplate(body, values),
       variables: [...CHANGE_EMAIL_VARIABLES],
       pdfName: changePdfName(opened.change.seq),
     };
@@ -93,7 +97,7 @@ export class ProjectChangeEmailService {
     const allowed = new Set((await this.recipientsOf(projectId, opened.clientId)).map((r) => r.email));
     if (input.to.some((email) => !allowed.has(email))) throw new ProjectChangeEmailRecipientError();
     const to = [...new Set(input.to)];
-    const values = changeVariables(opened.change, opened.projectName);
+    const values = changeVariables(opened.change, opened.projectName, opened.portalUrl);
     const pdf = input.attachPdf ? await this.deps.pdf.render(changePdf(opened.change, opened.projectName)) : null;
     const subject = fillTemplate(input.subject, values);
     const body = fillTemplate(input.body, values);
@@ -158,7 +162,7 @@ export class ProjectChangeEmailService {
     if (change.status === 'draft') throw new ProjectChangeEmailStateError();
     const amounts = (await this.deps.access.of(actorId, projectId)).keys.includes(KEY.amounts);
     const [described] = await describeChanges({ plan: this.deps.plan, people: this.deps.people }, projectId, [change], amounts);
-    return { change: described as ChangeRequestDto, projectName: project.name, clientId: project.clientId };
+    return { change: described as ChangeRequestDto, projectName: project.name, clientId: project.clientId, portalUrl: await this.deps.link.activeUrl(projectId) };
   }
 
   /** The client's address and the stakeholders' addresses of the project. */

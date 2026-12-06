@@ -1842,7 +1842,35 @@ erDiagram
     varchar ip
     varchar user_agent
   }
+  project_portal_actions {
+    uuid id PK
+    uuid project_id FK
+    uuid stakeholder_id FK
+    varchar name "snapshot"
+    varchar email "snapshot"
+    varchar action "request_created | request_step | request_rejected | change_accepted | change_rejected | change_commented"
+    varchar target_kind "request | change"
+    uuid target_id
+    jsonb payload "title and reason, never a file or a password"
+    varchar ip
+    varchar user_agent
+    timestamptz created_at
+  }
+  project_owner_invitations {
+    uuid id PK
+    uuid project_id FK
+    varchar subject
+    text body "the message as written, never a password"
+    boolean separate_password
+    jsonb recipients "stakeholder, name, e-mail, sent"
+    varchar status "sent | partial | failed"
+    uuid sent_by
+    timestamptz created_at
+  }
   projects ||--o| project_owner_links : "owner link"
+  projects ||--o{ project_portal_actions : "what the owner party did"
+  project_stakeholders ||--o{ project_portal_actions : "done by"
+  projects ||--o{ project_owner_invitations : "invitation e-mails"
   project_stakeholders ||--o{ project_portal_sessions : "signed in as"
   projects ||--o{ project_portal_sessions : "owner link sessions"
   projects ||--o{ project_owner_shares : "sections shared with the owner party"
@@ -2200,6 +2228,8 @@ erDiagram
 | `project_change_emails` | One «send to the client» of a change request (FR-271 b-4): the addresses it went to (the client's and the project's stakeholders), the subject and message (variables already filled), whether the PDF was attached, `sent` or `failed`, the failure reason and the addresses still failing (a retry sends only to them). |
 | `project_owner_links` | The secret link of a project's owner party (FR-272 j-1): one row per project, the token kept only as a sha256 hash (for the lookup) and encrypted (so the team can copy the link again), `active` or `disabled`, the day it expires, and its two switches (the client may create requests, e-mail the client on updates). A new link replaces the row's token. |
 | `project_portal_sessions` | A signed-in person of the owner party (FR-272 j-2): the id is the sha256 of the cookie's secret (the secret itself is never stored), with the project, the stakeholder, the last time it was used (a 30-minute idle limit), its end time (12 hours) and the address and browser. Deleted whenever the person's password changes or their access is withdrawn; ignored when the link is disabled or expired. `project_stakeholder_access` gained `failed_count` and `locked_until` (five wrong passwords lock the person for 15 minutes). |
+| `project_portal_actions` | What a person of the owner party did in the portal (FR-272 j-4): the person (a snapshot of their name and e-mail), the action (answered a request step, asked for changes, started a request, accepted / rejected / commented on a change request), the record it was done on, the title and the reason, the address and the browser, and when. Rows are only added; an action is final. |
+| `project_owner_invitations` | An invitation e-mail sent to people of the owner party (FR-272 j-5): the subject and the message as the manager wrote it (never a password), whether the password went in a separate message, the recipients with whether each mail went, the result, who sent it and when. Every recipient got a new password at that moment (kept only as a hash on the stakeholder). |
 | `project_owner_shares` | The sections of a project shared as a whole with the owner party (FR-272 j-1): a row per shared section (`plan`, `files`, `payments`, `costs`…); no row means closed, the default. Requests keep their own per-request flag. |
 | `project_change_request_deliverables` | The plan deliverables (level-1 items) a change request touches: one row per pair, deleted with the request or with the plan item. |
 | `project_payments` | A payment of the project's contract (FR-271): its place in the list (`position`), name, share of the contract value (`percent`) and due date; its amount is calculated, not stored. |

@@ -89,6 +89,10 @@
     "project-payments": {
       "title": "Payments and contract",
       "body": "The contract of the project with its value, the approved changes and the current value, and the change requests that move them: a draft is sent for approval, then approved or rejected. What you see depends on your role in the project team."
+    },
+    "project-owner": {
+      "title": "Owner party portal",
+      "body": "From the project's settings («Owner party») you create a secret link, choose section by section what the owner party sees, and send the invitation e-mail; the header button «What the owner party sees» previews it. The owner party signs in with an e-mail and password, reads what you shared and answers requests and change requests; every action is recorded with their name. What you can do depends on your role in the project team."
     }
   },
   "codeShort": "Code",
