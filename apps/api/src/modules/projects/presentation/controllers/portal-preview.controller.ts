@@ -1,15 +1,15 @@
-import { Controller, Get, Param, Res } from '@nestjs/common';
+import { Controller, Get, Param, Query, Res } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
-import type { PortalFilesDto, PortalMeDto, PortalMessageDto, PortalPaymentsDto, PortalPlanDto, PortalRequestDto, PortalRequestRowDto, PortalSummaryDto } from '@arweqah-platform/shared';
+import type { PortalFilesDto, PortalMeDto, PortalMessageDto, PortalPaymentsDto, PortalPlanDto, PortalPreviewPersonDto, PortalRequestDto, PortalRequestRowDto, PortalSummaryDto } from '@arweqah-platform/shared';
 import type { Response } from 'express';
 import { CurrentUser } from '../../../../common/presentation/current-user.decorator';
 import type { SessionUser } from '../../../../common/presentation/request-context';
 import { IdParam } from '../../../../common/presentation/zod-query';
 import { HiddenWithPage } from '../../../../core/access/presentation/require-permission.decorator';
 import { FilesService } from '../../../../core/files/application/files.service';
-import { sendOpenedFile } from '../../../../core/files/presentation/send-file';
+import { sendOpenedFile, sendPreviewStream } from '../../../../core/files/presentation/send-file';
 import { PortalPreviewService } from '../../application/services/portal-preview.service';
-import { PreviewEntryParams, PreviewRequestFileParams, PreviewRequestParams } from '../dtos/portal.dtos';
+import { PreviewAsQuery, PreviewEntryParams, PreviewMessageFileParams, PreviewRequestFileParams, PreviewRequestParams } from '../dtos/portal.dtos';
 
 /** What the team sees when it looks at the portal as the owner party: the same data, read-only, behind the team key «preview» of this project.
  * security: self-scoped. No platform key: every method of the service starts with `ProjectAccessService.guard` (the project exists, else 404; the caller's team role in this project holds `client_preview`, else 403). Reads only.
@@ -24,13 +24,18 @@ export class PortalPreviewController {
   ) {}
 
   @Get('me')
-  me(@Param() { id }: IdParam, @CurrentUser() user: SessionUser): Promise<PortalMeDto> {
-    return this.preview.me(id, user.id);
+  me(@Param() { id }: IdParam, @Query() { as }: PreviewAsQuery, @CurrentUser() user: SessionUser): Promise<PortalMeDto> {
+    return this.preview.me(id, user.id, as);
+  }
+
+  @Get('people')
+  people(@Param() { id }: IdParam, @CurrentUser() user: SessionUser): Promise<PortalPreviewPersonDto[]> {
+    return this.preview.peopleOf(id, user.id);
   }
 
   @Get('summary')
-  summary(@Param() { id }: IdParam, @CurrentUser() user: SessionUser): Promise<PortalSummaryDto> {
-    return this.preview.summary(id, user.id);
+  summary(@Param() { id }: IdParam, @Query() { as }: PreviewAsQuery, @CurrentUser() user: SessionUser): Promise<PortalSummaryDto> {
+    return this.preview.summary(id, user.id, as);
   }
 
   @Get('plan')
@@ -55,8 +60,8 @@ export class PortalPreviewController {
   }
 
   @Get('requests')
-  requests(@Param() { id }: IdParam, @CurrentUser() user: SessionUser): Promise<PortalRequestRowDto[]> {
-    return this.preview.requestList(id, user.id);
+  requests(@Param() { id }: IdParam, @Query() { as }: PreviewAsQuery, @CurrentUser() user: SessionUser): Promise<PortalRequestRowDto[]> {
+    return this.preview.requestList(id, user.id, as);
   }
 
   @Get('requests/:requestId')
@@ -65,8 +70,20 @@ export class PortalPreviewController {
   }
 
   @Get('requests/:requestId/messages')
-  requestMessages(@Param() { id, requestId }: PreviewRequestParams, @CurrentUser() user: SessionUser): Promise<PortalMessageDto[]> {
-    return this.preview.requestMessages(id, requestId, user.id);
+  requestMessages(@Param() { id, requestId }: PreviewRequestParams, @Query() { as }: PreviewAsQuery, @CurrentUser() user: SessionUser): Promise<PortalMessageDto[]> {
+    return this.preview.requestMessages(id, requestId, user.id, as);
+  }
+
+  @Get('requests/:requestId/messages/:messageId/files/:entryId/preview')
+  async messageFilePreview(@Param() p: PreviewMessageFileParams, @CurrentUser() user: SessionUser, @Res() res: Response): Promise<void> {
+    const file = await this.preview.messageFile(p.id, { requestId: p.requestId, messageId: p.messageId, entryId: p.entryId }, user.id);
+    sendPreviewStream(res, file, await this.files.preview(file));
+  }
+
+  @Get('requests/:requestId/messages/:messageId/files/:entryId/content')
+  async messageFileContent(@Param() p: PreviewMessageFileParams, @CurrentUser() user: SessionUser, @Res() res: Response): Promise<void> {
+    const file = await this.preview.messageFile(p.id, { requestId: p.requestId, messageId: p.messageId, entryId: p.entryId }, user.id);
+    sendOpenedFile(res, file, await this.files.open(file));
   }
 
   @Get('requests/:requestId/files/:entryId/content')

@@ -105,6 +105,19 @@ export class ProjectPortalSession {
 }
 
 /** What an owner-party person did, with who they are at that moment (the name and e-mail as a snapshot), when and from where. Rows are only added; an action is final. The payload holds the reason or the new values, never a file or a password. */
+/** When a person of the owner party last opened a request: what the team did after it is «new» for them. */
+@Entity('project_portal_reads')
+export class ProjectPortalRead {
+  @PrimaryColumn({ name: 'stakeholder_id', type: 'uuid' })
+  stakeholderId: string;
+
+  @PrimaryColumn({ name: 'request_id', type: 'uuid' })
+  requestId: string;
+
+  @Column({ name: 'read_at', type: 'timestamptz' })
+  readAt: Date;
+}
+
 @Entity('project_portal_actions')
 @Index('IDX_project_portal_actions_project', ['projectId', 'createdAt'])
 export class ProjectPortalAction {

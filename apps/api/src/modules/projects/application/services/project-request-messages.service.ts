@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { projectKeyOf, type ProjectCreateRequestMessageInput, type ProjectRequestMessageDto, type ProjectRequestPersonDto } from '@arweqah-platform/shared';
+import { OwnerUpdateNotifier } from './owner-update-notifier.service';
 import { TransactionRunner } from '../../../../common/application/transaction-runner';
 import { NotFoundError } from '../../../../common/domain/domain-error';
 import { PeopleLookupService } from '../../../../core/access/application/people-lookup.service';
@@ -36,6 +37,7 @@ export class ProjectRequestMessagesService {
     private readonly access: ProjectAccessService,
     private readonly tx: TransactionRunner,
     private readonly auditor: ProjectAuditService,
+    private readonly owner: OwnerUpdateNotifier,
   ) {}
 
   async list(projectId: string, requestId: string, actorId: string): Promise<ProjectRequestMessageDto[]> {
@@ -44,11 +46,15 @@ export class ProjectRequestMessagesService {
   }
 
   async create(projectId: string, requestId: string, input: ProjectCreateRequestMessageInput, actorId: string): Promise<string> {
-    await this.request(projectId, requestId, actorId, input.parentId ? KEY.reply : KEY.write);
+    const request = await this.request(projectId, requestId, actorId, input.parentId ? KEY.reply : KEY.write);
     if (input.fileIds.length > 0) await this.access.assertKey(actorId, projectId, KEY.attach);
     if (input.parentId && !(await this.repo.find(requestId, input.parentId))) throw new NotFoundError('ProjectRequestMessage', input.parentId);
     const stored = await Promise.all(input.fileIds.map((id) => this.files.getOwned(id, actorId)));
-    const id = await this.tx.run((tx) => this.repo.insert({ requestId, parentId: input.parentId, authorUserId: actorId, side: 'team', body: input.body }, stored.map((f) => ({ fileId: f.id, name: f.originalName })), tx));
+    const id = await this.tx.run(async (tx) => {
+      const made = await this.repo.insert({ requestId, parentId: input.parentId, authorUserId: actorId, side: 'team', body: input.body }, stored.map((f) => ({ fileId: f.id, name: f.originalName })), tx);
+      await this.owner.queue({ projectId, requestId, kind: 'message', shared: request.sharedWithOwner }, tx);
+      return made;
+    });
     this.auditor.emit(actorId, PROJECT_AUDIT.requestMessage, projectId, { requestId, messageId: id, action: 'written' });
     return id;
   }

@@ -66,7 +66,8 @@
       "cancelled": "Cancelled",
       "attached": "File attached"
     },
-    "titleField": "Request title"
+    "titleField": "Request title",
+    "new": "New"
   },
   "plan": {
     "title": "Project plan",
@@ -143,7 +144,10 @@
   },
   "preview": {
     "note": "This is what the owner party sees, with what you shared. You can open every window, but nothing is saved or sent.",
-    "simulated": "Preview: nothing was saved."
+    "simulated": "Preview: nothing was saved.",
+    "as": "Look as",
+    "asHint": "Pick a person to see their name and their «New» marks. Read only.",
+    "asNone": "No one in particular"
   },
   "conversation": {
     "title": "Conversation",
@@ -154,6 +158,9 @@
     "replyingTo": "Replying to {{name}}",
     "cancelReply": "Cancel",
     "deleted": "Deleted message",
-    "recorded": "The message is recorded under your name and time, and the team sees it."
+    "recorded": "The message is recorded under your name and time, and the team sees it.",
+    "attach": "Attach files to the message",
+    "removeFile": "Remove {{name}}",
+    "refused": "The message was not accepted: the file type is not allowed or the file is too big."
   }
 }

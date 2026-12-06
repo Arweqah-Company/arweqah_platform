@@ -4,7 +4,7 @@ import { Repository } from 'typeorm';
 import type { TransactionContext } from '../../../../common/domain/transaction-context';
 import { managerOf } from '../../../../common/infrastructure/typeorm-transaction-runner';
 import { ProjectPortalRepository } from '../../domain/contracts/project-portal.repository';
-import { ProjectOwnerLink, ProjectPortalAction, ProjectPortalSession } from '../../domain/entities/project-owner-link.entities';
+import { ProjectOwnerLink, ProjectPortalAction, ProjectPortalRead, ProjectPortalSession } from '../../domain/entities/project-owner-link.entities';
 import { ProjectStakeholder, ProjectStakeholderAccess } from '../../domain/entities/project-stakeholder.entities';
 import type { OwnerLinkView } from '../../domain/types/project-owner-link.types';
 import type { PortalActionView, PortalActionWrite, PortalPerson, PortalSessionView, PortalSessionWrite } from '../../domain/types/project-portal.types';
@@ -21,6 +21,7 @@ export class TypeOrmProjectPortalRepository extends ProjectPortalRepository {
     @InjectRepository(ProjectStakeholderAccess) private readonly access: Repository<ProjectStakeholderAccess>,
     @InjectRepository(ProjectPortalSession) private readonly sessions: Repository<ProjectPortalSession>,
     @InjectRepository(ProjectPortalAction) private readonly done: Repository<ProjectPortalAction>,
+    @InjectRepository(ProjectPortalRead) private readonly reads: Repository<ProjectPortalRead>,
   ) {
     super();
   }
@@ -79,6 +80,14 @@ export class TypeOrmProjectPortalRepository extends ProjectPortalRepository {
 
   async addAction(data: PortalActionWrite, tx: TransactionContext): Promise<void> {
     await managerOf(tx, this.done.manager).insert(ProjectPortalAction, data);
+  }
+
+  async readsOf(stakeholderId: string): Promise<Map<string, Date>> {
+    return new Map((await this.reads.findBy({ stakeholderId })).map((r) => [r.requestId, r.readAt]));
+  }
+
+  async markRead(stakeholderId: string, requestId: string, at: Date): Promise<void> {
+    await this.reads.upsert({ stakeholderId, requestId, readAt: at }, ['stakeholderId', 'requestId']);
   }
 
   async actions(projectId: string): Promise<PortalActionView[]> {

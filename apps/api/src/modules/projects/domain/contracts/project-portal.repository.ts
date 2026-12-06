@@ -20,6 +20,10 @@ export abstract class ProjectPortalRepository {
   abstract endSession(id: string): Promise<void>;
   /** Records what an owner-party person did (rows are only added). */
   abstract addAction(data: PortalActionWrite, tx: TransactionContext): Promise<void>;
+  /** When each request was last opened by this person (request id → time). */
+  abstract readsOf(stakeholderId: string): Promise<Map<string, Date>>;
+  /** The person opens a request: what the team did before `at` is no longer new for them. */
+  abstract markRead(stakeholderId: string, requestId: string, at: Date): Promise<void>;
   /** The actions of a project, newest first. */
   abstract actions(projectId: string): Promise<PortalActionView[]>;
 }

@@ -1,15 +1,17 @@
 import { Injectable } from '@nestjs/common';
-import { PROJECT_PORTAL_ACTION_TOPIC, type PortalAction, type PortalCreateRequestInput, type PortalMessageInput, type PortalReasonInput } from '@arweqah-platform/shared';
+import { ALLOWED_UPLOAD_TYPES, PROJECT_PORTAL_ACTION_TOPIC, type PortalAction, type PortalCreateRequestInput, type PortalMessageInput, type PortalReasonInput } from '@arweqah-platform/shared';
 import { TransactionRunner } from '../../../../common/application/transaction-runner';
 import { NotFoundError } from '../../../../common/domain/domain-error';
 import type { TransactionContext } from '../../../../common/domain/transaction-context';
+import { SecuritySettingsService } from '../../../../core/auth/application/security-settings.service';
+import { FilesService, type IncomingFile } from '../../../../core/files/application/files.service';
 import { Outbox } from '../../../../core/messaging/application/outbox';
 import { ProjectChangeRepository } from '../../domain/contracts/project-change.repository';
 import { ProjectOwnerLinkRepository } from '../../domain/contracts/project-owner-link.repository';
 import { ProjectPortalRepository } from '../../domain/contracts/project-portal.repository';
 import { ProjectRequestMessageRepository } from '../../domain/contracts/project-request-message.repository';
 import { ProjectRequestRepository } from '../../domain/contracts/project-request.repository';
-import { PortalRequestsNotAllowedError, ProjectChangeStateError, ProjectRequestClosedError, ProjectRequestRejectError, ProjectRequestTurnError } from '../../domain/errors/project.errors';
+import { PortalMessageEmptyError, PortalRequestsNotAllowedError, ProjectChangeStateError, ProjectRequestClosedError, ProjectRequestRejectError, ProjectRequestTurnError } from '../../domain/errors/project.errors';
 import { allows } from '../../domain/rules/contract-figures';
 import { canReject, holderOf, nextStep, stepKey } from '../../domain/rules/request-flow';
 import type { RequestView } from '../../domain/types/project-request.types';
@@ -50,6 +52,8 @@ export class PortalActionsService {
     private readonly log: ProjectActivityService,
     private readonly tx: TransactionRunner,
     private readonly outbox: Outbox,
+    private readonly files: FilesService,
+    private readonly settings: SecuritySettingsService,
   ) {}
 
   /** A new request from the owner party, only while the manager allows it; the team sees it at once. */
@@ -86,11 +90,14 @@ export class PortalActionsService {
   }
 
   /** The owner party writes in the conversation of a shared request (text only, optionally an answer to a message of that request). */
-  async writeMessage(actor: PortalActor, requestId: string, input: PortalMessageInput): Promise<string> {
+  async writeMessage(actor: PortalActor, requestId: string, input: PortalMessageInput, incoming: IncomingFile[] = []): Promise<string> {
     const request = await this.read.sharedOne(actor.projectId, requestId);
+    if (input.body === '' && incoming.length === 0) throw new PortalMessageEmptyError();
     if (input.parentId && !(await this.messages.find(requestId, input.parentId))) throw new NotFoundError('ProjectRequestMessage', input.parentId);
+    const rules = { maxBytes: (await this.settings.get('maxUploadMb')) * 1024 * 1024, types: ALLOWED_UPLOAD_TYPES };
+    const stored = await Promise.all(incoming.map((f) => this.files.upload(null, f, rules)));
     return this.tx.run(async (tx) => {
-      const id = await this.messages.insert({ requestId, parentId: input.parentId, authorUserId: null, authorStakeholderId: actor.stakeholderId, authorName: actor.name, side: 'owner', body: input.body }, [], tx);
+      const id = await this.messages.insert({ requestId, parentId: input.parentId, authorUserId: null, authorStakeholderId: actor.stakeholderId, authorName: actor.name, side: 'owner', body: input.body }, stored.map((f) => ({ fileId: f.id, name: f.originalName })), tx);
       await this.leave(actor, { action: 'request_message', log: PROJECT_LOG.portalRequestMessage, target: { kind: 'request', id: requestId, title: request.title } }, tx);
       return id;
     });

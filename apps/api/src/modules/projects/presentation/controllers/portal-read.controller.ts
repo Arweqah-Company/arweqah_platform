@@ -3,12 +3,12 @@ import { ApiTags } from '@nestjs/swagger';
 import type { PortalFilesDto, PortalMessageDto, PortalPaymentsDto, PortalPlanDto, PortalRequestDto, PortalRequestRowDto, PortalSummaryDto } from '@arweqah-platform/shared';
 import type { Response } from 'express';
 import { FilesService } from '../../../../core/files/application/files.service';
-import { sendOpenedFile } from '../../../../core/files/presentation/send-file';
+import { sendOpenedFile, sendPreviewStream } from '../../../../core/files/presentation/send-file';
 import { PortalUser, type PortalCaller } from '../../application/policies/portal.guard';
 import { PortalReadService } from '../../application/services/portal-read.service';
 import { PortalMessagesService } from '../../application/services/portal-messages.service';
 import { PortalRequestsReadService } from '../../application/services/portal-requests-read.service';
-import { PortalEntryParams, PortalRequestFileParams, PortalRequestParams } from '../dtos/portal.dtos';
+import { PortalEntryParams, PortalMessageFileParams, PortalRequestFileParams, PortalRequestParams } from '../dtos/portal.dtos';
 import { PortalGet } from './portal-route';
 
 /** What the owner party reads (summary, plan, requests, payments, files): only what the manager shared, each route behind `PortalGuard` through `PortalGet`.
@@ -26,7 +26,7 @@ export class PortalReadController {
 
   @PortalGet('summary')
   summary(@PortalUser() who: PortalCaller): Promise<PortalSummaryDto> {
-    return this.read.summary(who.projectId);
+    return this.read.summary(who.projectId, who.stakeholderId);
   }
 
   @PortalGet('plan')
@@ -52,17 +52,29 @@ export class PortalReadController {
 
   @PortalGet('requests')
   requestsList(@PortalUser() who: PortalCaller): Promise<PortalRequestRowDto[]> {
-    return this.requests.list(who.projectId);
+    return this.requests.list(who.projectId, who.stakeholderId);
   }
 
   @PortalGet('requests/:id')
   request(@Param() { id }: PortalRequestParams, @PortalUser() who: PortalCaller): Promise<PortalRequestDto> {
-    return this.requests.one(who.projectId, id);
+    return this.requests.one(who.projectId, id, who.stakeholderId);
   }
 
   @PortalGet('requests/:id/messages')
   requestMessages(@Param() { id }: PortalRequestParams, @PortalUser() who: PortalCaller): Promise<PortalMessageDto[]> {
     return this.messages.list(who.projectId, id, who.stakeholderId);
+  }
+
+  @PortalGet('requests/:id/messages/:messageId/files/:entryId/preview')
+  async messageFilePreview(@Param() p: PortalMessageFileParams, @PortalUser() who: PortalCaller, @Res() res: Response): Promise<void> {
+    const file = await this.messages.fileOf(who.projectId, p.id, { messageId: p.messageId, entryId: p.entryId });
+    sendPreviewStream(res, file, await this.files.preview(file));
+  }
+
+  @PortalGet('requests/:id/messages/:messageId/files/:entryId/content')
+  async messageFile(@Param() p: PortalMessageFileParams, @PortalUser() who: PortalCaller, @Res() res: Response): Promise<void> {
+    const file = await this.messages.fileOf(who.projectId, p.id, { messageId: p.messageId, entryId: p.entryId });
+    sendOpenedFile(res, file, await this.files.open(file));
   }
 
   @PortalGet('requests/:id/files/:entryId/content')

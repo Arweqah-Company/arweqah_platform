@@ -29,7 +29,7 @@ export class FilesService {
     private readonly repo: FileRepository,
   ) {}
 
-  async upload(ownerId: string, file: IncomingFile, rules: UploadRules = { maxBytes: MAX_UPLOAD_BYTES, types: ALLOWED_UPLOAD_TYPES }): Promise<FileDto> {
+  async upload(ownerId: string | null, file: IncomingFile, rules: UploadRules = { maxBytes: MAX_UPLOAD_BYTES, types: ALLOWED_UPLOAD_TYPES }): Promise<FileDto> {
     if (file.size > rules.maxBytes) throw new FileTooLargeError();
     const type = (await this.inspector.detectType(file.buffer)) ?? (isCsvText(file.originalName, file.buffer) ? CSV_TYPE : null);
     if (!type || !rules.types.includes(type)) throw new FileTypeNotAllowedError();
