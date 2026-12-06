@@ -15,5 +15,111 @@
     "locked": "تم قفل الدخول مؤقتًا بعد محاولات خاطئة. حاول لاحقًا أو تواصل مع مدير المشروع.",
     "note": "قفل بعد 5 محاولات خاطئة. لا تظهر لك أي بيانات عن المشروع قبل الدخول."
   },
-  "switchLanguage": "English"
+  "switchLanguage": "English",
+  "tabs": {
+    "label": "أقسام المشروع",
+    "requests": "الطلبات",
+    "plan": "الخطة",
+    "payments": "الدفعات والعقد",
+    "files": "الملفات"
+  },
+  "summary": {
+    "progress": "الإنجاز العام",
+    "waiting": "بانتظاركم",
+    "upcoming": "خلال 30 يومًا",
+    "waitingTitle": "ما ينتظره الفريق منكم",
+    "upcomingTitle": "القادم خلال 30 يومًا",
+    "updatesTitle": "آخر التحديثات",
+    "kinds": {
+      "plan": "الخطة",
+      "payment": "دفعة"
+    }
+  },
+  "holder": {
+    "owner": "عندكم",
+    "team": "عند الفريق",
+    "done": "منتهٍ",
+    "cancelled": "ملغى"
+  },
+  "requests": {
+    "title": "الطلبات",
+    "number": "الرقم",
+    "type": "النوع",
+    "holder": "عند من",
+    "due": "الاستحقاق",
+    "description": "الوصف",
+    "history": "السجل",
+    "empty": "لا طلبات مشاركة.",
+    "types": {
+      "approval": "اعتماد",
+      "info": "معلومة"
+    },
+    "side": {
+      "team": "الفريق",
+      "owner": "أنتم"
+    },
+    "actions": {
+      "created": "أُنشئ",
+      "advanced": "انتقل للخطوة التالية",
+      "responded": "تم الرد",
+      "rejected": "طُلب تعديل",
+      "cancelled": "أُلغي",
+      "attached": "أُرفق ملف"
+    }
+  },
+  "plan": {
+    "title": "خطة المشروع",
+    "wbs": "الرقم",
+    "name": "البند",
+    "start": "البداية",
+    "end": "النهاية",
+    "progress": "الإنجاز",
+    "status": "الحالة",
+    "empty": "لا صفوف في الخطة بعد.",
+    "statuses": {
+      "not_started": "لم يبدأ",
+      "in_progress": "جارٍ",
+      "done": "منتهٍ",
+      "late": "متأخر"
+    }
+  },
+  "payments": {
+    "title": "جدول الدفعات",
+    "changes": "طلبات التغيير",
+    "name": "الدفعة",
+    "percent": "النسبة",
+    "amount": "المبلغ",
+    "dueOn": "الاستحقاق",
+    "status": "الحالة",
+    "empty": "لم تُحدَّد دفعات بعد.",
+    "noChanges": "لم تُرسل طلبات تغيير.",
+    "contractValue": "قيمة العقد",
+    "currentValue": "القيمة الحالية",
+    "changeNo": "الرقم",
+    "changeTitle": "التغيير",
+    "requestedOn": "تاريخ الطلب",
+    "valueImpact": "الأثر على القيمة",
+    "durationImpact": "أيام مضافة",
+    "statuses": {
+      "paid": "مدفوعة",
+      "late": "متأخرة",
+      "pending": "قادمة"
+    },
+    "changeStatuses": {
+      "sent": "بانتظار القرار",
+      "approved": "معتمد",
+      "rejected": "مرفوض"
+    }
+  },
+  "files": {
+    "title": "ملفات المشروع",
+    "name": "الاسم",
+    "kind": "النوع",
+    "added": "أُضيف",
+    "empty": "لا ملفات مشاركة.",
+    "kinds": {
+      "file": "ملف",
+      "link": "رابط"
+    }
+  }
 }

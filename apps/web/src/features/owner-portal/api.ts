@@ -1,4 +1,4 @@
-import type { ApiErrorBody, PortalLoginInput, PortalMeDto } from '@arweqah-platform/shared';
+import type { ApiErrorBody, PortalFilesDto, PortalLoginInput, PortalMeDto, PortalPaymentsDto, PortalPlanDto, PortalRequestDto, PortalRequestRowDto, PortalSummaryDto } from '@arweqah-platform/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 /** A failed call to the portal: the status is enough (401 = not signed in or wrong details, 429 = locked or too many tries). */
@@ -41,3 +41,18 @@ export function usePortalLogout(token: string) {
     onSettled: () => client.removeQueries({ queryKey: ['portal', token] }),
   });
 }
+
+/** A read of the owner party's portal (summary or one tab); it never retries a 401 (the sign-in shows instead). */
+function usePortalRead<T>(token: string, path: string, enabled = true) {
+  return useQuery({ queryKey: ['portal', token, path], enabled, retry: false, queryFn: () => portalCall<T>(token, `/${path}`, 'GET') });
+}
+
+export const usePortalSummary = (token: string) => usePortalRead<PortalSummaryDto>(token, 'summary');
+export const usePortalPlan = (token: string) => usePortalRead<PortalPlanDto>(token, 'plan');
+export const usePortalPayments = (token: string) => usePortalRead<PortalPaymentsDto>(token, 'payments');
+export const usePortalFiles = (token: string) => usePortalRead<PortalFilesDto>(token, 'files');
+export const usePortalRequests = (token: string) => usePortalRead<PortalRequestRowDto[]>(token, 'requests');
+export const usePortalRequest = (token: string, id: string) => usePortalRead<PortalRequestDto>(token, `requests/${id}`);
+
+/** The address a file of the portal downloads from (the cookie goes with it). */
+export const portalFileUrl = (token: string, path: string): string => `${BASE}/portal/${encodeURIComponent(token)}/${path}`;

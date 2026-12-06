@@ -36,7 +36,16 @@ export class ProjectPaymentsService {
 
   async page(projectId: string, actorId: string): Promise<ProjectPaymentsPageDto> {
     await this.access.guard(projectId, actorId, KEY.view);
-    const keys = (await this.access.of(actorId, projectId)).keys;
+    return this.present(projectId, (await this.access.of(actorId, projectId)).keys);
+  }
+
+  /** The owner party's view of the payments: the amounts (they signed the contract), no team-only controls. */
+  presentForOwner(projectId: string): Promise<ProjectPaymentsPageDto> {
+    return this.present(projectId, [KEY.amounts]);
+  }
+
+  /** The page for a reader that holds exactly `keys` (the team member's, or the owner party's: its amounts only). */
+  async present(projectId: string, keys: string[]): Promise<ProjectPaymentsPageDto> {
     const amounts = keys.includes(KEY.amounts);
     const [rows, contract, items, settings] = await Promise.all([this.repo.list(projectId), this.contracts.byProjects([projectId]), this.plan.list(projectId), this.invoices.find(projectId)]);
     const steps = await this.steps.byPayments(rows.map((r) => r.id));

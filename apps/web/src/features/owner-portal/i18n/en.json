@@ -15,5 +15,111 @@
     "locked": "Sign-in is locked for a while after wrong attempts. Try later or contact the project manager.",
     "note": "Locked after 5 wrong tries. No data about the project shows before you sign in."
   },
-  "switchLanguage": "Arabic"
+  "switchLanguage": "Arabic",
+  "tabs": {
+    "label": "Project sections",
+    "requests": "Requests",
+    "plan": "Plan",
+    "payments": "Payments and contract",
+    "files": "Files"
+  },
+  "summary": {
+    "progress": "Overall progress",
+    "waiting": "Waiting for you",
+    "upcoming": "Coming in 30 days",
+    "waitingTitle": "What the team is waiting for from you",
+    "upcomingTitle": "Coming in the next 30 days",
+    "updatesTitle": "Latest updates",
+    "kinds": {
+      "plan": "Plan",
+      "payment": "Payment"
+    }
+  },
+  "holder": {
+    "owner": "With you",
+    "team": "With the team",
+    "done": "Done",
+    "cancelled": "Cancelled"
+  },
+  "requests": {
+    "title": "Requests",
+    "number": "No.",
+    "type": "Type",
+    "holder": "Held by",
+    "due": "Due",
+    "description": "Description",
+    "history": "History",
+    "empty": "No requests are shared.",
+    "types": {
+      "approval": "Approval",
+      "info": "Information"
+    },
+    "side": {
+      "team": "Team",
+      "owner": "You"
+    },
+    "actions": {
+      "created": "Created",
+      "advanced": "Moved to the next step",
+      "responded": "Answered",
+      "rejected": "Changes requested",
+      "cancelled": "Cancelled",
+      "attached": "File attached"
+    }
+  },
+  "plan": {
+    "title": "Project plan",
+    "wbs": "No.",
+    "name": "Item",
+    "start": "Start",
+    "end": "End",
+    "progress": "Progress",
+    "status": "Status",
+    "empty": "The plan has no rows yet.",
+    "statuses": {
+      "not_started": "Not started",
+      "in_progress": "In progress",
+      "done": "Done",
+      "late": "Late"
+    }
+  },
+  "payments": {
+    "title": "Payment schedule",
+    "changes": "Change requests",
+    "name": "Payment",
+    "percent": "Share",
+    "amount": "Amount",
+    "dueOn": "Due",
+    "status": "Status",
+    "empty": "No payments are set yet.",
+    "noChanges": "No change requests were sent.",
+    "contractValue": "Contract value",
+    "currentValue": "Current value",
+    "changeNo": "No.",
+    "changeTitle": "Change",
+    "requestedOn": "Requested on",
+    "valueImpact": "Value impact",
+    "durationImpact": "Days added",
+    "statuses": {
+      "paid": "Paid",
+      "late": "Late",
+      "pending": "Upcoming"
+    },
+    "changeStatuses": {
+      "sent": "Awaiting decision",
+      "approved": "Approved",
+      "rejected": "Rejected"
+    }
+  },
+  "files": {
+    "title": "Project files",
+    "name": "Name",
+    "kind": "Kind",
+    "added": "Added",
+    "empty": "No files are shared.",
+    "kinds": {
+      "file": "File",
+      "link": "Link"
+    }
+  }
 }

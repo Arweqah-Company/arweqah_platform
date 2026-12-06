@@ -8,8 +8,10 @@ import { PortalPage } from './portal-page';
 const ME = { person: { name: 'مندوب العميل', email: 'c@client.example' }, project: { name: 'مشروع التمكين', client: 'وزارة النقل' }, preview: false };
 const TOKEN = 'a'.repeat(43);
 
+const EMPTY_SUMMARY = { project: { name: 'مشروع التمكين', client: null, startDate: null, endDate: null }, progress: null, tabs: [], allowRequests: false, waiting: [], updates: [], upcoming: [] };
+
 function show(...handlers: Parameters<typeof server.use>) {
-  server.use(...handlers);
+  server.use(...handlers, http.get(`*/api/portal/${TOKEN}/summary`, () => HttpResponse.json(EMPTY_SUMMARY)));
   renderRoute([{ path: '/portal/:token', element: <PortalPage /> }], `/portal/${TOKEN}`);
 }
 const fill = async (password = 'secret-pass') => {

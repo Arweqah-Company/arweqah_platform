@@ -3,10 +3,11 @@ import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router';
 import { Alert, Button } from '@/shared/ui';
 import { PortalError, usePortalLogout, usePortalMe } from './api';
+import { PortalHome } from './portal-home';
 import { PortalLogin } from './portal-login';
 import { PortalShell } from './portal-shell';
 
-/** `/portal/:token`: the sign-in until the person is in, then their project's header (the parts they may read arrive with the next stages). */
+/** `/portal/:token`: the sign-in until the person is in, then their project's header, the summary and the tabs of what is shared. */
 export function PortalPage() {
   const { t } = useTranslation('owner-portal');
   const { token = '' } = useParams();
@@ -22,7 +23,7 @@ export function PortalPage() {
         <h1 className="mt-1 font-heading text-2xl font-bold">{me.data.project.name}</h1>
         {me.data.project.client && <p className="text-sm opacity-85">{me.data.project.client}</p>}
       </section>
-      <p className="text-sm text-muted">{t('empty')}</p>
+      <PortalHome token={token} />
     </PortalShell>
   );
 }

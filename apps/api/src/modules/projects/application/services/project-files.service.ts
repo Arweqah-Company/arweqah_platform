@@ -34,6 +34,10 @@ export class ProjectFilesService {
 
   async list(projectId: string, actorId: string): Promise<ProjectFilesDto> {
     await this.access.guard(projectId, actorId, KEY.view);
+    return this.present(projectId);
+  }
+
+  async present(projectId: string): Promise<ProjectFilesDto> {
     const entries = await this.repo.list(projectId);
     const [base, stored, people, overrides] = await Promise.all([this.documents.list(), this.storedOf(entries), this.people.describe(entries.flatMap((e) => (e.addedBy ? [e.addedBy] : []))), this.repo.requiredOverrides(projectId)]);
     const documents = base.map((d) => ({ ...d, required: overrides.get(d.code) ?? d.required }));
@@ -78,6 +82,13 @@ export class ProjectFilesService {
   /** The stored file of an entry for the preview window or the download (a link has neither). */
   async fileOf(projectId: string, entryId: string, actorId: string, use: 'preview' | 'download'): Promise<StoredFile> {
     await this.access.guard(projectId, actorId, KEY[use]);
+    const entry = await this.require(projectId, entryId);
+    if (!entry.fileId) throw new ProjectFileKindError();
+    return this.files.getGranted(entry.fileId);
+  }
+
+  /** The stored file of an entry for a reader the caller already vetted (the owner party's download). */
+  async granted(projectId: string, entryId: string): Promise<StoredFile> {
     const entry = await this.require(projectId, entryId);
     if (!entry.fileId) throw new ProjectFileKindError();
     return this.files.getGranted(entry.fileId);

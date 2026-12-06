@@ -1,7 +1,6 @@
-import type { OwnerLinkDto, PortalMeDto, StakeholderDto, StakeholderPasswordDto } from '@arweqah-platform/shared';
-import request from 'supertest';
+import type { OwnerLinkDto, PortalMeDto } from '@arweqah-platform/shared';
 import { describe, expect, it } from 'vitest';
-import { projectWorld } from './helpers/project-world';
+import { portalWorld } from './helpers/portal-world';
 import { useTestApp } from './setup/test-app';
 
 const WRONG = 'definitely-wrong';
@@ -9,18 +8,7 @@ const WRONG = 'definitely-wrong';
 describe('The owner party portal: sign-in, session and lock (FR-272)', () => {
   const t = useTestApp();
 
-  async function setup() {
-    const world = await projectWorld(t, 'مشروع البوابة');
-    const link = (await world.agent.post(`${world.base}/owner-link`).expect(201)).body as OwnerLinkDto;
-    const token = link.url!.split('/portal/')[1]!;
-    const person = (await world.agent.post(`${world.base}/stakeholders`).send({ name: 'مندوب العميل', email: 'Client@Example.com' }).expect(201)).body as StakeholderDto;
-    const password = ((await world.agent.post(`${world.base}/stakeholders/${person.id}/access`).expect(201)).body as StakeholderPasswordDto).password;
-    const door = request(t.app.getHttpServer());
-    const login = (body: object = { email: 'client@example.com', password }) => door.post(`/api/portal/${token}/login`).send(body);
-    const cookieOf = (res: request.Response) => ((res.headers['set-cookie'] as unknown as string[] | undefined) ?? []).find((c) => c.startsWith('ow_session='));
-    const signIn = async () => cookieOf(await login().expect(200))!.split(';')[0]!;
-    return { ...world, token, person, password, door, login, signIn, cookieOf };
-  }
+  const setup = () => portalWorld(t, 'مشروع البوابة');
 
   it('FR-272: a stakeholder signs in with the link, the e-mail (any case) and the password, and the cookie is HttpOnly, strict and only for the portal', async () => {
     const { login, cookieOf, token, door } = await setup();
