@@ -13,6 +13,7 @@ import { columnsOf } from '../../domain/rules/record-fields';
 import type { RecordView } from '../../domain/types/project-record.types';
 import { PROJECT_AUDIT, PROJECT_LOG } from '../messages/project.messages';
 import { toRecordDetail, toRecordRow, type RecordNameOf } from '../transformers/project-record.transformer';
+import { personNamesOf } from './project-person-names';
 import { ProjectAccessService } from './project-access.service';
 import { ProjectActivityService } from './project-activity.service';
 import { ProjectAuditService } from './project-audit.service';
@@ -149,12 +150,8 @@ export class ProjectRecordsService {
     return item ? { code: planCodes(items).get(id) ?? '', name: item.name } : null;
   }
 
-  private async namesOf(ids: Array<string | null>): Promise<RecordNameOf> {
-    const found = await this.people.describe([...new Set(ids.filter((v): v is string => !!v))]);
-    return (userId) => {
-      const p = userId ? found.get(userId) : undefined;
-      return p ? { nameAr: p.nameAr, nameEn: p.nameEn } : null;
-    };
+  private namesOf(ids: Array<string | null>): Promise<RecordNameOf> {
+    return personNamesOf(this.people, ids);
   }
 }
 

@@ -10,6 +10,7 @@ import { ProjectTargetOwnerError } from '../../domain/errors/project.errors';
 import type { TargetView } from '../../domain/types/project-target.types';
 import { PROJECT_AUDIT, PROJECT_LOG } from '../messages/project.messages';
 import { toDetailDto, toRowDto, type NameOf } from '../transformers/project-target.transformer';
+import { personNamesOf } from './project-person-names';
 import { ProjectAccessService } from './project-access.service';
 import { ProjectActivityService } from './project-activity.service';
 import { ProjectAuditService } from './project-audit.service';
@@ -99,11 +100,7 @@ export class ProjectTargetsService {
     if (ownerUserId && !(await this.members.findByUser(projectId, ownerUserId))) throw new ProjectTargetOwnerError();
   }
 
-  private async namesOf(ids: Array<string | null>): Promise<NameOf> {
-    const found = await this.people.describe([...new Set(ids.filter((v): v is string => !!v))]);
-    return (userId) => {
-      const p = userId ? found.get(userId) : undefined;
-      return p ? { nameAr: p.nameAr, nameEn: p.nameEn } : null;
-    };
+  private namesOf(ids: Array<string | null>): Promise<NameOf> {
+    return personNamesOf(this.people, ids);
   }
 }
