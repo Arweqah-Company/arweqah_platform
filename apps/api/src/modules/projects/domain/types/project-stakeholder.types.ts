@@ -8,6 +8,7 @@ export interface StakeholderView {
   phone: string | null;
   access: StakeholderAccess;
   lastLoginAt: Date | null;
+  lockedUntil: Date | null;
 }
 
 export type StakeholderWrite = StakeholderInput;

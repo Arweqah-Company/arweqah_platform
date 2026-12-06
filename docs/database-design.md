@@ -1705,6 +1705,8 @@ erDiagram
     varchar status "on or off"
     varchar password_hash "scrypt, never logged"
     timestamptz last_login_at
+    int failed_count "wrong passwords since the last good one"
+    timestamptz locked_until "no sign-in before this"
   }
   project_file_entries {
     uuid id PK
@@ -1830,7 +1832,19 @@ erDiagram
     uuid shared_by
     timestamptz shared_at
   }
+  project_portal_sessions {
+    varchar id PK "sha256 of the cookie secret"
+    uuid project_id FK
+    uuid stakeholder_id FK
+    timestamptz created_at
+    timestamptz last_seen_at "idle limit 30 minutes"
+    timestamptz expires_at "12 hours from sign-in"
+    varchar ip
+    varchar user_agent
+  }
   projects ||--o| project_owner_links : "owner link"
+  project_stakeholders ||--o{ project_portal_sessions : "signed in as"
+  projects ||--o{ project_portal_sessions : "owner link sessions"
   projects ||--o{ project_owner_shares : "sections shared with the owner party"
   project_change_request_deliverables {
     uuid change_request_id PK, FK
@@ -2185,6 +2199,7 @@ erDiagram
 | `project_change_requests` | A change request on the project's contract (FR-271): its number in the project (`seq`, unique with `project_id`, never reused), title, date, effect on the contract value before tax and on the days, assessment, description and status (`draft`, `sent`, `approved`, `rejected`); approved ones add to the contract's current value. |
 | `project_change_emails` | One «send to the client» of a change request (FR-271 b-4): the addresses it went to (the client's and the project's stakeholders), the subject and message (variables already filled), whether the PDF was attached, `sent` or `failed`, the failure reason and the addresses still failing (a retry sends only to them). |
 | `project_owner_links` | The secret link of a project's owner party (FR-272 j-1): one row per project, the token kept only as a sha256 hash (for the lookup) and encrypted (so the team can copy the link again), `active` or `disabled`, the day it expires, and its two switches (the client may create requests, e-mail the client on updates). A new link replaces the row's token. |
+| `project_portal_sessions` | A signed-in person of the owner party (FR-272 j-2): the id is the sha256 of the cookie's secret (the secret itself is never stored), with the project, the stakeholder, the last time it was used (a 30-minute idle limit), its end time (12 hours) and the address and browser. Deleted whenever the person's password changes or their access is withdrawn; ignored when the link is disabled or expired. `project_stakeholder_access` gained `failed_count` and `locked_until` (five wrong passwords lock the person for 15 minutes). |
 | `project_owner_shares` | The sections of a project shared as a whole with the owner party (FR-272 j-1): a row per shared section (`plan`, `files`, `payments`, `costs`…); no row means closed, the default. Requests keep their own per-request flag. |
 | `project_change_request_deliverables` | The plan deliverables (level-1 items) a change request touches: one row per pair, deleted with the request or with the plan item. |
 | `project_payments` | A payment of the project's contract (FR-271): its place in the list (`position`), name, share of the contract value (`percent`) and due date; its amount is calculated, not stored. |

@@ -188,7 +188,9 @@
       "owner_link_created": "The owner party link was created",
       "owner_link_disabled": "The owner party link was disabled",
       "owner_settings_changed": "The owner party link behaviour was changed",
-      "owner_shares_changed": "Sharing with the owner party was changed ({{count}} sections)"
+      "owner_shares_changed": "Sharing with the owner party was changed ({{count}} sections)",
+      "owner_login": "«{{name}}» (owner party) signed in to the owner link",
+      "stakeholder_unlocked": "The sign-in lock of «{{name}}» was opened"
     }
   },
   "noSettingsAccess": "Your role in this project gives no settings tab.",
@@ -258,7 +260,8 @@
     "access": {
       "linkOff": "Link disabled",
       "off": "Access withdrawn",
-      "none": "No access"
+      "none": "No access",
+      "locked": "Locked for now"
     },
     "accessOption": {
       "none": "No access",
@@ -300,7 +303,9 @@
         "body": "A new password is made for “{{name}}” and the old one stops working.",
         "action": "Generate"
       }
-    }
+    },
+    "unlock": "Open the lock",
+    "unlocked": "The lock was opened"
   },
   "files": {
     "help": "The folders are the “document types”. Click the file count or the arrow to see what was added under each document.",

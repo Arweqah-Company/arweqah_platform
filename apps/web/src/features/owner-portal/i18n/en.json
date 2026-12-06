@@ -1,0 +1,19 @@
+{
+  "portal": "Owner party portal",
+  "loading": "Loading",
+  "unavailable": "This link is not available.",
+  "logout": "Sign out",
+  "welcome": "Welcome, {{name}}",
+  "empty": "Nothing has been shared yet.",
+  "login": {
+    "title": "Sign in to follow the project",
+    "hint": "Enter the e-mail and password that came in the team's invitation.",
+    "email": "E-mail",
+    "password": "Password",
+    "submit": "Sign in",
+    "wrong": "The e-mail or the password is not right.",
+    "locked": "Sign-in is locked for a while after wrong attempts. Try later or contact the project manager.",
+    "note": "Locked after 5 wrong tries. No data about the project shows before you sign in."
+  },
+  "switchLanguage": "Arabic"
+}

@@ -48,6 +48,12 @@ export class ProjectStakeholdersController {
     return this.stakeholders.regenerate(id, stakeholderId, user.id);
   }
 
+  @Post(':stakeholderId/unlock')
+  @HttpCode(200)
+  unlock(@Param() { id, stakeholderId }: StakeholderParams, @CurrentUser() user: SessionUser): Promise<StakeholderDto> {
+    return this.stakeholders.unlock(id, stakeholderId, user.id);
+  }
+
   @Delete(':stakeholderId/access')
   revoke(@Param() { id, stakeholderId }: StakeholderParams, @CurrentUser() user: SessionUser): Promise<StakeholderDto> {
     return this.stakeholders.revoke(id, stakeholderId, user.id);

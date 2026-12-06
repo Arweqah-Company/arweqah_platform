@@ -6,10 +6,11 @@ import type { TransactionContext } from '../../../../common/domain/transaction-c
 import { managerOf } from '../../../../common/infrastructure/typeorm-transaction-runner';
 import { likeContains } from '../../../../common/infrastructure/sql-like';
 import { ProjectStakeholderRepository, type DeletedRow } from '../../domain/contracts/project-stakeholder.repository';
+import { ProjectPortalSession } from '../../domain/entities/project-owner-link.entities';
 import { ProjectStakeholder, ProjectStakeholderAccess } from '../../domain/entities/project-stakeholder.entities';
 import type { AccessChange, StakeholderView, StakeholderWrite } from '../../domain/types/project-stakeholder.types';
 
-const toView = (s: ProjectStakeholder, a: ProjectStakeholderAccess | undefined): StakeholderView => ({ id: s.id, projectId: s.projectId, name: s.name, email: s.email, phone: s.phone, access: (a?.status as StakeholderAccess | undefined) ?? 'none', lastLoginAt: a?.lastLoginAt ?? null });
+const toView = (s: ProjectStakeholder, a: ProjectStakeholderAccess | undefined): StakeholderView => ({ id: s.id, projectId: s.projectId, name: s.name, email: s.email, phone: s.phone, access: (a?.status as StakeholderAccess | undefined) ?? 'none', lastLoginAt: a?.lastLoginAt ?? null, lockedUntil: a?.lockedUntil ?? null });
 
 const toDeleted = (s: ProjectStakeholder): DeletedRow => ({ id: s.id, name: s.name, email: s.email, deletedBy: s.deletedBy, deletedAt: s.deletedAt as Date });
 
@@ -74,7 +75,11 @@ export class TypeOrmProjectStakeholderRepository extends ProjectStakeholderRepos
 
   async setAccess({ stakeholderId, actorId, status, passwordHash }: AccessChange, tx: TransactionContext): Promise<void> {
     const now = new Date();
-    const row = status === 'on' ? { stakeholderId, status, passwordHash, grantedBy: actorId, grantedAt: now, revokedBy: null, revokedAt: null } : { stakeholderId, status, passwordHash: null, revokedBy: actorId, revokedAt: now };
-    await managerOf(tx, this.repo.manager).getRepository(ProjectStakeholderAccess).upsert(row, ['stakeholderId']);
+    const fresh = { failedCount: 0, lockedUntil: null };
+    const row = status === 'on' ? { stakeholderId, status, passwordHash, grantedBy: actorId, grantedAt: now, revokedBy: null, revokedAt: null, ...fresh } : { stakeholderId, status, passwordHash: null, revokedBy: actorId, revokedAt: now, ...fresh };
+    const manager = managerOf(tx, this.repo.manager);
+    await manager.getRepository(ProjectStakeholderAccess).upsert(row, ['stakeholderId']);
+    // A new password or a withdrawn access ends every session the person has on the owner link.
+    await manager.delete(ProjectPortalSession, { stakeholderId });
   }
 }

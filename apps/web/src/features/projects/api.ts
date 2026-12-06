@@ -76,6 +76,7 @@ export const useSaveStakeholder = (projectId: string) => useStakeholderMutation(
 export const useDeleteStakeholder = (projectId: string) => useStakeholderMutation(projectId, (id: string) => apiClient.delete(`${holders(projectId)}/${id}`));
 export const useGrantAccess = (projectId: string) => useStakeholderMutation(projectId, (id: string) => apiClient.post<StakeholderPasswordDto>(`${holders(projectId)}/${id}/access`, {}));
 export const useRegeneratePassword = (projectId: string) => useStakeholderMutation(projectId, (id: string) => apiClient.post<StakeholderPasswordDto>(`${holders(projectId)}/${id}/password`, {}));
+export const useUnlockStakeholder = (projectId: string) => useStakeholderMutation(projectId, (id: string) => apiClient.post<StakeholderDto>(`${holders(projectId)}/${id}/unlock`, {}));
 export const useRevokeAccess = (projectId: string) => useStakeholderMutation(projectId, (id: string) => apiClient.delete(`${holders(projectId)}/${id}/access`));
 
 export const useProjectFiles = (projectId: string, enabled: boolean) => useQuery({ queryKey: ['projects', 'files', projectId], enabled, queryFn: () => apiClient.get<ProjectFilesDto>(`/projects/${projectId}/files`) });

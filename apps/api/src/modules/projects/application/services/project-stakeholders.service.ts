@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { projectKeyOf, type StakeholderDto, type StakeholderInput, type StakeholderPasswordDto, type StakeholdersQuery } from '@arweqah-platform/shared';
 import { TransactionRunner } from '../../../../common/application/transaction-runner';
 import { NotFoundError } from '../../../../common/domain/domain-error';
+import { ProjectPortalRepository } from '../../domain/contracts/project-portal.repository';
 import { ProjectStakeholderRepository } from '../../domain/contracts/project-stakeholder.repository';
 import { ProjectRepository } from '../../domain/contracts/project.repository';
 import { StakeholderAccessStateError, StakeholderEmailTakenError } from '../../domain/errors/project.errors';
@@ -14,7 +15,7 @@ import { hashPortalPassword, newPortalPassword } from './stakeholder-password';
 
 const KEY = { view: projectKeyOf('stake', 'view'), create: projectKeyOf('stake', 'create'), edit: projectKeyOf('stake', 'edit'), delete: projectKeyOf('stake', 'delete'), grant: projectKeyOf('stake', 'grant'), revoke: projectKeyOf('stake', 'revoke'), regen: projectKeyOf('stake', 'regen') };
 
-const toDto = (s: StakeholderView): StakeholderDto => ({ id: s.id, name: s.name, email: s.email, phone: s.phone, access: s.access, lastLoginAt: s.lastLoginAt ? s.lastLoginAt.toISOString() : null });
+const toDto = (s: StakeholderView): StakeholderDto => ({ id: s.id, name: s.name, email: s.email, phone: s.phone, access: s.access, lastLoginAt: s.lastLoginAt ? s.lastLoginAt.toISOString() : null, locked: !!s.lockedUntil && s.lockedUntil > new Date() });
 
 /** The people of the owner party in a project: add, edit, delete, and grant, withdraw or regenerate their access (a password shown once, stored only as a hash). Every route is decided by the caller's team role in this project. */
 @Injectable()
@@ -26,6 +27,7 @@ export class ProjectStakeholdersService {
     private readonly log: ProjectActivityService,
     private readonly tx: TransactionRunner,
     private readonly auditor: ProjectAuditService,
+    private readonly portal: ProjectPortalRepository,
   ) {}
 
   async list(projectId: string, query: StakeholdersQuery, actorId: string): Promise<StakeholderDto[]> {
@@ -80,6 +82,16 @@ export class ProjectStakeholdersService {
     const found = await this.require(projectId, id);
     if (found.access !== 'on') throw new StakeholderAccessStateError('Only a person with access has a password to regenerate');
     return this.setPassword(projectId, found, actorId, { action: PROJECT_LOG.passwordRegenerated, audit: PROJECT_AUDIT.stakeholderRegenerated });
+  }
+
+  /** Opens the sign-in lock of a person before it ends by itself (whoever may grant access may do this). */
+  async unlock(projectId: string, id: string, actorId: string): Promise<StakeholderDto> {
+    await this.access.guard(projectId, actorId, KEY.grant);
+    const found = await this.require(projectId, id);
+    await this.portal.unlock(id);
+    await this.log.record({ projectId, actorUserId: actorId, action: PROJECT_LOG.stakeholderUnlocked, params: { name: found.name } });
+    this.auditor.emit(actorId, PROJECT_AUDIT.stakeholderUnlocked, projectId, { stakeholderId: id });
+    return toDto(found);
   }
 
   async revoke(projectId: string, id: string, actorId: string): Promise<StakeholderDto> {

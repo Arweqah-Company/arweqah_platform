@@ -42,7 +42,7 @@ The owner party's people in this project: name, e-mail and phone. The e-mail is 
 | Import | Fills the list from a file (name and e-mail required), row by row, refusing a repeated e-mail | `projects.stake.import` |
 | Export | Exports the list | `projects.stake.export` |
 
-A person with access carries the «Link disabled» badge until the owner link is switched on, and «Send an invitation» is off until then.
+A person with access carries the «Link disabled» badge until the invitation stage is built, and «Send an invitation» is off until then. After five wrong passwords on the owner link the person is locked for 15 minutes and the row shows «Locked for now»; a person with the grant key (`projects.stake.grant`) can open the lock earlier with the «Open the lock» icon. Granting a new password or withdrawing access signs the person out everywhere.
 
 ### Settings
 

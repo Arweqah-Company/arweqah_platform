@@ -26,6 +26,8 @@ export interface StakeholderDto {
   phone: string | null;
   access: StakeholderAccess;
   lastLoginAt: string | null;
+  /** True while five wrong passwords keep the person out of the owner link (until the lock ends or the manager opens it). */
+  locked: boolean;
 }
 
 /** The answer of granting access or regenerating the password: the password is shown once and never stored in the clear. */

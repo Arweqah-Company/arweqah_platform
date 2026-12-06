@@ -66,3 +66,40 @@ export class ProjectOwnerShare {
   @JoinColumn({ name: 'project_id', foreignKeyConstraintName: 'FK_project_owner_shares_project' })
   project?: unknown;
 }
+
+/** A signed-in person of the owner party: the id is the sha256 of the cookie's secret, never the secret itself. It ends by idle time, by its own end time, by a sign-out, and whenever the person's password changes or access is withdrawn. */
+@Entity('project_portal_sessions')
+@Index('IDX_project_portal_sessions_stakeholder', ['stakeholderId'])
+export class ProjectPortalSession {
+  @PrimaryColumn({ type: 'varchar', length: 64 })
+  id: string;
+
+  @Column({ name: 'project_id', type: 'uuid' })
+  projectId: string;
+
+  @Column({ name: 'stakeholder_id', type: 'uuid' })
+  stakeholderId: string;
+
+  @Column({ name: 'created_at', type: 'timestamptz', default: () => 'now()' })
+  createdAt: Date;
+
+  @Column({ name: 'last_seen_at', type: 'timestamptz', default: () => 'now()' })
+  lastSeenAt: Date;
+
+  @Column({ name: 'expires_at', type: 'timestamptz' })
+  expiresAt: Date;
+
+  @Column({ type: 'varchar', length: 64, nullable: true })
+  ip: string | null;
+
+  @Column({ name: 'user_agent', type: 'varchar', length: 300, nullable: true })
+  userAgent: string | null;
+
+  @ManyToOne('Project', { onDelete: 'CASCADE' })
+  @JoinColumn({ name: 'project_id', foreignKeyConstraintName: 'FK_project_portal_sessions_project' })
+  project?: unknown;
+
+  @ManyToOne('ProjectStakeholder', { onDelete: 'CASCADE' })
+  @JoinColumn({ name: 'stakeholder_id', foreignKeyConstraintName: 'FK_project_portal_sessions_stakeholder' })
+  stakeholder?: unknown;
+}

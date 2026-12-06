@@ -69,7 +69,7 @@ function StakeholderView({ item, onClose }: { item: StakeholderDto; onClose: () 
     <DetailsDialog
       title={item.name}
       rows={[
-        [t('stake.accessColumn'), <AccessBadge access={item.access} />],
+        [t('stake.accessColumn'), <AccessBadge access={item.access} locked={item.locked} />],
         [t('stake.email'), <span dir="ltr">{item.email}</span>],
         [t('stake.phone'), item.phone ? <span dir="ltr">{item.phone}</span> : null],
         [t('stake.lastLogin'), item.lastLoginAt ? <span dir="ltr">{formatDateTime(item.lastLoginAt)}</span> : null],

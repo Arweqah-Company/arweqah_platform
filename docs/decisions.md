@@ -2,6 +2,16 @@
 
 Short records of choices that are not obvious from the code. Newest first.
 
+## 2026-12-06 — Phase 2, release 6: owner portal, stage j-2 sign-in, session and lock (FR-272)
+
+| # | Decision | Why | Revisit when |
+|---|---|---|---|
+| 695 | **The portal is a second door with its own cookie `ow_session`** (HttpOnly, `SameSite=Strict`, `Secure` in production, path `/api/portal`, 12 hours). Its routes are `@AllowAnonymous()` (the employees' session is not used) and every one except `login` is behind `PortalGuard`, which checks on **every call** the cookie's secret (stored only as a sha256), that it belongs to the link in the path, the link (active, not expired), the person's access (`on`, not deleted), the 12-hour end and a 30-minute idle limit. Responses are `Cache-Control: no-store` and `X-Robots-Tag: noindex`. | The portal must never share a session with the employees, and a cookie that cannot travel to any other route or site limits what a stolen one can do. | The portal moves to its own domain. |
+| 696 | **Every sign-in failure looks the same (401)** — wrong password, unknown e-mail, no access, disabled, expired or unknown link — and an unknown e-mail costs the same time (a decoy scrypt hash). **Five wrong passwords lock the person for 15 minutes (429), even with the right one**; a good sign-in clears the count; a lock that ended starts the count again; the count is taken under a row lock. The lock answer is the only one that differs (plan §6.0), and only for a real person with access. Attempts per address and link are also limited in memory (30 per 15 minutes). | Stops guessing and enumeration; the plan's lock message shows only after five failures on a real account. | A shared limiter (Redis-like) is added. |
+| 697 | **A new password, a withdrawn access and a regenerated password delete the person's sessions in the same transaction** (`setAccess`); disabling or expiring the link ends all sessions at once because the guard reads the link every time. | Revocation without a sweep job. | |
+| 698 | **The manager opens a lock with the grant key** (`stake.grant`, no new key): `POST …/stakeholders/:id/unlock` (log line + audit); the list shows «Locked for now» and an unlock icon. | The plan named an `unlock` key, but a role that may grant access may also lift its lock; a new key would need a migration of every existing project role. | A role must unlock without being able to grant. |
+| 699 | **The portal web feature calls its own `fetch` wrapper, not the employees' client**, and sits on a public route `/portal/:token` outside the shell. | A wrong password (401) must not be read as «your session ended» and send a visitor to the employees' sign-in (`SessionWatcher`). | |
+
 ## 2026-12-06 — Phase 2, release 6: owner portal, stage j-1 the link and the shares (FR-272)
 
 | # | Decision | Why | Revisit when |
