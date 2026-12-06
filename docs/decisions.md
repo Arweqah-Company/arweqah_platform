@@ -2,6 +2,15 @@
 
 Short records of choices that are not obvious from the code. Newest first.
 
+## 2026-12-06 — Owner portal stage j-8: attachments, «new» marks, preview as a person, update e-mail (FR-272)
+
+| # | Decision | Why | Revisit when |
+|---|---|---|---|
+| 709 | **A file sent by an owner-party person has no platform owner**: `files.owner_id` is nullable and the portal uploads with `null`, under the platform's own size limit and allowed types; downloads go through the portal's own message-file routes (never the files module's owner check). | The owner party is not a user; inventing a user row would break the audit meaning of `owner_id`. | Owner-party people become users. |
+| 710 | **«New» is a read mark per person and request** (`project_portal_reads`): a request is new when the team acted or wrote after the person's last open; opening the request's details marks it read. The preview never marks. | Cheap, per person, no polling state in the browser. | A notification centre for the portal. |
+| 711 | **Update e-mails never carry conversation text**: topic `projects.owner_update`, sent only when the link is active, `notifyEmail` is on, not expired and the request is shared; the e-mail says what kind of change and gives the portal link (revises 706). | A mailbox is less protected than the portal. | The owner asks for text in the mail. |
+| 712 | **Preview «as a person» is `?as=<stakeholderId>`**, 404 for a person of another project; it changes only what is read (marks, rows), never writes. | The manager sees exactly what that person sees. | — |
+
 ## 2026-12-06 — Phase 2, release 6: owner portal, stages j-3 to j-6 read, act, invite, preview (FR-272)
 
 | # | Decision | Why | Revisit when |

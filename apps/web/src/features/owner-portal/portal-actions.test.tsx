@@ -1,6 +1,6 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse, type JsonBodyType } from 'msw';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { server } from '../../../test/msw';
 import { renderRoute } from '../../../test/render';
 import { PortalPage } from './portal-page';
@@ -80,8 +80,9 @@ describe('The owner party portal: actions (FR-272)', () => {
   });
 
   it('reads the conversation of a request and writes in it and answers a message, recorded under the person', async () => {
-    const MSG = { id: '44444444-4444-4444-8444-444444444444', parentId: null, authorNameAr: 'سلطان', authorNameEn: 'Sultan', side: 'team', body: 'أرسلوا الهوية', deleted: false, createdAt: '2026-12-06T09:00:00.000Z', mine: false };
-    const wrote = posts(`requests/${ID}/messages`, 201);
+    const MSG = { id: '44444444-4444-4444-8444-444444444444', parentId: null, authorNameAr: 'سلطان', authorNameEn: 'Sultan', side: 'team', body: 'أرسلوا الهوية', deleted: false, files: [], createdAt: '2026-12-06T09:00:00.000Z', mine: false };
+    const sent: Record<string, FormDataEntryValue | null>[] = [];
+    const wrote = { bodies: sent, handler: http.post(`*/api/portal/${TOKEN}/requests/${ID}/messages`, async ({ request }) => { const form = await request.formData(); sent.push({ body: form.get('body'), parentId: form.get('parentId') }); return HttpResponse.json({ id: 'm' }, { status: 201 }); }) };
     show(get('summary', SUMMARY), get('requests', [ROW]), get(`requests/${ID}`, DETAIL), get(`requests/${ID}/messages`, [MSG]), wrote.handler);
     fireEvent.click(await screen.findByText('اعتماد الهوية'));
     expect(await screen.findByText('أرسلوا الهوية')).toBeInTheDocument();
@@ -91,6 +92,25 @@ describe('The owner party portal: actions (FR-272)', () => {
     fireEvent.change(screen.getByLabelText('اكتبوا رسالة للفريق'), { target: { value: 'تم الإرسال' } });
     fireEvent.click(send);
     await waitFor(() => expect(wrote.bodies).toEqual([{ body: 'تم الإرسال', parentId: MSG.id }]));
+  });
+
+  it('attaches files to a message: they go with the text in one call, and a chosen file can be taken off', async () => {
+    const seen: string[][] = [];
+    const real = globalThis.fetch;
+    // jsdom's File cannot be streamed by the test server, so the call that carries the form is caught here and the others pass through.
+    const spy = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+      if (init?.method !== 'POST' || !String(input).endsWith('/messages')) return real(input, init);
+      seen.push((init.body as FormData).getAll('files').map((f) => (f as File).name));
+      return new Response(JSON.stringify({ id: 'm' }), { status: 201, headers: { 'content-type': 'application/json' } });
+    });
+    show(get('summary', SUMMARY), get('requests', [ROW]), get(`requests/${ID}`, DETAIL), get(`requests/${ID}/messages`, []));
+    fireEvent.click(await screen.findByText('اعتماد الهوية'));
+    const input = await screen.findByLabelText('إرفاق ملفات بالرسالة');
+    fireEvent.change(input, { target: { files: [new File(['a'], 'id.png', { type: 'image/png' }), new File(['b'], 'extra.png', { type: 'image/png' })] } });
+    fireEvent.click(await screen.findByRole('button', { name: 'إزالة extra.png' }));
+    fireEvent.click(screen.getByRole('button', { name: 'إرسال' }));
+    await waitFor(() => expect(seen).toEqual([['id.png']]));
+    spy.mockRestore();
   });
 
   it('accepts a change request after a confirmation, and comments only with a reason', async () => {

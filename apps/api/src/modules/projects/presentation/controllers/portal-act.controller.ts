@@ -1,10 +1,14 @@
-import { Body, Controller, HttpCode, Param, Req } from '@nestjs/common';
+import { Body, Controller, HttpCode, Param, Req, UseInterceptors } from '@nestjs/common';
+import { FilesInterceptor } from '@nestjs/platform-express';
+import { MAX_UPLOAD_CEILING_BYTES } from '@arweqah-platform/shared';
 import { ApiTags } from '@nestjs/swagger';
 import type { Request } from 'express';
 import { PortalActionsService, type PortalActor } from '../../application/services/portal-actions.service';
 import { PortalUser, type PortalCaller } from '../../application/policies/portal.guard';
 import { PortalChangeParams, PortalCreateRequestBody, PortalMessageBody, PortalReasonBody, PortalRequestParams } from '../dtos/portal.dtos';
 import { PortalPost } from './portal-route';
+
+const MAX_PORTAL_FILES = 5;
 
 const actorOf = (who: PortalCaller, req: Request): PortalActor => ({ projectId: who.projectId, stakeholderId: who.stakeholderId, name: who.person.name, email: who.person.email, ip: req.ip ?? null, userAgent: req.headers['user-agent']?.slice(0, 300) ?? null });
 
@@ -22,8 +26,11 @@ export class PortalActController {
   }
 
   @PortalPost('requests/:id/messages')
+  // Text and/or up to five files in one call (multipart) so no file is ever left without its message; JSON without files works too.
+  @UseInterceptors(FilesInterceptor('files', MAX_PORTAL_FILES, { limits: { fileSize: MAX_UPLOAD_CEILING_BYTES, files: MAX_PORTAL_FILES } }))
   async message(@Param() { id }: PortalRequestParams, @Body() body: PortalMessageBody, @PortalUser() who: PortalCaller, @Req() req: Request): Promise<{ id: string }> {
-    return { id: await this.actions.writeMessage(actorOf(who, req), id, body) };
+    const files = (req.files as Express.Multer.File[] | undefined) ?? [];
+    return { id: await this.actions.writeMessage(actorOf(who, req), id, body, files.map((f) => ({ buffer: f.buffer, originalName: f.originalname, size: f.size }))) };
   }
 
   @PortalPost('requests/:id/step')

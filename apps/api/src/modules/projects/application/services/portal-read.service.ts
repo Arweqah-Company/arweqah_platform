@@ -12,7 +12,7 @@ import { ProjectRepository } from '../../domain/contracts/project.repository';
 import { approvedImpact } from '../../domain/rules/contract-figures';
 import { holderOf } from '../../domain/rules/request-flow';
 import type { RequestView } from '../../domain/types/project-request.types';
-import { PortalRequestsReadService, requestRow } from './portal-requests-read.service';
+import { PortalRequestsReadService } from './portal-requests-read.service';
 import { describeChanges } from './project-contract.service';
 import { ProjectFilesService } from './project-files.service';
 import { ProjectPaymentsService } from './project-payments.service';
@@ -36,7 +36,7 @@ export class PortalReadService {
     private readonly people: PeopleLookupService,
   ) {}
 
-  async summary(projectId: string): Promise<PortalSummaryDto> {
+  async summary(projectId: string, stakeholderId: string | null = null): Promise<PortalSummaryDto> {
     const project = await this.projects.find(projectId);
     if (!project) throw new NotFoundError('Project', projectId);
     const [link, shared, sections, client] = await Promise.all([this.links.find(projectId), this.requests.shared(projectId), this.links.sharedSections(projectId), this.clientName(project.clientId)]);
@@ -46,7 +46,7 @@ export class PortalReadService {
       progress: plan ? overallProgress(plan.rows) : null,
       tabs: tabsOf({ requests: shared.length > 0 || !!link?.allowRequests, sections }),
       allowRequests: link?.allowRequests ?? false,
-      waiting: shared.filter((r) => holderOf(r) === 'owner').map(requestRow),
+      waiting: await this.requests.rows(shared.filter((r) => holderOf(r) === 'owner'), stakeholderId),
       updates: updatesOf(shared),
       upcoming: upcomingOf({ plan, pays, today: todayInRiyadh() }),
     };

@@ -4,6 +4,8 @@ import type { MessageView, MessageWrite } from '../types/project-request-message
 export abstract class ProjectRequestMessageRepository {
   /** The messages of a request, oldest first, each with its files and the people who liked it. */
   abstract list(requestId: string): Promise<MessageView[]>;
+  /** The time of the newest message the team wrote in each of these requests (requests with none are left out). */
+  abstract lastTeamMessageAt(requestIds: string[]): Promise<Map<string, Date>>;
   abstract find(requestId: string, id: string): Promise<MessageView | null>;
   abstract insert(data: MessageWrite, files: { fileId: string; name: string }[], tx: TransactionContext): Promise<string>;
   abstract edit(id: string, body: string, tx: TransactionContext): Promise<void>;

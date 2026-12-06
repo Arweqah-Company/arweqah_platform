@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
-import { projectKeyOf, type ProjectCreateRequestInput, type ProjectChangeDueInput, type ProjectRequestDto, type ProjectRequestPersonDto, type ProjectRespondRequestInput, type ProjectUpdateRequestInput } from '@arweqah-platform/shared';
+import { projectKeyOf, type OwnerUpdateKind, type ProjectCreateRequestInput, type ProjectChangeDueInput, type ProjectRequestDto, type ProjectRequestPersonDto, type ProjectRespondRequestInput, type ProjectUpdateRequestInput } from '@arweqah-platform/shared';
+import { OwnerUpdateNotifier } from './owner-update-notifier.service';
 import { TransactionRunner } from '../../../../common/application/transaction-runner';
 import { NotFoundError } from '../../../../common/domain/domain-error';
 import { PeopleLookupService } from '../../../../core/access/application/people-lookup.service';
@@ -16,6 +17,9 @@ import { ProjectActivityService } from './project-activity.service';
 import { ProjectAuditService } from './project-audit.service';
 
 const key = (action: string) => projectKeyOf('requests', action);
+/** The team's actions on a request that the owner party is told about by e-mail (when it can see the request and the link says so). */
+const OWNER_TOLD: Record<string, OwnerUpdateKind | undefined> = { advanced: 'advanced', cancelled: 'cancelled', shared: 'shared', due_changed: 'due_changed' };
+
 const KEY = { view: key('view'), create: key('create'), edit: key('edit'), delete: key('delete'), advance: key('advance'), due: key('change_due'), respond: key('respond'), attach: key('attach'), share: key('share_client'), fromOwner: key('view_from_owner'), assign: key('assign_from_owner'), cancel: key('cancel') };
 
 /** One change to a request: who, which action, the new values, and the log line. */
@@ -39,6 +43,7 @@ export class ProjectRequestsService {
     private readonly log: ProjectActivityService,
     private readonly tx: TransactionRunner,
     private readonly auditor: ProjectAuditService,
+    private readonly owner: OwnerUpdateNotifier,
   ) {}
 
   async list(projectId: string, actorId: string): Promise<ProjectRequestDto[]> {
@@ -56,6 +61,7 @@ export class ProjectRequestsService {
       await this.repo.addAction(made, { action: 'created', params: {}, side: 'team', actorUserId: actorId }, tx);
       for (const fileId of input.fileIds) await this.attachIn({ requestId: made, fileId, actorId, tx });
       await this.log.record({ projectId, actorUserId: actorId, action: PROJECT_LOG.requestCreated, params: { title: input.title } }, tx);
+      await this.owner.queue({ projectId, requestId: made, kind: 'created', shared: canShare ? input.sharedWithOwner : true }, tx);
       return made;
     });
     this.auditor.emit(actorId, PROJECT_AUDIT.requestCreated, projectId, { requestId: id });
@@ -112,6 +118,7 @@ export class ProjectRequestsService {
     await this.tx.run(async (tx) => {
       const name = await this.attachIn({ requestId: request.id, fileId, actorId, tx });
       await this.repo.addAction(request.id, { action: 'attached', params: { name }, side: 'team', actorUserId: actorId }, tx);
+      await this.owner.queue({ projectId, requestId: request.id, kind: 'attached', shared: request.sharedWithOwner }, tx);
     });
     this.auditor.emit(actorId, PROJECT_AUDIT.requestChanged, projectId, { requestId: id, action: 'attached' });
   }
@@ -154,6 +161,8 @@ export class ProjectRequestsService {
       await this.repo.update(c.request.id, c.patch, tx);
       await this.repo.addAction(c.request.id, { action: c.log.action, params: c.log.params ?? {}, side: c.log.side ?? 'team', actorUserId: c.actorId }, tx);
       await this.log.record({ projectId: c.projectId, actorUserId: c.actorId, action: PROJECT_LOG.requestChanged, params: { title: c.request.title, what: c.log.action } }, tx);
+      const kind = OWNER_TOLD[c.log.action];
+      if (kind && c.log.side !== 'owner') await this.owner.queue({ projectId: c.projectId, requestId: c.request.id, kind, shared: c.patch.sharedWithOwner ?? c.request.sharedWithOwner }, tx);
     });
     this.auditor.emit(c.actorId, PROJECT_AUDIT.requestChanged, c.projectId, { requestId: c.request.id, action: c.log.action });
   }

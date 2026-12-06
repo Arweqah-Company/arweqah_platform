@@ -29,6 +29,14 @@ export interface PortalRequestRowDto {
   /** `owner` while the owner party holds the step, `team` while the team does, null when it is finished or cancelled. */
   holder: 'owner' | 'team' | null;
   cancelled: boolean;
+  /** New for this person: not opened yet, or the team answered, moved it or wrote since they opened it. */
+  unread: boolean;
+}
+
+/** A person of the owner party the team may look at the portal as. */
+export interface PortalPreviewPersonDto {
+  id: string;
+  name: string;
 }
 
 export interface PortalSummaryDto {
@@ -122,16 +130,24 @@ export interface PortalMessageDto {
   body: string;
   deleted: boolean;
   createdAt: string;
+  files: { id: string; name: string; size: number | null; contentType: string | null }[];
   /** Written by the person looking. */
   mine: boolean;
 }
 
-/** What the owner party writes in a request's conversation: a text (at most 2000 characters), optionally an answer to another message. */
+/** What the owner party writes in a request's conversation: a text (at most 2000 characters) and/or up to five files (sent together as multipart), optionally an answer to another message. */
 export const portalMessageSchema = z.strictObject({
-  body: z.string().trim().min(1).max(2000),
+  body: z.string().trim().max(2000).nullish().transform((v) => v ?? ''),
   parentId: z.uuid().nullish().transform((v) => v ?? null),
 });
 export type PortalMessageInput = z.infer<typeof portalMessageSchema>;
+
+/** What the team did on a shared request that the owner party is told about by e-mail (when the project's link has «notify by e-mail» on). */
+export const OWNER_UPDATE_KINDS = ['created', 'shared', 'advanced', 'cancelled', 'attached', 'due_changed', 'message'] as const;
+export type OwnerUpdateKind = (typeof OWNER_UPDATE_KINDS)[number];
+/** The message the team's side puts on the bus for the owner party's update e-mail. */
+export const PROJECT_OWNER_UPDATE_TOPIC = 'projects.owner_update';
+export type OwnerUpdateMessage = { projectId: string; requestId: string; kind: OwnerUpdateKind };
 
 /** The message the portal puts on the bus after an action of the owner party, for the team's notice. */
 export const PROJECT_PORTAL_ACTION_TOPIC = 'projects.portal_action';

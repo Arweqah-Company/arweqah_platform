@@ -365,6 +365,13 @@ export class OwnerShareUnavailableError extends BusinessRuleError {
   }
 }
 
+export class PortalMessageEmptyError extends BusinessRuleError {
+  override readonly code = 'PORTAL_MESSAGE_EMPTY';
+  constructor() {
+    super('A message needs a text or a file');
+  }
+}
+
 export class PortalRequestsNotAllowedError extends BusinessRuleError {
   override readonly code = 'PORTAL_REQUESTS_NOT_ALLOWED';
   constructor() {

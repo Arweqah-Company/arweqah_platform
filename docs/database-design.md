@@ -1090,7 +1090,7 @@ erDiagram
     uuid id PK
     timestamp_with_time_zone created_at
     timestamp_with_time_zone updated_at
-    uuid owner_id FK
+    uuid owner_id FK "nullable: a file written by an owner-party person has no platform owner"
     character_varying storage_key UK
     character_varying original_name
     character_varying content_type
@@ -1848,13 +1848,18 @@ erDiagram
     uuid stakeholder_id FK
     varchar name "snapshot"
     varchar email "snapshot"
-    varchar action "request_created | request_step | request_rejected | change_accepted | change_rejected | change_commented"
+    varchar action "request_created | request_step | request_rejected | change_accepted | change_rejected | change_commented | request_message"
     varchar target_kind "request | change"
     uuid target_id
     jsonb payload "title and reason, never a file or a password"
     varchar ip
     varchar user_agent
     timestamptz created_at
+  }
+  project_portal_reads {
+    uuid stakeholder_id PK "no FK"
+    uuid request_id PK "no FK"
+    timestamptz read_at "when the person last opened the request"
   }
   project_owner_invitations {
     uuid id PK
@@ -2230,6 +2235,7 @@ erDiagram
 | `project_change_emails` | One «send to the client» of a change request (FR-271 b-4): the addresses it went to (the client's and the project's stakeholders), the subject and message (variables already filled), whether the PDF was attached, `sent` or `failed`, the failure reason and the addresses still failing (a retry sends only to them). |
 | `project_owner_links` | The secret link of a project's owner party (FR-272 j-1): one row per project, the token kept only as a sha256 hash (for the lookup) and encrypted (so the team can copy the link again), `active` or `disabled`, the day it expires, and its two switches (the client may create requests, e-mail the client on updates). A new link replaces the row's token. |
 | `project_portal_sessions` | A signed-in person of the owner party (FR-272 j-2): the id is the sha256 of the cookie's secret (the secret itself is never stored), with the project, the stakeholder, the last time it was used (a 30-minute idle limit), its end time (12 hours) and the address and browser. Deleted whenever the person's password changes or their access is withdrawn; ignored when the link is disabled or expired. `project_stakeholder_access` gained `failed_count` and `locked_until` (five wrong passwords lock the person for 15 minutes). |
+| `project_portal_reads` | When each person of the owner party last opened each shared request (FR-272 j-8): what the team did after that time is «new» for them. One row per person and request, rewritten on every opening; the team's preview never writes it. |
 | `project_portal_actions` | What a person of the owner party did in the portal (FR-272 j-4): the person (a snapshot of their name and e-mail), the action (answered a request step, asked for changes, started a request, accepted / rejected / commented on a change request), the record it was done on, the title and the reason, the address and the browser, and when. Rows are only added; an action is final. |
 | `project_owner_invitations` | An invitation e-mail sent to people of the owner party (FR-272 j-5): the subject and the message as the manager wrote it (never a password), whether the password went in a separate message, the recipients with whether each mail went, the result, who sent it and when. Every recipient got a new password at that moment (kept only as a hash on the stakeholder). |
 | `project_owner_shares` | The sections of a project shared as a whole with the owner party (FR-272 j-1): a row per shared section (`plan`, `files`, `payments`, `costs`…); no row means closed, the default. Requests keep their own per-request flag. |

@@ -3,6 +3,8 @@ import type { PortalRequestDto, PortalRequestRowDto } from '@arweqah-platform/sh
 import { NotFoundError } from '../../../../common/domain/domain-error';
 import { FilesService } from '../../../../core/files/application/files.service';
 import type { StoredFile } from '../../../../core/files/domain/stored-file.entity';
+import { ProjectPortalRepository } from '../../domain/contracts/project-portal.repository';
+import { ProjectRequestMessageRepository } from '../../domain/contracts/project-request-message.repository';
 import { ProjectRequestRepository } from '../../domain/contracts/project-request.repository';
 import { holderOf } from '../../domain/rules/request-flow';
 import type { RequestView } from '../../domain/types/project-request.types';
@@ -10,7 +12,15 @@ import type { RequestView } from '../../domain/types/project-request.types';
 /** The team-only action codes an owner party never sees (who assigned, what the due date changed to and why, sharing switches). */
 const OWNER_VISIBLE_ACTIONS = new Set(['created', 'advanced', 'responded', 'rejected', 'cancelled', 'attached']);
 
-export const requestRow = (r: RequestView): PortalRequestRowDto => ({ id: r.id, seq: r.seq, type: r.type, title: r.title, dueAt: r.dueAt.toISOString(), holder: holderOf(r), cancelled: r.cancelled });
+export const requestRow = (r: RequestView, unread = false): PortalRequestRowDto => ({ id: r.id, seq: r.seq, type: r.type, title: r.title, dueAt: r.dueAt.toISOString(), holder: holderOf(r), cancelled: r.cancelled, unread });
+
+/** New for a person: the team did something (an action, a message) that they have not seen, i.e. after the time they last opened the request, or they never opened it. What the owner party did itself is never new. */
+function isUnread(r: RequestView, readAt: Date | undefined, lastMessageAt: Date | undefined): boolean {
+  const times = [...r.actions.filter((a) => a.side !== 'owner').map((a) => a.at), ...(lastMessageAt ? [lastMessageAt] : [])];
+  if (times.length === 0) return false;
+  const latest = Math.max(...times.map((t) => t.getTime()));
+  return !readAt || latest > readAt.getTime();
+}
 
 /** What the owner party reads of the requests: only those the team marked as shared, and only the fields an owner party may see. Every method is scoped to the project of the caller's session. */
 @Injectable()
@@ -18,6 +28,8 @@ export class PortalRequestsReadService {
   constructor(
     private readonly repo: ProjectRequestRepository,
     private readonly files: FilesService,
+    private readonly portal: ProjectPortalRepository,
+    private readonly messages: ProjectRequestMessageRepository,
   ) {}
 
   /** The shared requests of the project (the team's own and the ones the owner party started), newest first. */
@@ -25,13 +37,21 @@ export class PortalRequestsReadService {
     return (await this.repo.list(projectId)).filter((r) => r.sharedWithOwner).sort((a, b) => b.seq - a.seq);
   }
 
-  async list(projectId: string): Promise<PortalRequestRowDto[]> {
-    return (await this.shared(projectId)).map(requestRow);
+  /** The rows of some shared requests, each marked «new» or not for that person (null: the team's preview, nothing is new). */
+  async rows(requests: RequestView[], stakeholderId: string | null): Promise<PortalRequestRowDto[]> {
+    if (!stakeholderId) return requests.map((r) => requestRow(r));
+    const [reads, last] = await Promise.all([this.portal.readsOf(stakeholderId), this.messages.lastTeamMessageAt(requests.map((r) => r.id))]);
+    return requests.map((r) => requestRow(r, isUnread(r, reads.get(r.id), last.get(r.id))));
+  }
+
+  async list(projectId: string, stakeholderId: string | null = null): Promise<PortalRequestRowDto[]> {
+    return this.rows(await this.shared(projectId), stakeholderId);
   }
 
   /** One shared request with its files and its history; one that is not shared, or belongs to another project, is a 404. */
-  async one(projectId: string, id: string): Promise<PortalRequestDto> {
+  async one(projectId: string, id: string, stakeholderId: string | null = null): Promise<PortalRequestDto> {
     const found = await this.sharedOne(projectId, id);
+    if (stakeholderId) await this.portal.markRead(stakeholderId, id, new Date());
     const stored = new Map(await Promise.all(found.files.map(async (f) => [f.fileId, await this.files.getGranted(f.fileId)] as const)));
     return {
       ...requestRow(found),

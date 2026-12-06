@@ -4,7 +4,7 @@ import { Inbox } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { formatDateTime } from '@/shared/lib/format-date';
-import { DataTable, DetailsDialog, EmptyState, SectionCard, type Column } from '@/shared/ui';
+import { Badge, DataTable, DetailsDialog, EmptyState, SectionCard, type Column } from '@/shared/ui';
 import { portalFileUrl, usePortalRequest, usePortalRequests, usePortalSummary } from './api';
 import { PortalConversation } from './portal-conversation';
 import { NewRequestButton } from './portal-new-request';
@@ -43,7 +43,7 @@ export function PortalRequests({ token }: { token: string }) {
   const canStart = usePortalSummary(token).data?.allowRequests ?? false;
   const columns: Column<PortalRequestRowDto>[] = [
     { header: t('requests.number'), cell: (r) => <bdi dir="ltr">{projectRequestCode(r.seq)}</bdi> },
-    { header: t('requests.title'), cell: (r) => r.title },
+    { header: t('requests.title'), cell: (r) => <span className="inline-flex flex-wrap items-center gap-2">{r.title}{r.unread && <Badge tone="info">{t('requests.new')}</Badge>}</span> },
     { header: t('requests.type'), cell: (r) => t(`requests.types.${r.type}`) },
     { header: t('requests.holder'), cell: (r) => <HolderBadge request={r} /> },
     { header: t('requests.due'), cell: (r) => formatDateTime(r.dueAt) },
