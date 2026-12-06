@@ -97,6 +97,10 @@
     "project-targets": {
       "title": "Project targets",
       "body": "In the “Targets” tab you set a value to reach for each indicator and add works under it that raise an achieved quantity, or record manual measurements; progress is worked out for you. What you can do follows your role in the project team."
+    },
+    "project-records": {
+      "title": "Project records",
+      "body": "The “Records” tab keeps the project's risks (with a grade from probability and impact), decisions, lessons learned and correspondence in one list. Pick the kind first when you add one; what you see and do follows your role in the project team."
     }
   },
   "codeShort": "Code",
@@ -1541,6 +1545,98 @@
         "failed": "Failed"
       }
     }
+  },
+  "records": {
+    "description": "Risks, decisions, lessons learned and correspondence of the project in one list; what you see and do follows your role in the project team.",
+    "count": "{{n}} records",
+    "add": "Add a record",
+    "searchLabel": "Search records",
+    "searchPlaceholder": "Title",
+    "empty": "No records yet.",
+    "emptySearch": "No records match this search.",
+    "title": "Title",
+    "typeColumn": "Type",
+    "state": "Status / grade",
+    "owner": "Owner",
+    "recordedOn": "Date",
+    "actions": "Actions",
+    "noOwner": "No owner",
+    "severity": "Severity (probability × impact)",
+    "edit": "Edit",
+    "delete": "Delete",
+    "newTitle": "Add a record",
+    "editTitle": "Edit the record",
+    "added": "“{{title}}” was added.",
+    "saved": "“{{title}}” was saved.",
+    "deleted": "The record was deleted.",
+    "confirmDelete": "Delete “{{title}}”?",
+    "type": {
+      "risk": "Risk",
+      "dec": "Decision",
+      "stake": "Stakeholder",
+      "meet": "Meeting",
+      "lesson": "Lesson learned",
+      "corr": "Correspondence",
+      "chg": "Change request"
+    },
+    "grade": {
+      "high": "High",
+      "medium": "Medium",
+      "low": "Low"
+    },
+    "status": {
+      "open": "Open",
+      "closed": "Closed",
+      "decided": "Decided"
+    },
+    "probability": "Probability (1–5)",
+    "impact": "Impact (1–5)",
+    "category": "Category",
+    "mitigation": "Mitigation plan",
+    "riskCategory": {
+      "schedule": "Schedule",
+      "budget": "Budget",
+      "quality": "Quality",
+      "resources": "Resources"
+    },
+    "share": "Share with the owner party",
+    "shareHint": "A shared risk shows in the owner party's portal.",
+    "shareYes": "Shared",
+    "shareNo": "Not shared",
+    "decisionStatus": "Decision status",
+    "details": "Details",
+    "phase": "Phase",
+    "whatHappened": "What happened",
+    "recommendation": "Recommendation",
+    "lessonCategory": {
+      "schedule": "Schedule",
+      "quality": "Quality",
+      "cost": "Cost",
+      "resources": "Resources",
+      "communication": "Communication",
+      "procurement": "Procurement"
+    },
+    "lessonPhase": {
+      "setup": "Setup",
+      "planning": "Planning",
+      "execution": "Execution",
+      "archive": "Archive",
+      "closure": "Closure"
+    },
+    "corrKind": "Kind",
+    "corrKindOption": {
+      "mail": "Letter / e-mail",
+      "note": "Note",
+      "meeting": "Meeting minutes"
+    },
+    "deliverable": "Linked deliverable",
+    "noDeliverable": "None",
+    "outcome": "What was done",
+    "outcomeHint": "What was done about the risk, or why it is no longer a risk.",
+    "closeTitle": "Close the risk",
+    "closeAction": "Close the risk",
+    "reopenAction": "Reopen the risk",
+    "closed": "The risk was closed."
   },
   "targets": {
     "description": "The targets of the project: a value to reach for each indicator; the achieved value comes from the target's works or from a manual measurement.",
