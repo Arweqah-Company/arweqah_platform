@@ -27,6 +27,15 @@ describe('The owner party portal: what it reads (FR-272)', () => {
     expect((await get('requests', cookie).expect(200)).body).toEqual([]);
   });
 
+  it('FR-272 j-9: the progress of every row is a whole number, even when a heading averages its leaves to a fraction', async () => {
+    const { agent, base, get, cookie, share } = await setup();
+    const leaf = (name: string, progress: number) => ({ level: 3, name, start: '2026-12-06', end: '2026-12-10', progress });
+    await agent.put(`${base}/plan`).send({ items: [{ level: 0, name: 'مرحلة' }, { level: 1, name: 'مخرج' }, { level: 2, name: 'نشاط' }, leaf('أ', 0), leaf('ب', 0), leaf('ج', 10)] }).expect(200);
+    await share(['plan']);
+    const plan = (await get('plan', cookie).expect(200)).body as PortalPlanDto;
+    expect(plan.rows.map((r) => r.progress).every(Number.isInteger)).toBe(true);
+  });
+
   it('FR-272: a shared plan shows rows with only what the owner party may see', async () => {
     const { get, cookie, share, summary } = await setup();
     await share(['plan']);

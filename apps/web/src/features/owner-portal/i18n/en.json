@@ -170,7 +170,9 @@
     "comment": "Comment",
     "acceptTitle": "Accept change request “{{title}}”?",
     "reasonReject": "Reason for rejecting",
-    "reasonComment": "Your comment"
+    "reasonComment": "Your comment",
+    "withTeam": "The request is with the team now; it reaches you when your answer is needed.",
+    "withTeamApproval": "The request is being prepared by the team; it reaches you for approval when the team sends it, and the «Approve» button appears then."
   },
   "preview": {
     "note": "This is what the owner party sees, with what you shared. You can open every window, but nothing is saved or sent.",

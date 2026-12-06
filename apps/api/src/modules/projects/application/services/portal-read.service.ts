@@ -65,7 +65,7 @@ export class PortalReadService {
   async planOf(projectId: string): Promise<PortalPlanDto> {
     await this.require(projectId, 'plan');
     const plan = await this.plan.present(projectId);
-    return { today: plan.today, rows: plan.rows.map((r) => ({ id: r.id, wbs: r.wbs, level: r.level, name: r.name, leaf: r.leaf, start: r.start, end: r.end, progress: r.progress, status: r.status, milestone: r.milestone })) };
+    return { today: plan.today, rows: plan.rows.map((r) => ({ id: r.id, wbs: r.wbs, level: r.level, name: r.name, leaf: r.leaf, start: r.start, end: r.end, progress: Math.round(r.progress), status: r.status, milestone: r.milestone })) };
   }
 
   async paymentsOf(projectId: string): Promise<PortalPaymentsDto> {

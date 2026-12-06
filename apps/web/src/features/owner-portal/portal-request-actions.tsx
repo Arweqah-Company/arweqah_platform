@@ -5,12 +5,13 @@ import { Alert, Button } from '@/shared/ui';
 import { PortalError, usePortalAct, usePortalMe } from './api';
 import { ReasonDialog } from './portal-reason-dialog';
 
-/** The buttons under a request the owner party holds: answer the step, and (for an approval) ask for changes with a reason. A request held by the team shows none. */
+/** The buttons under a request the owner party holds: answer the step, and (for an approval) ask for changes with a reason. A request held by the team shows none but a note saying so (an approval reaches them once the team sends it). */
 export function RequestActions({ token, request, onDone }: { token: string; request: PortalRequestDto; onDone: () => void }) {
   const { t } = useTranslation('owner-portal');
   const act = usePortalAct(token);
   const me = usePortalMe(token);
   const [rejecting, setRejecting] = useState(false);
+  if (request.holder === 'team') return <Alert tone="info">{t(request.type === 'approval' ? 'act.withTeamApproval' : 'act.withTeam')}</Alert>;
   if (request.holder !== 'owner') return null;
   const run = (path: string, body?: unknown) => act.mutate({ path: `requests/${request.id}/${path}`, body }, { onSuccess: onDone });
   const name = me.data?.person.name ?? '';
