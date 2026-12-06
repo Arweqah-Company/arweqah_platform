@@ -1,24 +1,17 @@
 import type { TargetDetailDto, TargetWorkDto } from '@arweqah-platform/shared';
-import { Pencil, Plus, Trash2 } from 'lucide-react';
-import { useState } from 'react';
+import { Plus } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { toast } from 'sonner';
 import { formatNumber } from '@/shared/lib/format-number';
-import { errorMessage } from '@/shared/lib/error-message';
-import { Badge, Button, ConfirmDialog, DataTable, RowAction } from '@/shared/ui';
-import { useDeleteWork } from '../../targets-api';
+import { Badge, Button, DataTable } from '@/shared/ui';
 import { useProjectKeys } from '../project-access';
 import { PROJECT_KEYS } from '../project-keys';
 import { StatusBadge } from './target-badges';
 import { personName } from './targets-model';
 
-/** The works under a target: «planned in the works N of Y» (not for a manual target), «Add a work», and the table of works. */
-export function WorksCard({ projectId, target, onAdd, onView, onEdit }: { projectId: string; target: TargetDetailDto; onAdd: () => void; onView: (w: TargetWorkDto) => void; onEdit: (w: TargetWorkDto) => void }) {
+/** The works under a target (a click on a row opens the work; edit and delete are in its window): «planned in the works N of Y» (not for a manual target), «Add a work», and the table of works. */
+export function WorksCard({ projectId, target, onAdd, onView }: { projectId: string; target: TargetDetailDto; onAdd: () => void; onView: (w: TargetWorkDto) => void }) {
   const { t, i18n } = useTranslation('projects');
-  const { t: tc } = useTranslation();
   const { can } = useProjectKeys(projectId);
-  const remove = useDeleteWork(projectId);
-  const [asking, setAsking] = useState<TargetWorkDto | null>(null);
   const contribution = (w: TargetWorkDto) => (w.contribution === 'direct' ? t('targets.work.adds', { n: formatNumber(w.planned) }) : <Badge tone="neutral">{t('targets.work.contributionOption.indirect')}</Badge>);
   return (
     <section className="flex flex-col gap-3" aria-label={t('targets.work.title')} data-tour="project-targets-works">
@@ -39,9 +32,7 @@ export function WorksCard({ projectId, target, onAdd, onView, onEdit }: { projec
           { id: 'status', header: t('targets.work.status'), cell: (w) => <StatusBadge status={w.status} /> },
           { id: 'contribution', header: t('targets.work.contribution'), cell: contribution },
         ]}
-        actions={(w) => (can(PROJECT_KEYS.targetEdit) ? <><RowAction label={tc('actions.edit')} icon={Pencil} onClick={() => onEdit(w)} /><RowAction label={tc('actions.delete')} icon={Trash2} danger onClick={() => setAsking(w)} /></> : null)}
       />
-      <ConfirmDialog open={!!asking} onOpenChange={(o) => !o && setAsking(null)} tone="danger" title={t('targets.work.confirmDelete', { name: asking?.name ?? '' })} confirmLabel={tc('actions.delete')} onConfirm={async () => { if (!asking) return; try { await remove.mutateAsync(asking.id); toast.success(t('targets.work.deleted')); setAsking(null); } catch (error) { toast.error(errorMessage(tc, error)); } }} />
     </section>
   );
 }

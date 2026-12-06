@@ -18,9 +18,9 @@ export function StatusBadge({ status }: { status: TargetWorkStatus }) {
 export function Achieved({ achieved, target, unit, percent }: { achieved: number; target: number; unit: string; percent: number }) {
   const { t } = useTranslation('projects');
   return (
-    <span className="flex min-w-40 flex-col gap-1">
+    <span className="flex w-full min-w-48 max-w-72 flex-col gap-1">
       <span className="text-sm"><b>{formatNumber(achieved)}</b> {t('targets.of')} <b>{formatNumber(target)}</b> {unit}</span>
-      <span className="flex items-center gap-2"><ProgressBar value={percent} label={t('targets.progress')} className="w-28" /><span className="text-xs text-muted" dir="ltr">{percent}%</span></span>
+      <span className="flex items-center gap-2"><span className="w-9 text-xs text-muted" dir="ltr">{percent}%</span><ProgressBar value={percent} label={t('targets.progress')} className="w-full flex-1" /></span>
     </span>
   );
 }

@@ -9,7 +9,7 @@ import { PROJECT_KEYS } from '../project-keys';
 import { StatusBadge } from './target-badges';
 import { personName } from './targets-model';
 
-function WorkButtons({ projectId, direct, onQuantity, onEdit, onClose }: { projectId: string; direct: boolean; onQuantity: () => void; onEdit: () => void; onClose: () => void }) {
+function WorkButtons({ projectId, direct, onQuantity, onEdit, onDelete, onClose }: { projectId: string; direct: boolean; onQuantity: () => void; onEdit: () => void; onDelete: () => void; onClose: () => void }) {
   const { t } = useTranslation('projects');
   const { t: tc } = useTranslation();
   const { can } = useProjectKeys(projectId);
@@ -17,13 +17,14 @@ function WorkButtons({ projectId, direct, onQuantity, onEdit, onClose }: { proje
     <>
       {direct && can(PROJECT_KEYS.targetAchieved) && <Button onClick={onQuantity}>{t('targets.quantity.title')}</Button>}
       {can(PROJECT_KEYS.targetEdit) && <Button variant="secondary" onClick={onEdit}>{tc('actions.edit')}</Button>}
+      {can(PROJECT_KEYS.targetEdit) && <Button variant="danger" onClick={onDelete}>{tc('actions.delete')}</Button>}
       <Button variant="secondary" onClick={onClose}>{tc('actions.close')}</Button>
     </>
   );
 }
 
 /** The details of a work: its facts, and for a direct one the achieved quantity with its update log; the buttons «Update the quantity», «Edit» and «Close». */
-export function WorkViewDialog({ projectId, work, onQuantity, onEdit, onClose }: { projectId: string; work: TargetWorkDto; onQuantity: () => void; onEdit: () => void; onClose: () => void }) {
+export function WorkViewDialog({ projectId, work, onQuantity, onEdit, onDelete, onClose }: { projectId: string; work: TargetWorkDto; onQuantity: () => void; onEdit: () => void; onDelete: () => void; onClose: () => void }) {
   const { t, i18n } = useTranslation('projects');
   const direct = work.contribution === 'direct';
   const updates = useWorkUpdates(projectId, direct ? work.id : null);
@@ -40,7 +41,7 @@ export function WorkViewDialog({ projectId, work, onQuantity, onEdit, onClose }:
         [t('targets.work.notes'), work.notes || null],
       ]}
       onClose={onClose}
-      footer={<WorkButtons projectId={projectId} direct={direct} onQuantity={onQuantity} onEdit={onEdit} onClose={onClose} />}
+      footer={<WorkButtons projectId={projectId} direct={direct} onQuantity={onQuantity} onEdit={onEdit} onDelete={onDelete} onClose={onClose} />}
     >
       {direct && (
         <div className="mt-4 flex flex-col gap-3">
