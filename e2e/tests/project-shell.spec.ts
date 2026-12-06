@@ -25,8 +25,8 @@ test.describe('Inside a project: the page, the tabs, the team, the stages, the s
     await page.goto(`/projects/${id}`);
     await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
     const tabs = page.getByRole('navigation', { name: 'أقسام المشروع' });
-    for (const label of ['نظرة عامة', 'الخطة', 'الطلبات', 'الملفات', 'أصحاب المصلحة', 'الإعدادات']) await expect(tabs.getByRole('link', { name: label })).toBeVisible();
-    for (const label of ['السجلات', 'المستهدفات']) await expect(tabs.getByRole('link', { name: label, exact: true })).toHaveCount(0);
+    for (const label of ['نظرة عامة', 'الخطة', 'الطلبات', 'المستهدفات', 'الملفات', 'أصحاب المصلحة', 'الإعدادات']) await expect(tabs.getByRole('link', { name: label })).toBeVisible();
+    for (const label of ['السجلات']) await expect(tabs.getByRole('link', { name: label, exact: true })).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'إنشاء رابط الجهة المالكة' })).toBeEnabled();
     await expect(page.getByRole('region', { name: 'مراحل المشروع' })).toBeVisible();
     await new Screen(page).expectNoSeriousA11yIssues();
