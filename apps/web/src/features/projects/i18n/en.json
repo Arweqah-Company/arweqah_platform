@@ -100,7 +100,6 @@
     "tabsLabel": "Project sections",
     "notFound": "The project does not exist or is outside your scope.",
     "linkCreate": "Create the owner link",
-    "linkSoon": "Coming soon: built with the owner portal",
     "progressLine": "Progress {{progress}}% · planned {{planned}}%",
     "open": "Open the project",
     "tab": {
@@ -117,7 +116,8 @@
       "records": "Records",
       "targets": "Targets"
     },
-    "noSection": "Your role in this project gives no section."
+    "noSection": "Your role in this project gives no section.",
+    "linkOpen": "Owner party link"
   },
   "settings": {
     "title": "Settings",
@@ -184,7 +184,11 @@
       "payment_draft_revised": "A change to the invoice draft of payment “{{payment}}” was asked for",
       "plan_progress_updated": "Progress of “{{name}}” updated from {{from}}% to {{to}}%",
       "change_emailed": "Change request «{{title}}» was emailed to {{count}} address(es) of the client",
-      "change_email_failed": "Change request «{{title}}» could not be emailed to some of {{count}} address(es)"
+      "change_email_failed": "Change request «{{title}}» could not be emailed to some of {{count}} address(es)",
+      "owner_link_created": "The owner party link was created",
+      "owner_link_disabled": "The owner party link was disabled",
+      "owner_settings_changed": "The owner party link behaviour was changed",
+      "owner_shares_changed": "Sharing with the owner party was changed ({{count}} sections)"
     }
   },
   "noSettingsAccess": "Your role in this project gives no settings tab.",
@@ -394,7 +398,72 @@
   },
   "owner": {
     "title": "Owner party",
-    "soon": "The owner link and its settings are built with the owner portal. Until then the stakeholders' data is managed from the «Stakeholders» tab."
+    "copied": "Link copied",
+    "copyFailed": "Could not copy, copy the link by hand",
+    "link": {
+      "title": "Owner party link",
+      "none": "The project manager creates one secret link for this project, then gives stakeholders access to it from their tab (each person has their own e-mail and password). Nobody sees more than what you choose below.",
+      "statusOf": {
+        "none": "Not created",
+        "active": "Active",
+        "disabled": "Disabled",
+        "expired": "Expired"
+      },
+      "disabledNote": "The previous link was disabled and opens for nobody. A new link reopens it for those who have access; regenerating their passwords is advised.",
+      "expiredNote": "The link has run out and opens for nobody. Create a new link.",
+      "address": "Link address",
+      "copy": "Copy the link",
+      "expires": "Expires on {{date}}",
+      "access": "{{count}} stakeholders have access",
+      "create": "Create the owner link",
+      "disable": "Disable the link for everyone",
+      "createdDone": "Link created",
+      "disabledDone": "Link disabled"
+    },
+    "behaviour": {
+      "title": "Link behaviour",
+      "allowRequests": "Let the owner party create requests for the team (they reach the team at once)",
+      "notifyEmail": "E-mail the owner party on each update to what you shared",
+      "expiresOn": "The link expires on",
+      "expiresHint": "The last day the link works (Riyadh time).",
+      "save": "Save",
+      "saved": "Link behaviour saved"
+    },
+    "shares": {
+      "title": "What the owner party sees",
+      "count": "{{n}} of {{m}} items",
+      "closedByDefault": "Closed by default: nothing shows to the owner party until it is switched on, and anything added later stays hidden until then.",
+      "all": "Share all",
+      "none": "Clear all",
+      "save": "Save",
+      "saved": "Sharing saved",
+      "perItem": "One by one",
+      "soon": "Coming soon",
+      "section": {
+        "requests": "Requests",
+        "plan": "Plan",
+        "product_log": "Logs: product deliverables",
+        "risks": "Logs: risks",
+        "targets": "Targets",
+        "files": "Files",
+        "payments": "Payments",
+        "costs": "Costs and spending",
+        "reports": "Reports",
+        "chats": "Chats"
+      },
+      "hint": {
+        "requests": "Shared one by one from the requests tab",
+        "plan": "First-level deliverables and their progress",
+        "product_log": "The product deliverables log",
+        "risks": "The shared risks",
+        "targets": "Project targets",
+        "files": "The shared project files",
+        "payments": "The payment schedule, the contract and change requests",
+        "costs": "Sensitive: cost figures",
+        "reports": "The owner party copy of status reports",
+        "chats": "The shared conversation threads"
+      }
+    }
   },
   "plan": {
     "empty": "This project has no plan yet.",

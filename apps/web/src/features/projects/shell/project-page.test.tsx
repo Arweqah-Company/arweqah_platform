@@ -32,12 +32,12 @@ function open(path: string, opts: { platform?: string[]; team?: string[]; projec
 describe('The project page (FR-265, FR-267)', () => {
   const tabsOf = () => within(screen.getByRole('navigation', { name: 'أقسام المشروع' })).getAllByRole('link').map((l) => l.textContent);
 
-  it('shows the hero, the breadcrumb and, to someone with no role in the project, the tabs their platform keys allow (no settings, nothing unbuilt)', async () => {
+  it('shows the hero, the breadcrumb and, to someone with no role in the project, the tabs their platform keys allow (no settings, nothing unbuilt, no owner-link button)', async () => {
     open('/projects/p1/overview');
     expect(await screen.findByRole('heading', { level: 1, name: 'مشروع التمكين' })).toBeInTheDocument();
     expect(screen.getByRole('navigation', { name: 'مسار التنقل' }).textContent).toContain('مشروع التمكين');
     await waitFor(() => expect(tabsOf()).toEqual(['نظرة عامة', 'الخطة', 'الملفات', 'أصحاب المصلحة']));
-    expect(screen.getByRole('button', { name: /إنشاء رابط الجهة المالكة/ })).toBeDisabled();
+    expect(screen.queryByRole('button', { name: /إنشاء رابط الجهة المالكة/ })).not.toBeInTheDocument();
   });
 
   it('hides a tab whose platform key the person lacks, and a section hidden for the project', async () => {

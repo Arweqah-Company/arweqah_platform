@@ -27,7 +27,7 @@ test.describe('Inside a project: the page, the tabs, the team, the stages, the s
     const tabs = page.getByRole('navigation', { name: 'أقسام المشروع' });
     for (const label of ['نظرة عامة', 'الخطة', 'الطلبات', 'الملفات', 'أصحاب المصلحة', 'الإعدادات']) await expect(tabs.getByRole('link', { name: label })).toBeVisible();
     for (const label of ['السجلات', 'المستهدفات']) await expect(tabs.getByRole('link', { name: label, exact: true })).toHaveCount(0);
-    await expect(page.getByRole('button', { name: 'إنشاء رابط الجهة المالكة' })).toBeDisabled();
+    await expect(page.getByRole('button', { name: 'إنشاء رابط الجهة المالكة' })).toBeEnabled();
     await expect(page.getByRole('region', { name: 'مراحل المشروع' })).toBeVisible();
     await new Screen(page).expectNoSeriousA11yIssues();
   });
