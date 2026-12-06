@@ -34,7 +34,7 @@ test('owner portal screenshots', async ({ page, browser }) => {
     await portal.getByRole('button', { name: 'دخول' }).click();
     await expect(portal.getByTestId('portal-summary')).toBeVisible();
     await portal.screenshot({ path: join(OUT, `2-home.${name}.png`), fullPage: true });
-    await portal.getByRole('tabpanel').getByText('أرسلوا العنوان الوطني').first().click();
+    await portal.locator('#portal-panel').getByText('أرسلوا العنوان الوطني').first().click();
     await expect(portal.getByRole('dialog')).toBeVisible();
     await portal.screenshot({ path: join(OUT, `3-request-dialog.${name}.png`) });
     await portal.keyboard.press('Escape');

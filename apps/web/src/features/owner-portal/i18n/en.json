@@ -144,5 +144,16 @@
   "preview": {
     "note": "This is what the owner party sees, with what you shared. You can open every window, but nothing is saved or sent.",
     "simulated": "Preview: nothing was saved."
+  },
+  "conversation": {
+    "title": "Conversation",
+    "empty": "No messages yet.",
+    "write": "Write a message to the team",
+    "send": "Send",
+    "reply": "Reply",
+    "replyingTo": "Replying to {{name}}",
+    "cancelReply": "Cancel",
+    "deleted": "Deleted message",
+    "recorded": "The message is recorded under your name and time, and the team sees it."
   }
 }

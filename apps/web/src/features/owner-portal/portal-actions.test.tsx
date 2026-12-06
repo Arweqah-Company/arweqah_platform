@@ -74,8 +74,23 @@ describe('The owner party portal: actions (FR-272)', () => {
 
   it('has no new-request button while requests are not allowed', async () => {
     show(get('summary', SUMMARY), get('requests', []));
-    expect(await screen.findByRole('tab', { name: 'الطلبات' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'الطلبات' })).toBeInTheDocument();
+    expect(screen.queryByRole('tab', { name: 'الطلبات' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'طلب جديد' })).not.toBeInTheDocument();
+  });
+
+  it('reads the conversation of a request and writes in it and answers a message, recorded under the person', async () => {
+    const MSG = { id: '44444444-4444-4444-8444-444444444444', parentId: null, authorNameAr: 'سلطان', authorNameEn: 'Sultan', side: 'team', body: 'أرسلوا الهوية', deleted: false, createdAt: '2026-12-06T09:00:00.000Z', mine: false };
+    const wrote = posts(`requests/${ID}/messages`, 201);
+    show(get('summary', SUMMARY), get('requests', [ROW]), get(`requests/${ID}`, DETAIL), get(`requests/${ID}/messages`, [MSG]), wrote.handler);
+    fireEvent.click(await screen.findByText('اعتماد الهوية'));
+    expect(await screen.findByText('أرسلوا الهوية')).toBeInTheDocument();
+    const send = screen.getByRole('button', { name: 'إرسال' });
+    expect(send).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: 'رد' }));
+    fireEvent.change(screen.getByLabelText('اكتبوا رسالة للفريق'), { target: { value: 'تم الإرسال' } });
+    fireEvent.click(send);
+    await waitFor(() => expect(wrote.bodies).toEqual([{ body: 'تم الإرسال', parentId: MSG.id }]));
   });
 
   it('accepts a change request after a confirmation, and comments only with a reason', async () => {

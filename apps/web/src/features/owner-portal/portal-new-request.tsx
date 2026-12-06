@@ -36,7 +36,7 @@ export function NewRequestButton({ token }: { token: string }) {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <Button className="mb-3" onClick={() => setOpen(true)}><Plus className="size-4" aria-hidden />{t('act.newRequest')}</Button>
+      <Button onClick={() => setOpen(true)}><Plus className="size-4" aria-hidden />{t('act.newRequest')}</Button>
       {open && <Dialog open onOpenChange={(o) => !o && setOpen(false)} title={t('act.newRequest')} wide><NewRequestForm token={token} onClose={() => setOpen(false)} /></Dialog>}
     </>
   );

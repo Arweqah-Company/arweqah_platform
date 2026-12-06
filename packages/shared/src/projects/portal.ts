@@ -96,7 +96,7 @@ export interface PortalFilesDto {
 }
 
 /** What the owner party does, as it is recorded (who, when, from where) in the project's log and in the portal's own action table. */
-export const PORTAL_ACTIONS = ['request_created', 'request_step', 'request_rejected', 'change_accepted', 'change_rejected', 'change_commented'] as const;
+export const PORTAL_ACTIONS = ['request_created', 'request_step', 'request_rejected', 'change_accepted', 'change_rejected', 'change_commented', 'request_message'] as const;
 export type PortalAction = (typeof PORTAL_ACTIONS)[number];
 
 /** The reason for a rejection or a comment: required, so the team knows what to answer. */
@@ -111,6 +111,27 @@ export const portalCreateRequestSchema = z.strictObject({
   dueAt: z.iso.datetime({ offset: true }).nullish().transform((v) => v ?? null),
 });
 export type PortalCreateRequestInput = z.infer<typeof portalCreateRequestSchema>;
+
+/** A message of a request's conversation, as the owner party reads it: the author (the team's person or the owner party's own), no files, no likes. */
+export interface PortalMessageDto {
+  id: string;
+  parentId: string | null;
+  authorNameAr: string;
+  authorNameEn: string;
+  side: 'team' | 'owner';
+  body: string;
+  deleted: boolean;
+  createdAt: string;
+  /** Written by the person looking. */
+  mine: boolean;
+}
+
+/** What the owner party writes in a request's conversation: a text (at most 2000 characters), optionally an answer to another message. */
+export const portalMessageSchema = z.strictObject({
+  body: z.string().trim().min(1).max(2000),
+  parentId: z.uuid().nullish().transform((v) => v ?? null),
+});
+export type PortalMessageInput = z.infer<typeof portalMessageSchema>;
 
 /** The message the portal puts on the bus after an action of the owner party, for the team's notice. */
 export const PROJECT_PORTAL_ACTION_TOPIC = 'projects.portal_action';

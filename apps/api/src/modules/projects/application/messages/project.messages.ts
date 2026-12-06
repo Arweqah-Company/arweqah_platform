@@ -108,6 +108,7 @@ export const PROJECT_LOG = {
   portalChangeAccepted: 'portal_change_accepted',
   portalChangeRejected: 'portal_change_rejected',
   portalChangeCommented: 'portal_change_commented',
+  portalRequestMessage: 'portal_request_message',
   stakeholderUnlocked: 'stakeholder_unlocked',
   changeEmailFailed: 'change_email_failed',
 } as const;

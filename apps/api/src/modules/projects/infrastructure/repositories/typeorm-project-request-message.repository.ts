@@ -8,7 +8,7 @@ import { ProjectRequestMessage, ProjectRequestMessageFile, ProjectRequestMessage
 import type { MessageFileView, MessageView, MessageWrite } from '../../domain/types/project-request-message.types';
 
 const toView = (m: ProjectRequestMessage, files: MessageFileView[], likedBy: string[]): MessageView => ({
-  id: m.id, requestId: m.requestId, parentId: m.parentId, authorUserId: m.authorUserId, side: m.side === 'owner' ? 'owner' : 'team', body: m.body, edited: m.edited, deleted: m.deleted, createdAt: m.createdAt, files, likedBy,
+  id: m.id, requestId: m.requestId, parentId: m.parentId, authorUserId: m.authorUserId, authorStakeholderId: m.authorStakeholderId, authorName: m.authorName, side: m.side === 'owner' ? 'owner' : 'team', body: m.body, edited: m.edited, deleted: m.deleted, createdAt: m.createdAt, files, likedBy,
 });
 
 @Injectable()

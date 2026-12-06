@@ -1,6 +1,6 @@
 import { Controller, Get, Param, Res } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
-import type { PortalFilesDto, PortalMeDto, PortalPaymentsDto, PortalPlanDto, PortalRequestDto, PortalRequestRowDto, PortalSummaryDto } from '@arweqah-platform/shared';
+import type { PortalFilesDto, PortalMeDto, PortalMessageDto, PortalPaymentsDto, PortalPlanDto, PortalRequestDto, PortalRequestRowDto, PortalSummaryDto } from '@arweqah-platform/shared';
 import type { Response } from 'express';
 import { CurrentUser } from '../../../../common/presentation/current-user.decorator';
 import type { SessionUser } from '../../../../common/presentation/request-context';
@@ -62,6 +62,11 @@ export class PortalPreviewController {
   @Get('requests/:requestId')
   request(@Param() { id, requestId }: PreviewRequestParams, @CurrentUser() user: SessionUser): Promise<PortalRequestDto> {
     return this.preview.request(id, requestId, user.id);
+  }
+
+  @Get('requests/:requestId/messages')
+  requestMessages(@Param() { id, requestId }: PreviewRequestParams, @CurrentUser() user: SessionUser): Promise<PortalMessageDto[]> {
+    return this.preview.requestMessages(id, requestId, user.id);
   }
 
   @Get('requests/:requestId/files/:entryId/content')

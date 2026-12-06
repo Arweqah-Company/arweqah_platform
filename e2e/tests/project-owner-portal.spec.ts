@@ -88,11 +88,14 @@ test.describe('The owner party portal: sign-in, session and sign-out (FR-272)', 
     await portal.getByRole('button', { name: 'دخول' }).click();
     await expect(portal.getByTestId('portal-summary').getByText('بانتظاركم')).toBeVisible();
     await expect(portal.getByRole('tab', { name: 'الخطة' })).toHaveCount(0);
-    await portal.getByRole('tabpanel').getByText('أرسلوا العنوان الوطني').first().click();
+    await portal.locator('#portal-panel').getByText('أرسلوا العنوان الوطني').first().click();
     await expect(portal.getByText(/سيُسجَّل إجراؤكم باسم مندوب الإجراءات/).first()).toBeVisible();
     const axe = (await import('@axe-core/playwright')).default;
     const results = await new axe({ page: portal }).analyze();
     expect(results.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical')).toEqual([]);
+    await portal.getByLabel('اكتبوا رسالة للفريق').fill('وصلنا الطلب وسنرد غدًا');
+    await portal.getByRole('button', { name: 'إرسال', exact: true }).click();
+    await expect(portal.getByText('وصلنا الطلب وسنرد غدًا')).toBeVisible();
     await portal.getByRole('button', { name: 'تم، تابعوا' }).click();
     await expect(portal.getByRole('dialog')).toHaveCount(0);
     await visitor.close();
@@ -100,10 +103,12 @@ test.describe('The owner party portal: sign-in, session and sign-out (FR-272)', 
     const mine = (await (await page.request.get(`/api/projects/${id}/requests`)).json()) as { id: string; actions: { action: string; side: string }[] }[];
     const after = mine.find((r) => r.id === request.id)!;
     expect(after.actions.map((a) => [a.action, a.side])).toEqual([['created', 'team'], ['responded', 'owner']]);
+    const chat = (await (await page.request.get(`/api/projects/${id}/requests/${request.id}/messages`)).json()) as { side: string; body: string; author: { nameAr: string } | null }[];
+    expect(chat.map((m) => [m.side, m.body, m.author?.nameAr])).toEqual([['owner', 'وصلنا الطلب وسنرد غدًا', 'مندوب الإجراءات']]);
 
     await page.goto(`/projects/${id}/owner-preview`);
     await expect(page.getByText(/لا يُحفظ ولا يُرسل شيء/)).toBeVisible();
-    await page.getByRole('tabpanel').getByText('أرسلوا العنوان الوطني').first().click();
+    await page.locator('#portal-panel').getByText('أرسلوا العنوان الوطني').first().click();
     await page.getByRole('button', { name: 'تم، تابعوا' }).click();
     await expect(page.getByText('معاينة: لم يُحفظ شيء.')).toBeVisible();
     const unchanged = (await (await page.request.get(`/api/projects/${id}/requests`)).json()) as { id: string; actions: unknown[] }[];

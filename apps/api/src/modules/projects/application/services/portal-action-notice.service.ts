@@ -19,6 +19,7 @@ const TEXT: Record<PortalAction, { ar: string; en: string }> = {
   request_rejected: { ar: 'طلبت الجهة المالكة تعديلًا على طلب', en: 'The owner party asked for changes on a request' },
   change_accepted: { ar: 'قبلت الجهة المالكة طلب تغيير', en: 'The owner party accepted a change request' },
   change_rejected: { ar: 'رفضت الجهة المالكة طلب تغيير', en: 'The owner party rejected a change request' },
+  request_message: { ar: 'رسالة جديدة من الجهة المالكة في محادثة طلب', en: 'A new message from the owner party in a request conversation' },
   change_commented: { ar: 'علّقت الجهة المالكة على طلب تغيير', en: 'The owner party commented on a change request' },
 };
 

@@ -14,6 +14,13 @@ Short records of choices that are not obvious from the code. Newest first.
 | 705 | **The change-request e-mail carries the owner link** (`{{رابط_الجهة}}`, added to the default message only while the link works), so the client can open the request and answer it. | Closes the loop with release 4. | |
 | 706 | **Deferred, said plainly:** messages and attachments written by the owner party inside a request, the update e-mail to the owner party (the switch only stores the choice), «new» marks per person (`project_portal_reads`), choosing the person to preview as, and the tabs of risks, targets, product log, reports and chats. | They need their own design (an author who is not a user, a mail on each team action); the six stages above deliver the loop the owner asked for. | Next owner-portal stage. |
 
+## 2026-12-06 — Phase 2, release 6: owner portal, stage j-7 conversation in requests (FR-272)
+
+| # | Decision | Why | Open |
+|---|---|---|---|
+| 707 | **The owner party writes in a shared request's conversation** (text, up to 2000 characters, answer to a message), through `portal/:token/requests/:id/messages`; `project_request_messages` gets `author_stakeholder_id` (no FK: the person may be removed) and `author_name` (the name when written); the team sees it with the «Owner party» badge. Recorded as `request_message` in the portal actions, the log and the team's notice, in one transaction. Files in messages stay deferred (706). | Owner: the client writes in the requests' conversations. | Files from the owner party. |
+| 708 | **«New request» stays behind the manager's switch (default off)**; the requests heading now sits inside its card (`SectionCard`) and the single-tab tab strip is not drawn. | Nothing is shared by default (700); changing the default would show the Requests tab on every new link. | |
+
 ## 2026-12-06 — Phase 2, release 6: owner portal, stage j-2 sign-in, session and lock (FR-272)
 
 | # | Decision | Why | Revisit when |

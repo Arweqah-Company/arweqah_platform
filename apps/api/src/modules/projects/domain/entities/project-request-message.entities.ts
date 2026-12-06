@@ -16,6 +16,13 @@ export class ProjectRequestMessage {
   @Column({ name: 'author_user_id', type: 'uuid', nullable: true })
   authorUserId: string | null;
 
+  /** For a message of the owner party: the person of the owner party who wrote it, and their name as it was then. */
+  @Column({ name: 'author_stakeholder_id', type: 'uuid', nullable: true })
+  authorStakeholderId: string | null;
+
+  @Column({ name: 'author_name', type: 'varchar', length: 200, nullable: true })
+  authorName: string | null;
+
   /** `team` or `owner`. */
   @Column({ type: 'varchar', length: 8, default: 'team' })
   side: string;

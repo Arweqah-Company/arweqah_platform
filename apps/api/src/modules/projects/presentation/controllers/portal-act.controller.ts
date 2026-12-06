@@ -3,7 +3,7 @@ import { ApiTags } from '@nestjs/swagger';
 import type { Request } from 'express';
 import { PortalActionsService, type PortalActor } from '../../application/services/portal-actions.service';
 import { PortalUser, type PortalCaller } from '../../application/policies/portal.guard';
-import { PortalChangeParams, PortalCreateRequestBody, PortalReasonBody, PortalRequestParams } from '../dtos/portal.dtos';
+import { PortalChangeParams, PortalCreateRequestBody, PortalMessageBody, PortalReasonBody, PortalRequestParams } from '../dtos/portal.dtos';
 import { PortalPost } from './portal-route';
 
 const actorOf = (who: PortalCaller, req: Request): PortalActor => ({ projectId: who.projectId, stakeholderId: who.stakeholderId, name: who.person.name, email: who.person.email, ip: req.ip ?? null, userAgent: req.headers['user-agent']?.slice(0, 300) ?? null });
@@ -19,6 +19,11 @@ export class PortalActController {
   @PortalPost('requests')
   async createRequest(@Body() body: PortalCreateRequestBody, @PortalUser() who: PortalCaller, @Req() req: Request): Promise<{ id: string }> {
     return { id: await this.actions.createRequest(actorOf(who, req), body) };
+  }
+
+  @PortalPost('requests/:id/messages')
+  async message(@Param() { id }: PortalRequestParams, @Body() body: PortalMessageBody, @PortalUser() who: PortalCaller, @Req() req: Request): Promise<{ id: string }> {
+    return { id: await this.actions.writeMessage(actorOf(who, req), id, body) };
   }
 
   @PortalPost('requests/:id/step')

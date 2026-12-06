@@ -1,4 +1,4 @@
-import type { ApiErrorBody, PortalFilesDto, PortalLoginInput, PortalMeDto, PortalPaymentsDto, PortalPlanDto, PortalRequestDto, PortalRequestRowDto, PortalSummaryDto } from '@arweqah-platform/shared';
+import type { ApiErrorBody, PortalFilesDto, PortalLoginInput, PortalMeDto, PortalMessageDto, PortalPaymentsDto, PortalPlanDto, PortalRequestDto, PortalRequestRowDto, PortalSummaryDto } from '@arweqah-platform/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import i18n from 'i18next';
 import { toast } from 'sonner';
@@ -62,6 +62,7 @@ export const usePortalPlan = (token: string) => usePortalRead<PortalPlanDto>(tok
 export const usePortalPayments = (token: string) => usePortalRead<PortalPaymentsDto>(token, 'payments');
 export const usePortalFiles = (token: string) => usePortalRead<PortalFilesDto>(token, 'files');
 export const usePortalRequests = (token: string) => usePortalRead<PortalRequestRowDto[]>(token, 'requests');
+export const usePortalMessages = (token: string, id: string) => usePortalRead<PortalMessageDto[]>(token, `requests/${id}/messages`);
 export const usePortalRequest = (token: string, id: string) => usePortalRead<PortalRequestDto>(token, `requests/${id}`);
 
 /** The address a file of the portal downloads from (the cookie goes with it). */

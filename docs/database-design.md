@@ -1960,6 +1960,8 @@ erDiagram
     uuid request_id FK
     uuid parent_id FK "self, the message it answers"
     uuid author_user_id FK
+    uuid author_stakeholder_id "owner-party writer (no FK: the person may be removed)"
+    varchar author_name "owner-party writer's name when written"
     varchar side "team | owner"
     text body
     boolean edited
@@ -2237,7 +2239,7 @@ erDiagram
 | `project_payment_draft_revisions` | The requests to change an issued invoice draft (FR-271): the reason, who asked and when; kept for good (a step taken back never deletes them). |
 | `project_payment_deliverables` | The plan deliverables (level-1 items) a payment is tied to: one row per pair, deleted with the payment or with the plan item. |
 | `project_requests` | A request of a project (FR-267): approval or information, from the team (or, later, the owner party); its `seq` is the number shown as «ط-001» and never repeats, the `step` is an index in the flow of its `origin` and `type` (who holds it comes from the flow), and the due moment, the priority, the share flag, the owner party's rejection flag and the person in charge are kept on it; soft-deleted; three `*_at` marks record which due-date notices were sent (cleared when the due date changes). Its `project_request_actions` are the action log (what, by whom, on which side, when) and its `project_request_files` the attachments (core `files`). |
-| `project_request_messages` | The conversation inside a request (FR-268): a message with its author and side, optionally a reply to another message (`parent_id`); a deleted message keeps its row with no text so its replies stay. Its `project_request_message_files` are the files on it (core `files`) and `project_request_message_likes` one row per person who liked it. |
+| `project_request_messages` | The conversation inside a request (FR-268): a message with its author and side, optionally a reply to another message (`parent_id`); a message of the owner party has `side = 'owner'`, its writer's `author_stakeholder_id` and `author_name` and no `author_user_id` (FR-272); a deleted message keeps its row with no text so its replies stay. Its `project_request_message_files` are the files on it (core `files`) and `project_request_message_likes` one row per person who liked it. |
 | `project_file_entries` | A file or an https link added under a document type of one project (FR-265): the document type's `doc_code`, the `kind`, the stored file (the core `files` table) or the link, the name, who added it; soft-deleted so it can be restored. |
 | `project_roles` | The team roles granted per project to members (FR-262): `name` (unique among the live rows, compared without case or edge spaces) and `is_system` (the eight roles seeded once: they can be renamed but never deleted). A role held by a project member cannot be deleted (checked through a port until the project team exists). |
 | `project_role_keys` | The team keys of a role (FR-262): one row per (`role_id`, `permission_key`). The keys come from the catalog of team keys of a project (`projects.<section>.<action>`, in `packages/shared`); the seeder gives each seeded role its defaults once, and `project_roles.set_keys` replaces the set. Deleted with its role. |

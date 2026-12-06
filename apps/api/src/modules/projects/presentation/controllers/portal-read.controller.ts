@@ -1,11 +1,12 @@
 import { Controller, Param, Res } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
-import type { PortalFilesDto, PortalPaymentsDto, PortalPlanDto, PortalRequestDto, PortalRequestRowDto, PortalSummaryDto } from '@arweqah-platform/shared';
+import type { PortalFilesDto, PortalMessageDto, PortalPaymentsDto, PortalPlanDto, PortalRequestDto, PortalRequestRowDto, PortalSummaryDto } from '@arweqah-platform/shared';
 import type { Response } from 'express';
 import { FilesService } from '../../../../core/files/application/files.service';
 import { sendOpenedFile } from '../../../../core/files/presentation/send-file';
 import { PortalUser, type PortalCaller } from '../../application/policies/portal.guard';
 import { PortalReadService } from '../../application/services/portal-read.service';
+import { PortalMessagesService } from '../../application/services/portal-messages.service';
 import { PortalRequestsReadService } from '../../application/services/portal-requests-read.service';
 import { PortalEntryParams, PortalRequestFileParams, PortalRequestParams } from '../dtos/portal.dtos';
 import { PortalGet } from './portal-route';
@@ -19,6 +20,7 @@ export class PortalReadController {
   constructor(
     private readonly read: PortalReadService,
     private readonly requests: PortalRequestsReadService,
+    private readonly messages: PortalMessagesService,
     private readonly files: FilesService,
   ) {}
 
@@ -56,6 +58,11 @@ export class PortalReadController {
   @PortalGet('requests/:id')
   request(@Param() { id }: PortalRequestParams, @PortalUser() who: PortalCaller): Promise<PortalRequestDto> {
     return this.requests.one(who.projectId, id);
+  }
+
+  @PortalGet('requests/:id/messages')
+  requestMessages(@Param() { id }: PortalRequestParams, @PortalUser() who: PortalCaller): Promise<PortalMessageDto[]> {
+    return this.messages.list(who.projectId, id, who.stakeholderId);
   }
 
   @PortalGet('requests/:id/files/:entryId/content')

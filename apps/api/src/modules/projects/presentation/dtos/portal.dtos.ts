@@ -1,5 +1,5 @@
 import { createZodDto } from 'nestjs-zod';
-import { portalCreateRequestSchema, portalLoginSchema, portalReasonSchema } from '@arweqah-platform/shared';
+import { portalCreateRequestSchema, portalLoginSchema, portalMessageSchema, portalReasonSchema } from '@arweqah-platform/shared';
 import { z } from 'zod';
 
 export class PortalLoginBody extends createZodDto(portalLoginSchema) {}
@@ -8,6 +8,7 @@ export class PortalRequestParams extends createZodDto(z.strictObject({ token: z.
 export class PortalRequestFileParams extends createZodDto(z.strictObject({ token: z.string().min(20).max(100), id: z.uuid(), entryId: z.uuid() })) {}
 export class PortalEntryParams extends createZodDto(z.strictObject({ token: z.string().min(20).max(100), entryId: z.uuid() })) {}
 export class PortalReasonBody extends createZodDto(portalReasonSchema) {}
+export class PortalMessageBody extends createZodDto(portalMessageSchema) {}
 export class PortalCreateRequestBody extends createZodDto(portalCreateRequestSchema) {}
 export class PortalChangeParams extends createZodDto(z.strictObject({ token: z.string().min(20).max(100), id: z.uuid() })) {}
 export class PreviewRequestParams extends createZodDto(z.strictObject({ id: z.uuid(), requestId: z.uuid() })) {}

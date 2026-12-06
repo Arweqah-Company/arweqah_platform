@@ -26,8 +26,8 @@ export function PortalHome({ token }: { token: string }) {
       <PortalSummary summary={summary.data} />
       {value && Panel ? (
         <div>
-          <Tabs tabs={tabs} value={value} label={t('tabs.label')} onChange={setChosen} panelId="portal-panel" />
-          <div role="tabpanel" id="portal-panel" aria-labelledby={tabId(value)}><Panel token={token} /></div>
+          {tabs.length > 1 && <Tabs tabs={tabs} value={value} label={t('tabs.label')} onChange={setChosen} panelId="portal-panel" />}
+          {tabs.length > 1 ? <div role="tabpanel" id="portal-panel" aria-labelledby={tabId(value)}><Panel token={token} /></div> : <div id="portal-panel"><Panel token={token} /></div>}
         </div>
       ) : <p className="text-sm text-muted">{t('empty')}</p>}
     </>
