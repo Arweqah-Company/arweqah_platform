@@ -1,5 +1,5 @@
 import { fireEvent, screen, within } from '@testing-library/react';
-import { http, HttpResponse } from 'msw';
+import { http, HttpResponse, type JsonBodyType } from 'msw';
 import { describe, expect, it } from 'vitest';
 import { server } from '../../../test/msw';
 import { renderRoute } from '../../../test/render';
@@ -9,7 +9,7 @@ const TOKEN = 'b'.repeat(43);
 const ME = { person: { name: 'مندوب العميل', email: 'c@client.example' }, project: { name: 'مشروع التمكين', client: null }, preview: false };
 const ROW = { id: '11111111-1111-4111-8111-111111111111', seq: 1, type: 'approval', title: 'اعتماد التصميم', dueAt: '2026-12-09T09:00:00.000Z', holder: 'owner', cancelled: false };
 const SUMMARY = { project: { name: 'مشروع التمكين', client: null, startDate: '2026-12-01', endDate: '2027-03-01' }, progress: 40, tabs: ['requests', 'plan', 'payments', 'files'], allowRequests: false, waiting: [ROW], updates: [{ kind: 'request', title: 'اعتماد التصميم', action: 'created', at: '2026-12-06T08:00:00.000Z' }], upcoming: [{ kind: 'payment', name: 'الدفعة الأولى', date: '2026-12-20' }] };
-const get = (path: string, body: unknown, status = 200) => http.get(`*/api/portal/${TOKEN}/${path}`, () => HttpResponse.json(body, { status }));
+const get = (path: string, body: JsonBodyType, status = 200) => http.get(`*/api/portal/${TOKEN}/${path}`, () => HttpResponse.json(body, { status }));
 
 function show(...handlers: Parameters<typeof server.use>) {
   server.use(get('me', ME), ...handlers);

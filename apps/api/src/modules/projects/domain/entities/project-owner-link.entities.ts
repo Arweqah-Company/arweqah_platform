@@ -1,4 +1,4 @@
-import { Column, Entity, Index, JoinColumn, ManyToOne, PrimaryColumn } from 'typeorm';
+import { Column, Entity, Index, JoinColumn, ManyToOne, PrimaryColumn, PrimaryGeneratedColumn } from 'typeorm';
 import { BaseEntity } from '../../../../common/domain/base.entity';
 
 /** The secret link of a project's owner party (one per project; a new link replaces the old one). Only the hash is searched; the cipher lets the team copy the link again. */
@@ -101,5 +101,54 @@ export class ProjectPortalSession {
 
   @ManyToOne('ProjectStakeholder', { onDelete: 'CASCADE' })
   @JoinColumn({ name: 'stakeholder_id', foreignKeyConstraintName: 'FK_project_portal_sessions_stakeholder' })
+  stakeholder?: unknown;
+}
+
+/** What an owner-party person did, with who they are at that moment (the name and e-mail as a snapshot), when and from where. Rows are only added; an action is final. The payload holds the reason or the new values, never a file or a password. */
+@Entity('project_portal_actions')
+@Index('IDX_project_portal_actions_project', ['projectId', 'createdAt'])
+export class ProjectPortalAction {
+  @PrimaryGeneratedColumn('uuid')
+  id: string;
+
+  @Column({ name: 'project_id', type: 'uuid' })
+  projectId: string;
+
+  @Column({ name: 'stakeholder_id', type: 'uuid' })
+  stakeholderId: string;
+
+  @Column({ type: 'varchar', length: 200 })
+  name: string;
+
+  @Column({ type: 'varchar', length: 254 })
+  email: string;
+
+  @Column({ type: 'varchar', length: 40 })
+  action: string;
+
+  @Column({ name: 'target_kind', type: 'varchar', length: 20 })
+  targetKind: string;
+
+  @Column({ name: 'target_id', type: 'uuid', nullable: true })
+  targetId: string | null;
+
+  @Column({ type: 'jsonb', default: () => "'{}'" })
+  payload: Record<string, string>;
+
+  @Column({ type: 'varchar', length: 64, nullable: true })
+  ip: string | null;
+
+  @Column({ name: 'user_agent', type: 'varchar', length: 300, nullable: true })
+  userAgent: string | null;
+
+  @Column({ name: 'created_at', type: 'timestamptz', default: () => 'now()' })
+  createdAt: Date;
+
+  @ManyToOne('Project', { onDelete: 'CASCADE' })
+  @JoinColumn({ name: 'project_id', foreignKeyConstraintName: 'FK_project_portal_actions_project' })
+  project?: unknown;
+
+  @ManyToOne('ProjectStakeholder', { onDelete: 'CASCADE' })
+  @JoinColumn({ name: 'stakeholder_id', foreignKeyConstraintName: 'FK_project_portal_actions_stakeholder' })
   stakeholder?: unknown;
 }

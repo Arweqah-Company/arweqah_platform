@@ -100,6 +100,12 @@ export const PROJECT_LOG = {
   ownerSettingsChanged: 'owner_settings_changed',
   ownerSharesChanged: 'owner_shares_changed',
   ownerLogin: 'owner_login',
+  portalRequestCreated: 'portal_request_created',
+  portalRequestStep: 'portal_request_step',
+  portalRequestRejected: 'portal_request_rejected',
+  portalChangeAccepted: 'portal_change_accepted',
+  portalChangeRejected: 'portal_change_rejected',
+  portalChangeCommented: 'portal_change_commented',
   stakeholderUnlocked: 'stakeholder_unlocked',
   changeEmailFailed: 'change_email_failed',
 } as const;

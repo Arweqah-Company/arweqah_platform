@@ -1,5 +1,6 @@
+import type { TransactionContext } from '../../../../common/domain/transaction-context';
 import type { OwnerLinkView } from '../types/project-owner-link.types';
-import type { PortalPerson, PortalSessionView, PortalSessionWrite } from '../types/project-portal.types';
+import type { PortalActionView, PortalActionWrite, PortalPerson, PortalSessionView, PortalSessionWrite } from '../types/project-portal.types';
 
 /** What the owner link's sign-in and sessions read and write. */
 export abstract class ProjectPortalRepository {
@@ -17,4 +18,8 @@ export abstract class ProjectPortalRepository {
   abstract session(id: string): Promise<PortalSessionView | null>;
   abstract touchSession(id: string, now: Date): Promise<void>;
   abstract endSession(id: string): Promise<void>;
+  /** Records what an owner-party person did (rows are only added). */
+  abstract addAction(data: PortalActionWrite, tx: TransactionContext): Promise<void>;
+  /** The actions of a project, newest first. */
+  abstract actions(projectId: string): Promise<PortalActionView[]>;
 }

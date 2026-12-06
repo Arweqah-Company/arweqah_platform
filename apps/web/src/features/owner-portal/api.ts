@@ -56,3 +56,12 @@ export const usePortalRequest = (token: string, id: string) => usePortalRead<Por
 
 /** The address a file of the portal downloads from (the cookie goes with it). */
 export const portalFileUrl = (token: string, path: string): string => `${BASE}/portal/${encodeURIComponent(token)}/${path}`;
+
+/** What a person of the owner party does (answer a step, accept, reject with a reason…); every read of the portal is fetched again afterwards. */
+export function usePortalAct(token: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ path, body }: { path: string; body?: unknown }) => portalCall<{ id?: string } | undefined>(token, `/${path}`, 'POST', body ?? {}),
+    onSuccess: () => client.invalidateQueries({ queryKey: ['portal', token] }),
+  });
+}

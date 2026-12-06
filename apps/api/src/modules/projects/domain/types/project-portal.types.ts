@@ -26,3 +26,22 @@ export interface PortalSessionWrite {
   ip: string | null;
   userAgent: string | null;
 }
+
+/** An action of an owner-party person, as it is stored: who (a snapshot of their name and e-mail), what, on which record, with what, from where. */
+export interface PortalActionWrite {
+  projectId: string;
+  stakeholderId: string;
+  name: string;
+  email: string;
+  action: string;
+  targetKind: 'request' | 'change';
+  targetId: string | null;
+  payload: Record<string, string>;
+  ip: string | null;
+  userAgent: string | null;
+}
+
+export interface PortalActionView extends PortalActionWrite {
+  id: string;
+  createdAt: Date;
+}

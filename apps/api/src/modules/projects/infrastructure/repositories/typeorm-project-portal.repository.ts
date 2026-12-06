@@ -1,11 +1,13 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
+import type { TransactionContext } from '../../../../common/domain/transaction-context';
+import { managerOf } from '../../../../common/infrastructure/typeorm-transaction-runner';
 import { ProjectPortalRepository } from '../../domain/contracts/project-portal.repository';
-import { ProjectOwnerLink, ProjectPortalSession } from '../../domain/entities/project-owner-link.entities';
+import { ProjectOwnerLink, ProjectPortalAction, ProjectPortalSession } from '../../domain/entities/project-owner-link.entities';
 import { ProjectStakeholder, ProjectStakeholderAccess } from '../../domain/entities/project-stakeholder.entities';
 import type { OwnerLinkView } from '../../domain/types/project-owner-link.types';
-import type { PortalPerson, PortalSessionView, PortalSessionWrite } from '../../domain/types/project-portal.types';
+import type { PortalActionView, PortalActionWrite, PortalPerson, PortalSessionView, PortalSessionWrite } from '../../domain/types/project-portal.types';
 
 const toLink = (l: ProjectOwnerLink): OwnerLinkView => ({ projectId: l.projectId, status: l.status === 'disabled' ? 'disabled' : 'active', expiresAt: l.expiresAt, allowRequests: l.allowRequests, notifyEmail: l.notifyEmail, createdBy: l.createdBy, issuedAt: l.issuedAt, tokenCipher: l.tokenCipher });
 
@@ -18,6 +20,7 @@ export class TypeOrmProjectPortalRepository extends ProjectPortalRepository {
     @InjectRepository(ProjectStakeholder) private readonly people: Repository<ProjectStakeholder>,
     @InjectRepository(ProjectStakeholderAccess) private readonly access: Repository<ProjectStakeholderAccess>,
     @InjectRepository(ProjectPortalSession) private readonly sessions: Repository<ProjectPortalSession>,
+    @InjectRepository(ProjectPortalAction) private readonly done: Repository<ProjectPortalAction>,
   ) {
     super();
   }
@@ -72,5 +75,14 @@ export class TypeOrmProjectPortalRepository extends ProjectPortalRepository {
 
   async endSession(id: string): Promise<void> {
     await this.sessions.delete({ id });
+  }
+
+  async addAction(data: PortalActionWrite, tx: TransactionContext): Promise<void> {
+    await managerOf(tx, this.done.manager).insert(ProjectPortalAction, data);
+  }
+
+  async actions(projectId: string): Promise<PortalActionView[]> {
+    const rows = await this.done.find({ where: { projectId }, order: { createdAt: 'DESC' } });
+    return rows.map((r) => ({ id: r.id, projectId: r.projectId, stakeholderId: r.stakeholderId, name: r.name, email: r.email, action: r.action, targetKind: r.targetKind as PortalActionWrite['targetKind'], targetId: r.targetId, payload: r.payload, ip: r.ip, userAgent: r.userAgent, createdAt: r.createdAt }));
   }
 }

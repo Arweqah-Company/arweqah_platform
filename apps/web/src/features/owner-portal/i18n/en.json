@@ -65,7 +65,8 @@
       "rejected": "Changes requested",
       "cancelled": "Cancelled",
       "attached": "File attached"
-    }
+    },
+    "titleField": "Request title"
   },
   "plan": {
     "title": "Project plan",
@@ -121,5 +122,23 @@
       "file": "File",
       "link": "Link"
     }
+  },
+  "act": {
+    "recorded": "Your action will be recorded under the name {{name}} with its time, and cannot be undone.",
+    "changed": "This item changed before your action. Refresh the page and try again.",
+    "notAllowed": "The project manager has not allowed requests from this link.",
+    "approve": "Approve",
+    "done": "Done, please continue",
+    "askChanges": "Ask for changes",
+    "sendChanges": "Send the request for changes",
+    "reasonChanges": "What should change",
+    "newRequest": "New request",
+    "send": "Send",
+    "accept": "Accept",
+    "rejectChange": "Reject",
+    "comment": "Comment",
+    "acceptTitle": "Accept change request “{{title}}”?",
+    "reasonReject": "Reason for rejecting",
+    "reasonComment": "Your comment"
   }
 }

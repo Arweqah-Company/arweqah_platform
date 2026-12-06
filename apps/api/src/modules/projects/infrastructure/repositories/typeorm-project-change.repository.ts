@@ -50,6 +50,11 @@ export class TypeOrmProjectChangeRepository extends ProjectChangeRepository {
     if (deliverableIds) await this.setLinks(id, deliverableIds, tx);
   }
 
+  async updateIfStatus(id: string, status: ChangeStatus, patch: ChangePatch, tx: TransactionContext): Promise<boolean> {
+    const done = await managerOf(tx, this.repo.manager).update(ProjectChangeRequest, { id, status }, toColumns(patch));
+    return (done.affected ?? 0) > 0;
+  }
+
   async remove(id: string, tx: TransactionContext): Promise<void> {
     await managerOf(tx, this.repo.manager).delete(ProjectChangeRequest, { id });
   }

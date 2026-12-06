@@ -190,7 +190,13 @@
       "owner_settings_changed": "عُدّل سلوك رابط الجهة المالكة",
       "owner_shares_changed": "عُدّلت المشاركة مع الجهة المالكة ({{count}} قسم)",
       "owner_login": "دخل «{{name}}» (الجهة) إلى رابط الجهة المالكة",
-      "stakeholder_unlocked": "فُتح قفل دخول «{{name}}» إلى رابط الجهة المالكة"
+      "stakeholder_unlocked": "فُتح قفل دخول «{{name}}» إلى رابط الجهة المالكة",
+      "portal_request_created": "«{{name}}» (الجهة المالكة) أنشأ الطلب «{{title}}»",
+      "portal_request_step": "«{{name}}» (الجهة المالكة) ردّ على الطلب «{{title}}»",
+      "portal_request_rejected": "«{{name}}» (الجهة المالكة) طلب تعديلًا على الطلب «{{title}}»: {{reason}}",
+      "portal_change_accepted": "«{{name}}» (الجهة المالكة) قبل طلب التغيير «{{title}}»",
+      "portal_change_rejected": "«{{name}}» (الجهة المالكة) رفض طلب التغيير «{{title}}»: {{reason}}",
+      "portal_change_commented": "«{{name}}» (الجهة المالكة) علّق على طلب التغيير «{{title}}»: {{reason}}"
     }
   },
   "noSettingsAccess": "دورك في هذا المشروع لا يتيح أي تبويب من الإعدادات.",

@@ -8,6 +8,8 @@ export abstract class ProjectRequestRepository {
   /** Adds a request with the next number of the project (numbers never repeat, even after a delete); returns its id. */
   abstract insert(projectId: string, data: RequestWrite, tx: TransactionContext): Promise<string>;
   abstract update(id: string, patch: RequestPatch, tx: TransactionContext): Promise<void>;
+  /** Changes the request only if it is still at `step` and not cancelled (two answers at once: the second finds it moved); false when it was not. */
+  abstract updateIfAtStep(id: string, step: number, patch: RequestPatch, tx: TransactionContext): Promise<boolean>;
   abstract addAction(requestId: string, action: RequestActionWrite, tx: TransactionContext): Promise<void>;
   abstract addFile(requestId: string, file: { fileId: string; name: string; addedBy: string }, tx: TransactionContext): Promise<void>;
   /** The stored file id of a request's file (null when the request has no such file). */

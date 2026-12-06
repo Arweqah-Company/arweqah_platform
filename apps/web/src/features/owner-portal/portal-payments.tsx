@@ -5,6 +5,7 @@ import { formatDate } from '@/shared/lib/format-date';
 import { formatNumber } from '@/shared/lib/format-number';
 import { Alert, Badge, DataTable, EmptyState, StatTile, type Column } from '@/shared/ui';
 import { usePortalPayments } from './api';
+import { useChangeActions } from './portal-change-actions';
 
 const PAY_TONE = { paid: 'success', late: 'danger', pending: 'info' } as const;
 const CHANGE_TONE = { sent: 'warning', approved: 'success', rejected: 'danger' } as const;
@@ -22,8 +23,9 @@ function PaymentsTable({ page }: { page: PortalPaymentsDto }) {
   return <DataTable caption={t('payments.title')} columns={columns} rows={page.payments} rowKey={(p) => p.id} empty={<EmptyState icon={WalletCards} title={t('payments.empty')} />} />;
 }
 
-function ChangesTable({ changes }: { changes: PortalChangeDto[] }) {
+function ChangesTable({ token, changes }: { token: string; changes: PortalChangeDto[] }) {
   const { t } = useTranslation('owner-portal');
+  const { actions, dialogs } = useChangeActions(token);
   const columns: Column<PortalChangeDto>[] = [
     { header: t('payments.changeNo'), cell: (c) => <bdi dir="ltr">{c.seq}</bdi> },
     { header: t('payments.changeTitle'), cell: (c) => c.title },
@@ -32,7 +34,12 @@ function ChangesTable({ changes }: { changes: PortalChangeDto[] }) {
     { header: t('payments.durationImpact'), cell: (c) => <bdi dir="ltr">{c.durationImpact}</bdi> },
     { header: t('payments.status'), cell: (c) => <Badge tone={CHANGE_TONE[c.status]}>{t(`payments.changeStatuses.${c.status}`)}</Badge> },
   ];
-  return <DataTable caption={t('payments.changes')} columns={columns} rows={changes} rowKey={(c) => c.id} empty={<p className="p-4 text-sm text-muted">{t('payments.noChanges')}</p>} />;
+  return (
+    <>
+      <DataTable caption={t('payments.changes')} columns={columns} rows={changes} rowKey={(c) => c.id} actions={actions} empty={<p className="p-4 text-sm text-muted">{t('payments.noChanges')}</p>} />
+      {dialogs}
+    </>
+  );
 }
 
 /** The contract value, the payment schedule and the change requests the team sent. */
@@ -49,7 +56,7 @@ export function PortalPayments({ token }: { token: string }) {
         <StatTile label={t('payments.currentValue')} value={page.currentValue === null ? undefined : formatNumber(page.currentValue)} />
       </div>
       <PaymentsTable page={page} />
-      <ChangesTable changes={page.changes} />
+      <ChangesTable token={token} changes={page.changes} />
     </div>
   );
 }

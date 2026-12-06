@@ -94,3 +94,23 @@ export interface PortalPaymentsDto {
 export interface PortalFilesDto {
   entries: { id: string; docCode: string; kind: 'file' | 'link'; name: string; size: number | null; contentType: string | null; url: string | null; addedAt: string }[];
 }
+
+/** What the owner party does, as it is recorded (who, when, from where) in the project's log and in the portal's own action table. */
+export const PORTAL_ACTIONS = ['request_created', 'request_step', 'request_rejected', 'change_accepted', 'change_rejected', 'change_commented'] as const;
+export type PortalAction = (typeof PORTAL_ACTIONS)[number];
+
+/** The reason for a rejection or a comment: required, so the team knows what to answer. */
+export const portalReasonSchema = z.strictObject({ reason: z.string().trim().min(3).max(1000) });
+export type PortalReasonInput = z.infer<typeof portalReasonSchema>;
+
+/** A request the owner party starts (only while the manager allows it): the kind, a title, what they need and when. It is shared with the team at once. */
+export const portalCreateRequestSchema = z.strictObject({
+  type: z.enum(['approval', 'info']),
+  title: z.string().trim().min(3).max(200),
+  description: z.string().trim().max(4000).nullish().transform((v) => v ?? ''),
+  dueAt: z.iso.datetime({ offset: true }).nullish().transform((v) => v ?? null),
+});
+export type PortalCreateRequestInput = z.infer<typeof portalCreateRequestSchema>;
+
+/** The message the portal puts on the bus after an action of the owner party, for the team's notice. */
+export const PROJECT_PORTAL_ACTION_TOPIC = 'projects.portal_action';

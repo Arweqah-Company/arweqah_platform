@@ -190,7 +190,13 @@
       "owner_settings_changed": "The owner party link behaviour was changed",
       "owner_shares_changed": "Sharing with the owner party was changed ({{count}} sections)",
       "owner_login": "«{{name}}» (owner party) signed in to the owner link",
-      "stakeholder_unlocked": "The sign-in lock of «{{name}}» was opened"
+      "stakeholder_unlocked": "The sign-in lock of «{{name}}» was opened",
+      "portal_request_created": "«{{name}}» (owner party) created the request «{{title}}»",
+      "portal_request_step": "«{{name}}» (owner party) answered the request «{{title}}»",
+      "portal_request_rejected": "«{{name}}» (owner party) asked for changes on the request «{{title}}»: {{reason}}",
+      "portal_change_accepted": "«{{name}}» (owner party) accepted the change request «{{title}}»",
+      "portal_change_rejected": "«{{name}}» (owner party) rejected the change request «{{title}}»: {{reason}}",
+      "portal_change_commented": "«{{name}}» (owner party) commented on the change request «{{title}}»: {{reason}}"
     }
   },
   "noSettingsAccess": "Your role in this project gives no settings tab.",
