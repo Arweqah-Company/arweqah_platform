@@ -1,6 +1,6 @@
 import { CorePermission, type CorePermissionKey } from '@arweqah-platform/shared';
 
-/** The twelve sections of a project in the artifact's order. `built` is false for a section a later release builds, and for the two the owner postponed (records, targets): an unbuilt section is not listed in the tab bar. */
+/** The twelve sections of a project in the artifact's order. `built` is false for a section a later release builds, and for records (built in the next stage): an unbuilt section is not listed in the tab bar. */
 export interface ProjectTab {
   id: string;
   labelKey: string;
@@ -17,6 +17,7 @@ export const PROJECT_TABS: ProjectTab[] = [
   { id: 'overview', roleKey: 'projects.overview.view', labelKey: 'shell.tab.overview', built: true, permission: CorePermission.ProjectsOverviewView, fixed: true },
   { id: 'plan', roleKey: 'projects.plan.view', labelKey: 'shell.tab.plan', built: true, permission: CorePermission.ProjectsPlanView },
   { id: 'requests', roleKey: 'projects.requests.view', labelKey: 'shell.tab.requests', built: true, permission: CorePermission.ProjectsRequestsView },
+  { id: 'targets', roleKey: 'projects.targets.view', labelKey: 'shell.tab.targets', built: true, permission: CorePermission.ProjectsTargetsView },
   { id: 'files', roleKey: 'projects.files.view', labelKey: 'shell.tab.files', built: true, permission: CorePermission.ProjectsFilesView },
   { id: 'payments', roleKey: 'projects.payments.view', labelKey: 'shell.tab.payments', built: true, permission: CorePermission.ProjectsPaymentsView },
   { id: 'costs', roleKey: 'projects.costs.view', labelKey: 'shell.tab.costs', built: true, permission: CorePermission.ProjectsCostsView },

@@ -4,9 +4,9 @@ A project opens from the «View» icon or by clicking its row in the projects li
 
 ### Who sees it
 
-- **The platform key of each section (read only):** «Overview» `projects.overview.view`, «Requests» `projects.requests.view`, «Files» `projects.files.view`, «Stakeholders» `projects.stakeholders.view`. A person given a section's key sees it and changes nothing in it. «Settings» has no view key in the permissions page.
+- **The platform key of each section (read only):** «Overview» `projects.overview.view`, «Requests» `projects.requests.view`, «Files» `projects.files.view`, «Targets» `projects.targets.view`, «Stakeholders» `projects.stakeholders.view`. A person given a section's key sees it and changes nothing in it. «Settings» has no view key in the permissions page.
 - **What goes beyond reading is decided by your role in the project's own team** (the «Roles and permissions» page): someone who is not on the team sees the sections they may see and cannot add or edit. A project's manager is added to its team automatically with the first role.
-- The bar lists only a section that is built, that you may see and that is not hidden for this project. The payments, costs, reports and conversations come in later releases; records and targets are not built yet.
+- The bar lists only a section that is built, that you may see and that is not hidden for this project. The payments, costs, reports and conversations come in later releases; records are not built yet.
 
 ### Overview
 
@@ -155,6 +155,30 @@ Every morning (06:00, Riyadh time) an open request tells, in the app, the person
 **By deliverable:** the third view of the budget: a compact list of deliverables (search, lines, budget, spent, a spending bar and an «Over» mark) and the chosen deliverable in full (four cards, the budget by group, its lines with their stages, edit, delete and «+ Lines»); a deliverable's name in the table opens it.
 
 **Spending items:** cards (lines, budget, spent with its percentage, the biggest) and a table gathered from the catalog by a level switch (by stamp, group or item) with each node's share of the budget, a spending bar and its stages. **By month:** planned, due and spent per month of the expected dates.
+
+### Targets
+
+**Who sees it:** anyone whose role in the project holds the «Targets» key (`projects.targets.view`). The «Targets» card in «Overview» shows to the same people.
+
+**The idea:** a target is a value to reach for one indicator (for example «24 approved deliverables» or «12 workshops»). It has **one source of progress**, chosen when it is added and never changed after: **the target's works** (achieved = the sum of the achieved quantity of the direct works under it) or **manual entry** (achieved = the value of the latest measurement by date). Progress = achieved ÷ target × 100, rounded and held between 0 and 100, and there is no baseline. The achieved value is worked out, never typed.
+
+| Action | Key |
+|---|---|
+| «Add a target» | `create` |
+| Edit the target or its works (add, edit and delete a work) | `edit` |
+| Delete the target with its works and measurements | `delete` |
+| Update the quantity of a direct work, record and delete a measurement | `update_achieved` |
+| Export the list | `export` |
+
+**The list:** search in the name, indicator or unit, filters for the type (main / supporting), the owner and whether the value is reached, and a table or cards view; main targets first. Columns: the target and its indicator, type, owner, progress («X of Y unit» with a bar and percent), number of works. A click on a row opens the target page.
+
+**The target page:** the progress with its bar, the target's facts (unit, period, owner, note), the «Works of the target» card (work, owner, due date, a late one in red with the word «overdue», status, contribution) and, for a manually measured target, the «Measurements» card (date, value, who recorded it, the latest marked «Latest»).
+
+**Works:** their status is not started / in progress / stalled / done. A **direct** work has a planned quantity (a whole number above zero) and an achieved quantity that is added to the target; an **indirect** one only supports the target. A manually measured target has indirect works only. A work that has an achieved quantity stays direct. The owner of a target or a work comes from the project team.
+
+**Updating the quantity:** a window with the «New achieved quantity» (a whole number, different from the current one) and a note; the target shows the effect as soon as it is saved and the change joins the «Update log» (date, who, from, to, note); a work that was «not started» and now has a quantity above zero becomes «in progress». Every change is written in the project log.
+
+**The target value:** whoever holds `edit` changes it in the edit window and the current progress does not change with it; the edit is recorded with the value before and after (the mandatory reason comes with «Reason for changing agreed values»).
 
 ### Payments and contract
 

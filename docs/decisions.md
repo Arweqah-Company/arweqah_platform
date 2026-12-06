@@ -2,6 +2,15 @@
 
 Short records of choices that are not obvious from the code. Newest first.
 
+## 2026-12-06 — Project targets built (FR-274, plan §22.1)
+
+| # | Decision | Why | Revisit when |
+|---|---|---|---|
+| 718 | **Targets are built before records, as four tables** (`project_targets`, `project_target_works`, `project_target_work_updates`, `project_target_measurements`): the achieved value and the percent are computed (`domain/rules/target-figures.ts`), never stored; the source (`works` or `manual`) is chosen when the target is added and cannot change; there is no baseline column. The routes sit under `projects/:id/targets` and are decided by the caller's team role (`projects.targets.*`), like costs; the platform key `projects.targets.view` is given to every team member by `ProjectTeamGrantsProvider` so the tab opens. | The owner ordered records and targets from plan §5.4 / §5.5; targets stand alone and settle the fewest open points. | Records need to link to targets (the owner said nothing in records feeds targets, so not expected). |
+| 719 | **Open points settled by default, to be corrected by the owner:** no «Beneficiaries» button or screen (`view_beneficiaries` stays as a key with no screen); no «manage indicators» screen (indicator and unit are free text with the project's earlier values offered as suggestions); «Delete a target» is built (key `delete`, with a confirmation; it deletes the works, their logs and the measurements). | The plan text left them open; building a delete is harmless and the owner's keys already exist. | The owner answers points 1 and 3 of plan §5.5 differently. |
+| 720 | **Editing the target value is recorded in the project log with the value before and after, without the mandatory reason** until FR-275 (plan §5.13) is built; then the edit asks for its reason like every agreed value. | FR-275 is a separate stage that first reads the FR-271 code. | FR-275 starts. |
+| 721 | **Target page and list follow the owner's artifact more closely (comparison 2026-12-06):** the page is one card (name, kind, edit and delete, the facts in one line with the period never wrapped, the progress at the other side) under a back link; the works table has no actions column (a click opens the work, whose window holds update quantity, edit and delete); the progress bar is wider with its percent before it. | The owner chose these three differences from the screenshot comparison; the other differences (toolbar, delete button, hero) stay by platform rules and decision 719. | The owner asks to match the artifact further. |
+
 ## 2026-12-06 — Owner portal stage j-9: plan view, invitation table, file names (FR-272)
 
 | # | Decision | Why | Revisit when |
