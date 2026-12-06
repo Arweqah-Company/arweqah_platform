@@ -36,6 +36,10 @@ export default async function globalSetup(): Promise<void> {
   const headers = { cookie: cookieHeader, origin: WEB, 'content-type': 'application/json' };
   const on = await fetch(`${API}/admin-mode/activate`, { method: 'POST', headers, body: JSON.stringify({ code: await freshCode(adminTotpUri) }) });
   if (!on.ok) throw new Error(`admin mode was not switched on: ${on.status} ${await on.text()}`);
+  // One address sends every request of the run: the default of 600 a minute is crossed by a fast shard and the next call is answered 429 (seen as «admin mode was not switched on: 429»).
+  const current = (await (await fetch(`${API}/security-settings`, { headers })).json()) as Record<string, number>;
+  const raised = await fetch(`${API}/security-settings`, { method: 'PUT', headers, body: JSON.stringify({ trustedDeviceDays: current.trustedDeviceDays, requestsPerMinute: 100_000, impersonationEnabled: current.impersonationEnabled, impersonationIdleMinutes: current.impersonationIdleMinutes }) });
+  if (!raised.ok) throw new Error(`the request limit was not raised: ${raised.status} ${await raised.text()}`);
   for (const tour of ['general', 'admin']) await fetch(`${API}/me/tour/${tour}/skip`, { method: 'POST', headers });
   await fetch(`${API}/admin-mode/deactivate`, { method: 'POST', headers });
   mkdirSync(AUTH_DIRECTORY, { recursive: true });
