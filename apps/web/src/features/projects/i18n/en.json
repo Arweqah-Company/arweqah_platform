@@ -93,6 +93,10 @@
     "project-owner": {
       "title": "Owner party portal",
       "body": "From the project's settings («Owner party») you create a secret link, choose section by section what the owner party sees, and send the invitation e-mail; the header button «What the owner party sees» previews it. The owner party signs in with an e-mail and password, reads what you shared and answers requests and change requests; every action is recorded with their name. What you can do depends on your role in the project team."
+    },
+    "project-targets": {
+      "title": "Project targets",
+      "body": "In the “Targets” tab you set a value to reach for each indicator and add works under it that raise an achieved quantity, or record manual measurements; progress is worked out for you. What you can do follows your role in the project team."
     }
   },
   "codeShort": "Code",
@@ -1537,5 +1541,144 @@
         "failed": "Failed"
       }
     }
+  },
+  "targets": {
+    "description": "The targets of the project: a value to reach for each indicator; the achieved value comes from the target's works or from a manual measurement.",
+    "count": "{{n}} targets",
+    "add": "Add a target",
+    "searchLabel": "Search targets",
+    "searchPlaceholder": "Target, indicator or unit",
+    "empty": "No targets yet.",
+    "emptySearch": "No targets match this search.",
+    "name": "Target",
+    "kindColumn": "Type",
+    "kind": {
+      "main": "Main",
+      "support": "Supporting"
+    },
+    "owner": "Owner",
+    "noOwner": "No owner",
+    "pickOwner": "Choose the owner",
+    "achieved": "Progress",
+    "of": "of",
+    "progress": "Progress",
+    "percent": "Progress",
+    "works": "Works",
+    "worksCount": "{{count}} works",
+    "indicator": "Indicator",
+    "unit": "Unit",
+    "targetValue": "Target value",
+    "period": "Period",
+    "periodFrom": "From",
+    "periodTo": "To",
+    "periodInvalid": "The end is before the start",
+    "note": "Note",
+    "source": "Source of progress",
+    "sourceManual": "Manual entry",
+    "sourceOption": {
+      "works": "The target's works",
+      "manual": "Manual entry"
+    },
+    "sourceHint": {
+      "works": "Achieved is the sum of the achieved quantity of the direct works.",
+      "manual": "Achieved is the latest measurement by date, and its works are indirect."
+    },
+    "valueInvalid": "The target value is a whole number above zero",
+    "currentHint": "The current progress is {{n}} and does not change",
+    "newTitle": "Add a project target",
+    "editTitle": "Edit the target",
+    "added": "Target “{{name}}” added",
+    "saved": "Target saved. Progress {{achieved}} of {{target}}",
+    "deleted": "Target deleted",
+    "back": "Targets",
+    "loading": "Opening the target",
+    "reachedFilter": "Reached",
+    "reached": {
+      "yes": "Reached the target value",
+      "no": "Not reached yet"
+    },
+    "confirmDelete": {
+      "title": "Delete the target “{{name}}”?",
+      "body": "The target is deleted with its works, their update logs and its measurements. This cannot be undone.",
+      "action": "Delete the target"
+    },
+    "status": {
+      "not_started": "Not started",
+      "in_progress": "In progress",
+      "stalled": "Stalled",
+      "done": "Done"
+    },
+    "work": {
+      "title": "Works of the target",
+      "add": "Add a work",
+      "newTitle": "Add a work",
+      "editTitle": "Edit the work",
+      "name": "Work",
+      "kind": "Type",
+      "owner": "Owner",
+      "ownerRequired": "Choose the owner",
+      "dueOn": "Due",
+      "overdue": "overdue",
+      "status": "Status",
+      "contribution": "Contribution",
+      "contributionOption": {
+        "direct": "Direct (adds a quantity)",
+        "indirect": "Indirect"
+      },
+      "planned": "Planned quantity",
+      "plannedHint": "Target {{target}}, planned in the other works {{others}}",
+      "plannedInvalid": "Enter the planned quantity as a whole number above zero",
+      "manualHint": "This target is measured by hand, so its works are indirect",
+      "lockedHint": "The work has an achieved quantity, so it stays direct",
+      "notes": "Notes",
+      "adds": "Adds {{n}} of the plan",
+      "summary": "{{count}} works · planned in the works {{planned}} of {{target}}",
+      "countOnly": "{{count}} works",
+      "empty": "No works under this target yet.",
+      "added": "Work added",
+      "saved": "Work saved",
+      "deleted": "Work deleted",
+      "confirmDelete": "Delete the work “{{name}}”?",
+      "achievedOf": "Achieved {{n}} of the planned {{planned}}",
+      "log": "Update log",
+      "logEmpty": "No updates yet.",
+      "logWhen": "Date",
+      "logBy": "Updated by",
+      "logFrom": "From",
+      "logTo": "To",
+      "logNote": "Note",
+      "kindHint": {
+        "workshop": "Workshop",
+        "training": "Training",
+        "publication": "Publication",
+        "review": "Review",
+        "campaign": "Campaign"
+      }
+    },
+    "quantity": {
+      "title": "Update the quantity",
+      "now": "Achieved now {{n}} of the planned {{planned}}",
+      "newValue": "New achieved quantity",
+      "hint": "It shows in the target as soon as it is saved, and joins the update log.",
+      "note": "Note",
+      "invalid": "Enter the new achieved quantity as a whole number",
+      "unchanged": "The achieved quantity did not change",
+      "done": "Achieved moved from {{from}} to {{to}}"
+    },
+    "measure": {
+      "title": "Record a measurement",
+      "cardTitle": "Measurements",
+      "hint": "Progress is now {{n}} of {{target}}, and the latest measurement becomes the progress.",
+      "date": "Date of the measurement",
+      "value": "Value",
+      "note": "Note",
+      "by": "Recorded by",
+      "latest": "Latest",
+      "empty": "No measurements yet.",
+      "done": "Measurement recorded"
+    },
+    "cardTitle": "Targets",
+    "all": "All targets",
+    "cardEmpty": "No targets yet."
   }
 }

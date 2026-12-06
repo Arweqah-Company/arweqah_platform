@@ -1784,6 +1784,54 @@ erDiagram
   projects ||--o{ project_budget_lines : "budget"
   project_plan_items ||--o{ project_budget_lines : "deliverable"
   expense_categories ||--o{ project_budget_lines : "catalog item"
+  project_targets {
+    uuid id PK
+    uuid project_id FK
+    varchar name
+    varchar kind "main | support"
+    varchar indicator
+    varchar unit
+    int target_value
+    varchar source "works | manual"
+    uuid owner_user_id FK
+    date period_from
+    date period_to
+    text note
+    uuid created_by
+  }
+  project_target_works {
+    uuid id PK
+    uuid target_id FK
+    varchar name
+    varchar kind
+    uuid owner_user_id FK
+    date due_on
+    varchar status "not_started | in_progress | stalled | done"
+    varchar contribution "direct | indirect"
+    int planned
+    int achieved
+    text notes
+  }
+  project_target_work_updates {
+    uuid id PK
+    uuid work_id FK
+    uuid updated_by FK
+    int from_value
+    int to_value
+    varchar note
+  }
+  project_target_measurements {
+    uuid id PK
+    uuid target_id FK
+    date measured_on
+    int value
+    varchar note
+    uuid recorded_by FK
+  }
+  projects ||--o{ project_targets : "targets"
+  project_targets ||--o{ project_target_works : "works"
+  project_target_works ||--o{ project_target_work_updates : "quantity log"
+  project_targets ||--o{ project_target_measurements : "manual measurements"
   project_change_requests {
     uuid id PK
     uuid project_id FK
@@ -2231,6 +2279,10 @@ erDiagram
 | `project_plan_drafts` | The one saved working copy of a project's plan (FR-266): the rows as the screen sent them (`items`, jsonb), who saved it and when; publishing the plan deletes it. |
 | `project_document_required` | «Required» of a document type changed for one project only (FR-265); no row = the default of the document types page. |
 | `project_budget_lines` | A budget line of a project (FR-270): one catalog item (`expense_item_id`) on one deliverable of the plan (`deliverable_id`, unique together), with the planned amount (tax included), the expected date, the beneficiary and the stage (`planned`, `due`, `spent`, `unsettled`, `cancelled`); `spent` is the amount actually spent for the last two. It is also the spending item. A deliverable or catalog item with lines cannot be deleted (RESTRICT). |
+| `project_targets` | A target of a project (FR-274): name, `kind` (`main` or `support`), indicator and unit (free text), the whole `target_value` to reach, the `source` of its progress chosen when it is added (`works`: the sum of the achieved quantity of its direct works; `manual`: the latest measurement by date), an owner from the team, a period and a note. The achieved value and the percent are never stored. There is no baseline column. Deleting the project or the target deletes everything under it. |
+| `project_target_works` | A work under a target (FR-274): name, free-text kind, owner, due date, `status` (`not_started`, `in_progress`, `stalled`, `done`), `contribution` (`direct` adds its `achieved` quantity to the target, `indirect` only supports it), the `planned` and `achieved` quantities and notes. |
+| `project_target_work_updates` | The update log of a direct work (FR-274): who moved the achieved quantity, from what to what, a note and when. |
+| `project_target_measurements` | The dated readings of a manually measured target (FR-274): `measured_on`, `value`, a note and who recorded it; the latest by date is the target's achieved value. |
 | `project_change_requests` | A change request on the project's contract (FR-271): its number in the project (`seq`, unique with `project_id`, never reused), title, date, effect on the contract value before tax and on the days, assessment, description and status (`draft`, `sent`, `approved`, `rejected`); approved ones add to the contract's current value. |
 | `project_change_emails` | One «send to the client» of a change request (FR-271 b-4): the addresses it went to (the client's and the project's stakeholders), the subject and message (variables already filled), whether the PDF was attached, `sent` or `failed`, the failure reason and the addresses still failing (a retry sends only to them). |
 | `project_owner_links` | The secret link of a project's owner party (FR-272 j-1): one row per project, the token kept only as a sha256 hash (for the lookup) and encrypted (so the team can copy the link again), `active` or `disabled`, the day it expires, and its two switches (the client may create requests, e-mail the client on updates). A new link replaces the row's token. |

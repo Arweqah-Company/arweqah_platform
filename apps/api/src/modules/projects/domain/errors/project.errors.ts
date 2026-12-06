@@ -392,3 +392,38 @@ export class OwnerInvitationRecipientError extends BusinessRuleError {
     super('An invitation goes only to stakeholders of this project');
   }
 }
+
+export class ProjectTargetOwnerError extends BusinessRuleError {
+  override readonly code = 'PROJECT_TARGET_OWNER';
+  constructor() {
+    super('The owner must be a member of the project team');
+  }
+}
+
+export class ProjectTargetPlannedError extends BusinessRuleError {
+  override readonly code = 'PROJECT_TARGET_PLANNED';
+  constructor() {
+    super('A direct work needs a planned quantity above zero');
+  }
+}
+
+export class ProjectTargetContributionError extends BusinessRuleError {
+  override readonly code = 'PROJECT_TARGET_CONTRIBUTION';
+  constructor(reason: 'manual_target' | 'has_achieved') {
+    super(reason === 'manual_target' ? 'A manually measured target has indirect works only' : 'A work with an achieved quantity stays direct');
+  }
+}
+
+export class ProjectTargetSourceError extends BusinessRuleError {
+  override readonly code = 'PROJECT_TARGET_SOURCE';
+  constructor(what: 'quantity' | 'measurement') {
+    super(what === 'quantity' ? 'Only a direct work has a quantity to update' : 'Only a manually measured target takes measurements');
+  }
+}
+
+export class ProjectTargetUnchangedError extends BusinessRuleError {
+  override readonly code = 'PROJECT_TARGET_UNCHANGED';
+  constructor() {
+    super('The achieved quantity did not change');
+  }
+}
