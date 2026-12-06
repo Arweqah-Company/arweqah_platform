@@ -371,3 +371,17 @@ export class PortalRequestsNotAllowedError extends BusinessRuleError {
     super('The project manager has not allowed requests from the owner party');
   }
 }
+
+export class OwnerInvitationPasswordMissingError extends BusinessRuleError {
+  override readonly code = 'OWNER_INVITATION_PASSWORD_MISSING';
+  constructor() {
+    super('The message must hold the password variable, or the password must go in a separate message');
+  }
+}
+
+export class OwnerInvitationRecipientError extends BusinessRuleError {
+  override readonly code = 'OWNER_INVITATION_RECIPIENT';
+  constructor() {
+    super('An invitation goes only to stakeholders of this project');
+  }
+}

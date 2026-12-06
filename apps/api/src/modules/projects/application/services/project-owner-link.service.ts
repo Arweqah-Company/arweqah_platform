@@ -40,6 +40,11 @@ export class ProjectOwnerLinkService {
     return this.dto(projectId, await this.repo.find(projectId));
   }
 
+  /** The address of the project's link while it works, else null; the caller has already checked its own key. */
+  async activeUrl(projectId: string): Promise<string | null> {
+    return (await this.dto(projectId, await this.repo.find(projectId))).url;
+  }
+
   /** A new link (also after the old one was disabled or ran out): a new secret token, 90 days, the settings kept. */
   async create(projectId: string, actorId: string): Promise<OwnerLinkDto> {
     await this.access.guard(projectId, actorId, KEY.link);

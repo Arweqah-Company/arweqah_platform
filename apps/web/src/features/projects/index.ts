@@ -8,6 +8,7 @@ export const projectsFeature: FeatureModule = {
   id: 'projects',
   routes: [
     { path: '/projects', lazy: () => import('./projects-page').then((m) => ({ Component: m.ProjectsPage })) },
+    { path: '/projects/:id/owner-preview', lazy: () => import('./shell/owner/owner-preview-page').then((m) => ({ Component: m.OwnerPreviewPage })) },
     { path: '/projects/:id', lazy: () => import('./shell/project-page').then((m) => ({ Component: m.ProjectPage })) },
     { path: '/projects/:id/:tab', lazy: () => import('./shell/project-page').then((m) => ({ Component: m.ProjectPage })) },
   ],

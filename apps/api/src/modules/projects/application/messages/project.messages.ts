@@ -46,6 +46,7 @@ export const PROJECT_AUDIT = {
   ownerSettingsChanged: 'project.owner_settings_changed',
   ownerSharesChanged: 'project.owner_shares_changed',
   stakeholderUnlocked: 'project.stakeholder_unlocked',
+  ownerInvited: 'project.owner_invited',
 } as const;
 
 /** Codes of the project log lines (the settings → project log tab); the web translates each with its params. */
@@ -100,6 +101,7 @@ export const PROJECT_LOG = {
   ownerSettingsChanged: 'owner_settings_changed',
   ownerSharesChanged: 'owner_shares_changed',
   ownerLogin: 'owner_login',
+  ownerInvited: 'owner_invited',
   portalRequestCreated: 'portal_request_created',
   portalRequestStep: 'portal_request_step',
   portalRequestRejected: 'portal_request_rejected',

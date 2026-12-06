@@ -46,3 +46,45 @@ export interface OwnerShareDto {
 export interface OwnerSharesDto {
   sections: OwnerShareDto[];
 }
+
+/** The words a person can put in the invitation's subject and message; each is filled for every recipient. */
+export const OWNER_INVITATION_VARIABLES = ['{{الاسم}}', '{{اسم_المشروع}}', '{{الرابط}}', '{{البريد}}', '{{كلمة_السر}}'] as const;
+export const OWNER_INVITATION_PASSWORD_VARIABLE = '{{كلمة_السر}}';
+
+/** Sending the invitation: the stakeholders it goes to (each gets a new password), the subject and message, and whether the password goes in a separate message. */
+export const sendOwnerInvitationSchema = z.strictObject({
+  to: z.array(z.uuid()).min(1).max(50),
+  subject: z.string().trim().min(1).max(200),
+  body: z.string().trim().min(1).max(5000),
+  separatePassword: z.boolean(),
+});
+export type SendOwnerInvitationInput = z.infer<typeof sendOwnerInvitationSchema>;
+
+export interface OwnerInvitationRecipientDto {
+  id: string;
+  name: string;
+  email: string;
+  hasAccess: boolean;
+}
+
+export interface OwnerInvitationPreviewDto {
+  recipients: OwnerInvitationRecipientDto[];
+  subject: string;
+  body: string;
+  variables: string[];
+  renderedSubject: string;
+  renderedBody: string;
+}
+
+/** One invitation that was sent: the message as written (never a password) and what happened to each recipient. */
+export interface OwnerInvitationDto {
+  id: string;
+  subject: string;
+  body: string;
+  separatePassword: boolean;
+  status: 'sent' | 'partial' | 'failed';
+  recipients: { name: string; email: string; sent: boolean }[];
+  sentByNameAr: string | null;
+  sentByNameEn: string | null;
+  sentAt: string;
+}

@@ -5,7 +5,7 @@ import { errorMessage } from '@/shared/lib/error-message';
 import { useDeleteStakeholder, useGrantAccess, useRegeneratePassword, useRevokeAccess, useUnlockStakeholder } from '../../api';
 import type { StakeholderAction } from './stakeholder-actions';
 
-export type StakeholderOpen = { kind: 'form'; item: StakeholderDto | null } | { kind: 'view'; item: StakeholderDto } | { kind: 'confirm'; action: 'delete' | 'revoke' | 'regenerate'; item: StakeholderDto } | { kind: 'password'; result: StakeholderPasswordDto } | null;
+export type StakeholderOpen = { kind: 'form'; item: StakeholderDto | null } | { kind: 'view'; item: StakeholderDto } | { kind: 'confirm'; action: 'delete' | 'revoke' | 'regenerate'; item: StakeholderDto } | { kind: 'password'; result: StakeholderPasswordDto } | { kind: 'invite'; item: StakeholderDto } | null;
 
 /** What a click on a row's icon does: open a window, or run the call (granting and regenerating end with the one-time password window). */
 export function useStakeholderActions(projectId: string, setOpen: (open: StakeholderOpen) => void) {
@@ -33,6 +33,7 @@ export function useStakeholderActions(projectId: string, setOpen: (open: Stakeho
   const run = async (action: StakeholderAction, item: StakeholderDto) => {
     if (action === 'view') setOpen({ kind: 'view', item });
     else if (action === 'edit') setOpen({ kind: 'form', item });
+    else if (action === 'invite') setOpen({ kind: 'invite', item });
     else if (action === 'unlock') await attempt(() => unlock.mutateAsync(item.id), t('stake.unlocked'));
     else if (action === 'grant') await showPassword(() => grant.mutateAsync(item.id));
     else setOpen({ kind: 'confirm', action, item });

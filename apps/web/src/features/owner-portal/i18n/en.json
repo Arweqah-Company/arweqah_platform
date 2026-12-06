@@ -140,5 +140,9 @@
     "acceptTitle": "Accept change request “{{title}}”?",
     "reasonReject": "Reason for rejecting",
     "reasonComment": "Your comment"
+  },
+  "preview": {
+    "note": "This is what the owner party sees, with what you shared. You can open every window, but nothing is saved or sent.",
+    "simulated": "Preview: nothing was saved."
   }
 }

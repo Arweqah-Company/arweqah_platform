@@ -117,7 +117,8 @@
       "targets": "Targets"
     },
     "noSection": "Your role in this project gives no section.",
-    "linkOpen": "Owner party link"
+    "linkOpen": "Owner party link",
+    "ownerPreview": "What the owner party sees"
   },
   "settings": {
     "title": "Settings",
@@ -474,6 +475,45 @@
         "reports": "The owner party copy of status reports",
         "chats": "The shared conversation threads"
       }
+    },
+    "invite": {
+      "title": "Send the invitation to the owner party",
+      "cardTitle": "Invitation e-mail",
+      "cardHint": "Send the link with a new password to the people of the owner party; every send is logged here.",
+      "send": "Send an invitation",
+      "to": "To",
+      "toHint": "Each person gets a new password at the moment of sending; the old one stops working.",
+      "subject": "Subject",
+      "body": "Message",
+      "bodyHint": "Variables you can use: {{variables}}",
+      "separate": "Send the password in a separate message",
+      "passwordMissing": "The message has no password variable. Add it, or send the password in a separate message.",
+      "newPassword": "The password is never shown here or saved in the log; it goes only to the person.",
+      "preview": "Preview",
+      "sentOk": "The invitation was sent to {{count}} person(s).",
+      "sentSome": "{{failed}} address(es) did not receive it. Check the log.",
+      "loadFailed": "The window could not be opened.",
+      "hasAccess": "Has access",
+      "noAccess": "No access yet",
+      "sentAt": "Sent",
+      "by": "By",
+      "recipients": "To",
+      "password": "Password",
+      "apart": "In a separate message",
+      "together": "In the same message",
+      "status": "Result",
+      "statuses": {
+        "sent": "Sent",
+        "partial": "Partly sent",
+        "failed": "Failed"
+      },
+      "none": "No invitation was sent yet."
+    },
+    "preview": {
+      "title": "What the owner party sees",
+      "hint": "The portal as the owner party reads it, with the sharing you set.",
+      "back": "Back to the project",
+      "denied": "Your role in this project does not let you preview what the owner party sees."
     }
   },
   "plan": {

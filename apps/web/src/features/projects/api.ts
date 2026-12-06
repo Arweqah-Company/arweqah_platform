@@ -1,4 +1,4 @@
-import type { OwnerLinkDto, OwnerLinkSettingsInput, OwnerSharesDto, OwnerSharesInput, ChangeEmailDto, ChangeEmailPreviewDto, SendChangeEmailInput, CompleteStepInput, PaymentPathDto, PrintDocumentDto, ReviseDraftInput, SetStageInput, ProjectContractPageDto, ProjectPaymentsPageDto, SavePaymentsInput, CostLevel, CostLevelRowDto, CostMonthRowDto, ProjectCostsDto, ProjectRequestMessageDto, ProjectRequestDto, BaselineActionInput, PlanDraftDto, SavePlanInput, PlanDto, DeletedItemDto, InvoiceSettingsDto, ProjectSettingsInput, ProjectFilesDto, StakeholderDto, StakeholderInput, StakeholderPasswordDto, MoveStageResultDto, ProjectStagesDto, SkipItemInput, UpsertStageListInput, AddMemberInput, EditMemberInput, PortfolioPersonDto, ProjectAccessDto, ProjectActivityDto, ProjectDto, ProjectOptionsDto, ProjectTeamDto, UpsertProjectInput } from '@arweqah-platform/shared';
+import type { OwnerInvitationDto, OwnerInvitationPreviewDto, SendOwnerInvitationInput, OwnerLinkDto, OwnerLinkSettingsInput, OwnerSharesDto, OwnerSharesInput, ChangeEmailDto, ChangeEmailPreviewDto, SendChangeEmailInput, CompleteStepInput, PaymentPathDto, PrintDocumentDto, ReviseDraftInput, SetStageInput, ProjectContractPageDto, ProjectPaymentsPageDto, SavePaymentsInput, CostLevel, CostLevelRowDto, CostMonthRowDto, ProjectCostsDto, ProjectRequestMessageDto, ProjectRequestDto, BaselineActionInput, PlanDraftDto, SavePlanInput, PlanDto, DeletedItemDto, InvoiceSettingsDto, ProjectSettingsInput, ProjectFilesDto, StakeholderDto, StakeholderInput, StakeholderPasswordDto, MoveStageResultDto, ProjectStagesDto, SkipItemInput, UpsertStageListInput, AddMemberInput, EditMemberInput, PortfolioPersonDto, ProjectAccessDto, ProjectActivityDto, ProjectDto, ProjectOptionsDto, ProjectTeamDto, UpsertProjectInput } from '@arweqah-platform/shared';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '@/core/api/api-client';
 
@@ -319,5 +319,17 @@ export function useMessageCall(projectId: string, requestId: string) {
       return method === 'delete' ? apiClient.delete(url) : method === 'put' ? apiClient.put<unknown>(url, body) : apiClient.post<unknown>(url, body);
     },
     onSuccess: () => client.invalidateQueries({ queryKey: ['projects', 'request-messages', projectId, requestId] }),
+  });
+}
+
+/** The invitation e-mail to the owner party: the window's start (people, default message), what was sent before, and sending (each person gets a new password; the stakeholders, the log and the access counts are read again). */
+export const useOwnerInvitationPreview = (projectId: string) => useQuery({ queryKey: ['projects', 'owner-invitation-preview', projectId], queryFn: () => apiClient.get<OwnerInvitationPreviewDto>(`/projects/${projectId}/owner-link/invitations/preview`) });
+export const useOwnerInvitations = (projectId: string, enabled: boolean) => useQuery({ queryKey: ['projects', 'owner-invitations', projectId], enabled, queryFn: () => apiClient.get<OwnerInvitationDto[]>(`/projects/${projectId}/owner-link/invitations`) });
+
+export function useSendOwnerInvitation(projectId: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (input: SendOwnerInvitationInput) => apiClient.post<OwnerInvitationDto>(`/projects/${projectId}/owner-link/invitations`, input),
+    onSuccess: () => Promise.all(['owner-invitations', 'stakeholders', 'owner-link', 'activity'].map((key) => client.invalidateQueries({ queryKey: ['projects', key, projectId] }))),
   });
 }

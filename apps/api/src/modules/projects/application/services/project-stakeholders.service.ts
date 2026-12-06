@@ -94,6 +94,14 @@ export class ProjectStakeholdersService {
     return toDto(found);
   }
 
+  /** For the invitation e-mail (its own key decides who may send it): a new password for the person, giving them access first if they had none. The clear password is returned once, to be sent. */
+  async issuePassword(projectId: string, id: string, actorId: string): Promise<{ name: string; email: string; password: string }> {
+    const found = await this.require(projectId, id);
+    const names = found.access === 'on' ? { action: PROJECT_LOG.passwordRegenerated, audit: PROJECT_AUDIT.stakeholderRegenerated } : { action: PROJECT_LOG.accessGranted, audit: PROJECT_AUDIT.stakeholderGranted };
+    const { password } = await this.setPassword(projectId, found, actorId, names);
+    return { name: found.name, email: found.email, password };
+  }
+
   async revoke(projectId: string, id: string, actorId: string): Promise<StakeholderDto> {
     await this.access.guard(projectId, actorId, KEY.revoke);
     const found = await this.require(projectId, id);

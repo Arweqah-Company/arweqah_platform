@@ -10,3 +10,6 @@ export class PortalEntryParams extends createZodDto(z.strictObject({ token: z.st
 export class PortalReasonBody extends createZodDto(portalReasonSchema) {}
 export class PortalCreateRequestBody extends createZodDto(portalCreateRequestSchema) {}
 export class PortalChangeParams extends createZodDto(z.strictObject({ token: z.string().min(20).max(100), id: z.uuid() })) {}
+export class PreviewRequestParams extends createZodDto(z.strictObject({ id: z.uuid(), requestId: z.uuid() })) {}
+export class PreviewEntryParams extends createZodDto(z.strictObject({ id: z.uuid(), entryId: z.uuid() })) {}
+export class PreviewRequestFileParams extends createZodDto(z.strictObject({ id: z.uuid(), requestId: z.uuid(), entryId: z.uuid() })) {}

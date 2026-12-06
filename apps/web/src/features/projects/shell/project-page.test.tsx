@@ -87,9 +87,14 @@ describe('The stakeholders tab (FR-265)', () => {
     expect(within(row).getByRole('button', { name: 'تعديل' })).toBeInTheDocument();
     expect(within(row).queryByRole('button', { name: 'منح وصول إلى الرابط' })).toBeNull();
     expect(within(screen.getByRole('row', { name: /سلطان/ })).getByText('الرابط معطّل')).toBeInTheDocument();
-    expect(within(screen.getByRole('row', { name: /سلطان/ })).getByRole('button', { name: 'إرسال دعوة' })).toBeDisabled();
+    expect(within(screen.getByRole('row', { name: /سلطان/ })).queryByRole('button', { name: 'إرسال دعوة' })).toBeNull();
     fireEvent.change(screen.getByRole('searchbox', { name: 'بحث في أصحاب المصلحة' }), { target: { value: 'منى' } });
     await waitFor(() => expect(calls.some((u) => decodeURIComponent(u).includes('q=منى'))).toBe(true));
+  });
+
+  it('with the invitation key every person gets the invite icon (it gives a new password), enabled', async () => {
+    open('/projects/p1/stake', { team: [projectKeyOf('stake', 'view'), projectKeyOf('psettings', 'client_email')], holders: [holder(), holder({ id: 's2', name: 'سلطان', email: 's@mot.example', access: 'on' })] });
+    for (const name of [/منى القحطاني/, /سلطان/]) expect(within(await screen.findByRole('row', { name })).getByRole('button', { name: 'إرسال دعوة' })).toBeEnabled();
   });
 
   it('with the grant key a person without access gets the grant icon; the add button needs the create key', async () => {

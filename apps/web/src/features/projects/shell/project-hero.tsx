@@ -1,5 +1,5 @@
 import { workCalendar, type ProjectDto } from '@arweqah-platform/shared';
-import { Link2 } from 'lucide-react';
+import { Eye, Link2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 import { formatDate } from '@/shared/lib/format-date';
@@ -11,17 +11,31 @@ import { useProjectKeys } from './project-access';
 import { PROJECT_KEYS } from './project-keys';
 import { planPace } from './plan/plan-view';
 
-/** The owner-link button of the header: «create» before the link exists, «owner link» after; both open the owner tab of the settings. */
-function OwnerLinkButton({ projectId }: { projectId: string }) {
+const BUTTON = 'inline-flex min-h-9 items-center gap-2 rounded-[var(--radius-button)] bg-cream px-3 text-sm font-medium text-ink';
+
+/** The owner-link buttons of the header: «create» before the link exists, «owner link» after (both open the owner tab of the settings), and «what the owner party sees» (the preview). Each has its own key. */
+function OwnerButtons({ projectId }: { projectId: string }) {
   const { t } = useTranslation('projects');
   const navigate = useNavigate();
-  const link = useOwnerLink(projectId, true).data;
+  const { can } = useProjectKeys(projectId);
+  const link = can(PROJECT_KEYS.tabClient);
+  const preview = can(PROJECT_KEYS.clientPreview);
+  const status = useOwnerLink(projectId, link).data?.status;
+  if (!link && !preview) return null;
   return (
     <div className="mt-3 flex flex-wrap items-center gap-2">
-      <button type="button" data-tour="owner-link-button" onClick={() => navigate(`/projects/${projectId}/settings?tab=owner`)} className="inline-flex min-h-9 items-center gap-2 rounded-[var(--radius-button)] bg-cream px-3 text-sm font-medium text-ink">
-        <Link2 className="size-4" aria-hidden />
-        {link && link.status !== 'none' ? t('shell.linkOpen') : t('shell.linkCreate')}
-      </button>
+      {link && (
+        <button type="button" data-tour="owner-link-button" onClick={() => navigate(`/projects/${projectId}/settings?tab=owner`)} className={BUTTON}>
+          <Link2 className="size-4" aria-hidden />
+          {status && status !== 'none' ? t('shell.linkOpen') : t('shell.linkCreate')}
+        </button>
+      )}
+      {preview && (
+        <button type="button" data-tour="owner-preview-button" onClick={() => navigate(`/projects/${projectId}/owner-preview`)} className={BUTTON}>
+          <Eye className="size-4" aria-hidden />
+          {t('shell.ownerPreview')}
+        </button>
+      )}
     </div>
   );
 }
@@ -45,7 +59,7 @@ export function ProjectHero({ project }: { project: ProjectDto }) {
           <span className={pill}><span dir="ltr">{project.startDate ? formatDate(project.startDate) : '—'} ← {project.endDate ? formatDate(project.endDate) : '—'}</span></span>
           <span className={pill}>{stage(project.stage)}</span>
         </div>
-        {can(PROJECT_KEYS.tabClient) && <OwnerLinkButton projectId={project.id} />}
+        <OwnerButtons projectId={project.id} />
       </div>
       <div>
         <div className="flex items-center justify-between gap-2">

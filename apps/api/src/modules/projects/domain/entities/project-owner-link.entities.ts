@@ -152,3 +152,39 @@ export class ProjectPortalAction {
   @JoinColumn({ name: 'stakeholder_id', foreignKeyConstraintName: 'FK_project_portal_actions_stakeholder' })
   stakeholder?: unknown;
 }
+
+/** An invitation e-mail sent to people of the owner party: the message as the manager wrote it (never a password) and what happened to each recipient. Rows are only added. */
+@Entity('project_owner_invitations')
+@Index('IDX_project_owner_invitations_project', ['projectId', 'createdAt'])
+export class ProjectOwnerInvitation {
+  @PrimaryGeneratedColumn('uuid')
+  id: string;
+
+  @Column({ name: 'project_id', type: 'uuid' })
+  projectId: string;
+
+  @Column({ type: 'varchar', length: 200 })
+  subject: string;
+
+  @Column({ type: 'text' })
+  body: string;
+
+  @Column({ name: 'separate_password', type: 'boolean', default: false })
+  separatePassword: boolean;
+
+  @Column({ type: 'jsonb', default: () => "'[]'" })
+  recipients: { stakeholderId: string; name: string; email: string; sent: boolean }[];
+
+  @Column({ type: 'varchar', length: 10 })
+  status: 'sent' | 'partial' | 'failed';
+
+  @Column({ name: 'sent_by', type: 'uuid', nullable: true })
+  sentBy: string | null;
+
+  @Column({ name: 'created_at', type: 'timestamptz', default: () => 'now()' })
+  createdAt: Date;
+
+  @ManyToOne('Project', { onDelete: 'CASCADE' })
+  @JoinColumn({ name: 'project_id', foreignKeyConstraintName: 'FK_project_owner_invitations_project' })
+  project?: unknown;
+}

@@ -6,18 +6,18 @@ import { TrashBin } from '@/shared/ui/trash-bin-icon';
 import { useProjectKeys } from '../project-access';
 import { PROJECT_KEYS } from '../project-keys';
 
-export type StakeholderAction = 'view' | 'edit' | 'delete' | 'grant' | 'regenerate' | 'revoke' | 'unlock';
+export type StakeholderAction = 'view' | 'edit' | 'delete' | 'grant' | 'regenerate' | 'revoke' | 'unlock' | 'invite';
 
 type Run = (action: StakeholderAction, item: StakeholderDto) => void;
 
-/** The icons about the person's access to the owner link (lock, password, withdraw, grant), each with its own key. «Send an invitation» belongs to the owner link's invitation stage, so it stays off. */
+/** The icons about the person's access to the owner link (lock, password, withdraw, grant), each with its own key. «Send an invitation» opens the invitation window for this person (it gives them a new password). */
 function AccessActions({ projectId, item, run }: { projectId: string; item: StakeholderDto; run: Run }) {
   const { t } = useTranslation('projects');
   const { can } = useProjectKeys(projectId);
   const on = item.access === 'on';
   return (
     <>
-      {on && <RowAction label={t('stake.invite')} icon={Send} disabled />}
+      {can(PROJECT_KEYS.clientEmail) && <RowAction label={t('stake.invite')} icon={Send} onClick={() => run('invite', item)} />}
       {item.locked && can(PROJECT_KEYS.stakeGrant) && <RowAction label={t('stake.unlock')} icon={LockOpen} onClick={() => run('unlock', item)} />}
       {on && can(PROJECT_KEYS.stakeRegen) && <RowAction label={t('stake.regen')} icon={RotateCcw} onClick={() => run('regenerate', item)} />}
       {on && can(PROJECT_KEYS.stakeRevoke) && <RowAction label={t('stake.revoke')} icon={UserX} danger onClick={() => run('revoke', item)} />}

@@ -1,5 +1,7 @@
 import type { ApiErrorBody, PortalFilesDto, PortalLoginInput, PortalMeDto, PortalPaymentsDto, PortalPlanDto, PortalRequestDto, PortalRequestRowDto, PortalSummaryDto } from '@arweqah-platform/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import i18n from 'i18next';
+import { toast } from 'sonner';
 
 /** A failed call to the portal: the status is enough (401 = not signed in or wrong details, 429 = locked or too many tries). */
 export class PortalError extends Error {
@@ -10,11 +12,19 @@ export class PortalError extends Error {
 
 const BASE = import.meta.env.VITE_API_URL ?? '/api';
 
+/** What every portal screen is given: the secret link of the owner party, or `preview:<projectId>` when the team looks at it (the same reads through the team's own door; actions are only simulated). */
+export const previewDoor = (projectId: string): string => `preview:${projectId}`;
+const previewOf = (door: string): string | null => (door.startsWith('preview:') ? door.slice('preview:'.length) : null);
+const doorBase = (door: string): string => {
+  const project = previewOf(door);
+  return project ? `${BASE}/projects/${encodeURIComponent(project)}/owner-preview` : `${BASE}/portal/${encodeURIComponent(door)}`;
+};
+
 /**
  * The portal talks to its own door with its own cookie, so it does not go through the employees' client: a wrong password (401) must not look like «your session ended» and send a visitor to the employees' sign-in.
  */
 async function portalCall<T>(token: string, path: string, method: 'GET' | 'POST', body?: unknown): Promise<T> {
-  const res = await fetch(`${BASE}/portal/${encodeURIComponent(token)}${path}`, { method, credentials: 'include', ...(body === undefined ? {} : { headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }) });
+  const res = await fetch(`${doorBase(token)}${path}`, { method, credentials: 'include', ...(body === undefined ? {} : { headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }) });
   if (res.status === 204) return undefined as T;
   const data: unknown = res.headers.get('content-type')?.includes('json') ? await res.json() : null;
   if (!res.ok) throw new PortalError(res.status, (data as Partial<ApiErrorBody> | null)?.code ?? 'ERROR');
@@ -55,13 +65,14 @@ export const usePortalRequests = (token: string) => usePortalRead<PortalRequestR
 export const usePortalRequest = (token: string, id: string) => usePortalRead<PortalRequestDto>(token, `requests/${id}`);
 
 /** The address a file of the portal downloads from (the cookie goes with it). */
-export const portalFileUrl = (token: string, path: string): string => `${BASE}/portal/${encodeURIComponent(token)}/${path}`;
+export const portalFileUrl = (token: string, path: string): string => `${doorBase(token)}/${path}`;
 
 /** What a person of the owner party does (answer a step, accept, reject with a reason…); every read of the portal is fetched again afterwards. */
 export function usePortalAct(token: string) {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: ({ path, body }: { path: string; body?: unknown }) => portalCall<{ id?: string } | undefined>(token, `/${path}`, 'POST', body ?? {}),
-    onSuccess: () => client.invalidateQueries({ queryKey: ['portal', token] }),
+    // In a preview nothing is sent: the team sees the screens work, and the data stays as it is.
+    mutationFn: ({ path, body }: { path: string; body?: unknown }) => (previewOf(token) ? Promise.resolve(undefined) : portalCall<{ id?: string } | undefined>(token, `/${path}`, 'POST', body ?? {})),
+    onSuccess: () => (previewOf(token) ? toast.info(i18n.t('owner-portal:preview.simulated')) : client.invalidateQueries({ queryKey: ['portal', token] })),
   });
 }
