@@ -483,6 +483,8 @@
     "invite": {
       "title": "Send the invitation to the owner party",
       "cardTitle": "Invitation e-mail",
+      "showAll": "Show all ({{n}})",
+      "showLess": "Show fewer",
       "cardHint": "Send the link with a new password to the people of the owner party; every send is logged here.",
       "send": "Send an invitation",
       "to": "To",

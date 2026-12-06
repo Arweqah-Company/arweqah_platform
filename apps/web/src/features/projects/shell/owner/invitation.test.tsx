@@ -34,6 +34,17 @@ describe('The invitation e-mail (FR-272)', () => {
     expect(screen.getByText('في رسالة منفصلة')).toBeInTheDocument();
   });
 
+  it('lists the last five invitations, and the button shows all of them and back (the table takes the width of the screen, not a card)', async () => {
+    const many = Array.from({ length: 7 }, (_, i) => ({ ...SENT, id: `i${i}`, subject: `دعوة ${i}`, sentAt: `2026-12-0${i + 1}T08:00:00.000Z` }));
+    show([key('tab_client'), key('client_email')], http.get('*/api/projects/p1/owner-link/invitations', () => HttpResponse.json(many)));
+    await screen.findAllByText('أُرسلت جزئيًا');
+    expect(screen.getAllByText('أُرسلت جزئيًا')).toHaveLength(5);
+    fireEvent.click(screen.getByRole('button', { name: 'عرض الكل (7)' }));
+    expect(screen.getAllByText('أُرسلت جزئيًا')).toHaveLength(7);
+    fireEvent.click(screen.getByRole('button', { name: 'عرض الأقل' }));
+    expect(screen.getAllByText('أُرسلت جزئيًا')).toHaveLength(5);
+  });
+
   it('a role without the key sees no invitation card', async () => {
     show([key('tab_client')]);
     expect(await screen.findByDisplayValue('http://x/portal/abc')).toBeInTheDocument();
@@ -76,8 +87,8 @@ describe('The team\'s preview of the portal (FR-272)', () => {
   it('draws the portal with the shared sections, and says nothing is saved', async () => {
     preview([key('client_preview')]);
     expect(await screen.findByText(/لا يُحفظ ولا يُرسل شيء/)).toBeInTheDocument();
-    expect(await screen.findByText('مرحلة التحليل')).toBeInTheDocument();
-    expect(screen.getByText('25%')).toBeInTheDocument();
+    await waitFor(() => expect(within(screen.getByRole('table')).getByText('مرحلة التحليل')).toBeInTheDocument());
+    expect(screen.getAllByText('25%').length).toBeGreaterThan(0);
   });
 
   it('a role without the preview key is told so and sees no data', async () => {

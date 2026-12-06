@@ -1,4 +1,4 @@
-import { fireEvent, screen, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse, type JsonBodyType } from 'msw';
 import { describe, expect, it } from 'vitest';
 import { server } from '../../../test/msw';
@@ -48,12 +48,32 @@ describe('The owner party portal: summary and tabs (FR-272)', () => {
       get('plan', { today: '2026-12-06', rows: [{ id: 'p1', wbs: '1', level: 1, name: 'مرحلة التحليل', leaf: true, start: '2026-12-01', end: '2026-12-20', progress: 50, status: 'in_progress', milestone: false }] }),
       get('payments', { contractValue: 100000, currentValue: 110000, payments: [{ id: 'y1', name: 'الدفعة الأولى', percent: 40, amount: 40000, dueOn: '2026-12-20', status: 'late' }], changes: [{ id: 'c1', seq: 1, title: 'تمديد المدة', requestedOn: '2026-12-01', valueImpact: 10000, durationImpact: 5, description: '', status: 'sent', deliverables: [], decidedAt: null }] }),
     );
-    expect(await screen.findByText('مرحلة التحليل')).toBeInTheDocument();
-    expect(screen.getByText('جارٍ')).toBeInTheDocument();
+    await waitFor(() => expect(within(screen.getByRole('table')).getByText('مرحلة التحليل')).toBeInTheDocument());
+    expect(within(screen.getByRole('table')).getByText('جارٍ')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('tab', { name: 'الدفعات والعقد' }));
     expect(await screen.findByText('متأخرة')).toBeInTheDocument();
     expect(screen.getByText('تمديد المدة')).toBeInTheDocument();
     expect(screen.getByText('بانتظار القرار')).toBeInTheDocument();
+  });
+
+  it('the plan folds, searches, filters by status and switches to the time chart', async () => {
+    const r = (id: string, level: number, over: object) => ({ id, wbs: id, level, name: `بند ${id}`, leaf: false, start: '2026-12-01', end: '2026-12-20', progress: 0, status: null, milestone: false, ...over });
+    show(
+      get('summary', { ...SUMMARY, tabs: ['plan'], waiting: [], upcoming: [], updates: [] }),
+      get('plan', { today: '2026-12-06', rows: [r('1', 1, {}), r('1.1', 2, { leaf: true, status: 'late', progress: 20 }), r('2', 1, { leaf: true, status: 'done', progress: 100 })] }),
+    );
+    const rows = () => within(screen.getByRole('table'));
+    await waitFor(() => expect(rows().getByText('بند 1.1')).toBeInTheDocument());
+    expect(screen.getByRole('group', { name: 'ملخص الخطة' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'طيّ بند 1' }));
+    await waitFor(() => expect(rows().queryByText('بند 1.1')).not.toBeInTheDocument());
+    fireEvent.click(screen.getByRole('button', { name: 'فتح الكل' }));
+    expect(rows().getByText('بند 1.1')).toBeInTheDocument();
+    fireEvent.change(screen.getByRole('searchbox', { name: 'بحث بالاسم أو الرقم' }), { target: { value: 'بند 2' } });
+    expect(rows().queryByText('بند 1.1')).not.toBeInTheDocument();
+    fireEvent.change(screen.getByRole('searchbox', { name: 'بحث بالاسم أو الرقم' }), { target: { value: '' } });
+    fireEvent.click(screen.getByRole('button', { name: 'مخطط زمني' }));
+    expect(await screen.findByRole('region', { name: 'المخطط الزمني للخطة' })).toBeInTheDocument();
   });
 
   it('says nothing is shared yet when there are no tabs', async () => {
