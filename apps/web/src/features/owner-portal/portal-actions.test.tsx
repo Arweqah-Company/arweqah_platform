@@ -52,6 +52,7 @@ describe('The owner party portal: actions (FR-272)', () => {
     fireEvent.click(await screen.findByText('اعتماد الهوية'));
     expect(await screen.findByText('نرجو الاعتماد')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'اعتماد' })).not.toBeInTheDocument();
+    expect(screen.getByText(/قيد التجهيز، وسيصلكم للاعتماد/)).toBeInTheDocument();
   });
 
   it('reports a step that changed under the person', async () => {
