@@ -1,4 +1,4 @@
-import type { CompleteStepInput, PaymentPathDto, PrintDocumentDto, ReviseDraftInput, SetStageInput, ProjectContractPageDto, ProjectPaymentsPageDto, SavePaymentsInput, CostLevel, CostLevelRowDto, CostMonthRowDto, ProjectCostsDto, ProjectRequestMessageDto, ProjectRequestDto, BaselineActionInput, PlanDraftDto, SavePlanInput, PlanDto, DeletedItemDto, InvoiceSettingsDto, ProjectSettingsInput, ProjectFilesDto, StakeholderDto, StakeholderInput, StakeholderPasswordDto, MoveStageResultDto, ProjectStagesDto, SkipItemInput, UpsertStageListInput, AddMemberInput, EditMemberInput, PortfolioPersonDto, ProjectAccessDto, ProjectActivityDto, ProjectDto, ProjectOptionsDto, ProjectTeamDto, UpsertProjectInput } from '@arweqah-platform/shared';
+import type { ChangeEmailDto, ChangeEmailPreviewDto, SendChangeEmailInput, CompleteStepInput, PaymentPathDto, PrintDocumentDto, ReviseDraftInput, SetStageInput, ProjectContractPageDto, ProjectPaymentsPageDto, SavePaymentsInput, CostLevel, CostLevelRowDto, CostMonthRowDto, ProjectCostsDto, ProjectRequestMessageDto, ProjectRequestDto, BaselineActionInput, PlanDraftDto, SavePlanInput, PlanDto, DeletedItemDto, InvoiceSettingsDto, ProjectSettingsInput, ProjectFilesDto, StakeholderDto, StakeholderInput, StakeholderPasswordDto, MoveStageResultDto, ProjectStagesDto, SkipItemInput, UpsertStageListInput, AddMemberInput, EditMemberInput, PortfolioPersonDto, ProjectAccessDto, ProjectActivityDto, ProjectDto, ProjectOptionsDto, ProjectTeamDto, UpsertProjectInput } from '@arweqah-platform/shared';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '@/core/api/api-client';
 
@@ -261,6 +261,21 @@ export function useContractCall(projectId: string) {
       return method === 'delete' ? apiClient.delete(url) : method === 'put' ? apiClient.put<unknown>(url, body) : apiClient.post<unknown>(url, body);
     },
     onSuccess: () => Promise.all([client.invalidateQueries({ queryKey: ['projects', 'contract', projectId] }), client.invalidateQueries({ queryKey: ['projects', 'activity', projectId] }), client.invalidateQueries({ queryKey: ['projects'] })]),
+  });
+}
+
+/** What the «email to the client» window opens with: the people it can go to and the default subject and message. */
+export const useChangeEmailPreview = (projectId: string, changeId: string) => useQuery({ queryKey: ['projects', 'change-email-preview', projectId, changeId], queryFn: () => apiClient.get<ChangeEmailPreviewDto>(`/projects/${projectId}/changes/${changeId}/email-preview`) });
+
+/** The e-mails already sent for one change request (needs the e-mail log key). */
+export const useChangeEmails = (projectId: string, changeId: string, enabled: boolean) => useQuery({ queryKey: ['projects', 'change-emails', projectId, changeId], enabled, queryFn: () => apiClient.get<ChangeEmailDto[]>(`/projects/${projectId}/changes/${changeId}/emails`) });
+
+/** Sending a change request by e-mail, or sending a failed one again; the list of e-mails, the contract tab and the project log are read again. */
+export function useChangeEmailCall(projectId: string, changeId: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (input: { send: SendChangeEmailInput } | { retry: string }) => ('send' in input ? apiClient.post<ChangeEmailDto>(`/projects/${projectId}/changes/${changeId}/emails`, input.send) : apiClient.post<ChangeEmailDto>(`/projects/${projectId}/changes/${changeId}/emails/${input.retry}/retry`)),
+    onSuccess: () => Promise.all([client.invalidateQueries({ queryKey: ['projects', 'change-emails', projectId, changeId] }), client.invalidateQueries({ queryKey: ['projects', 'contract', projectId] }), client.invalidateQueries({ queryKey: ['projects', 'activity', projectId] }), client.invalidateQueries({ queryKey: ['projects', 'files', projectId] })]),
   });
 }
 

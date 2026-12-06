@@ -1797,6 +1797,19 @@ erDiagram
     uuid decided_by
     timestamptz decided_at
   }
+  project_change_emails {
+    uuid id PK
+    uuid change_id FK
+    jsonb to_emails "addresses it was sent to"
+    jsonb failed_emails "addresses still to retry"
+    varchar subject
+    text body
+    boolean attach_pdf
+    varchar status "sent | failed"
+    text error
+    uuid sent_by
+  }
+  project_change_requests ||--o{ project_change_emails : "emailed to the client"
   project_change_request_deliverables {
     uuid change_request_id PK, FK
     uuid deliverable_id PK, FK
@@ -2148,6 +2161,7 @@ erDiagram
 | `project_document_required` | «Required» of a document type changed for one project only (FR-265); no row = the default of the document types page. |
 | `project_budget_lines` | A budget line of a project (FR-270): one catalog item (`expense_item_id`) on one deliverable of the plan (`deliverable_id`, unique together), with the planned amount (tax included), the expected date, the beneficiary and the stage (`planned`, `due`, `spent`, `unsettled`, `cancelled`); `spent` is the amount actually spent for the last two. It is also the spending item. A deliverable or catalog item with lines cannot be deleted (RESTRICT). |
 | `project_change_requests` | A change request on the project's contract (FR-271): its number in the project (`seq`, unique with `project_id`, never reused), title, date, effect on the contract value before tax and on the days, assessment, description and status (`draft`, `sent`, `approved`, `rejected`); approved ones add to the contract's current value. |
+| `project_change_emails` | One «send to the client» of a change request (FR-271 b-4): the addresses it went to (the client's and the project's stakeholders), the subject and message (variables already filled), whether the PDF was attached, `sent` or `failed`, the failure reason and the addresses still failing (a retry sends only to them). |
 | `project_change_request_deliverables` | The plan deliverables (level-1 items) a change request touches: one row per pair, deleted with the request or with the plan item. |
 | `project_payments` | A payment of the project's contract (FR-271): its place in the list (`position`), name, share of the contract value (`percent`) and due date; its amount is calculated, not stored. |
 | `project_payment_steps` | The steps of a payment's billing path that were done (FR-271): one row per payment and step (`d1…d5` draft, `i1…i4` invoice, `c1` certificate, `t1` client confirmation, `t2` treasury, or `deliv` when the first stage was moved by hand): who, when, the file of an attaching step, `manual` (moved by hand) and `skipped`. The stage and the next step are worked out from these rows; a step taken back is deleted. |

@@ -10,11 +10,19 @@ test.beforeEach(async ({ page }) => adminModeOnViaApi(page));
 
 const ORIGIN = { origin: 'http://localhost:4173' };
 
+/** A Sunday at least three weeks ahead, so the bars stay in the future whatever day the suite runs (a fixed date turned into «today» and changed how a drag behaves). Working week: Sunday to Thursday. */
+function ymd(offsetDays: number): string {
+  const d = new Date();
+  d.setUTCDate(d.getUTCDate() + 21);
+  d.setUTCDate(d.getUTCDate() + ((7 - d.getUTCDay()) % 7) + offsetDays);
+  return d.toISOString().slice(0, 10);
+}
+
 async function planOfAdmin(page: Page): Promise<string> {
   const me = (await (await page.request.get('/api/me')).json()) as { id: string };
-  const made = await page.request.post('/api/projects', { data: { name: `مشروع ${uniqueTag('gantt')}`, managerUserId: me.id, startDate: '2026-11-24', endDate: '2027-11-23' }, headers: ORIGIN });
+  const made = await page.request.post('/api/projects', { data: { name: `مشروع ${uniqueTag('gantt')}`, managerUserId: me.id, startDate: ymd(-7), endDate: ymd(358) }, headers: ORIGIN });
   const id = ((await made.json()) as { id: string }).id;
-  const items = [{ level: 0, name: 'مرحلة' }, { level: 1, name: 'مخرج' }, { level: 2, name: 'عام' }, { level: 3, name: 'أ', start: '2026-12-06', end: '2026-12-10' }, { level: 3, name: 'ب', start: '2026-12-13', end: '2026-12-17' }];
+  const items = [{ level: 0, name: 'مرحلة' }, { level: 1, name: 'مخرج' }, { level: 2, name: 'عام' }, { level: 3, name: 'أ', start: ymd(0), end: ymd(4) }, { level: 3, name: 'ب', start: ymd(7), end: ymd(11) }];
   expect((await page.request.put(`/api/projects/${id}/plan`, { headers: ORIGIN, data: { items, dateMode: 'manual' } })).ok()).toBe(true);
   return id;
 }
@@ -32,7 +40,7 @@ test.describe('The time chart in edit mode: drag bars and draw links (FR-266)', 
   test('dragging a bar moves its dates by working days, its edge changes the length, and undo brings it back', async ({ page }) => {
     await openSplitEditor(page, await planOfAdmin(page));
     const start = page.getByLabel('بداية البند 4');
-    await expect(start).toHaveValue('2026-12-06');
+    await expect(start).toHaveValue(ymd(0));
     const bar = page.locator('[data-bar-id]').nth(0);
     await bar.evaluate((el) => el.scrollIntoView({ block: 'center' }));
     const box = (await bar.boundingBox())!;
@@ -41,16 +49,16 @@ test.describe('The time chart in edit mode: drag bars and draw links (FR-266)', 
     await page.mouse.down();
     await page.mouse.move(box.x + box.width / 2 + 2 * day, box.y + box.height / 2, { steps: 4 });
     await page.mouse.up();
-    await expect(start).toHaveValue('2026-12-08');
+    await expect(start).toHaveValue(ymd(2));
     await expect(page.getByText(/نُقل «أ»/).first()).toBeVisible();
     await page.keyboard.press('Control+z');
-    await expect(start).toHaveValue('2026-12-06');
+    await expect(start).toHaveValue(ymd(0));
     const edge = (await bar.boundingBox())!;
     await page.mouse.move(edge.x + edge.width - 2, edge.y + edge.height / 2);
     await page.mouse.down();
     await page.mouse.move(edge.x + edge.width - 2 + 2 * day, edge.y + edge.height / 2, { steps: 4 });
     await page.mouse.up();
-    await expect(page.getByLabel('نهاية البند 4')).toHaveValue('2026-12-14');
+    await expect(page.getByLabel('نهاية البند 4')).toHaveValue(ymd(8));
     await new Screen(page).expectNoSeriousA11yIssues();
   });
 

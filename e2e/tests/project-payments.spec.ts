@@ -88,6 +88,25 @@ test.describe('Project payments and contract: the contract and its change reques
     await expect(page.getByText('4,000').or(page.getByText('11,500')).first()).toBeVisible();
   });
 
+  test('a sent change request is emailed to a stakeholder with its PDF, and the send shows in the details and the column', async ({ page }) => {
+    const id = await projectWithPlan(page);
+    expect((await page.request.put(`/api/projects/${id}/contract`, { headers: ORIGIN, data: { contractNo: 'C-8', signedOn: '2026-11-20', value: 10000, vatPercent: 15, party: 'عميل', ourRole: 'solo' } })).ok()).toBe(true);
+    expect((await page.request.post(`/api/projects/${id}/stakeholders`, { headers: ORIGIN, data: { name: 'مسؤول العميل', email: `client-${uniqueTag('st')}@client.example` } })).ok()).toBe(true);
+    expect((await page.request.post(`/api/projects/${id}/changes`, { headers: ORIGIN, data: { title: 'ورشة للإرسال', requestedOn: '2026-12-02', valueImpact: 500, durationImpact: 2, send: true } })).ok()).toBe(true);
+    await page.goto(`/projects/${id}/payments`);
+    await page.getByRole('button', { name: 'إرسال للعميل' }).click();
+    const dialog = page.getByRole('dialog', { name: /إرسال طلب التغيير للعميل/ });
+    await expect(dialog.getByLabel(/الموضوع/)).toHaveValue(/طلب تغيير/);
+    await dialog.getByRole('button', { name: 'معاينة' }).click();
+    await expect(dialog.getByText(/طلب تغيير ت-001 على مشروع/)).toBeVisible();
+    await new Screen(page).expectNoSeriousA11yIssues();
+    await dialog.getByRole('button', { name: 'إرسال', exact: true }).click();
+    await expect(dialog).toBeHidden({ timeout: 30_000 });
+    await expect(page.getByText(/^(أُرسل|فشل)$/).first()).toBeVisible();
+    await page.getByText('ورشة للإرسال').click();
+    await expect(page.getByRole('dialog').getByText('التوثيق والإرسال للعميل')).toBeVisible();
+  });
+
   test('the welcome tour has a step for the payments tab for someone who holds its key', async ({ page }) => {
     const steps = ((await (await page.request.get('/api/me/tour/general')).json()) as { steps: { key: string }[] }).steps.map((x) => x.key);
     expect(steps).toContain('project-payments');

@@ -58,7 +58,7 @@ import { ProjectStageCheck, ProjectStageExtraItem, ProjectStageSkip } from '../m
 import { ProjectStakeholder, ProjectStakeholderAccess } from '../modules/projects/domain/entities/project-stakeholder.entities';
 import { ProjectRequestMessage, ProjectRequestMessageFile, ProjectRequestMessageLike } from '../modules/projects/domain/entities/project-request-message.entities';
 import { ProjectPayment, ProjectPaymentDeliverable, ProjectPaymentDraftRevision, ProjectPaymentStep } from '../modules/projects/domain/entities/project-payment.entities';
-import { ProjectChangeRequest, ProjectChangeRequestDeliverable } from '../modules/projects/domain/entities/project-change-request.entities';
+import { ProjectChangeEmail, ProjectChangeRequest, ProjectChangeRequestDeliverable } from '../modules/projects/domain/entities/project-change-request.entities';
 import { ProjectBudgetLine } from '../modules/projects/domain/entities/project-budget-line.entity';
 import { ProjectRequest, ProjectRequestAction, ProjectRequestFile } from '../modules/projects/domain/entities/project-request.entities';
 import { ProjectDocumentRequired, ProjectFileEntry } from '../modules/projects/domain/entities/project-file-entry.entity';
@@ -149,6 +149,7 @@ export const ENTITIES = [
   ProjectBudgetLine,
   ProjectChangeRequest,
   ProjectChangeRequestDeliverable,
+  ProjectChangeEmail,
   ProjectPayment,
   ProjectPaymentDeliverable,
   ProjectPaymentStep,

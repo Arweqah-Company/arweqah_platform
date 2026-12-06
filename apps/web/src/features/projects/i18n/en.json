@@ -182,7 +182,9 @@
       "payment_step_undone": "Step “{{step}}” taken back on payment “{{payment}}”",
       "payment_stage_set": "Payment “{{payment}}” moved to “{{to}}”",
       "payment_draft_revised": "A change to the invoice draft of payment “{{payment}}” was asked for",
-      "plan_progress_updated": "Progress of “{{name}}” updated from {{from}}% to {{to}}%"
+      "plan_progress_updated": "Progress of “{{name}}” updated from {{from}}% to {{to}}%",
+      "change_emailed": "Change request «{{title}}» was emailed to {{count}} address(es) of the client",
+      "change_email_failed": "Change request «{{title}}» could not be emailed to some of {{count}} address(es)"
     }
   },
   "noSettingsAccess": "Your role in this project gives no settings tab.",
@@ -1285,8 +1287,17 @@
       "summary": "Contract value {{value}} SAR · Collected {{collected}}",
       "open": "Payment path",
       "printRow": "Print an invoice or a draft",
-      "stage": { "done": "Done", "current": "Current", "later": "Later" },
-      "step": { "done": "Done", "next": "Next", "optional": "Optional · open", "later": "Not yet" },
+      "stage": {
+        "done": "Done",
+        "current": "Current",
+        "later": "Later"
+      },
+      "step": {
+        "done": "Done",
+        "next": "Next",
+        "optional": "Optional · open",
+        "later": "Not yet"
+      },
       "byRole": "In charge: {{role}}",
       "manual": "(moved by hand)",
       "skipped": "(skipped)",
@@ -1371,6 +1382,34 @@
       "from": "In force from {{date}}",
       "set": "Set it from the settings",
       "note": "Five fixed stages whose order is set once from the project settings. Every payment walks them with their steps. Issue the invoice within {{days}} working days · certificate alert after {{alert}} days."
+    },
+    "email": {
+      "card": "Documentation and sending to the client",
+      "column": "Sent to client",
+      "open": "Send to client",
+      "title": "Email the change request to the client",
+      "to": "To",
+      "toHint": "Only the client's address and the project's stakeholders.",
+      "subject": "Subject",
+      "body": "Message",
+      "bodyHint": "Variables: {{variables}}",
+      "attach": "Attach the request's PDF",
+      "preview": "Preview",
+      "send": "Send",
+      "retry": "Send again",
+      "none": "This request was not sent to the client yet.",
+      "noRecipients": "The project's client and stakeholders have no e-mail: add one first.",
+      "loadFailed": "Could not load the sending data.",
+      "sentOk": "The request was sent",
+      "sentFailed": "Some addresses failed: {{error}}",
+      "source": {
+        "client": "Client",
+        "stakeholder": "Stakeholder"
+      },
+      "statusOf": {
+        "sent": "Sent",
+        "failed": "Failed"
+      }
     }
   }
 }

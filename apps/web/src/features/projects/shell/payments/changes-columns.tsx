@@ -18,6 +18,7 @@ export function useChangeColumns(): { columns: Column<ChangeRequestDto>[]; expor
       { id: 'deliverables', header: t('payments.change.affected'), cell: (c) => <span dir="ltr">{codes(c) || '—'}</span> },
       { id: 'value', header: t('payments.change.value'), cell: (c) => <span dir="ltr">{signed(c.valueImpact, formatNumber)}</span> },
       { id: 'duration', header: t('payments.change.duration'), cell: (c) => <span dir="ltr">{signed(c.durationImpact, formatNumber)}</span> },
+      { id: 'email', header: t('payments.email.column'), cell: (c) => (c.email ? <Badge tone={c.email.status === 'sent' ? 'success' : 'danger'}>{t(`payments.email.statusOf.${c.email.status}`)}</Badge> : '—') },
       { id: 'status', header: t('payments.change.status'), cell: (c) => <Badge tone={STATUS_TONE[c.status]}>{t(`payments.change.statusOf.${c.status}`)}</Badge> },
     ],
     exportColumns: [
@@ -27,6 +28,7 @@ export function useChangeColumns(): { columns: Column<ChangeRequestDto>[]; expor
       { id: 'deliverables', header: t('payments.change.affected'), value: codes },
       { id: 'value', header: t('payments.change.value'), value: (c) => (c.valueImpact === null ? '' : c.valueImpact) },
       { id: 'duration', header: t('payments.change.duration'), value: (c) => c.durationImpact },
+      { id: 'email', header: t('payments.email.column'), value: (c) => (c.email ? t(`payments.email.statusOf.${c.email.status}`) : '') },
       { id: 'status', header: t('payments.change.status'), value: (c) => t(`payments.change.statusOf.${c.status}`) },
     ],
   };

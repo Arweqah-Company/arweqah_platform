@@ -2,6 +2,16 @@
 
 Short records of choices that are not obvious from the code. Newest first.
 
+## 2026-12-05 — Phase 2, release 4 (b): payments and contract, stage b-4 (FR-271)
+
+| # | Decision | Why | Revisit when |
+|---|---|---|---|
+| 685 | **`pdfkit` 0.21.0 and `bidi-js` 1.1.0** (exact; released 2026-11-20 and 2026-09-06, past the 14-day rule) are API dependencies, with `@types/pdfkit` 0.17.7 as a dev dependency; Tajawal Regular and Bold are copied next to the renderer (`common/infrastructure/pdf/fonts`, copied to `dist` by the `build` script). | The platform had no PDF library and the change request goes to the client as a PDF in Arabic; pdfkit has no browser dependency (no headless Chrome in the API image) and embeds the brand font. | A document needs tables or images beyond rows of text |
+| 686 | **Arabic is ordered by us, not by pdfkit:** a line is split into runs by the Unicode bidi rules (`bidi-js`), numbers, dates and Latin words are wrapped in left-to-right isolates first (otherwise `2026-12-01` after an Arabic word prints as `01-12-2026`), brackets are mirrored in right-to-left runs, and words are wrapped by measured width. `renderPdf` in `common/infrastructure/pdf` takes a title, rows of label and value and a footer. | pdfkit shapes Arabic letters but reverses the whole line, so numbers came out backwards. | A library handles mixed bidi text itself |
+| 687 | **`OutgoingMail` has `attachments`** (`filename`, `content`, `contentType`) and the four transports carry them: SMTP (nodemailer), SendGrid (base64), SES v2 (`Content.Simple.Attachments`) and Microsoft Graph (`fileAttachment`). | One mail contract for every provider; the change request is the first user. | — |
+| 688 | **A change request is emailed one address at a time** (a bad address does not stop the others) to the client's address and the project's stakeholders only (anything else is 422), never a draft; each send is a row in `project_change_emails` with the subject, the filled message, the addresses, the ones that failed and the reason; a retry (`chg_email`) sends only to the ones that failed and settles the same row. Keys: `chg_email` sends, `chg_email_log` reads the log and shows the «Sent to client» column. The e-mail log page has the purpose `change_request`. | The owner's text: «Email the change request to the client and document it». | A client portal answers inside the platform |
+| 689 | **The PDF that was sent is kept** in the project files under the document type `0.5` («Change log») when the type exists; the value impact is left out of the PDF and the variables for a person without `view_amounts`. | The sending is the document of the change; the amounts rule of decision 674 holds. | — |
+
 ## 2026-12-05 — Phase 2, release 4 (b): payments and contract, stage b-1 (FR-271)
 
 | # | Decision | Why | Revisit when |

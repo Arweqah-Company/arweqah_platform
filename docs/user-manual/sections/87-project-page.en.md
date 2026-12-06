@@ -173,6 +173,10 @@ Every morning (06:00, Riyadh time) an open request tells, in the app, the person
 | Approve | `chg_approve` | a sent request |
 | Reject | `chg_reject` | a sent request |
 | Delete | `chg_delete` | a draft only |
+| Send to client | `chg_email` | a sent, approved or rejected request (not a draft) |
+| See the sends and the «Sent to client» column | `chg_email_log` | after any send |
+
+**Emailing a change request to the client:** the envelope icon on the row, or «Send to client» in the request's details (`chg_email`; not for a draft). The window offers the client's address and the project's stakeholders (all ticked, any can be removed; nobody else can be added), the subject (default «Change request ت-001 on project …»), the message, the «Attach the request's PDF» switch (on by default) and a «Preview» that shows the subject and message with the variables filled: `{{رقم_الطلب}}`, `{{اسم_المشروع}}`, `{{عنوان_الطلب}}`, `{{أثر_القيمة}}`, `{{أثر_المدة}}`, `{{حالة_الطلب}}`. One mail goes to each address, and a copy of the PDF is kept in the project files under «Change log». With `chg_email_log` the request's details show the «Documentation and sending to the client» card with every send (time, sender, addresses, status Sent / Failed, the reason) and the table has a «Sent to client» column; a failed send is repeated with «Send again» to the failed addresses only. Without `view_amounts` the value effect is left out of the text and the PDF.
 
 A click on the row opens its details. A project without a contract shows «Not added» and the add button, and no change requests.
 

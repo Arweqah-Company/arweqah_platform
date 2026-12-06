@@ -4,6 +4,7 @@ import { TransactionRunner } from '../../../../common/application/transaction-ru
 import { NotFoundError } from '../../../../common/domain/domain-error';
 import { PeopleLookupService } from '../../../../core/access/application/people-lookup.service';
 import { ClientsService } from '../../../clients/application/services/clients.service';
+import { ProjectChangeEmailRepository } from '../../domain/contracts/project-change-email.repository';
 import { ProjectChangeRepository } from '../../domain/contracts/project-change.repository';
 import { ProjectInvoiceSettingsRepository } from '../../domain/contracts/project-invoice-settings.repository';
 import { ProjectContractRepository } from '../../domain/contracts/project-contract.repository';
@@ -19,7 +20,7 @@ import { ProjectActivityService } from './project-activity.service';
 import { ProjectAuditService } from './project-audit.service';
 
 const key = (action: string) => projectKeyOf('payments', action);
-export const CONTRACT_KEY = { view: key('view_contract'), amounts: key('view_amounts'), add: key('add_contract'), edit: key('edit_contract'), changes: key('chg_view') };
+export const CONTRACT_KEY = { view: key('view_contract'), amounts: key('view_amounts'), add: key('add_contract'), edit: key('edit_contract'), changes: key('chg_view'), emailLog: key('chg_email_log') };
 const round = (n: number) => Math.round(n * 100) / 100;
 
 type Mine = NonNullable<ProjectContractPageDto['contract']> | null;
@@ -40,7 +41,7 @@ export async function describeChanges(deps: { plan: ProjectPlanRepository; peopl
   const codes = planCodes(items);
   const byId = new Map(items.map((i) => [i.id, i]));
   const who = await people.describe(changes.flatMap((c) => (c.createdBy ? [c.createdBy] : [])));
-  return changes.map((c) => ({ id: c.id, seq: c.seq, title: c.title, requestedOn: c.requestedOn, valueImpact: amounts ? c.valueImpact : null, durationImpact: c.durationImpact, assessment: c.assessment, description: c.description, status: c.status, deliverables: c.deliverableIds.flatMap((id) => (byId.has(id) ? [{ id, code: codes.get(id) ?? '', name: (byId.get(id) as { name: string }).name }] : [])), createdBy: c.createdBy && who.get(c.createdBy) ? { userId: c.createdBy, nameAr: (who.get(c.createdBy) as { nameAr: string }).nameAr, nameEn: (who.get(c.createdBy) as { nameEn: string }).nameEn } : null, decidedAt: c.decidedAt ? c.decidedAt.toISOString() : null }));
+  return changes.map((c) => ({ id: c.id, seq: c.seq, title: c.title, requestedOn: c.requestedOn, valueImpact: amounts ? c.valueImpact : null, durationImpact: c.durationImpact, assessment: c.assessment, description: c.description, status: c.status, deliverables: c.deliverableIds.flatMap((id) => (byId.has(id) ? [{ id, code: codes.get(id) ?? '', name: (byId.get(id) as { name: string }).name }] : [])), createdBy: c.createdBy && who.get(c.createdBy) ? { userId: c.createdBy, nameAr: (who.get(c.createdBy) as { nameAr: string }).nameAr, nameEn: (who.get(c.createdBy) as { nameEn: string }).nameEn } : null, decidedAt: c.decidedAt ? c.decidedAt.toISOString() : null, email: null }));
 }
 
 /** The contract side of the «Payments and contract» tab: the contract card and the figures, adding and editing the contract. Every method starts with `ProjectAccessService.guard`. */
@@ -58,6 +59,7 @@ export class ProjectContractService {
     private readonly log: ProjectActivityService,
     private readonly auditor: ProjectAuditService,
     private readonly invoices: ProjectInvoiceSettingsRepository,
+    private readonly emails: ProjectChangeEmailRepository,
   ) {}
 
   async page(projectId: string, actorId: string): Promise<ProjectContractPageDto> {
@@ -76,10 +78,22 @@ export class ProjectContractService {
       endDate: project.endDate,
       months: monthsBetween(project.startDate, project.endDate),
       client: clients.find((c) => c.id === project.clientId)?.name ?? null,
-      changes: keys.includes(CONTRACT_KEY.changes) ? await describeChanges({ plan: this.plan, people: this.people }, projectId, changes, amounts) : [],
+      changes: keys.includes(CONTRACT_KEY.changes) ? await this.changesOf(projectId, changes, { amounts, emails: keys.includes(CONTRACT_KEY.emailLog) }) : [],
       billing: billing ?? { stageOrder: DEFAULT_INVOICE_ORDER, effectiveFrom: null, issueDays: 3, certAlertDays: 30 },
       deliverables: items.filter((i) => i.level === 1).map((i) => ({ id: i.id, code: codes.get(i.id) ?? '', name: i.name })),
     };
+  }
+
+  /** The change requests as the tab shows them; with the e-mail log key each carries its latest e-mail to the client. */
+  private async changesOf(projectId: string, changes: ChangeView[], shown: { amounts: boolean; emails: boolean }): Promise<ChangeRequestDto[]> {
+    const described = await describeChanges({ plan: this.plan, people: this.people }, projectId, changes, shown.amounts);
+    if (!shown.emails) return described;
+    const sent = await this.emails.listOfProject(projectId);
+    return described.map((c) => {
+      const mine = sent.filter((e) => e.changeId === c.id);
+      const last = mine[0];
+      return last ? { ...c, email: { status: last.status, at: last.sentAt.toISOString(), count: mine.length } } : c;
+    });
   }
 
   /** Adds the contract (needs `add_contract`) or edits its details (needs `edit_contract`); the value stays as it is once the contract exists, it changes only by an approved change request. */

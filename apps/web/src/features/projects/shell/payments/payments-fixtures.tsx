@@ -6,7 +6,7 @@ import { teamAccess } from '../requests/request-fixtures';
 import { PaymentsTab } from './payments-tab';
 
 export const sampleChange = (over: Partial<ChangeRequestDto> = {}): ChangeRequestDto => ({
-  id: 'c1', seq: 1, title: 'Extra workshop', requestedOn: '2026-12-01', valueImpact: 1000, durationImpact: 5, assessment: 'Small', description: 'One more day', status: 'draft', deliverables: [{ id: 'd1', code: '1.1', name: 'First deliverable' }], createdBy: null, decidedAt: null, ...over,
+  id: 'c1', seq: 1, title: 'Extra workshop', requestedOn: '2026-12-01', valueImpact: 1000, durationImpact: 5, assessment: 'Small', description: 'One more day', status: 'draft', deliverables: [{ id: 'd1', code: '1.1', name: 'First deliverable' }], createdBy: null, decidedAt: null, email: null, ...over,
 });
 
 export const samplePage = (changes: ChangeRequestDto[] = [sampleChange()], over: Partial<ProjectContractPageDto> = {}): ProjectContractPageDto => ({
