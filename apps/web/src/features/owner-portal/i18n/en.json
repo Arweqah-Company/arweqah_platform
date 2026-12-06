@@ -1,0 +1,159 @@
+{
+  "portal": "Owner party portal",
+  "loading": "Loading",
+  "unavailable": "This link is not available.",
+  "logout": "Sign out",
+  "welcome": "Welcome, {{name}}",
+  "empty": "Nothing has been shared yet.",
+  "login": {
+    "title": "Sign in to follow the project",
+    "hint": "Enter the e-mail and password that came in the team's invitation.",
+    "email": "E-mail",
+    "password": "Password",
+    "submit": "Sign in",
+    "wrong": "The e-mail or the password is not right.",
+    "locked": "Sign-in is locked for a while after wrong attempts. Try later or contact the project manager.",
+    "note": "Locked after 5 wrong tries. No data about the project shows before you sign in."
+  },
+  "switchLanguage": "Arabic",
+  "tabs": {
+    "label": "Project sections",
+    "requests": "Requests",
+    "plan": "Plan",
+    "payments": "Payments and contract",
+    "files": "Files"
+  },
+  "summary": {
+    "progress": "Overall progress",
+    "waiting": "Waiting for you",
+    "upcoming": "Coming in 30 days",
+    "waitingTitle": "What the team is waiting for from you",
+    "upcomingTitle": "Coming in the next 30 days",
+    "updatesTitle": "Latest updates",
+    "kinds": {
+      "plan": "Plan",
+      "payment": "Payment"
+    }
+  },
+  "holder": {
+    "owner": "With you",
+    "team": "With the team",
+    "done": "Done",
+    "cancelled": "Cancelled"
+  },
+  "requests": {
+    "title": "Requests",
+    "number": "No.",
+    "type": "Type",
+    "holder": "Held by",
+    "due": "Due",
+    "description": "Description",
+    "history": "History",
+    "empty": "No requests are shared.",
+    "types": {
+      "approval": "Approval",
+      "info": "Information"
+    },
+    "side": {
+      "team": "Team",
+      "owner": "You"
+    },
+    "actions": {
+      "created": "Created",
+      "advanced": "Moved to the next step",
+      "responded": "Answered",
+      "rejected": "Changes requested",
+      "cancelled": "Cancelled",
+      "attached": "File attached"
+    },
+    "titleField": "Request title"
+  },
+  "plan": {
+    "title": "Project plan",
+    "wbs": "No.",
+    "name": "Item",
+    "start": "Start",
+    "end": "End",
+    "progress": "Progress",
+    "status": "Status",
+    "empty": "The plan has no rows yet.",
+    "statuses": {
+      "not_started": "Not started",
+      "in_progress": "In progress",
+      "done": "Done",
+      "late": "Late"
+    }
+  },
+  "payments": {
+    "title": "Payment schedule",
+    "changes": "Change requests",
+    "name": "Payment",
+    "percent": "Share",
+    "amount": "Amount",
+    "dueOn": "Due",
+    "status": "Status",
+    "empty": "No payments are set yet.",
+    "noChanges": "No change requests were sent.",
+    "contractValue": "Contract value",
+    "currentValue": "Current value",
+    "changeNo": "No.",
+    "changeTitle": "Change",
+    "requestedOn": "Requested on",
+    "valueImpact": "Value impact",
+    "durationImpact": "Days added",
+    "statuses": {
+      "paid": "Paid",
+      "late": "Late",
+      "pending": "Upcoming"
+    },
+    "changeStatuses": {
+      "sent": "Awaiting decision",
+      "approved": "Approved",
+      "rejected": "Rejected"
+    }
+  },
+  "files": {
+    "title": "Project files",
+    "name": "Name",
+    "kind": "Kind",
+    "added": "Added",
+    "empty": "No files are shared.",
+    "kinds": {
+      "file": "File",
+      "link": "Link"
+    }
+  },
+  "act": {
+    "recorded": "Your action will be recorded under the name {{name}} with its time, and cannot be undone.",
+    "changed": "This item changed before your action. Refresh the page and try again.",
+    "notAllowed": "The project manager has not allowed requests from this link.",
+    "approve": "Approve",
+    "done": "Done, please continue",
+    "askChanges": "Ask for changes",
+    "sendChanges": "Send the request for changes",
+    "reasonChanges": "What should change",
+    "newRequest": "New request",
+    "send": "Send",
+    "accept": "Accept",
+    "rejectChange": "Reject",
+    "comment": "Comment",
+    "acceptTitle": "Accept change request “{{title}}”?",
+    "reasonReject": "Reason for rejecting",
+    "reasonComment": "Your comment"
+  },
+  "preview": {
+    "note": "This is what the owner party sees, with what you shared. You can open every window, but nothing is saved or sent.",
+    "simulated": "Preview: nothing was saved."
+  },
+  "conversation": {
+    "title": "Conversation",
+    "empty": "No messages yet.",
+    "write": "Write a message to the team",
+    "send": "Send",
+    "reply": "Reply",
+    "replyingTo": "Replying to {{name}}",
+    "cancelReply": "Cancel",
+    "deleted": "Deleted message",
+    "recorded": "The message is recorded under your name and time, and the team sees it."
+  }
+}

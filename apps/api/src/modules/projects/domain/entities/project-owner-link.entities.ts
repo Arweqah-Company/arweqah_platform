@@ -1,4 +1,4 @@
-import { Column, Entity, Index, JoinColumn, ManyToOne, PrimaryColumn } from 'typeorm';
+import { Column, Entity, Index, JoinColumn, ManyToOne, PrimaryColumn, PrimaryGeneratedColumn } from 'typeorm';
 import { BaseEntity } from '../../../../common/domain/base.entity';
 
 /** The secret link of a project's owner party (one per project; a new link replaces the old one). Only the hash is searched; the cipher lets the team copy the link again. */
@@ -64,5 +64,127 @@ export class ProjectOwnerShare {
 
   @ManyToOne('Project', { onDelete: 'CASCADE' })
   @JoinColumn({ name: 'project_id', foreignKeyConstraintName: 'FK_project_owner_shares_project' })
+  project?: unknown;
+}
+
+/** A signed-in person of the owner party: the id is the sha256 of the cookie's secret, never the secret itself. It ends by idle time, by its own end time, by a sign-out, and whenever the person's password changes or access is withdrawn. */
+@Entity('project_portal_sessions')
+@Index('IDX_project_portal_sessions_stakeholder', ['stakeholderId'])
+export class ProjectPortalSession {
+  @PrimaryColumn({ type: 'varchar', length: 64 })
+  id: string;
+
+  @Column({ name: 'project_id', type: 'uuid' })
+  projectId: string;
+
+  @Column({ name: 'stakeholder_id', type: 'uuid' })
+  stakeholderId: string;
+
+  @Column({ name: 'created_at', type: 'timestamptz', default: () => 'now()' })
+  createdAt: Date;
+
+  @Column({ name: 'last_seen_at', type: 'timestamptz', default: () => 'now()' })
+  lastSeenAt: Date;
+
+  @Column({ name: 'expires_at', type: 'timestamptz' })
+  expiresAt: Date;
+
+  @Column({ type: 'varchar', length: 64, nullable: true })
+  ip: string | null;
+
+  @Column({ name: 'user_agent', type: 'varchar', length: 300, nullable: true })
+  userAgent: string | null;
+
+  @ManyToOne('Project', { onDelete: 'CASCADE' })
+  @JoinColumn({ name: 'project_id', foreignKeyConstraintName: 'FK_project_portal_sessions_project' })
+  project?: unknown;
+
+  @ManyToOne('ProjectStakeholder', { onDelete: 'CASCADE' })
+  @JoinColumn({ name: 'stakeholder_id', foreignKeyConstraintName: 'FK_project_portal_sessions_stakeholder' })
+  stakeholder?: unknown;
+}
+
+/** What an owner-party person did, with who they are at that moment (the name and e-mail as a snapshot), when and from where. Rows are only added; an action is final. The payload holds the reason or the new values, never a file or a password. */
+@Entity('project_portal_actions')
+@Index('IDX_project_portal_actions_project', ['projectId', 'createdAt'])
+export class ProjectPortalAction {
+  @PrimaryGeneratedColumn('uuid')
+  id: string;
+
+  @Column({ name: 'project_id', type: 'uuid' })
+  projectId: string;
+
+  @Column({ name: 'stakeholder_id', type: 'uuid' })
+  stakeholderId: string;
+
+  @Column({ type: 'varchar', length: 200 })
+  name: string;
+
+  @Column({ type: 'varchar', length: 254 })
+  email: string;
+
+  @Column({ type: 'varchar', length: 40 })
+  action: string;
+
+  @Column({ name: 'target_kind', type: 'varchar', length: 20 })
+  targetKind: string;
+
+  @Column({ name: 'target_id', type: 'uuid', nullable: true })
+  targetId: string | null;
+
+  @Column({ type: 'jsonb', default: () => "'{}'" })
+  payload: Record<string, string>;
+
+  @Column({ type: 'varchar', length: 64, nullable: true })
+  ip: string | null;
+
+  @Column({ name: 'user_agent', type: 'varchar', length: 300, nullable: true })
+  userAgent: string | null;
+
+  @Column({ name: 'created_at', type: 'timestamptz', default: () => 'now()' })
+  createdAt: Date;
+
+  @ManyToOne('Project', { onDelete: 'CASCADE' })
+  @JoinColumn({ name: 'project_id', foreignKeyConstraintName: 'FK_project_portal_actions_project' })
+  project?: unknown;
+
+  @ManyToOne('ProjectStakeholder', { onDelete: 'CASCADE' })
+  @JoinColumn({ name: 'stakeholder_id', foreignKeyConstraintName: 'FK_project_portal_actions_stakeholder' })
+  stakeholder?: unknown;
+}
+
+/** An invitation e-mail sent to people of the owner party: the message as the manager wrote it (never a password) and what happened to each recipient. Rows are only added. */
+@Entity('project_owner_invitations')
+@Index('IDX_project_owner_invitations_project', ['projectId', 'createdAt'])
+export class ProjectOwnerInvitation {
+  @PrimaryGeneratedColumn('uuid')
+  id: string;
+
+  @Column({ name: 'project_id', type: 'uuid' })
+  projectId: string;
+
+  @Column({ type: 'varchar', length: 200 })
+  subject: string;
+
+  @Column({ type: 'text' })
+  body: string;
+
+  @Column({ name: 'separate_password', type: 'boolean', default: false })
+  separatePassword: boolean;
+
+  @Column({ type: 'jsonb', default: () => "'[]'" })
+  recipients: { stakeholderId: string; name: string; email: string; sent: boolean }[];
+
+  @Column({ type: 'varchar', length: 10 })
+  status: 'sent' | 'partial' | 'failed';
+
+  @Column({ name: 'sent_by', type: 'uuid', nullable: true })
+  sentBy: string | null;
+
+  @Column({ name: 'created_at', type: 'timestamptz', default: () => 'now()' })
+  createdAt: Date;
+
+  @ManyToOne('Project', { onDelete: 'CASCADE' })
+  @JoinColumn({ name: 'project_id', foreignKeyConstraintName: 'FK_project_owner_invitations_project' })
   project?: unknown;
 }

@@ -11,6 +11,7 @@ import { useProject, useStakeholders } from '../../api';
 import { useProjectKeys } from '../project-access';
 import { PROJECT_KEYS } from '../project-keys';
 import { AccessBadge } from './access-badge';
+import { InvitationDialog } from '../owner/invitation-dialog';
 import { PasswordDialog } from './password-dialog';
 import { StakeholderActions } from './stakeholder-actions';
 import { useStakeholdersImport } from './stakeholders-import';
@@ -59,6 +60,7 @@ export function StakeholdersTab({ projectId }: { projectId: string }) {
 function StakeholderWindows({ projectId, clientName, open, setOpen }: { projectId: string; clientName: string | null; open: StakeholderOpen; setOpen: (o: StakeholderOpen) => void }) {
   if (open?.kind === 'form') return <StakeholderFormDialog projectId={projectId} client={clientName} item={open.item} onClose={() => setOpen(null)} />;
   if (open?.kind === 'password') return <PasswordDialog result={open.result} onClose={() => setOpen(null)} />;
+  if (open?.kind === 'invite') return <InvitationDialog projectId={projectId} initial={[open.item.id]} onClose={() => setOpen(null)} />;
   if (open?.kind === 'view') return <StakeholderView item={open.item} onClose={() => setOpen(null)} />;
   return null;
 }
@@ -69,7 +71,7 @@ function StakeholderView({ item, onClose }: { item: StakeholderDto; onClose: () 
     <DetailsDialog
       title={item.name}
       rows={[
-        [t('stake.accessColumn'), <AccessBadge access={item.access} />],
+        [t('stake.accessColumn'), <AccessBadge access={item.access} locked={item.locked} />],
         [t('stake.email'), <span dir="ltr">{item.email}</span>],
         [t('stake.phone'), item.phone ? <span dir="ltr">{item.phone}</span> : null],
         [t('stake.lastLogin'), item.lastLoginAt ? <span dir="ltr">{formatDateTime(item.lastLoginAt)}</span> : null],

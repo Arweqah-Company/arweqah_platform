@@ -47,7 +47,7 @@ export interface RequestWrite {
   description: string;
   dueAt: Date;
   sharedWithOwner: boolean;
-  createdBy: string;
+  createdBy: string | null;
 }
 
 /** What changes on a request after it was created. */
@@ -79,5 +79,5 @@ export interface RequestActionWrite {
   action: string;
   params: Record<string, string>;
   side: 'team' | 'owner';
-  actorUserId: string;
+  actorUserId: string | null;
 }

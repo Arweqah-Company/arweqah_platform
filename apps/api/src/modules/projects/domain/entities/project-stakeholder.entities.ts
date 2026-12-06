@@ -58,6 +58,14 @@ export class ProjectStakeholderAccess {
   @Column({ name: 'last_login_at', type: 'timestamptz', nullable: true })
   lastLoginAt: Date | null;
 
+  /** Wrong passwords since the last good sign-in (or since a lock ended). */
+  @Column({ name: 'failed_count', type: 'integer', default: 0 })
+  failedCount: number;
+
+  /** While in the future, the person cannot sign in even with the right password. */
+  @Column({ name: 'locked_until', type: 'timestamptz', nullable: true })
+  lockedUntil: Date | null;
+
   @OneToOne('ProjectStakeholder', 'access', { onDelete: 'CASCADE' })
   @JoinColumn({ name: 'stakeholder_id', foreignKeyConstraintName: 'FK_project_stakeholder_access_stakeholder' })
   stakeholder?: unknown;

@@ -65,6 +65,11 @@ export class TypeOrmProjectRequestRepository extends ProjectRequestRepository {
     await managerOf(tx, this.repo.manager).update(ProjectRequest, { id }, patch);
   }
 
+  async updateIfAtStep(id: string, step: number, patch: RequestPatch, tx: TransactionContext): Promise<boolean> {
+    const done = await managerOf(tx, this.repo.manager).update(ProjectRequest, { id, step, cancelled: false }, patch);
+    return (done.affected ?? 0) > 0;
+  }
+
   async addAction(requestId: string, action: RequestActionWrite, tx: TransactionContext): Promise<void> {
     await managerOf(tx, this.repo.manager).getRepository(ProjectRequestAction).save({ requestId, ...action });
   }

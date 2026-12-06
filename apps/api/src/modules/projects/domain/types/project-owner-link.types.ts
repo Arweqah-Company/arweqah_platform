@@ -22,3 +22,25 @@ export interface OwnerLinkSettingsWrite {
   notifyEmail: boolean;
   expiresAt: Date;
 }
+
+export interface InvitationRecipientView {
+  stakeholderId: string;
+  name: string;
+  email: string;
+  sent: boolean;
+}
+
+export interface OwnerInvitationWrite {
+  projectId: string;
+  subject: string;
+  body: string;
+  separatePassword: boolean;
+  recipients: InvitationRecipientView[];
+  status: 'sent' | 'partial' | 'failed';
+  sentBy: string;
+}
+
+export interface OwnerInvitationView extends OwnerInvitationWrite {
+  id: string;
+  createdAt: Date;
+}

@@ -14,7 +14,7 @@ export function useStakeholderColumns(): { columns: Column<StakeholderDto>[]; ex
       { id: 'name', header: t('stake.name'), cell: (s) => <span className="flex items-center gap-2"><Avatar name={s.name} size="sm" className="bg-orange-700" /><b>{s.name}</b></span> },
       { id: 'email', header: t('stake.email'), cell: (s) => <span dir="ltr">{s.email}</span> },
       { id: 'phone', header: t('stake.phone'), cell: (s) => <span dir="ltr">{s.phone ?? '—'}</span> },
-      { id: 'access', header: t('stake.accessColumn'), cell: (s) => <AccessBadge access={s.access} /> },
+      { id: 'access', header: t('stake.accessColumn'), cell: (s) => <AccessBadge access={s.access} locked={s.locked} /> },
       { id: 'last', header: t('stake.lastLogin'), cell: (s) => <span dir="ltr" className="text-sm">{last(s) || '—'}</span> },
     ],
     exportColumns: [

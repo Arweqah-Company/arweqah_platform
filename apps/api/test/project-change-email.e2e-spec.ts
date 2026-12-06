@@ -31,6 +31,19 @@ describe('Emailing a change request to the client (FR-271)', () => {
     expect(preview.pdfName).toBe('change-request-001.pdf');
   });
 
+  it('FR-272: while the project has a working owner link the default message holds the link to open and answer the request; without one it does not', async () => {
+    const { agent, base, url, sent, body, emails } = await setup();
+    const before = (await agent.get(`${url(sent)}/email-preview`).expect(200)).body as ChangeEmailPreviewDto;
+    expect(before.body).not.toContain('{{رابط_الجهة}}');
+    const link = (await agent.post(`${base}/owner-link`).expect(201)).body as { url: string };
+    const after = (await agent.get(`${url(sent)}/email-preview`).expect(200)).body as ChangeEmailPreviewDto;
+    expect(after.body).toContain('{{رابط_الجهة}}');
+    expect(after.renderedBody).toContain(link.url);
+    expect(after.variables).toContain('{{رابط_الجهة}}');
+    await agent.post(`${url(sent)}/emails`).send(body(emails, { body: after.body })).expect(201);
+    expect(t.mail.sent[0]!.text).toContain(link.url);
+  });
+
   it('FR-271: sends one mail per address with the PDF, logs it, keeps a copy under «Change log» and shows it on the request', async () => {
     const { agent, base, url, sent, body, emails } = await setup();
     const out = (await agent.post(`${url(sent)}/emails`).send(body(emails)).expect(201)).body as ChangeEmailDto;

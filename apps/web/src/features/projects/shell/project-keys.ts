@@ -25,6 +25,8 @@ export const PROJECT_KEYS = {
   clientShare: s('client_share'),
   clientAllowRequests: s('client_allow_requests'),
   clientNotify: s('client_notify'),
+  clientEmail: s('client_email'),
+  clientPreview: s('client_preview'),
   planLastLevel: s('plan_last_level'),
   moveStage: projectKeyOf('overview', 'move_stage'),
   stakeCreate: projectKeyOf('stake', 'create'),

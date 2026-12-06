@@ -110,7 +110,7 @@ export class ProjectRequestMessagesService {
       return id && n ? { userId: id, nameAr: n.nameAr, nameEn: n.nameEn } : null;
     };
     return rows.map((m) => ({
-      id: m.id, parentId: m.parentId, author: person(m.authorUserId), side: m.side, body: m.body, edited: m.edited, deleted: m.deleted, createdAt: m.createdAt.toISOString(),
+      id: m.id, parentId: m.parentId, author: m.side === 'owner' && m.authorName ? { userId: m.authorStakeholderId ?? '', nameAr: m.authorName, nameEn: m.authorName } : person(m.authorUserId), side: m.side, body: m.body, edited: m.edited, deleted: m.deleted, createdAt: m.createdAt.toISOString(),
       files: m.files.map((f) => ({ id: f.id, name: f.name, size: stored.get(f.fileId)?.size ?? null, contentType: stored.get(f.fileId)?.contentType ?? null })),
       likes: m.likedBy.length, liked: m.likedBy.includes(actorId), mine: m.authorUserId === actorId,
     }));

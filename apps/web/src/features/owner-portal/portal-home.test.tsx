@@ -1,0 +1,63 @@
+import { fireEvent, screen, within } from '@testing-library/react';
+import { http, HttpResponse, type JsonBodyType } from 'msw';
+import { describe, expect, it } from 'vitest';
+import { server } from '../../../test/msw';
+import { renderRoute } from '../../../test/render';
+import { PortalPage } from './portal-page';
+
+const TOKEN = 'b'.repeat(43);
+const ME = { person: { name: 'مندوب العميل', email: 'c@client.example' }, project: { name: 'مشروع التمكين', client: null }, preview: false };
+const ROW = { id: '11111111-1111-4111-8111-111111111111', seq: 1, type: 'approval', title: 'اعتماد التصميم', dueAt: '2026-12-09T09:00:00.000Z', holder: 'owner', cancelled: false };
+const SUMMARY = { project: { name: 'مشروع التمكين', client: null, startDate: '2026-12-01', endDate: '2027-03-01' }, progress: 40, tabs: ['requests', 'plan', 'payments', 'files'], allowRequests: false, waiting: [ROW], updates: [{ kind: 'request', title: 'اعتماد التصميم', action: 'created', at: '2026-12-06T08:00:00.000Z' }], upcoming: [{ kind: 'payment', name: 'الدفعة الأولى', date: '2026-12-20' }] };
+const get = (path: string, body: JsonBodyType, status = 200) => http.get(`*/api/portal/${TOKEN}/${path}`, () => HttpResponse.json(body, { status }));
+
+function show(...handlers: Parameters<typeof server.use>) {
+  server.use(get('me', ME), ...handlers);
+  renderRoute([{ path: '/portal/:token', element: <PortalPage /> }], `/portal/${TOKEN}`);
+}
+
+describe('The owner party portal: summary and tabs (FR-272)', () => {
+  it('shows the summary numbers and what waits for the person', async () => {
+    show(get('summary', SUMMARY), get('requests', [ROW]));
+    const summary = await screen.findByTestId('portal-summary');
+    expect(within(summary).getByText('40%')).toBeInTheDocument();
+    expect(within(summary).getByText('ما ينتظره الفريق منكم')).toBeInTheDocument();
+    expect(within(summary).getAllByText(/اعتماد التصميم/).length).toBeGreaterThan(0);
+    expect(within(summary).getByText(/الدفعة الأولى/)).toBeInTheDocument();
+  });
+
+  it('draws only the tabs that are shared, the first one open, and moves between them', async () => {
+    show(get('summary', { ...SUMMARY, tabs: ['requests', 'files'], waiting: [], upcoming: [], updates: [] }), get('requests', [ROW]), get('files', { entries: [{ id: 'f1', docCode: 'x', kind: 'link', name: 'محضر الاجتماع', size: null, contentType: null, url: 'https://example.com/m', addedAt: '2026-12-02T08:00:00.000Z' }] }));
+    expect(await screen.findByRole('tab', { name: 'الطلبات' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.queryByRole('tab', { name: 'الخطة' })).not.toBeInTheDocument();
+    expect(await screen.findByText('اعتماد التصميم')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('tab', { name: 'الملفات' }));
+    expect(await screen.findByRole('link', { name: 'محضر الاجتماع' })).toHaveAttribute('href', 'https://example.com/m');
+  });
+
+  it('opens a request with its facts when its row is clicked', async () => {
+    show(get('summary', { ...SUMMARY, tabs: ['requests'], waiting: [], upcoming: [], updates: [] }), get('requests', [ROW]), get(`requests/${ROW.id}`, { ...ROW, priority: 'medium', description: 'نرجو الاعتماد', step: 0, files: [], actions: [{ id: 'a1', action: 'created', side: 'team', step: null, at: '2026-12-06T08:00:00.000Z' }] }));
+    fireEvent.click(await screen.findByText('اعتماد التصميم'));
+    expect(await screen.findByText('نرجو الاعتماد')).toBeInTheDocument();
+    expect(screen.getByText(/الفريق/, { selector: 'li' })).toBeInTheDocument();
+  });
+
+  it('shows the plan and the payments with their statuses', async () => {
+    show(
+      get('summary', { ...SUMMARY, tabs: ['plan', 'payments'], waiting: [], upcoming: [], updates: [] }),
+      get('plan', { today: '2026-12-06', rows: [{ id: 'p1', wbs: '1', level: 1, name: 'مرحلة التحليل', leaf: true, start: '2026-12-01', end: '2026-12-20', progress: 50, status: 'in_progress', milestone: false }] }),
+      get('payments', { contractValue: 100000, currentValue: 110000, payments: [{ id: 'y1', name: 'الدفعة الأولى', percent: 40, amount: 40000, dueOn: '2026-12-20', status: 'late' }], changes: [{ id: 'c1', seq: 1, title: 'تمديد المدة', requestedOn: '2026-12-01', valueImpact: 10000, durationImpact: 5, description: '', status: 'sent', deliverables: [], decidedAt: null }] }),
+    );
+    expect(await screen.findByText('مرحلة التحليل')).toBeInTheDocument();
+    expect(screen.getByText('جارٍ')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('tab', { name: 'الدفعات والعقد' }));
+    expect(await screen.findByText('متأخرة')).toBeInTheDocument();
+    expect(screen.getByText('تمديد المدة')).toBeInTheDocument();
+    expect(screen.getByText('بانتظار القرار')).toBeInTheDocument();
+  });
+
+  it('says nothing is shared yet when there are no tabs', async () => {
+    show(get('summary', { ...SUMMARY, tabs: [], waiting: [], upcoming: [], updates: [], progress: null }));
+    expect(await screen.findByText('لا توجد بيانات مشارَكة بعد.')).toBeInTheDocument();
+  });
+});

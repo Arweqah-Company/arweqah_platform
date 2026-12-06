@@ -12,7 +12,7 @@ const project = (over: Partial<ProjectDto> = {}): ProjectDto => ({
   id: 'p1', name: 'مشروع التمكين', zohoCode: 'Z-1', client: { id: 'c1', name: 'وزارة النقل' }, portfolio: null, manager: null, startDate: '2026-11-24', endDate: '2027-11-23', stage: 1, planLastLevel: 3, hiddenSections: [], progress: 0, planned: 0, health: 'on_track', contract: null, ...over,
 });
 const KEYS = [CorePermission.ProjectsOverviewView, CorePermission.ProjectsPlanView, CorePermission.ProjectsFilesView, CorePermission.ProjectsStakeholdersView];
-const holder = (over: Partial<StakeholderDto> = {}): StakeholderDto => ({ id: 's1', name: 'منى القحطاني', email: 'mona@mot.example', phone: null, access: 'none', lastLoginAt: null, ...over });
+const holder = (over: Partial<StakeholderDto> = {}): StakeholderDto => ({ id: 's1', name: 'منى القحطاني', email: 'mona@mot.example', phone: null, access: 'none', lastLoginAt: null, locked: false, ...over });
 
 function open(path: string, opts: { platform?: string[]; team?: string[]; project?: ProjectDto; holders?: StakeholderDto[] } = {}) {
   const person = me((opts.platform ?? KEYS).map((key) => ({ key, scope: 'all' as const })));
@@ -87,9 +87,14 @@ describe('The stakeholders tab (FR-265)', () => {
     expect(within(row).getByRole('button', { name: 'تعديل' })).toBeInTheDocument();
     expect(within(row).queryByRole('button', { name: 'منح وصول إلى الرابط' })).toBeNull();
     expect(within(screen.getByRole('row', { name: /سلطان/ })).getByText('الرابط معطّل')).toBeInTheDocument();
-    expect(within(screen.getByRole('row', { name: /سلطان/ })).getByRole('button', { name: 'إرسال دعوة' })).toBeDisabled();
+    expect(within(screen.getByRole('row', { name: /سلطان/ })).queryByRole('button', { name: 'إرسال دعوة' })).toBeNull();
     fireEvent.change(screen.getByRole('searchbox', { name: 'بحث في أصحاب المصلحة' }), { target: { value: 'منى' } });
     await waitFor(() => expect(calls.some((u) => decodeURIComponent(u).includes('q=منى'))).toBe(true));
+  });
+
+  it('with the invitation key every person gets the invite icon (it gives a new password), enabled', async () => {
+    open('/projects/p1/stake', { team: [projectKeyOf('stake', 'view'), projectKeyOf('psettings', 'client_email')], holders: [holder(), holder({ id: 's2', name: 'سلطان', email: 's@mot.example', access: 'on' })] });
+    for (const name of [/منى القحطاني/, /سلطان/]) expect(within(await screen.findByRole('row', { name })).getByRole('button', { name: 'إرسال دعوة' })).toBeEnabled();
   });
 
   it('with the grant key a person without access gets the grant icon; the add button needs the create key', async () => {
@@ -97,5 +102,21 @@ describe('The stakeholders tab (FR-265)', () => {
     const row = await screen.findByRole('row', { name: /منى القحطاني/ });
     expect(within(row).getByRole('button', { name: 'منح وصول إلى الرابط' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'صاحب مصلحة' })).toBeInTheDocument();
+  });
+
+  it('a person locked out of the owner link shows «Locked for now» and the unlock icon runs the call (FR-272)', async () => {
+    const calls: string[] = [];
+    server.use(http.post('*/api/projects/p1/stakeholders/s1/unlock', () => { calls.push('unlock'); return HttpResponse.json(holder({ access: 'on' })); }));
+    open('/projects/p1/stake', { team: [projectKeyOf('stake', 'view'), projectKeyOf('stake', 'grant')], holders: [holder({ access: 'on', locked: true })] });
+    const row = await screen.findByRole('row', { name: /منى القحطاني/ });
+    expect(within(row).getByText('مقفل مؤقتًا')).toBeInTheDocument();
+    fireEvent.click(within(row).getByRole('button', { name: 'فتح القفل' }));
+    await waitFor(() => expect(calls).toEqual(['unlock']));
+  });
+
+  it('the unlock icon is hidden without the grant key and for a person who is not locked (FR-272)', async () => {
+    open('/projects/p1/stake', { team: [projectKeyOf('stake', 'view')], holders: [holder({ access: 'on', locked: true }), holder({ id: 's2', name: 'سلطان', email: 's@mot.example', access: 'on' })] });
+    await screen.findByRole('row', { name: /منى القحطاني/ });
+    expect(screen.queryByRole('button', { name: 'فتح القفل' })).not.toBeInTheDocument();
   });
 });

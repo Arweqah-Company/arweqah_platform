@@ -89,6 +89,10 @@
     "project-payments": {
       "title": "Payments and contract",
       "body": "The contract of the project with its value, the approved changes and the current value, and the change requests that move them: a draft is sent for approval, then approved or rejected. What you see depends on your role in the project team."
+    },
+    "project-owner": {
+      "title": "Owner party portal",
+      "body": "From the project's settings («Owner party») you create a secret link, choose section by section what the owner party sees, and send the invitation e-mail; the header button «What the owner party sees» previews it. The owner party signs in with an e-mail and password, reads what you shared and answers requests and change requests; every action is recorded with their name. What you can do depends on your role in the project team."
     }
   },
   "codeShort": "Code",
@@ -117,7 +121,8 @@
       "targets": "Targets"
     },
     "noSection": "Your role in this project gives no section.",
-    "linkOpen": "Owner party link"
+    "linkOpen": "Owner party link",
+    "ownerPreview": "What the owner party sees"
   },
   "settings": {
     "title": "Settings",
@@ -188,7 +193,15 @@
       "owner_link_created": "The owner party link was created",
       "owner_link_disabled": "The owner party link was disabled",
       "owner_settings_changed": "The owner party link behaviour was changed",
-      "owner_shares_changed": "Sharing with the owner party was changed ({{count}} sections)"
+      "owner_shares_changed": "Sharing with the owner party was changed ({{count}} sections)",
+      "owner_login": "«{{name}}» (owner party) signed in to the owner link",
+      "stakeholder_unlocked": "The sign-in lock of «{{name}}» was opened",
+      "portal_request_created": "«{{name}}» (owner party) created the request «{{title}}»",
+      "portal_request_step": "«{{name}}» (owner party) answered the request «{{title}}»",
+      "portal_request_rejected": "«{{name}}» (owner party) asked for changes on the request «{{title}}»: {{reason}}",
+      "portal_change_accepted": "«{{name}}» (owner party) accepted the change request «{{title}}»",
+      "portal_change_rejected": "«{{name}}» (owner party) rejected the change request «{{title}}»: {{reason}}",
+      "portal_change_commented": "«{{name}}» (owner party) commented on the change request «{{title}}»: {{reason}}"
     }
   },
   "noSettingsAccess": "Your role in this project gives no settings tab.",
@@ -258,7 +271,8 @@
     "access": {
       "linkOff": "Link disabled",
       "off": "Access withdrawn",
-      "none": "No access"
+      "none": "No access",
+      "locked": "Locked for now"
     },
     "accessOption": {
       "none": "No access",
@@ -300,7 +314,9 @@
         "body": "A new password is made for “{{name}}” and the old one stops working.",
         "action": "Generate"
       }
-    }
+    },
+    "unlock": "Open the lock",
+    "unlocked": "The lock was opened"
   },
   "files": {
     "help": "The folders are the “document types”. Click the file count or the arrow to see what was added under each document.",
@@ -463,6 +479,45 @@
         "reports": "The owner party copy of status reports",
         "chats": "The shared conversation threads"
       }
+    },
+    "invite": {
+      "title": "Send the invitation to the owner party",
+      "cardTitle": "Invitation e-mail",
+      "cardHint": "Send the link with a new password to the people of the owner party; every send is logged here.",
+      "send": "Send an invitation",
+      "to": "To",
+      "toHint": "Each person gets a new password at the moment of sending; the old one stops working.",
+      "subject": "Subject",
+      "body": "Message",
+      "bodyHint": "Variables you can use: {{variables}}",
+      "separate": "Send the password in a separate message",
+      "passwordMissing": "The message has no password variable. Add it, or send the password in a separate message.",
+      "newPassword": "The password is never shown here or saved in the log; it goes only to the person.",
+      "preview": "Preview",
+      "sentOk": "The invitation was sent to {{count}} person(s).",
+      "sentSome": "{{failed}} address(es) did not receive it. Check the log.",
+      "loadFailed": "The window could not be opened.",
+      "hasAccess": "Has access",
+      "noAccess": "No access yet",
+      "sentAt": "Sent",
+      "by": "By",
+      "recipients": "To",
+      "password": "Password",
+      "apart": "In a separate message",
+      "together": "In the same message",
+      "status": "Result",
+      "statuses": {
+        "sent": "Sent",
+        "partial": "Partly sent",
+        "failed": "Failed"
+      },
+      "none": "No invitation was sent yet."
+    },
+    "preview": {
+      "title": "What the owner party sees",
+      "hint": "The portal as the owner party reads it, with the sharing you set.",
+      "back": "Back to the project",
+      "denied": "Your role in this project does not let you preview what the owner party sees."
     }
   },
   "plan": {

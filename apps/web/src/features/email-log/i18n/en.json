@@ -17,6 +17,7 @@
   },
   "purposes": {
     "change_request": "Change requests",
+    "owner_invitation": "Owner party invitations",
     "activation": "Account activation invitations",
     "sign_in": "Sign-in codes",
     "tickets": "Tickets",

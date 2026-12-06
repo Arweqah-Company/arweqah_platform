@@ -8,8 +8,8 @@ const signed = (n: number) => (n > 0 ? `+${number(n)}` : number(n));
 /** `ت-001`: the request's number in its project. */
 export const changeCode = (seq: number): string => `ت-${String(seq).padStart(3, '0')}`;
 
-/** The values of the `{{variables}}` for one request; the value impact reads «—» for a person without the amounts key. */
-export function changeVariables(change: ChangeRequestDto, projectName: string): Record<string, string> {
+/** The values of the `{{variables}}` for one request; the value impact reads «—» for a person without the amounts key; the owner link is empty while the project has no working link. */
+export function changeVariables(change: ChangeRequestDto, projectName: string, portalUrl: string | null = null): Record<string, string> {
   return {
     '{{رقم_الطلب}}': changeCode(change.seq),
     '{{اسم_المشروع}}': projectName,
@@ -17,6 +17,7 @@ export function changeVariables(change: ChangeRequestDto, projectName: string): 
     '{{أثر_القيمة}}': change.valueImpact === null ? '—' : `${signed(change.valueImpact)} ريال`,
     '{{أثر_المدة}}': `${signed(change.durationImpact)} يوم`,
     '{{حالة_الطلب}}': CHANGE_STATUS_WORDS[change.status] ?? change.status,
+    '{{رابط_الجهة}}': portalUrl ?? '',
   };
 }
 
