@@ -1,5 +1,5 @@
-import { MENTION_TOKEN, type ChatMessageDto, type ChatPersonDto, type PortalChatMessageDto } from '@arweqah-platform/shared';
-import type { ChatMessageView, SharedChatView } from '../../domain/types/project-thread.types';
+import { MENTION_TOKEN, type ChatThreadRowDto, type ChatMessageDto, type ChatPersonDto, type PortalChatMessageDto } from '@arweqah-platform/shared';
+import type { ChatMessageView, SharedChatView, ThreadSummaryView } from '../../domain/types/project-thread.types';
 
 export interface ChatNames {
   /** The author or mentioned person by user id. */
@@ -30,4 +30,20 @@ export function toPortalChat(rows: SharedChatView[], nameOf: (id: string) => str
     thread: r.recordId === null ? { kind: 'project', title: null } : { kind: 'record', title: r.recordShared ? r.recordTitle : null },
     author: nameOf(r.authorUserId) ?? '', body: plainBody(r.body, nameOf), createdAt: r.createdAt.toISOString(),
   }));
+}
+
+/** What names an inbox line before its figures. */
+export interface ThreadHead {
+  ref: string;
+  kind: 'project' | 'record';
+  title: string;
+  recordType: string | null;
+}
+
+/** One inbox line: its name, and the last message and counters of the thread when it has one. */
+export function toThreadRow(head: ThreadHead, s: ThreadSummaryView | undefined, names: ChatNames): ChatThreadRowDto {
+  const none: ThreadSummaryView = { recordId: null, lastBody: null, lastAt: null, lastAuthorUserId: null, unread: 0, mentions: 0 };
+  const t = s ?? none;
+  const author = t.lastAuthorUserId ? names.get(t.lastAuthorUserId) : undefined;
+  return { ...head, lastBody: t.lastBody, lastAt: t.lastAt ? t.lastAt.toISOString() : null, lastAuthor: author ? author.nameAr : null, unread: t.unread, mentions: t.mentions };
 }

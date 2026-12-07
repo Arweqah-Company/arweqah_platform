@@ -10,7 +10,7 @@ import { ProjectThreadRepository } from '../../domain/contracts/project-thread.r
 import { ProjectChatMessageOwnError } from '../../domain/errors/project.errors';
 import type { ChatMessageView, ThreadSummaryView } from '../../domain/types/project-thread.types';
 import { PROJECT_AUDIT } from '../messages/project.messages';
-import { toChatMessage, toPortalChat } from '../transformers/project-chat.transformer';
+import { toChatMessage, toPortalChat, toThreadRow, type ThreadHead } from '../transformers/project-chat.transformer';
 import { ProjectAccessService } from './project-access.service';
 import { ProjectAuditService } from './project-audit.service';
 import { ProjectRecordsService } from './project-records.service';
@@ -46,10 +46,10 @@ export class ProjectChatService {
     await this.access.guard(projectId, actorId, KEY.view);
     const [summaries, list] = await Promise.all([this.repo.summaries(projectId, actorId), this.records.list(projectId, {}, actorId)]);
     const names = await this.people.describe(summaries.flatMap((s) => (s.lastAuthorUserId ? [s.lastAuthorUserId] : [])));
-    const row = (ref: string, kind: 'project' | 'record', title: string, recordType: string | null, s?: ThreadSummaryView): ChatThreadRowDto => ({ ref, kind, title, recordType, lastBody: s?.lastBody ?? null, lastAt: s?.lastAt?.toISOString() ?? null, lastAuthor: (s?.lastAuthorUserId && names.get(s.lastAuthorUserId)?.nameAr) || null, unread: s?.unread ?? 0, mentions: s?.mentions ?? 0 });
+    const row = (head: ThreadHead, s?: ThreadSummaryView): ChatThreadRowDto => toThreadRow(head, s, names);
     const by = new Map(summaries.map((s) => [s.recordId, s]));
-    const items = list.rows.filter((r) => THREAD_TYPES.includes(r.type)).map((r) => row(r.id, 'record', r.title, r.type, by.get(r.id)));
-    const rows = [row(CHAT_PROJECT_REF, 'project', '', null, by.get(null)), ...items.sort((a, b) => (b.lastAt ?? '').localeCompare(a.lastAt ?? ''))];
+    const items = list.rows.filter((r) => THREAD_TYPES.includes(r.type)).map((r) => row({ ref: r.id, kind: 'record', title: r.title, recordType: r.type }, by.get(r.id)));
+    const rows = [row({ ref: CHAT_PROJECT_REF, kind: 'project', title: '', recordType: null }, by.get(null)), ...items.sort((a, b) => (b.lastAt ?? '').localeCompare(a.lastAt ?? ''))];
     return { rows, unreadTotal: rows.reduce((a, r) => a + r.unread, 0), mentionsTotal: rows.reduce((a, r) => a + r.mentions, 0) };
   }
 
