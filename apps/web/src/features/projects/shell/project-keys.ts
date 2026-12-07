@@ -59,6 +59,8 @@ export const PROJECT_KEYS = {
   chgApprove: projectKeyOf('payments', 'chg_approve'),
   chgReject: projectKeyOf('payments', 'chg_reject'),
   chgDelete: projectKeyOf('payments', 'chg_delete'),
+  chgCancel: projectKeyOf('payments', 'chg_cancel'),
+  chgAddendum: projectKeyOf('payments', 'chg_addendum'),
   chgEmail: projectKeyOf('payments', 'chg_email'),
   chgEmailLog: projectKeyOf('payments', 'chg_email_log'),
   payView: projectKeyOf('payments', 'view_pays'),

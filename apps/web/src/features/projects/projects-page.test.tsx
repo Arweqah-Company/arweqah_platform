@@ -158,13 +158,22 @@ describe('The projects page (FR-264)', () => {
       await waitFor(() => expect(sent.find((s) => s.method === 'POST' && s.url.endsWith('/api/projects'))?.body).toMatchObject({ contract: null }));
     });
 
-    it('locks the value of a project that already has a contract and says why', async () => {
-      openPage([CorePermission.ProjectsView, CorePermission.ProjectsUpdate], project({ contract }));
+    it('lets the value of an existing contract change only with a reason (FR-275), and sends it', async () => {
+      const { sent } = openPage([CorePermission.ProjectsView, CorePermission.ProjectsUpdate], project({ contract }));
       fireEvent.click(await screen.findByRole('button', { name: 'تعديل' }));
       const dialog = await screen.findByRole('dialog');
-      expect(within(dialog).getByLabelText('قيمة العقد قبل الضريبة (ر.س)')).toBeDisabled();
-      expect(within(dialog).getByText('بعد إضافة العقد تتغير القيمة بطلب تغيير معتمد فقط (الدفعات والعقد).')).toBeInTheDocument();
+      const value = within(dialog).getByLabelText('قيمة العقد قبل الضريبة (ر.س)');
+      expect(value).toBeEnabled();
+      expect(within(dialog).queryByTestId('value-reason')).toBeNull();
       expect(within(dialog).getByLabelText('رقم العقد')).toHaveValue('MOT-1');
+      fireEvent.change(value, { target: { value: '999' } });
+      expect(await within(dialog).findByTestId('value-reason')).toBeInTheDocument();
+      expect(within(dialog).getByRole('button', { name: 'حفظ' })).toBeDisabled();
+      fireEvent.click(within(dialog).getByRole('combobox', { name: 'سبب التعديل' }));
+      fireEvent.click(await screen.findByRole('option', { name: 'تصحيح خطأ إدخال' }));
+      fireEvent.change(await within(dialog).findByLabelText(/ما الخطأ الذي حدث/), { target: { value: 'خطأ في إدخال القيمة' } });
+      fireEvent.click(within(dialog).getByRole('button', { name: 'حفظ' }));
+      await waitFor(() => expect(sent.find((s) => s.method === 'PUT')?.body).toMatchObject({ contract: { value: 999 }, reason: { type: 'correction', note: 'خطأ في إدخال القيمة' } }));
     });
   });
 

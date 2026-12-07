@@ -1,4 +1,4 @@
-import type { ProjectPaymentsPageDto, ValueReason } from '@arweqah-platform/shared';
+import type { ProjectPaymentsPageDto } from '@arweqah-platform/shared';
 import { Plus } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -8,7 +8,7 @@ import { formatNumber } from '@/shared/lib/format-number';
 import { TrashBin } from '@/shared/ui/trash-bin-icon';
 import { Badge, Button, DateInput, Dialog, DialogFooter, FormField, Input, MultiCombobox, RowAction } from '@/shared/ui';
 import { useSavePayments } from '../../api';
-import { reasonComplete, ValueReasonField } from '../value-reason/value-reason-field';
+import { useValueReason, ValueReasonField } from '../value-reason/value-reason-field';
 import { blankRow, rowOf, rowsTotal, rowValid, toInput, type PaymentRow } from './payments-list-model';
 
 function RowFields({ row, page, set, remove }: { row: PaymentRow; page: ProjectPaymentsPageDto; set: (patch: Partial<PaymentRow>) => void; remove: () => void }) {
@@ -31,13 +31,13 @@ export function PaymentsFormDialog({ projectId, page, onClose }: { projectId: st
   const save = useSavePayments(projectId);
   const [rows, setRows] = useState<PaymentRow[]>(page.payments.length ? page.payments.map(rowOf) : [blankRow('n0')]);
   const [next, setNext] = useState(1);
-  const [reason, setReason] = useState<ValueReason | undefined>(undefined);
   const changedIds = rows.flatMap((r) => (r.id && page.payments.some((p) => p.id === r.id && String(p.percent) !== r.percent && Number(r.percent) !== p.percent) ? [r.id] : []));
+  const why = useValueReason(changedIds.length > 0);
   const total = rowsTotal(rows);
   const patch = (key: string, p: Partial<PaymentRow>) => setRows(rows.map((r) => (r.key === key ? { ...r, ...p } : r)));
   const submit = async () => {
     try {
-      await save.mutateAsync({ ...toInput(rows), ...(changedIds.length > 0 && reason && { reason }) });
+      await save.mutateAsync({ ...toInput(rows), ...(why.reason && { reason: why.reason }) });
       toast.success(t('payments.pay.saved'));
       onClose();
     } catch (error) {
@@ -53,10 +53,10 @@ export function PaymentsFormDialog({ projectId, page, onClose }: { projectId: st
           <span className="flex items-center gap-2 text-sm text-muted">{t('payments.pay.sum', { n: rows.length })} <b dir="ltr">{formatNumber(total)}%</b><Badge tone={total === 100 ? 'success' : 'warning'}>{total === 100 ? '100%' : t('payments.pay.need100')}</Badge></span>
         </div>
       </div>
-      {changedIds.length > 0 && <ValueReasonField projectId={projectId} kind="payment_percent" recordId={changedIds[0] ?? null} value={reason} onChange={setReason} correctionOnly={changedIds.length > 1} />}
+      {changedIds.length > 0 && <ValueReasonField projectId={projectId} kind="payment_percent" recordId={changedIds[0] ?? null} value={why.reason} onChange={why.setReason} correctionOnly={changedIds.length > 1} />}
       <DialogFooter>
         <Button variant="secondary" onClick={onClose}>{tc('actions.cancel')}</Button>
-        <Button disabled={rows.length === 0 || !rows.every(rowValid) || save.isPending || (changedIds.length > 0 && !reasonComplete(reason))} onClick={submit}>{t('payments.pay.save')}</Button>
+        <Button disabled={rows.length === 0 || !rows.every(rowValid) || save.isPending || why.blocked} onClick={submit}>{t('payments.pay.save')}</Button>
       </DialogFooter>
     </Dialog>
   );

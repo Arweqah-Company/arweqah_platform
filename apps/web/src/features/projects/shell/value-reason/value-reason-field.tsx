@@ -1,4 +1,5 @@
 import { changeRequestCode, type ProjectContractPageDto, type ValueKind, type ValueReason } from '@arweqah-platform/shared';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useMaxUploadBytes } from '@/shared/lib/use-max-upload';
 import { useUploader } from '@/shared/lib/use-uploader';
@@ -59,3 +60,9 @@ function CorrectionFields({ value, onChange }: { value: Extract<ValueReason, { t
 
 /** A reason is complete when an item is chosen, or a correction has its note. */
 export const reasonComplete = (r: ValueReason | undefined): boolean => !!r && (r.type === 'change_item' || r.note.trim().length >= 3);
+
+/** The reason of a save: kept while the value changes; `blocked` while one is needed and not complete, `reason` is what the request carries. */
+export function useValueReason(needed: boolean) {
+  const [reason, setReason] = useState<ValueReason | undefined>(undefined);
+  return { reason: needed ? reason : undefined, setReason, blocked: needed && !reasonComplete(reason) };
+}

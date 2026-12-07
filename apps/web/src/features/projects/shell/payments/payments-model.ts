@@ -1,7 +1,7 @@
 import { changeRequestCode, type ChangeRequestDto, type ChangeStatus } from '@arweqah-platform/shared';
 import { matchesText } from '@/shared/lib/text-match';
 
-export const STATUS_TONE: Record<ChangeStatus, 'neutral' | 'info' | 'success' | 'danger'> = { draft: 'neutral', sent: 'info', approved: 'success', rejected: 'danger' };
+export const STATUS_TONE: Record<ChangeStatus, 'neutral' | 'info' | 'success' | 'danger'> = { draft: 'neutral', sent: 'info', approved: 'success', rejected: 'danger', cancelled: 'neutral' };
 
 export interface ChangeFilters {
   q?: string;

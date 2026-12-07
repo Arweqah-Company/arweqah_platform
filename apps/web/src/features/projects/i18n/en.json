@@ -1396,7 +1396,8 @@
         "draft": "Draft",
         "sent": "Sent for approval",
         "approved": "Approved",
-        "rejected": "Rejected"
+        "rejected": "Rejected",
+        "cancelled": "Cancelled"
       },
       "send": "Send for approval",
       "approve": "Approve",
@@ -1410,7 +1411,37 @@
       "deleteBody": "«{{title}}» will be deleted. A draft only can be deleted.",
       "empty": "No change requests match.",
       "searchLabel": "Search the change requests",
-      "searchPlaceholder": "Search by number, title or description"
+      "searchPlaceholder": "Search by number, title or description",
+      "cancel": "Cancel",
+      "cancelTitle": "Cancel the change request",
+      "cancelBody": "«{{title}}» will be cancelled. A request with an executed item cannot be cancelled.",
+      "cancelled": "Cancelled.",
+      "items": {
+        "title": "Items of the request",
+        "hint": "What this request asks to change, item by item. The request changes no value by itself: the manager edits it and picks the item as the reason.",
+        "kind": "Value",
+        "target": "Target",
+        "payment": "Payment",
+        "choose": "Choose",
+        "newValue": "New value",
+        "removeValue": "Remove the value",
+        "itemTitle": "Item title",
+        "removeItem": "Remove the item",
+        "addValue": "Another value in this item",
+        "addItem": "Add an item",
+        "executed": "Executed",
+        "partial": "Partly executed",
+        "notExecuted": "Not executed",
+        "entered": "Entered"
+      },
+      "addendum": {
+        "attached": "The signed addendum is attached.",
+        "removed": "The addendum was removed.",
+        "missing": "Items of this request were executed but the signed addendum is not attached yet.",
+        "has": "The signed addendum is attached",
+        "remove": "Remove the addendum",
+        "label": "The signed addendum (optional)"
+      }
     },
     "path": {
       "title": "{{name}} · Billing path",
@@ -1783,5 +1814,23 @@
     "cardTitle": "Targets",
     "all": "All targets",
     "cardEmpty": "No targets yet."
+  },
+  "valueReason": {
+    "intro": "This value is agreed with the owner party: it changes only with a reason. Pick an item of an approved change request, or record it as an entry correction.",
+    "label": "Reason for the change",
+    "choose": "Choose the reason",
+    "correction": "Entry correction",
+    "noItems": "No unexecuted item for this value in an approved change request; you can record it as an entry correction.",
+    "severalValues": "More than one value was edited together, and an item covers one value at a time: record it as an entry correction, or edit one value.",
+    "note": "What was the mistake?",
+    "noteHint": "Operations management sees this note (read only).",
+    "document": "A document that explains the correction (optional)",
+    "documentAttached": "The document is attached."
+  },
+  "valueKind": {
+    "contract_value": "Contract value",
+    "contract_end": "Contract end date",
+    "payment_percent": "Payment share",
+    "target_value": "Target value"
   }
 }
