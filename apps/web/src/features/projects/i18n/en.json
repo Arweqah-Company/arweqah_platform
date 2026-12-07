@@ -102,6 +102,10 @@
       "title": "Project records",
       "body": "The “Records” tab keeps the project's risks (with a grade from probability and impact), decisions, lessons learned and correspondence in one list. Pick the kind first when you add one; what you see and do follows your role in the project team."
     },
+    "project-reports": {
+      "title": "Project reports",
+      "body": "In the «Reports» tab you make numbered periodic status reports: a draft whose summary you write and whose status you choose, then an issue that freezes its figures. Each report has two copies: an internal one, and one for the owner party built without costs and lessons, shown in its portal only when you share it. What you can do depends on your role in the project team."
+    },
     "project-corrections": {
       "title": "Value corrections",
       "body": "The entry corrections project managers recorded on the agreed values: read only.",
@@ -1585,6 +1589,108 @@
         "sent": "Sent",
         "failed": "Failed"
       }
+    }
+  },
+  "reports": {
+    "tab": "Reports",
+    "title": "Status report {{n}}",
+    "description": "Periodic status reports of the project: a draft whose summary you write, then an issue that freezes its figures; every report has an internal copy and one for the owner party.",
+    "count": "{{n}} reports",
+    "searchLabel": "Search reports",
+    "searchPlaceholder": "Search by number, summary or date",
+    "empty": "No reports yet. Start a new status report.",
+    "emptySearch": "No report matches the search or the filters.",
+    "new": "New status report",
+    "settings": "Report settings",
+    "settingsTitle": "Project report settings",
+    "settingsSaved": "Report settings saved",
+    "number": "Report",
+    "period": "Period",
+    "declared": "Declared status",
+    "stateColumn": "Report state",
+    "sharedBadge": "Shared with the owner party",
+    "actions": "Actions",
+    "edit": "Edit",
+    "delete": "Delete",
+    "yes": "Yes",
+    "no": "No",
+    "correctsOf": "Corrects report {{n}}",
+    "state": {
+      "draft": "Draft",
+      "issued": "Issued"
+    },
+    "status": {
+      "on_track": "On track",
+      "at_risk": "At risk",
+      "off_track": "Off track"
+    },
+    "computed": "Computed: {{status}}",
+    "internalOnly": "Internal: never sent to the owner party",
+    "section": {
+      "status": "Status",
+      "progress": "Progress",
+      "deliverables": "Deliverables",
+      "asks": "Needed from the owner party",
+      "risks": "Top risks",
+      "payments": "Payments",
+      "costs": "Costs",
+      "changes": "Change requests",
+      "lessons": "Lessons learned",
+      "upcoming": "Next period",
+      "closing_note": "Note after the closing date",
+      "attachments": "Attachments"
+    },
+    "progressLine": "Done {{done}}% against plan {{planned}}%",
+    "gapLine": "{{n}} points behind plan",
+    "deliverablesLine": "{{total}} deliverables · {{done}} approved · {{active}} in progress",
+    "lateLine": "{{n}} of them late",
+    "daysLate": "{{n}} days late",
+    "noRisks": "No open risks to show.",
+    "from": "From",
+    "to": "To",
+    "summary": "Period summary",
+    "summaryPlaceholder": "Write the period summary",
+    "summaryRequired": "The period summary is required before issuing (three letters or more)",
+    "optionalSections": "Optional sections",
+    "commentUnder": "Comment under «{{section}}»",
+    "addExtra": "Add a detailed view",
+    "extraTitle": "Section name",
+    "extraBody": "Section text",
+    "removeExtra": "Remove the section",
+    "shareOnIssue": "Share with the owner party (shown in its portal)",
+    "saveDraft": "Save the draft",
+    "draftSaved": "Draft saved",
+    "editTitle": "Edit status report {{n}}",
+    "copy": "Copy",
+    "copyInternal": "Internal copy",
+    "copyOwner": "Owner party copy",
+    "issue": "Issue the report",
+    "issued": "Report issued",
+    "correct": "Issue a corrected report",
+    "correctionMade": "Corrected report draft started",
+    "share": "Share with the owner party",
+    "sharedDone": "Report shared with the owner party",
+    "withdraw": "Withdraw sharing",
+    "withdrawn": "Sharing withdrawn",
+    "deleted": "Draft deleted",
+    "confirmDelete": "Delete the draft of status report {{n}}?",
+    "frequency": "Frequency",
+    "frequencyOf": {
+      "weekly": "Weekly",
+      "biweekly": "Every two weeks",
+      "monthly": "Monthly"
+    },
+    "ownerDetail": "Detail level in the owner party copy",
+    "detailOf": {
+      "summary": "Summary",
+      "detailed": "Detailed"
+    },
+    "ownerSections": "Optional sections in the owner party copy",
+    "threshold": {
+      "onTrackGap": "On track: largest gap behind plan (points)",
+      "atRiskGap": "At risk: largest gap behind plan (points)",
+      "onTrackLate": "On track: largest share late %",
+      "atRiskLate": "At risk: largest share late %"
     }
   },
   "records": {
