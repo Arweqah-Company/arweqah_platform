@@ -33,7 +33,7 @@ export const reportSettingsSchema = z.strictObject({
   thresholds: reportThresholdsSchema,
 });
 export type ReportSettingsInput = z.infer<typeof reportSettingsSchema>;
-export interface ReportSettingsDto extends ReportSettingsInput {}
+export type ReportSettingsDto = ReportSettingsInput;
 
 const day = z.iso.date();
 const comment = z.string().trim().max(1000);
