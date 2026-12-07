@@ -37,6 +37,11 @@ export class ProjectStakeholdersService {
 
   async create(projectId: string, input: StakeholderInput, actorId: string): Promise<StakeholderDto> {
     await this.access.guard(projectId, actorId, KEY.create);
+    return this.add(projectId, input, actorId);
+  }
+
+  /** The work of adding, for the stakeholders page and for the records page (each guards its own key before calling). */
+  async add(projectId: string, input: StakeholderInput, actorId: string): Promise<StakeholderDto> {
     if (await this.repo.emailTaken(projectId, input.email)) throw new StakeholderEmailTakenError();
     const id = await this.tx.run(async (tx) => {
       const created = await this.repo.insert(projectId, input, tx);
@@ -49,6 +54,10 @@ export class ProjectStakeholdersService {
 
   async update(projectId: string, id: string, input: StakeholderInput, actorId: string): Promise<StakeholderDto> {
     await this.access.guard(projectId, actorId, KEY.edit);
+    return this.change(projectId, id, input, actorId);
+  }
+
+  async change(projectId: string, id: string, input: StakeholderInput, actorId: string): Promise<StakeholderDto> {
     await this.require(projectId, id);
     if (await this.repo.emailTaken(projectId, input.email, id)) throw new StakeholderEmailTakenError();
     await this.tx.run(async (tx) => {
@@ -61,6 +70,10 @@ export class ProjectStakeholdersService {
 
   async remove(projectId: string, id: string, actorId: string): Promise<void> {
     await this.access.guard(projectId, actorId, KEY.delete);
+    await this.drop(projectId, id, actorId);
+  }
+
+  async drop(projectId: string, id: string, actorId: string): Promise<void> {
     const found = await this.require(projectId, id);
     await this.tx.run(async (tx) => {
       await this.repo.softDelete(id, actorId, tx);

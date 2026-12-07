@@ -10,7 +10,7 @@ import { ProjectPortalSession } from '../../domain/entities/project-owner-link.e
 import { ProjectStakeholder, ProjectStakeholderAccess } from '../../domain/entities/project-stakeholder.entities';
 import type { AccessChange, StakeholderView, StakeholderWrite } from '../../domain/types/project-stakeholder.types';
 
-const toView = (s: ProjectStakeholder, a: ProjectStakeholderAccess | undefined): StakeholderView => ({ id: s.id, projectId: s.projectId, name: s.name, email: s.email, phone: s.phone, access: (a?.status as StakeholderAccess | undefined) ?? 'none', lastLoginAt: a?.lastLoginAt ?? null, lockedUntil: a?.lockedUntil ?? null });
+const toView = (s: ProjectStakeholder, a: ProjectStakeholderAccess | undefined): StakeholderView => ({ id: s.id, projectId: s.projectId, name: s.name, email: s.email, phone: s.phone, access: (a?.status as StakeholderAccess | undefined) ?? 'none', lastLoginAt: a?.lastLoginAt ?? null, lockedUntil: a?.lockedUntil ?? null, createdAt: s.createdAt });
 
 const toDeleted = (s: ProjectStakeholder): DeletedRow => ({ id: s.id, name: s.name, email: s.email, deletedBy: s.deletedBy, deletedAt: s.deletedAt as Date });
 

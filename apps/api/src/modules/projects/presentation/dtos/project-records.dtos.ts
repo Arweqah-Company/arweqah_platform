@@ -7,3 +7,4 @@ export class RecordListQueryDto extends createZodDto(recordListQuerySchema) {}
 export const recordBodyPipe = new ZodValidationPipe(recordInputSchema);
 export class CloseRiskBody extends createZodDto(closeRiskSchema) {}
 export class RecordParams extends createZodDto(z.object({ id: z.uuid(), rid: z.uuid() })) {}
+export class ActionParams extends createZodDto(z.object({ id: z.uuid(), rid: z.uuid(), index: z.coerce.number().int().min(0).max(29) })) {}
