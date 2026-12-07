@@ -119,4 +119,17 @@ describe('The owner party portal: summary and tabs (FR-272)', () => {
     expect(screen.getByText('ورشتان')).toBeInTheDocument();
     expect(screen.queryByText(/التكاليف|الدروس/)).not.toBeInTheDocument();
   });
+  it('draws the messages the team marked visible, the project conversation and the shared items apart, with a reply pointing at its message (FR-277)', async () => {
+    const rows = [
+      { id: 'c1', parentId: null, thread: { kind: 'project', title: null }, author: 'منى', body: 'اكتمل التحليل', createdAt: '2026-12-07T08:00:00.000Z' },
+      { id: 'c2', parentId: 'c1', thread: { kind: 'project', title: null }, author: 'خالد', body: 'شكرًا @منى', createdAt: '2026-12-07T09:00:00.000Z' },
+      { id: 'c3', parentId: null, thread: { kind: 'record', title: null }, author: 'منى', body: 'عن بند مشترك', createdAt: '2026-12-07T10:00:00.000Z' },
+    ];
+    show(get('summary', { ...SUMMARY, tabs: ['chats'], waiting: [], upcoming: [], updates: [] }), get('chats', { rows }));
+    expect(await screen.findByText('اكتمل التحليل')).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'محادثة المشروع' })).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'بنود من السجلات' })).toBeInTheDocument();
+    expect(screen.getByText('رد على: اكتمل التحليل')).toBeInTheDocument();
+    expect(screen.getByText('شكرًا @منى')).toBeInTheDocument();
+  });
 });

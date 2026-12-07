@@ -204,6 +204,29 @@ Every morning (06:00, Riyadh time) an open request tells, in the app, the person
 
 **Report settings:** the frequency (weekly, every two weeks, monthly), the detail level of the owner party's copy, its optional sections, and the limits of the computed status.
 
+**Detailed reports:** at the top of the tab a switch between «Status reports» and «Detailed reports». The second are **live** tables (read from the project's data every time, never frozen): **Project status** (for each deliverable: progress, planned, start, end and days late), **Risks** (every risk of the project, the highest first), **Payments and collection** (share, amount, due date and billing step, with the total), **Costs** (planned, spent and remaining per line, with the total). Each table has a search, filters (grade, status, shared, late, billing step), a table or cards view, and an Excel or CSV file by the `excel` key. Project status and Risks need the `view` key alone; Payments and collection also needs the key of the «Payments and contract» page, and Costs the key of the «Costs and spending» page (a report never shows what its page hides). The amount is empty for a person without the amounts key.
+
+### Conversations
+
+**Who sees it:** everyone whose role in the project holds the «Conversations» key (`projects.chat.view`).
+
+**What it is:** one place for the project's conversation and for the conversation of **each item of the records** (risk, decision, meeting, lesson, correspondence). **One side of the page** is the list: a search «Search conversations», chips «All», «Unread» and «Mentions of me», a «Mark all as read» button, then «Project conversation» and the record items your role may read, each with its last message, date and unread counter. **The other side** is the open conversation: path and title (with a «Record item» badge and an «Open the item» link for records), the messages with author and time, a separator for each day, a «New messages» line before the first message you have not read, and the writing box. Opening a conversation counts as reading it. On a phone the list or the conversation shows, one at a time.
+
+| Action | Key |
+|---|---|
+| Write a message | `write` |
+| Reply to a message | `reply` |
+| Mention a colleague with @ (project team members only) | `mention` |
+| Attach a file (up to five) | `attach` |
+| Mark all as read | `mark_read` |
+| Delete my messages / delete any message | `delete_own` / `delete_any` |
+| Mark a message «Visible to the client», or take the mark off | `share_thread` |
+| Export the open conversation | `export` |
+
+Only the author edits a message (needs `write`); a deleted message stays a grey line if it has replies under it.
+
+**«Visible to the client»:** every message is **closed to the team** by default. Whoever holds `share_thread` sees a «Visible to the client» box (off) in the writing box and a «Show to the client» button under each message, and takes it back with «Hide from the client». The owner party receives only the marked messages, in its portal only (the «Conversations» tab once the «Conversations» section is on in the owner link), read only and with no files: the project conversation and the shared record items only (a shared item shows its title, others show none), mentions appear as names, and a reply to a message that is not visible shows without a link. Deleting a message hides it from the owner party.
+
 ### Targets
 
 **Who sees it:** anyone whose role in the project holds the «Targets» key (`projects.targets.view`). The «Targets» card in «Overview» shows to the same people.

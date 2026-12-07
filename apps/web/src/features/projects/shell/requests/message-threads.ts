@@ -1,20 +1,27 @@
 import type { ProjectRequestMessageDto } from '@arweqah-platform/shared';
 
-export interface Thread {
-  root: ProjectRequestMessageDto;
+/** What grouping needs of a message, whichever conversation it belongs to. */
+export interface Threadable {
+  id: string;
+  parentId: string | null;
+  deleted: boolean;
+}
+
+export interface Thread<M extends Threadable = ProjectRequestMessageDto> {
+  root: M;
   /** Every reply under the root, however deep, oldest first. */
-  replies: ProjectRequestMessageDto[];
+  replies: M[];
 }
 
 /** The messages grouped the way the conversation shows them: a thread per first message with all its replies flat under it. A deleted message with nothing alive under it is left out; a deleted one with replies stays as «this message was deleted». */
-export function threadsOf(messages: ProjectRequestMessageDto[]): Thread[] {
+export function threadsOf<M extends Threadable>(messages: M[]): Thread<M>[] {
   const byId = new Map(messages.map((m) => [m.id, m]));
-  const rootOf = (m: ProjectRequestMessageDto): ProjectRequestMessageDto => {
+  const rootOf = (m: M): M => {
     let at = m;
-    for (let guard = 0; at.parentId && byId.has(at.parentId) && guard < 50; guard += 1) at = byId.get(at.parentId) as ProjectRequestMessageDto;
+    for (let guard = 0; at.parentId && byId.has(at.parentId) && guard < 50; guard += 1) at = byId.get(at.parentId) as M;
     return at;
   };
-  const threads = new Map<string, Thread>();
+  const threads = new Map<string, Thread<M>>();
   for (const m of messages) {
     const root = rootOf(m);
     const thread = threads.get(root.id) ?? { root, replies: [] };

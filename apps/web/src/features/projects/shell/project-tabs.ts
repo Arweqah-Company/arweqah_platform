@@ -23,7 +23,7 @@ export const PROJECT_TABS: ProjectTab[] = [
   { id: 'payments', roleKey: 'projects.payments.view', labelKey: 'shell.tab.payments', built: true, permission: CorePermission.ProjectsPaymentsView },
   { id: 'costs', roleKey: 'projects.costs.view', labelKey: 'shell.tab.costs', built: true, permission: CorePermission.ProjectsCostsView },
   { id: 'reports', roleKey: 'projects.reports.view', labelKey: 'shell.tab.reports', built: true, permission: CorePermission.ProjectsReportsView },
-  { id: 'chat', labelKey: 'shell.tab.chat', built: false },
+  { id: 'chat', roleKey: 'projects.chat.view', labelKey: 'shell.tab.chat', built: true, permission: CorePermission.ProjectsChatView },
   { id: 'stake', roleKey: 'projects.stake.view', labelKey: 'shell.tab.stake', built: true, permission: CorePermission.ProjectsStakeholdersView },
   { id: 'settings', roleKey: 'projects.psettings.view', labelKey: 'shell.tab.settings', built: true, fixed: true },
 ];

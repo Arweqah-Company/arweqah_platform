@@ -4,7 +4,7 @@ import { ImplicitGrantsRegistry, type ImplicitGrantsProvider } from '../../../..
 import { ProjectMemberRepository } from '../../domain/contracts/project-member.repository';
 
 /** The keys that open the project pages for read: given to anyone on a project's team, at the scope «own», which means only the projects they are on. What they may do inside a project is still decided by their role there. */
-const TEAM_KEYS = [CorePermission.ProjectsView, CorePermission.ProjectsOverviewView, CorePermission.ProjectsPlanView, CorePermission.ProjectsRequestsView, CorePermission.ProjectsCostsView, CorePermission.ProjectsTargetsView, CorePermission.ProjectsRecordsView, CorePermission.ProjectsReportsView, CorePermission.ProjectsPaymentsView, CorePermission.ProjectsFilesView, CorePermission.ProjectsStakeholdersView];
+const TEAM_KEYS = [CorePermission.ProjectsView, CorePermission.ProjectsOverviewView, CorePermission.ProjectsPlanView, CorePermission.ProjectsRequestsView, CorePermission.ProjectsCostsView, CorePermission.ProjectsTargetsView, CorePermission.ProjectsRecordsView, CorePermission.ProjectsReportsView, CorePermission.ProjectsChatView, CorePermission.ProjectsPaymentsView, CorePermission.ProjectsFilesView, CorePermission.ProjectsStakeholdersView];
 
 /** Being put on a project's team gives the person the project management menu and the projects page with their own projects in it (and takes it away when they are on no team). */
 @Injectable()

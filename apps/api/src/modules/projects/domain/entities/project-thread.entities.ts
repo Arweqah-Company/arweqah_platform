@@ -1,4 +1,5 @@
 import { Column, CreateDateColumn, Entity, Index, JoinColumn, ManyToOne, PrimaryColumn, PrimaryGeneratedColumn } from 'typeorm';
+import { MessageFileBase } from './message-file.base';
 
 /** A conversation of a project: its own (no record) or the one of an item of the records tab. Created when its first message is written. */
 @Entity('project_threads')
@@ -71,23 +72,8 @@ export class ProjectThreadMessage {
 
 /** A file attached to a message (the stored file of the core files module). */
 @Entity('project_thread_message_files')
-export class ProjectThreadMessageFile {
-  @PrimaryGeneratedColumn('uuid')
-  id: string;
-
-  @Index('IDX_project_thread_message_files_message')
-  @Column({ name: 'message_id', type: 'uuid' })
-  messageId: string;
-
-  @Column({ name: 'file_id', type: 'uuid' })
-  fileId: string;
-
-  @Column({ type: 'varchar', length: 250 })
-  name: string;
-
-  @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
-  createdAt: Date;
-
+@Index('IDX_project_thread_message_files_message', ['messageId'])
+export class ProjectThreadMessageFile extends MessageFileBase {
   @ManyToOne(() => ProjectThreadMessage, { onDelete: 'CASCADE' })
   @JoinColumn({ name: 'message_id', foreignKeyConstraintName: 'FK_project_thread_message_files_message' })
   message?: ProjectThreadMessage;

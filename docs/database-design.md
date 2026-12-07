@@ -1825,6 +1825,43 @@ erDiagram
     jsonb thresholds "computed status limits"
   }
   projects ||--o| project_report_settings : "report settings"
+  project_threads {
+    uuid id PK
+    uuid project_id FK
+    uuid record_id FK "null = the project's own conversation; UK with project_id"
+  }
+  project_thread_messages {
+    uuid id PK
+    uuid thread_id FK
+    uuid parent_id FK "the message it answers"
+    uuid author_user_id FK
+    text body "mentions as {{mention:id}}"
+    boolean shared_with_owner "visible to the client, off by default"
+    boolean edited
+    boolean deleted
+  }
+  project_thread_message_files {
+    uuid id PK
+    uuid message_id FK
+    uuid file_id FK
+    varchar name
+  }
+  project_thread_mentions {
+    uuid message_id PK
+    uuid user_id PK
+  }
+  project_thread_reads {
+    uuid thread_id PK
+    uuid user_id PK
+    timestamptz read_at
+  }
+  projects ||--o{ project_threads : "conversations"
+  project_records ||--o| project_threads : "one per record"
+  project_threads ||--o{ project_thread_messages : "messages"
+  project_thread_messages ||--o{ project_thread_messages : "replies"
+  project_thread_messages ||--o{ project_thread_message_files : "attachments"
+  project_thread_messages ||--o{ project_thread_mentions : "mentions"
+  project_threads ||--o{ project_thread_reads : "read marks"
   project_targets {
     uuid id PK
     uuid project_id FK
@@ -2368,6 +2405,11 @@ erDiagram
 | `project_payment_draft_revisions` | The requests to change an issued invoice draft (FR-271): the reason, who asked and when; kept for good (a step taken back never deletes them). |
 | `project_payment_deliverables` | The plan deliverables (level-1 items) a payment is tied to: one row per pair, deleted with the payment or with the plan item. |
 | `project_requests` | A request of a project (FR-267): approval or information, from the team (or, later, the owner party); its `seq` is the number shown as «ط-001» and never repeats, the `step` is an index in the flow of its `origin` and `type` (who holds it comes from the flow), and the due moment, the priority, the share flag, the owner party's rejection flag and the person in charge are kept on it; soft-deleted; three `*_at` marks record which due-date notices were sent (cleared when the due date changes). Its `project_request_actions` are the action log (what, by whom, on which side, when) and its `project_request_files` the attachments (core `files`). |
+| `project_threads` | A conversation of a project (FR-277): the project's own (`record_id` null) or the one of an item of the records tab (`UNIQUE (project_id, record_id)`), made with its first message (two writers at once get the same row, under a lock on the project row). |
+| `project_thread_messages` | A message of a thread: author, text (a mention is `{{mention:<user id>}}`), optionally a reply (`parent_id`), `shared_with_owner` (the team's «visible to the client» mark, off by default; only these reach the owner portal), `edited` and `deleted` (a deleted message keeps its row, with no text, files or mention). |
+| `project_thread_message_files` | A file attached to a message (the stored file of the core files module, with the name it was sent under). |
+| `project_thread_mentions` | The team people a message mentions with `@` (`PK (message_id, user_id)`): the «mentions of me» chip and counts. |
+| `project_thread_reads` | When a person last read a thread (`PK (thread_id, user_id)`): what came after, from others, is unread for them. |
 | `project_request_messages` | The conversation inside a request (FR-268): a message with its author and side, optionally a reply to another message (`parent_id`); a message of the owner party has `side = 'owner'`, its writer's `author_stakeholder_id` and `author_name` and no `author_user_id` (FR-272); a deleted message keeps its row with no text so its replies stay. Its `project_request_message_files` are the files on it (core `files`) and `project_request_message_likes` one row per person who liked it. |
 | `project_file_entries` | A file or an https link added under a document type of one project (FR-265): the document type's `doc_code`, the `kind`, the stored file (the core `files` table) or the link, the name, who added it; soft-deleted so it can be restored. |
 | `project_roles` | The team roles granted per project to members (FR-262): `name` (unique among the live rows, compared without case or edge spaces) and `is_system` (the eight roles seeded once: they can be renamed but never deleted). A role held by a project member cannot be deleted (checked through a port until the project team exists). |

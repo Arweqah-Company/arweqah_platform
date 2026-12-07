@@ -112,6 +112,10 @@
       "can": {
         "export": "Export the list"
       }
+    },
+    "project-chat": {
+      "title": "Project conversations",
+      "body": "The Conversations tab has the project's conversation and one for each item of the records. Write a message or a reply, mention a colleague with @, and attach a file. Every message is closed to the team, and reaches the owner party in its portal only if you mark it «visible to the client». What you can do depends on your role in the project team."
     }
   },
   "codeShort": "Code",
@@ -2087,5 +2091,54 @@
     "note": "Note",
     "changeItem": "Item of change request {{seq}}: {{title}}",
     "unknown": "—"
+  },
+  "chat": {
+    "description": "The project's conversation and one for each item of the records, in one place. What you write is seen by the team only, except what you mark «visible to the client».",
+    "inbox": "Conversations",
+    "searchLabel": "Search conversations",
+    "searchPlaceholder": "Search conversations",
+    "filter": "Filter conversations",
+    "filters": {
+      "all": "All",
+      "unread": "Unread",
+      "mentions": "Mentions of me"
+    },
+    "markAllRead": "Mark all as read",
+    "emptyInbox": "No conversations yet.",
+    "emptySearch": "No conversations match the search.",
+    "noMessagesYet": "No messages yet",
+    "unreadCount": "{{n}} unread",
+    "projectThread": "Project conversation",
+    "crumbProject": "Project",
+    "crumbRecords": "Records",
+    "recordBadge": "Record item",
+    "openItem": "Open the item",
+    "back": "Back to the list",
+    "messages": "Messages",
+    "newMessages": "New messages",
+    "emptyThread": "No messages yet. Start the conversation.",
+    "loading": "Loading",
+    "loadError": "The conversation could not be loaded.",
+    "composerLabel": "Write a message",
+    "mentionList": "Team people",
+    "attach": "Attach a file",
+    "send": "Send",
+    "visibleBox": "Visible to the client",
+    "visibleToClient": "Visible to the client",
+    "reply": "Reply",
+    "replyingTo": "Replying to {{who}}: {{text}}",
+    "cancelReply": "Cancel the reply",
+    "share": "Show to the client",
+    "unshare": "Hide from the client",
+    "edited": "edited",
+    "deleted": "This message was deleted",
+    "filesOnly": "Attached files",
+    "editLabel": "Edit the message",
+    "export": {
+      "at": "Time",
+      "author": "Author",
+      "body": "Message",
+      "visible": "Visible to the client"
+    }
   }
 }

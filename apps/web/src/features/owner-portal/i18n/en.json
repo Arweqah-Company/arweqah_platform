@@ -25,7 +25,8 @@
     "risks": "Shared risks",
     "targets": "Targets",
     "reports": "Reports",
-    "decisions": "Decisions asked of you"
+    "decisions": "Decisions asked of you",
+    "chats": "Conversations"
   },
   "summary": {
     "progress": "Overall progress",
@@ -265,5 +266,11 @@
       "reject": "Rejected",
       "comment": "Commented"
     }
+  },
+  "chats": {
+    "empty": "No shared messages yet.",
+    "project": "Project conversation",
+    "items": "Items of the records",
+    "replyTo": "In reply to: {{text}}"
   }
 }

@@ -17,6 +17,7 @@ export const PROJECT_PERMISSIONS: PermissionDefinition[] = [
   def(CorePermission.ProjectsPaymentsView, 'عرض صفحة «الدفعات والعقد» في المشروع', 'View the Payments and contract page of a project'),
   def(CorePermission.ProjectsRecordsView, 'عرض صفحة «السجلات» في المشروع', 'View the Records page of a project'),
   def(CorePermission.ProjectsReportsView, 'عرض صفحة «التقارير» في المشروع', 'View the Reports page of a project'),
+  def(CorePermission.ProjectsChatView, 'عرض صفحة «المحادثات» في المشروع', 'View the Conversations page of a project'),
   def(CorePermission.ProjectsTargetsView, 'عرض صفحة «المستهدفات» في المشروع', 'View the Targets page of a project'),
   defScoped(CorePermission.ProjectsCorrectionsView, 'عرض تصحيحات خطأ الإدخال في القيم المتفق عليها (اطلاع فقط)', 'View the entry corrections of agreed values (read only)'),
   defScoped(CorePermission.ProjectsCorrectionsExport, 'تصدير تصحيحات خطأ الإدخال', 'Export the entry corrections'),
