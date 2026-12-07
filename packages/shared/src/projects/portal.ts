@@ -17,7 +17,7 @@ export interface PortalMeDto {
 }
 
 /** A tab of the portal; one that has nothing shared is left out. */
-export const PORTAL_TABS = ['requests', 'plan', 'payments', 'files', 'risks', 'targets', 'reports', 'decisions'] as const;
+export const PORTAL_TABS = ['requests', 'plan', 'payments', 'files', 'risks', 'targets', 'reports', 'chats', 'decisions'] as const;
 export type PortalTab = (typeof PORTAL_TABS)[number];
 
 /** What the project manager shares with the owner party, as the portal draws it. Nothing internal (margin, budget, internal names, computed-status reasons) is ever part of these shapes. */
@@ -177,3 +177,20 @@ export type OwnerUpdateMessage = { projectId: string; requestId: string; kind: O
 
 /** The message the portal puts on the bus after an action of the owner party, for the team's notice. */
 export const PROJECT_PORTAL_ACTION_TOPIC = 'projects.portal_action';
+
+/** A message of the team that the team marked «visible to the client», with the thread it belongs to: the project's conversation, or an item of the records tab when that item is shared. No files and no internal thread titles. */
+export interface PortalChatMessageDto {
+  id: string;
+  /** The reply it answers, when that message is shared too. */
+  parentId: string | null;
+  /** The project's own conversation (`project`) or one shared item of the records tab (`record`). */
+  thread: { kind: 'project' | 'record'; title: string | null };
+  author: string;
+  /** Mentions are shown as the person's name. */
+  body: string;
+  createdAt: string;
+}
+
+export interface PortalChatsDto {
+  rows: PortalChatMessageDto[];
+}

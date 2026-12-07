@@ -28,6 +28,7 @@ export const PROJECT_AUDIT = {
   requestChanged: 'project.request_changed',
   requestDeleted: 'project.request_deleted',
   requestMessage: 'project.request_message',
+  chatMessage: 'project.chat_message',
   budgetAdded: 'project.budget_lines_added',
   budgetChanged: 'project.budget_line_changed',
   budgetDeleted: 'project.budget_line_deleted',

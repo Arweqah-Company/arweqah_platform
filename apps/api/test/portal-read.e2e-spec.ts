@@ -1,4 +1,4 @@
-import type { PortalReportsDto, ReportDetailDto, PortalRisksDto, PortalTargetsDto, PlanDto, PortalFilesDto, PortalPaymentsDto, PortalPlanDto, PortalRequestDto, PortalRequestRowDto, PortalSummaryDto } from '@arweqah-platform/shared';
+import type { PortalChatsDto, PortalReportsDto, ReportDetailDto, PortalRisksDto, PortalTargetsDto, PlanDto, PortalFilesDto, PortalPaymentsDto, PortalPlanDto, PortalRequestDto, PortalRequestRowDto, PortalSummaryDto } from '@arweqah-platform/shared';
 import { describe, expect, it } from 'vitest';
 import { CONTRACT, PLAN, change } from './helpers/project-contract-fixtures';
 import { portalWorld } from './helpers/portal-world';
@@ -144,11 +144,30 @@ describe('The owner party portal: what it reads (FR-272)', () => {
     expect(JSON.stringify(page)).not.toContain('خطة داخلية');
   });
 
+  it('FR-277: shared chat shows only the messages marked visible to the client: no files, no internal thread titles, mentions as names, replies only to visible ones', async () => {
+    const { get, cookie, share, agent, base, summary } = await setup();
+    const send = async (ref: string, body: string, over: Record<string, unknown> = {}) => (await agent.post(`${base}/chat/${ref}/messages`).send({ body, ...over }).expect(201)).body.id as string;
+    const hidden = await send('project', 'رسالة داخلية سرية');
+    await send('project', 'تحديث للعميل', { sharedWithOwner: true });
+    await send('project', 'رد على الداخلية', { sharedWithOwner: true, parentId: hidden });
+    const lesson = (await agent.post(`${base}/records`).send({ type: 'lesson', title: 'درس داخلي سري', category: 'procurement', phase: 'execution', whatHappened: 'تأخر', recommendation: 'ابدأ مبكرًا' }).expect(201)).body.id as string;
+    await send(lesson, 'عن الدرس', { sharedWithOwner: true });
+    await get('chats', cookie).expect(404);
+    await share(['chats']);
+    expect((await summary()).tabs).toEqual(['chats']);
+    const page = (await get('chats', cookie).expect(200)).body as PortalChatsDto;
+    expect(page.rows.map((r) => [r.thread.kind, r.body, r.parentId])).toEqual([['project', 'تحديث للعميل', null], ['project', 'رد على الداخلية', null], ['record', 'عن الدرس', null]]);
+    expect(page.rows[2]!.thread.title).toBeNull();
+    expect(Object.keys(page.rows[0]!).sort()).toEqual(['author', 'body', 'createdAt', 'id', 'parentId', 'thread']);
+    expect(JSON.stringify(page)).not.toContain('سرية');
+    expect(JSON.stringify(page)).not.toContain('درس داخلي');
+  });
+
   it('FR-272: leak matrix: every read route refuses a call with no session, with an employee session, and with another project\'s link', async () => {
     const world = await setup();
     const other = await portalWorld(t, 'مشروع آخر');
     const otherCookie = await other.signIn();
-    const paths = ['summary', 'plan', 'payments', 'files', 'risks', 'targets', 'reports', 'requests', `requests/${UNKNOWN}`, `files/${UNKNOWN}/content`, `requests/${UNKNOWN}/files/${UNKNOWN}/content`];
+    const paths = ['summary', 'plan', 'payments', 'files', 'risks', 'targets', 'reports', 'chats', 'requests', `requests/${UNKNOWN}`, `files/${UNKNOWN}/content`, `requests/${UNKNOWN}/files/${UNKNOWN}/content`];
     for (const path of paths) {
       await world.door.get(`${world.portal}/${path}`).expect(401);
       await world.agent.get(`${world.portal}/${path}`).expect(401);

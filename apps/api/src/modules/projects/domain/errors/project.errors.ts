@@ -211,6 +211,13 @@ export class ProjectRequestNotSharedError extends BusinessRuleError {
   }
 }
 
+export class ProjectChatMessageOwnError extends ForbiddenError {
+  override readonly code = 'PROJECT_CHAT_MESSAGE_OWN';
+  constructor() {
+    super('Only the author can change this message');
+  }
+}
+
 export class ProjectRequestMessageOwnError extends ForbiddenError {
   override readonly code = 'PROJECT_REQUEST_MESSAGE_OWN';
   constructor() {
