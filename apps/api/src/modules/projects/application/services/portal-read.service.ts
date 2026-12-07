@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { addDays, type OwnerShareSection, type PlanDto, type ProjectPaymentsPageDto, type PortalChangeDto, type PortalFilesDto, type PortalPaymentsDto, type PortalPlanDto, type PortalRisksDto, type PortalTargetsDto, type PortalSummaryDto, type PortalTab } from '@arweqah-platform/shared';
+import { addDays, type OwnerShareSection, type PlanDto, type ProjectPaymentsPageDto, type PortalChangeDto, type PortalFilesDto, type PortalPaymentsDto, type PortalPlanDto, type PortalDecisionsDto, type PortalRisksDto, type PortalTargetsDto, type PortalSummaryDto, type PortalTab } from '@arweqah-platform/shared';
 import { NotFoundError } from '../../../../common/domain/domain-error';
 import { todayInRiyadh } from '../../../../common/domain/riyadh-date';
 import { ClientsService } from '../../../clients/application/services/clients.service';
@@ -47,7 +47,7 @@ export class PortalReadService {
     return {
       project: { name: project.name, client, startDate: project.startDate, endDate: project.endDate },
       progress: plan ? overallProgress(plan.rows) : null,
-      tabs: tabsOf({ requests: shared.length > 0 || !!link?.allowRequests, sections }),
+      tabs: tabsOf({ requests: shared.length > 0 || !!link?.allowRequests, sections, decisions: (await this.records.sharedDecisions(projectId)).length > 0 }),
       allowRequests: link?.allowRequests ?? false,
       waiting: await this.requests.rows(shared.filter((r) => holderOf(r) === 'owner'), stakeholderId),
       updates: updatesOf(shared),
@@ -94,6 +94,11 @@ export class PortalReadService {
     return { rows: (await this.targets.presentForOwner(projectId)).map((t) => ({ id: t.id, name: t.name, kind: t.kind, indicator: t.indicator, unit: t.unit, targetValue: t.targetValue, achieved: t.achieved, percent: t.percent })) };
   }
 
+  /** The decisions asked of the owner party: no section switch (the team asks by flagging the decision), the tab exists while one is flagged. */
+  async decisionsOf(projectId: string): Promise<PortalDecisionsDto> {
+    return { rows: await this.records.sharedDecisions(projectId) };
+  }
+
   async filesOf(projectId: string): Promise<PortalFilesDto> {
     await this.require(projectId, 'files');
     const { entries } = await this.files.present(projectId);
@@ -120,9 +125,9 @@ function overallProgress(rows: { parentId: string | null; progress: number }[]):
   return top.length === 0 ? 0 : Math.round(top.reduce((a, r) => a + r.progress, 0) / top.length);
 }
 
-function tabsOf({ requests, sections }: { requests: boolean; sections: string[] }): PortalTab[] {
+function tabsOf({ requests, sections, decisions }: { requests: boolean; sections: string[]; decisions: boolean }): PortalTab[] {
   const open = (section: PortalTab): PortalTab[] => (sections.includes(section) ? [section] : []);
-  return [...(requests ? (['requests'] as PortalTab[]) : []), ...open('plan'), ...open('payments'), ...open('files'), ...open('risks'), ...open('targets')];
+  return [...(requests ? (['requests'] as PortalTab[]) : []), ...open('plan'), ...open('payments'), ...open('files'), ...open('risks'), ...open('targets'), ...(decisions ? (['decisions'] as PortalTab[]) : [])];
 }
 
 /** The last five things the team did on the shared requests, newest first. */

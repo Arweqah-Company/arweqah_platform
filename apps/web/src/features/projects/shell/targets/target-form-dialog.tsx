@@ -10,16 +10,16 @@ import { useValueReason, ValueReasonField } from '../value-reason/value-reason-f
 import { TeamSelect } from './team-select';
 import { UNIT_HINTS } from './targets-model';
 
-interface Form { name: string; kind: TargetKind; indicator: string; unit: string; targetValue: string; source: TargetSource; ownerUserId: string; periodFrom: string; periodTo: string; note: string }
-const BLANK: Form = { name: '', kind: 'support', indicator: '', unit: '', targetValue: '', source: 'works', ownerUserId: '', periodFrom: '', periodTo: '', note: '' };
-const fromItem = (i: TargetDetailDto): Form => ({ ...BLANK, name: i.name, kind: i.kind, indicator: i.indicator, unit: i.unit, targetValue: String(i.targetValue), source: i.source, ownerUserId: i.ownerUserId ?? '', periodFrom: i.periodFrom ?? '', periodTo: i.periodTo ?? '', note: i.note });
+interface Form { name: string; kind: TargetKind; indicator: string; unit: string; targetValue: string; source: TargetSource; ownerUserId: string; periodFrom: string; periodTo: string; note: string; sharedWithOwner: boolean }
+const BLANK: Form = { name: '', kind: 'support', indicator: '', unit: '', targetValue: '', source: 'works', ownerUserId: '', periodFrom: '', periodTo: '', note: '', sharedWithOwner: false };
+const fromItem = (i: TargetDetailDto): Form => ({ ...BLANK, name: i.name, kind: i.kind, indicator: i.indicator, unit: i.unit, targetValue: String(i.targetValue), source: i.source, ownerUserId: i.ownerUserId ?? '', periodFrom: i.periodFrom ?? '', periodTo: i.periodTo ?? '', note: i.note, sharedWithOwner: i.sharedWithOwner });
 const initial = (item: TargetDetailDto | null): Form => (item ? fromItem(item) : BLANK);
 const valueOf = (f: Form): number => Number(f.targetValue);
 const valueOk = (f: Form): boolean => Number.isInteger(valueOf(f)) && valueOf(f) >= 1;
 const changedValue = (item: TargetDetailDto | null, f: Form): boolean => !!item && valueOk(f) && valueOf(f) !== item.targetValue;
 const formComplete = (f: Form): boolean => f.name.trim() !== '' && f.indicator.trim() !== '' && f.unit.trim() !== '' && valueOk(f) && periodOk(f);
 const periodOk = (f: Form): boolean => !f.periodFrom || !f.periodTo || f.periodFrom <= f.periodTo;
-const body = (f: Form): TargetUpdateInput => ({ name: f.name.trim(), kind: f.kind, indicator: f.indicator.trim(), unit: f.unit.trim(), targetValue: valueOf(f), ownerUserId: f.ownerUserId || null, periodFrom: f.periodFrom || null, periodTo: f.periodTo || null, note: f.note.trim() });
+const body = (f: Form): TargetUpdateInput => ({ name: f.name.trim(), kind: f.kind, indicator: f.indicator.trim(), unit: f.unit.trim(), targetValue: valueOf(f), ownerUserId: f.ownerUserId || null, periodFrom: f.periodFrom || null, periodTo: f.periodTo || null, note: f.note.trim(), sharedWithOwner: f.sharedWithOwner });
 
 /** The inputs sit in their own component so that "touched" starts fresh every time the dialog opens. */
 function Fields({ projectId, form, set, editing, units, current }: { projectId: string; form: Form; set: (p: Partial<Form>) => void; editing: boolean; units: string[]; current: number | null }) {
@@ -41,6 +41,7 @@ function Fields({ projectId, form, set, editing, units, current }: { projectId: 
       <FormField label={t('targets.periodFrom')}>{(p) => <DateInput {...p} value={form.periodFrom} onChange={(e) => set({ periodFrom: e.target.value })} />}</FormField>
       <FormField label={t('targets.periodTo')} error={periodOk(form) ? undefined : t('targets.periodInvalid')}>{(p) => <DateInput {...p} value={form.periodTo} onChange={(e) => set({ periodTo: e.target.value })} />}</FormField>
       {!editing && <FormField label={t('targets.source')} hint={t(`targets.sourceHint.${form.source}`)}>{(p) => <Select {...p} value={form.source} onChange={(e) => set({ source: e.target.value as TargetSource })}>{TARGET_SOURCES.map((s) => <option key={s} value={s}>{t(`targets.sourceOption.${s}`)}</option>)}</Select>}</FormField>}
+      <FormField label={t('targets.share')} hint={t('targets.shareHint')}>{(p) => <Select {...p} value={form.sharedWithOwner ? 'yes' : 'no'} onChange={(e) => set({ sharedWithOwner: e.target.value === 'yes' })}><option value="no">{t('targets.shareNo')}</option><option value="yes">{t('targets.shareYes')}</option></Select>}</FormField>
       <div className="sm:col-span-2"><FormField label={t('targets.note')}>{(p) => <Textarea {...p} rows={2} maxLength={2000} value={form.note} onChange={(e) => set({ note: e.target.value })} />}</FormField></div>
     </div>
   );

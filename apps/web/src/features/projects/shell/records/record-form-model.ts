@@ -98,7 +98,7 @@ const commonOf = (f: RecordForm) => ({ title: f.title.trim(), ownerUserId: f.own
 export function inputOf(f: RecordForm): RecordInput {
   const common = commonOf(f);
   if (f.type === 'risk') return { type: 'risk', ...common, probability: f.probability, impact: f.impact, category: f.category as never, mitigation: f.mitigation.trim(), sharedWithOwner: f.sharedWithOwner };
-  if (f.type === 'dec') return { type: 'dec', ...common, status: f.decisionStatus as never, details: f.details.trim() };
+  if (f.type === 'dec') return { type: 'dec', ...common, status: f.decisionStatus as never, details: f.details.trim(), sharedWithOwner: f.sharedWithOwner };
   if (f.type === 'lesson') return { type: 'lesson', ...common, category: f.lessonCategory as never, phase: f.phase as never, whatHappened: f.whatHappened.trim(), recommendation: f.recommendation.trim() };
   if (f.type === 'stake') return { type: 'stake', title: f.title.trim(), email: f.email.trim(), phone: f.phone.trim() || null };
   if (f.type === 'meet') return { type: 'meet', ...common, kind: f.meetKind as never, attendees: f.attendees.map((a) => ({ kind: a.split(':')[0] as 'member' | 'stakeholder', id: a.split(':')[1] ?? '' })), decisions: f.decisions.split('\n').map((d) => d.trim()).filter(Boolean), actions: f.actions.map((a) => ({ title: a.title.trim(), ownerUserId: a.ownerUserId || null, dueOn: a.dueOn || null, done: a.done })) };

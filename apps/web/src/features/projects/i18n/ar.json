@@ -216,6 +216,9 @@
       "portal_request_rejected": "«{{name}}» (الجهة المالكة) طلب تعديلًا على الطلب «{{title}}»: {{reason}}",
       "portal_change_accepted": "«{{name}}» (الجهة المالكة) قبل طلب التغيير «{{title}}»",
       "portal_change_rejected": "«{{name}}» (الجهة المالكة) رفض طلب التغيير «{{title}}»: {{reason}}",
+      "portal_decision_accepted": "«{{name}}» (الجهة المالكة) قبل القرار «{{title}}»",
+      "portal_decision_rejected": "«{{name}}» (الجهة المالكة) رفض القرار «{{title}}»: {{reason}}",
+      "portal_decision_commented": "«{{name}}» (الجهة المالكة) علّق على القرار «{{title}}»: {{reason}}",
       "portal_change_commented": "«{{name}}» (الجهة المالكة) علّق على طلب التغيير «{{title}}»: {{reason}}"
     }
   },
@@ -1707,7 +1710,16 @@
     "openActionsCount": "{{n}} مفتوح",
     "completeAction": "إكمال",
     "actionCompleted": "تم إكمال الإجراء.",
-    "changeDuration": "الأثر على المدة (أيام)"
+    "changeDuration": "الأثر على المدة (أيام)",
+    "askOwner": "طلب رد الجهة المالكة",
+    "askOwnerHint": "يظهر القرار في تبويب «قرارات مطلوبة منكم» في بوابة الجهة لتقبله أو ترفضه أو تعلّق عليه.",
+    "askOwnerYes": "مطلوب الرد",
+    "ownerReply": "رد الجهة المالكة",
+    "replyAnswer": {
+      "accept": "قبلت",
+      "reject": "رفضت",
+      "comment": "علّقت"
+    }
   },
   "targets": {
     "description": "مستهدفات المشروع: قيمة يُراد بلوغها لكل مؤشر، ويُحسب المحقق من أعمال المستهدف أو من قياس يدوي.",
@@ -1853,7 +1865,11 @@
     },
     "cardTitle": "المستهدفات",
     "all": "كل المستهدفات",
-    "cardEmpty": "لا مستهدفات بعد."
+    "cardEmpty": "لا مستهدفات بعد.",
+    "share": "إظهار للجهة المالكة",
+    "shareHint": "يظهر المستهدف المشترك في تبويب «المستهدفات» في البوابة متى شورك القسم.",
+    "shareYes": "يظهر",
+    "shareNo": "لا يظهر"
   },
   "valueReason": {
     "intro": "هذه قيمة متفق عليها مع الجهة المالكة: لا تتغير إلا بسبب. اختر بندًا من طلب تغيير معتمد، أو سجّلها «تصحيح خطأ إدخال».",

@@ -11,7 +11,7 @@ export function toWorkDto(w: TargetWorkView, nameOf: NameOf, today: string): Tar
 
 export function toRowDto(t: TargetView, works: TargetWorkView[], measurements: TargetMeasurementView[], nameOf: NameOf): TargetRowDto {
   const achieved = achievedOf(t.source, works, measurements);
-  return { id: t.id, name: t.name, kind: t.kind, indicator: t.indicator, unit: t.unit, targetValue: t.targetValue, achieved, percent: percentOf(achieved, t.targetValue), source: t.source, ownerUserId: t.ownerUserId, owner: nameOf(t.ownerUserId), periodFrom: t.periodFrom, periodTo: t.periodTo, note: t.note, worksCount: works.length };
+  return { id: t.id, name: t.name, kind: t.kind, indicator: t.indicator, unit: t.unit, targetValue: t.targetValue, achieved, percent: percentOf(achieved, t.targetValue), source: t.source, ownerUserId: t.ownerUserId, owner: nameOf(t.ownerUserId), periodFrom: t.periodFrom, periodTo: t.periodTo, note: t.note, sharedWithOwner: t.sharedWithOwner, worksCount: works.length };
 }
 
 export function toMeasurementDtos(measurements: TargetMeasurementView[], nameOf: NameOf): TargetMeasurementDto[] {

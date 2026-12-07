@@ -103,9 +103,10 @@ describe('The owner party portal: what it reads (FR-272)', () => {
     expect((await summary()).tabs).toEqual(['risks']);
   });
 
-  it('FR-274: a shared targets section shows the figures only, never the owner, the note or the works', async () => {
+  it('FR-274: a shared targets section shows only the targets switched on, with the figures only, never the owner, the note or the works', async () => {
     const { get, cookie, share, agent, base } = await setup();
-    await agent.post(`${base}/targets`).send({ name: 'اعتماد 24 مخرجًا', kind: 'main', indicator: 'مخرجات معتمدة', unit: 'مخرج', targetValue: 24, note: 'ملاحظة داخلية' }).expect(201);
+    await agent.post(`${base}/targets`).send({ name: 'اعتماد 24 مخرجًا', kind: 'main', indicator: 'مخرجات معتمدة', unit: 'مخرج', targetValue: 24, note: 'ملاحظة داخلية', sharedWithOwner: true }).expect(201);
+    await agent.post(`${base}/targets`).send({ name: 'مستهدف داخلي', kind: 'support', indicator: 'مؤشر', unit: 'ورشة', targetValue: 5 }).expect(201);
     await get('targets', cookie).expect(404);
     await share(['targets']);
     const page = (await get('targets', cookie).expect(200)).body as PortalTargetsDto;

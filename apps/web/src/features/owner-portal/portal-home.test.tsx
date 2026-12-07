@@ -89,4 +89,20 @@ describe('The owner party portal: summary and tabs (FR-272)', () => {
     expect(await screen.findByText('اعتماد 24 مخرجًا')).toBeInTheDocument();
     expect(screen.getByText('8%')).toBeInTheDocument();
   });
+
+  it('answers a decision: accept needs no note, reject needs one, and the answer shows afterwards (FR-273)', async () => {
+    const sent: unknown[] = [];
+    const row = { id: 'd1', title: 'اعتماد موقع الورش', details: 'يحدد موعد الورش', recordedOn: '2026-12-01', reply: null };
+    show(get('summary', { ...SUMMARY, tabs: ['decisions'], waiting: [], upcoming: [], updates: [] }), get('decisions', { rows: [row] }), http.post(`*/api/portal/${TOKEN}/decisions/d1/reply`, async ({ request }) => { sent.push(await request.json()); return new HttpResponse(null, { status: 204 }); }));
+    expect(await screen.findByText('اعتماد موقع الورش')).toBeInTheDocument();
+    expect(screen.getByText('بانتظار ردكم')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'رفض' }));
+    const dialog = await screen.findByRole('dialog');
+    const confirm = within(dialog).getAllByRole('button').find((b) => b.textContent === 'رفض')!;
+    expect(confirm).toBeDisabled();
+    fireEvent.change(within(dialog).getByRole('textbox'), { target: { value: 'الموقع بعيد' } });
+    await waitFor(() => expect(confirm).toBeEnabled());
+    fireEvent.click(confirm);
+    await waitFor(() => expect(sent).toEqual([{ answer: 'reject', note: 'الموقع بعيد' }]));
+  });
 });

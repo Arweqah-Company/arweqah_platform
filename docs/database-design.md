@@ -1811,6 +1811,7 @@ erDiagram
     date period_from
     date period_to
     text note
+    boolean shared_with_owner "shown in the owner portal"
     uuid created_by
   }
   project_target_works {
@@ -2318,7 +2319,7 @@ erDiagram
 | `project_document_required` | «Required» of a document type changed for one project only (FR-265); no row = the default of the document types page. |
 | `project_budget_lines` | A budget line of a project (FR-270): one catalog item (`expense_item_id`) on one deliverable of the plan (`deliverable_id`, unique together), with the planned amount (tax included), the expected date, the beneficiary and the stage (`planned`, `due`, `spent`, `unsettled`, `cancelled`); `spent` is the amount actually spent for the last two. It is also the spending item. A deliverable or catalog item with lines cannot be deleted (RESTRICT). |
 | `project_records` | A record of a project (FR-273) of one `type` (risk, decision, lesson, correspondence now; meeting and stakeholder later): title, owner from the team, `recorded_on`, `status`, the risk's `severity` (probability × impact), the flag that shares a risk with the owner party, and the fields that belong to the kind in the `data` jsonb (a risk's probability, impact, category, mitigation and closing outcome; a lesson's category, phase, what happened and recommendation; a correspondence's kind and linked deliverable). Deleting the project deletes its records. |
-| `project_targets` | A target of a project (FR-274): name, `kind` (`main` or `support`), indicator and unit (free text), the whole `target_value` to reach, the `source` of its progress chosen when it is added (`works`: the sum of the achieved quantity of its direct works; `manual`: the latest measurement by date), an owner from the team, a period and a note. The achieved value and the percent are never stored. There is no baseline column. Deleting the project or the target deletes everything under it. |
+| `project_targets` | A target of a project (FR-274) (with the flag `shared_with_owner`, off by default, that shows it in the owner portal): name, `kind` (`main` or `support`), indicator and unit (free text), the whole `target_value` to reach, the `source` of its progress chosen when it is added (`works`: the sum of the achieved quantity of its direct works; `manual`: the latest measurement by date), an owner from the team, a period and a note. The achieved value and the percent are never stored. There is no baseline column. Deleting the project or the target deletes everything under it. |
 | `project_target_works` | A work under a target (FR-274): name, free-text kind, owner, due date, `status` (`not_started`, `in_progress`, `stalled`, `done`), `contribution` (`direct` adds its `achieved` quantity to the target, `indirect` only supports it), the `planned` and `achieved` quantities and notes. |
 | `project_target_work_updates` | The update log of a direct work (FR-274): who moved the achieved quantity, from what to what, a note and when. |
 | `project_target_measurements` | The dated readings of a manually measured target (FR-274): `measured_on`, `value`, a note and who recorded it; the latest by date is the target's achieved value. |

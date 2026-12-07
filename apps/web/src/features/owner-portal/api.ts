@@ -1,4 +1,4 @@
-import type { ApiErrorBody, PortalFilesDto, PortalLoginInput, PortalMeDto, PortalMessageDto, PortalPaymentsDto, PortalPlanDto, PortalRisksDto, PortalTargetsDto, PortalPreviewPersonDto, PortalRequestDto, PortalRequestRowDto, PortalSummaryDto } from '@arweqah-platform/shared';
+import type { ApiErrorBody, PortalDecisionsDto, PortalFilesDto, PortalLoginInput, PortalMeDto, PortalMessageDto, PortalPaymentsDto, PortalPlanDto, PortalRisksDto, PortalTargetsDto, PortalPreviewPersonDto, PortalRequestDto, PortalRequestRowDto, PortalSummaryDto } from '@arweqah-platform/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import i18n from 'i18next';
 import { toast } from 'sonner';
@@ -67,6 +67,7 @@ export const usePortalSummary = (token: string) => usePortalRead<PortalSummaryDt
 export const usePortalPlan = (token: string) => usePortalRead<PortalPlanDto>(token, 'plan');
 export const usePortalPayments = (token: string) => usePortalRead<PortalPaymentsDto>(token, 'payments');
 export const usePortalRisks = (token: string) => usePortalRead<PortalRisksDto>(token, 'risks');
+export const usePortalDecisions = (token: string) => usePortalRead<PortalDecisionsDto>(token, 'decisions');
 export const usePortalTargets = (token: string) => usePortalRead<PortalTargetsDto>(token, 'targets');
 export const usePortalFiles = (token: string) => usePortalRead<PortalFilesDto>(token, 'files');
 export const usePortalRequests = (token: string) => usePortalRead<PortalRequestRowDto[]>(token, 'requests');

@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { projectKeyOf, RECORD_TYPES, type CloseRiskInput, type OpenActionDto, type PortalRisksDto, type RecordDetailDto, type RecordInput, type RecordListQuery, type RecordRowDto, type RecordsDto, type RecordType } from '@arweqah-platform/shared';
+import { projectKeyOf, RECORD_TYPES, type CloseRiskInput, type OpenActionDto, type PortalDecisionsDto, type PortalRisksDto, type RecordDetailDto, type RecordInput, type RecordListQuery, type RecordRowDto, type RecordsDto, type RecordType } from '@arweqah-platform/shared';
 import { TransactionRunner } from '../../../../common/application/transaction-runner';
 import { NotFoundError } from '../../../../common/domain/domain-error';
 import { todayInRiyadh } from '../../../../common/domain/riyadh-date';
@@ -90,7 +90,7 @@ export class ProjectRecordsService {
   async create(projectId: string, input: RecordInput, actorId: string): Promise<RecordDetailDto> {
     await this.access.guard(projectId, actorId, keyOfType(input.type, 'create'));
     if (input.type === 'stake') return this.stakeDetail(projectId, (await this.stakeholders.add(projectId, { name: input.title, email: input.email, phone: input.phone }, actorId)).id, actorId);
-    if (input.type === 'risk' && input.sharedWithOwner) await this.access.assertKey(actorId, projectId, SHARE);
+    if ((input.type === 'risk' || input.type === 'dec') && input.sharedWithOwner) await this.access.assertKey(actorId, projectId, SHARE);
     await this.checkRefs(projectId, input);
     const id = await this.tx.run(async (tx) => {
       const created = await this.repo.insert(projectId, { type: input.type, ownerUserId: input.ownerUserId, recordedOn: input.recordedOn ?? todayInRiyadh(), createdBy: actorId, ...columnsOf(input, [], stamp(actorId)) }, tx);
@@ -106,11 +106,11 @@ export class ProjectRecordsService {
     const record = await this.require(projectId, id);
     await this.access.guard(projectId, actorId, keyOfType(record.type, 'edit'));
     if (record.type !== input.type) throw new ProjectRecordTypeError();
-    if (input.type === 'risk' && input.sharedWithOwner !== record.sharedWithOwner) await this.access.assertKey(actorId, projectId, SHARE);
+    if ((input.type === 'risk' || input.type === 'dec') && input.sharedWithOwner !== record.sharedWithOwner) await this.access.assertKey(actorId, projectId, SHARE);
     await this.checkRefs(projectId, input, record);
     const columns = columnsOf(input, actionsOf(record.data), stamp(actorId));
     await this.tx.run(async (tx) => {
-      const keep = record.type === 'risk' ? { status: record.status, data: { ...columns.data, ...closureOf(record) } } : {};
+      const keep = record.type === 'risk' ? { status: record.status, data: { ...columns.data, ...closureOf(record) } } : record.type === 'dec' ? { data: { ...columns.data, ownerReply: record.data.ownerReply ?? null } } : {};
       await this.repo.update(id, { ...columns, ownerUserId: input.ownerUserId, recordedOn: input.recordedOn ?? record.recordedOn, ...keep }, tx);
       await this.log.record({ projectId, actorUserId: actorId, action: PROJECT_LOG.recordChanged, params: { title: input.title, type: input.type } }, tx);
     });
@@ -163,6 +163,15 @@ export class ProjectRecordsService {
   async sharedRisks(projectId: string): Promise<PortalRisksDto['rows']> {
     const risks = await this.repo.list(projectId, { types: ['risk'] });
     return risks.filter((r) => r.sharedWithOwner && r.status === 'open').map((r) => ({ id: r.id, title: r.title, severity: r.severity ?? 0, grade: gradeOfRisk(r.data), category: String(r.data.category ?? '') }));
+  }
+
+  /** The decisions the team asked the owner party to answer, for the portal: the title, the details and the reply once given. */
+  async sharedDecisions(projectId: string): Promise<PortalDecisionsDto['rows']> {
+    const decisions = await this.repo.list(projectId, { types: ['dec'] });
+    return decisions.filter((r) => r.sharedWithOwner).map((r) => {
+      const reply = r.data.ownerReply as PortalDecisionsDto['rows'][number]['reply'] | undefined;
+      return { id: r.id, title: r.title, details: String(r.data.details ?? ''), recordedOn: r.recordedOn, reply: reply ?? null };
+    });
   }
 
   /** Marks one action of a meeting as done (needs the meeting's edit key). */

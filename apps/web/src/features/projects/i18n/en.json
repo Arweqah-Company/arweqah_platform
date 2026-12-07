@@ -216,6 +216,9 @@
       "portal_request_rejected": "«{{name}}» (owner party) asked for changes on the request «{{title}}»: {{reason}}",
       "portal_change_accepted": "«{{name}}» (owner party) accepted the change request «{{title}}»",
       "portal_change_rejected": "«{{name}}» (owner party) rejected the change request «{{title}}»: {{reason}}",
+      "portal_decision_accepted": "«{{name}}» (owner party) accepted the decision «{{title}}»",
+      "portal_decision_rejected": "«{{name}}» (owner party) rejected the decision «{{title}}»: {{reason}}",
+      "portal_decision_commented": "«{{name}}» (owner party) commented on the decision «{{title}}»: {{reason}}",
       "portal_change_commented": "«{{name}}» (owner party) commented on the change request «{{title}}»: {{reason}}"
     }
   },
@@ -1701,7 +1704,16 @@
     "openActionsCount": "{{n}} open",
     "completeAction": "Complete",
     "actionCompleted": "The action was completed.",
-    "changeDuration": "Effect on the duration (days)"
+    "changeDuration": "Effect on the duration (days)",
+    "askOwner": "Ask the owner party to answer",
+    "askOwnerHint": "The decision shows in the portal tab «Decisions asked of you» and the owner party accepts, rejects or comments.",
+    "askOwnerYes": "Asked",
+    "ownerReply": "The owner party's answer",
+    "replyAnswer": {
+      "accept": "Accepted",
+      "reject": "Rejected",
+      "comment": "Commented"
+    }
   },
   "targets": {
     "description": "The targets of the project: a value to reach for each indicator; the achieved value comes from the target's works or from a manual measurement.",
@@ -1847,7 +1859,11 @@
     },
     "cardTitle": "Targets",
     "all": "All targets",
-    "cardEmpty": "No targets yet."
+    "cardEmpty": "No targets yet.",
+    "share": "Show to the owner party",
+    "shareHint": "A shared target shows in the portal tab «Targets» once the section is shared.",
+    "shareYes": "Shown",
+    "shareNo": "Not shown"
   },
   "valueReason": {
     "intro": "This value is agreed with the owner party: it changes only with a reason. Pick an item of an approved change request, or record it as an entry correction.",

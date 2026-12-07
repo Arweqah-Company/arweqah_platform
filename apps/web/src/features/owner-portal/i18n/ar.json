@@ -23,7 +23,8 @@
     "payments": "الدفعات والعقد",
     "files": "الملفات",
     "risks": "المخاطر المشتركة",
-    "targets": "المستهدفات"
+    "targets": "المستهدفات",
+    "decisions": "قرارات مطلوبة منكم"
   },
   "summary": {
     "progress": "الإنجاز العام",
@@ -224,6 +225,21 @@
     "kinds": {
       "main": "رئيسي",
       "support": "داعم"
+    }
+  },
+  "decisions": {
+    "title": "قرارات مطلوبة منكم",
+    "name": "القرار",
+    "recordedOn": "التاريخ",
+    "answer": "ردكم",
+    "actions": "الإجراءات",
+    "waiting": "بانتظار ردكم",
+    "empty": "لا قرارات تنتظر ردكم.",
+    "acceptTitle": "قبول القرار «{{title}}»؟",
+    "answers": {
+      "accept": "قبلتم",
+      "reject": "رفضتم",
+      "comment": "علّقتم"
     }
   }
 }

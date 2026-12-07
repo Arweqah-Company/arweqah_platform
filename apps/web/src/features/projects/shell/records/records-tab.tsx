@@ -1,4 +1,5 @@
 import { RECORD_TYPES, type RecordRowDto, type RecordType, type WritableRecordType } from '@arweqah-platform/shared';
+import { useQueryClient } from '@tanstack/react-query';
 import { Plus } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -13,6 +14,7 @@ import { useDeleteRecord, useRecord, useRecords } from '../../records-api';
 import { useProjectKeys } from '../project-access';
 import { PROJECT_KEYS } from '../project-keys';
 import { OpenActionsTable } from './open-actions-table';
+import { useStakeholdersImport } from '../stakeholders/stakeholders-import';
 import { RecordCard } from './record-cards';
 import { useRecordColumns } from './record-columns';
 import { RecordFormDialog } from './record-form-dialog';
@@ -68,15 +70,18 @@ function Windows({ projectId, open, setOpen, types }: { projectId: string; open:
   return <RecordViewDialog projectId={projectId} id={open.id} onEdit={(item) => setOpen({ kind: 'edit', id: item.id })} onClose={close} />;
 }
 
-interface ActionsProps { can: (key: string) => boolean; types: RecordType[]; rows: RecordRowDto[]; exportColumns: ExportColumn<RecordRowDto>[]; onAdd: () => void }
+interface ActionsProps { projectId: string; can: (key: string) => boolean; types: RecordType[]; rows: RecordRowDto[]; exportColumns: ExportColumn<RecordRowDto>[]; onAdd: () => void }
 
 /** Export (by its key) and «Add a record» (shown when a create key of any kind is held). */
-function ListActions({ can, types, rows, exportColumns, onAdd }: ActionsProps) {
+function ListActions({ projectId, can, types, rows, exportColumns, onAdd }: ActionsProps) {
   const { t } = useTranslation('projects');
+  const client = useQueryClient();
+  const people = useStakeholdersImport(projectId);
+  const importing = { ...people, onImported: () => { people.onImported(); void client.invalidateQueries({ queryKey: ['projects', 'records', projectId] }); } };
   const canAdd = types.some((x) => can(recordKey(x, 'create')));
   return (
     <>
-      <ExchangeButtons can={can} permissions={{ export: PROJECT_KEYS.recordExport }} exporting={{ columns: exportColumns, filename: 'records', pageRows: rows, total: rows.length, loadAll: async () => rows }} />
+      <ExchangeButtons can={can} permissions={{ export: PROJECT_KEYS.recordExport, import: PROJECT_KEYS.stakeImport }} importing={types.includes('stake') ? importing : undefined} exporting={{ columns: exportColumns, filename: 'records', pageRows: rows, total: rows.length, loadAll: async () => rows }} />
       {canAdd && <Button data-tour="project-records-new" onClick={onAdd}><Plus className="size-4" aria-hidden />{t('records.add')}</Button>}
     </>
   );
@@ -93,7 +98,7 @@ export function RecordsTab({ projectId }: { projectId: string }) {
   const filters = useRecordFilters(projectId, types);
   const rows = data.data?.rows ?? [];
   const { columns, exportColumns } = useRecordColumns({ can, onEdit: (r) => setOpen({ kind: 'edit', id: r.id }), onDelete: (row) => setOpen({ kind: 'delete', row }) });
-  const actions = <ListActions can={can} types={types} rows={rows} exportColumns={exportColumns} onAdd={() => setOpen({ kind: 'add' })} />;
+  const actions = <ListActions projectId={projectId} can={can} types={types} rows={rows} exportColumns={exportColumns} onAdd={() => setOpen({ kind: 'add' })} />;
   return (
     <section aria-label={t('shell.tab.records')} className="flex flex-col gap-4" data-tour="project-records">
       <div className="flex flex-wrap items-center justify-between gap-3">

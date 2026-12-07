@@ -24,7 +24,7 @@ const person = z.uuid().nullish().transform((v) => v ?? null);
 const common = { ownerUserId: person, recordedOn: day.nullish().transform((v) => v ?? null) };
 
 const risk = z.strictObject({ type: z.literal('risk'), title: required(300), ...common, probability: score.default(3), impact: score.default(3), category: z.enum(RISK_CATEGORIES).default('schedule'), mitigation: text(2000).default(''), sharedWithOwner: z.boolean().default(false) });
-const decision = z.strictObject({ type: z.literal('dec'), title: required(300), ...common, status: z.enum(DECISION_STATUSES).default('open'), details: text(4000).default('') });
+const decision = z.strictObject({ type: z.literal('dec'), title: required(300), ...common, status: z.enum(DECISION_STATUSES).default('open'), details: text(4000).default(''), sharedWithOwner: z.boolean().default(false) });
 const lesson = z.strictObject({ type: z.literal('lesson'), title: required(300), ...common, category: z.enum(LESSON_CATEGORIES), phase: z.enum(LESSON_PHASES), whatHappened: required(4000), recommendation: required(4000) });
 const attendee = z.strictObject({ kind: z.enum(['member', 'stakeholder']), id: z.uuid() });
 const meetingAction = z.strictObject({ title: required(300), ownerUserId: z.uuid().nullish().transform((v) => v ?? null), dueOn: day.nullish().transform((v) => v ?? null), done: z.boolean().default(false) });

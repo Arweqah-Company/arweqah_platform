@@ -1,6 +1,6 @@
 import { Controller, Get, Param, Query, Res } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
-import type { PortalFilesDto, PortalMeDto, PortalMessageDto, PortalPaymentsDto, PortalPlanDto, PortalRisksDto, PortalTargetsDto, PortalPreviewPersonDto, PortalRequestDto, PortalRequestRowDto, PortalSummaryDto } from '@arweqah-platform/shared';
+import type { PortalFilesDto, PortalMeDto, PortalMessageDto, PortalPaymentsDto, PortalPlanDto, PortalDecisionsDto, PortalRisksDto, PortalTargetsDto, PortalPreviewPersonDto, PortalRequestDto, PortalRequestRowDto, PortalSummaryDto } from '@arweqah-platform/shared';
 import type { Response } from 'express';
 import { CurrentUser } from '../../../../common/presentation/current-user.decorator';
 import type { SessionUser } from '../../../../common/presentation/request-context';
@@ -51,6 +51,11 @@ export class PortalPreviewController {
   @Get('risks')
   risks(@Param() { id }: IdParam, @CurrentUser() user: SessionUser): Promise<PortalRisksDto> {
     return this.preview.risks(id, user.id);
+  }
+
+  @Get('decisions')
+  decisions(@Param() { id }: IdParam, @CurrentUser() user: SessionUser): Promise<PortalDecisionsDto> {
+    return this.preview.decisions(id, user.id);
   }
 
   @Get('targets')

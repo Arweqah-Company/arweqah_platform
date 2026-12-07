@@ -476,3 +476,10 @@ export class ProjectChangeItemRecordError extends BusinessRuleError {
     super('A payment or a target of an item does not belong to this project');
   }
 }
+
+export class PortalDecisionAnsweredError extends BusinessRuleError {
+  override readonly code = 'PROJECT_DECISION_ANSWERED';
+  constructor() {
+    super('This decision was already answered');
+  }
+}

@@ -31,10 +31,16 @@ function meetingRows(r: RecordDetailDto, t: Translate): [string, React.ReactNode
 
 type Rows = [string, React.ReactNode][];
 
+/** What the owner party answered to a decision, with its note; empty while it waits. */
+function ownerReply(reply: unknown, t: Translate): string | null {
+  const r = reply as { answer: string; note: string; by: string } | null | undefined;
+  return r ? `${t(`records.replyAnswer.${r.answer}`)} · ${r.by}${r.note ? ` — ${r.note}` : ''}` : null;
+}
+
 function simpleRows(r: RecordDetailDto, t: Translate): Rows {
   const d = r.data;
   if (r.type === 'risk') return [[t('records.probability'), String(d.probability)], [t('records.impact'), String(d.impact)], [t('records.category'), t(`records.riskCategory.${String(d.category)}`)], [t('records.mitigation'), text(d.mitigation)], [t('records.outcome'), text(d.outcome)], [t('records.share'), t(r.sharedWithOwner ? 'records.shareYes' : 'records.shareNo')]];
-  if (r.type === 'dec') return [[t('records.details'), text(d.details)]];
+  if (r.type === 'dec') return [[t('records.details'), text(d.details)], [t('records.askOwner'), t(r.sharedWithOwner ? 'records.askOwnerYes' : 'records.shareNo')], [t('records.ownerReply'), ownerReply(d.ownerReply, t)]];
   if (r.type === 'lesson') return [[t('records.category'), t(`records.lessonCategory.${String(d.category)}`)], [t('records.phase'), t(`records.lessonPhase.${String(d.phase)}`)], [t('records.whatHappened'), text(d.whatHappened)], [t('records.recommendation'), text(d.recommendation)]];
   const deliverable = d.deliverable as { code: string; name: string } | null;
   return [[t('records.corrKind'), t(`records.corrKindOption.${String(d.kind)}`)], [t('records.deliverable'), deliverable ? `${deliverable.code} ${deliverable.name}` : null]];

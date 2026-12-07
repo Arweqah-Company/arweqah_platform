@@ -110,6 +110,25 @@ describe('The owner party portal: what it does (FR-272)', () => {
     expect((await actions()).map((a) => a.action)).toEqual(['change_accepted', 'change_commented']);
   });
 
+  it('FR-273: the owner party answers a decision the team flagged: a note is needed unless accepting, the answer is final and the decision becomes decided', async () => {
+    const { post, agent, base, actions, cookie, door, portal } = await setup();
+    const get = (path: string) => door.get(`${portal}/${path}`).set('Cookie', cookie);
+    const dec = async (over: Record<string, unknown> = {}) => (await agent.post(`${base}/records`).send({ type: 'dec', title: 'اعتماد موقع الورش', details: 'يحدد موعد الورش', sharedWithOwner: true, ...over }).expect(201)).body.id as string;
+    const hidden = await dec({ title: 'قرار داخلي', sharedWithOwner: false });
+    await post(`decisions/${hidden}/reply`).send({ answer: 'accept' }).expect(404);
+    const id = await dec();
+    expect(((await get('decisions').expect(200)).body.rows as { id: string; reply: unknown }[]).map((r) => [r.id, r.reply])).toEqual([[id, null]]);
+    await post(`decisions/${id}/reply`).send({ answer: 'reject' }).expect(400);
+    await post(`decisions/${id}/reply`).send({ answer: 'reject', note: 'الموقع بعيد عن المستفيدين' }).expect(204);
+    await post(`decisions/${id}/reply`).send({ answer: 'accept' }).expect(422);
+    const rows = (await get('decisions').expect(200)).body.rows as { reply: { answer: string; note: string } }[];
+    expect(rows[0]!.reply).toMatchObject({ answer: 'reject', note: 'الموقع بعيد عن المستفيدين' });
+    expect((await agent.get(`${base}/records/${id}`).expect(200)).body).toMatchObject({ status: 'decided', data: { ownerReply: { answer: 'reject' } } });
+    expect((await actions()).map((a) => a.action)).toEqual(['decision_rejected']);
+    await agent.put(`${base}/records/${id}`).send({ type: 'dec', title: 'اعتماد موقع الورش', status: 'decided', details: 'عدّلنا', sharedWithOwner: true }).expect(200);
+    expect((await agent.get(`${base}/records/${id}`).expect(200)).body.data.ownerReply).toMatchObject({ answer: 'reject' });
+  });
+
   it('FR-272: two decisions on one change request at the same time: one wins; a rejection records its reason', async () => {
     const { post, sentChange, actions } = await setup();
     const id = await sentChange();
@@ -124,7 +143,7 @@ describe('The owner party portal: what it does (FR-272)', () => {
   it('FR-272: every action refuses a call with no session or with an employee session, and a path with a bad id', async () => {
     const { door, portal, agent, request } = await setup();
     const id = await request();
-    for (const path of [`requests/${id}/step`, `requests/${id}/reject`, `changes/${id}/accept`, `changes/${id}/comment`, 'requests']) {
+    for (const path of [`requests/${id}/step`, `requests/${id}/reject`, `changes/${id}/accept`, `changes/${id}/comment`, `decisions/${id}/reply`, 'requests']) {
       await door.post(`${portal}/${path}`).send({ reason: 'سبب كاف', type: 'info', title: 'عنوان' }).expect(401);
       await agent.post(`${portal}/${path}`).send({ reason: 'سبب كاف', type: 'info', title: 'عنوان' }).expect(401);
     }

@@ -23,7 +23,8 @@
     "payments": "Payments and contract",
     "files": "Files",
     "risks": "Shared risks",
-    "targets": "Targets"
+    "targets": "Targets",
+    "decisions": "Decisions asked of you"
   },
   "summary": {
     "progress": "Overall progress",
@@ -224,6 +225,21 @@
     "kinds": {
       "main": "Main",
       "support": "Supporting"
+    }
+  },
+  "decisions": {
+    "title": "Decisions asked of you",
+    "name": "Decision",
+    "recordedOn": "Date",
+    "answer": "Your answer",
+    "actions": "Actions",
+    "waiting": "Waiting for your answer",
+    "empty": "No decisions are waiting for you.",
+    "acceptTitle": "Accept the decision «{{title}}»?",
+    "answers": {
+      "accept": "Accepted",
+      "reject": "Rejected",
+      "comment": "Commented"
     }
   }
 }

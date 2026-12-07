@@ -13,6 +13,7 @@ export interface TargetView {
   periodFrom: string | null;
   periodTo: string | null;
   note: string;
+  sharedWithOwner: boolean;
 }
 
 export type TargetWrite = Omit<TargetView, 'id' | 'projectId'> & { createdBy: string };

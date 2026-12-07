@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { projectKeyOf, type PortalFilesDto, type PortalMeDto, type PortalMessageDto, type PortalPaymentsDto, type PortalPlanDto, type PortalRisksDto, type PortalTargetsDto, type PortalPreviewPersonDto, type PortalRequestDto, type PortalRequestRowDto, type PortalSummaryDto } from '@arweqah-platform/shared';
+import { projectKeyOf, type PortalFilesDto, type PortalMeDto, type PortalMessageDto, type PortalPaymentsDto, type PortalPlanDto, type PortalDecisionsDto, type PortalRisksDto, type PortalTargetsDto, type PortalPreviewPersonDto, type PortalRequestDto, type PortalRequestRowDto, type PortalSummaryDto } from '@arweqah-platform/shared';
 import type { StoredFile } from '../../../../core/files/domain/stored-file.entity';
 import { NotFoundError } from '../../../../common/domain/domain-error';
 import { ProjectStakeholderRepository } from '../../domain/contracts/project-stakeholder.repository';
@@ -64,6 +64,11 @@ export class PortalPreviewService {
   async risks(projectId: string, actorId: string): Promise<PortalRisksDto> {
     await this.access.guard(projectId, actorId, KEY);
     return this.read.risksOf(projectId);
+  }
+
+  async decisions(projectId: string, actorId: string): Promise<PortalDecisionsDto> {
+    await this.access.guard(projectId, actorId, KEY);
+    return this.read.decisionsOf(projectId);
   }
 
   async targets(projectId: string, actorId: string): Promise<PortalTargetsDto> {

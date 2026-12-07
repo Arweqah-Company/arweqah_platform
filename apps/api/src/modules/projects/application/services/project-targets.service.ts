@@ -51,7 +51,7 @@ export class ProjectTargetsService {
     const all = await this.repo.list(projectId);
     const ids = all.map((t) => t.id);
     const [works, measurements] = await Promise.all([this.repo.worksOf(ids), this.repo.measurementsOf(ids)]);
-    return all.map((t) => toRowDto(t, works.filter((w) => w.targetId === t.id), measurements.filter((m) => m.targetId === t.id), () => null));
+    return all.filter((t) => t.sharedWithOwner).map((t) => toRowDto(t, works.filter((w) => w.targetId === t.id), measurements.filter((m) => m.targetId === t.id), () => null));
   }
 
   async get(projectId: string, id: string, actorId: string): Promise<TargetDetailDto> {

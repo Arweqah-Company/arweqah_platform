@@ -28,6 +28,7 @@ function Facts({ target }: { target: TargetDetailDto }) {
     [t('targets.owner'), personName(target.owner, i18n.language) || null],
     [t('targets.source'), target.source === 'manual' ? t('targets.sourceManual') : null],
     [t('targets.note'), target.note || null],
+    [t('targets.share'), t(target.sharedWithOwner ? 'targets.shareYes' : 'targets.shareNo')],
   ];
   return <dl className="flex flex-wrap gap-x-8 gap-y-2 text-sm">{facts.filter(([, v]) => v).map(([k, v]) => <div key={k}><dt className="text-xs text-muted">{k}</dt><dd className="whitespace-nowrap font-medium" dir={k === t('targets.period') ? 'ltr' : undefined}>{v}</dd></div>)}</dl>;
 }

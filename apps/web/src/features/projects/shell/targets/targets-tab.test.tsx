@@ -12,7 +12,7 @@ const key = (action: string) => projectKeyOf('targets', action);
 const ALL = [key('view'), key('create'), key('edit'), key('delete'), key('update_achieved'), key('export')];
 const person = { nameAr: 'نورة العتيبي', nameEn: 'Noura Alotaibi' };
 
-const row = (over: Partial<TargetRowDto> = {}): TargetRowDto => ({ id: 't1', name: 'اعتماد 24 مخرجًا', kind: 'main', indicator: 'مخرجات معتمدة', unit: 'مخرج', targetValue: 24, achieved: 2, percent: 8, source: 'works', ownerUserId: 'u1', owner: person, periodFrom: null, periodTo: null, note: '', worksCount: 1, ...over });
+const row = (over: Partial<TargetRowDto> = {}): TargetRowDto => ({ id: 't1', name: 'اعتماد 24 مخرجًا', kind: 'main', indicator: 'مخرجات معتمدة', unit: 'مخرج', targetValue: 24, achieved: 2, percent: 8, source: 'works', ownerUserId: 'u1', owner: person, periodFrom: null, periodTo: null, note: '', sharedWithOwner: false, worksCount: 1, ...over });
 const detail = (over: Partial<TargetDetailDto> = {}): TargetDetailDto => ({ ...row(), plannedInWorks: 24, measurements: [], works: [{ id: 'w1', name: 'تحكيم الحقائب', kind: '', ownerUserId: 'u1', owner: person, dueOn: '2026-12-01', overdue: true, status: 'in_progress', contribution: 'direct', planned: 24, achieved: 2, notes: '' }], ...over });
 
 function show(keys: string[], rows: TargetRowDto[], ...extra: RequestHandler[]): void {
