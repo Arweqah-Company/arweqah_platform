@@ -2,6 +2,12 @@
 
 Short records of choices that are not obvious from the code. Newest first.
 
+## 2026-12-07 — Open points of records and targets settled by the owner (plan §5.13)
+
+| # | Decision | Why | Revisit when |
+|---|---|---|---|
+| 723 | **Owner's answers on the open points (2026-12-07):** records keys approved as in plan §5.5; the `projects.targets.view_beneficiaries` key is dropped (no key, no screen until the owner explains them); no baseline on targets; FR-271's automatic application of change-request values is stopped before FR-275 (the manager edits the value and gives the reason, decision 717); §5.13: a change request with no executed item may be cancelled, one item may cover several values, a different entered value counts as partly executed, and a «no signed addendum» mark shows when items ran before the addendum was attached. | Owner's decision, closes the open points of 5.4, 5.5 and 5.13. | The owner explains beneficiaries, or asks for a baseline. |
+
 ## 2026-12-06 — Project records, stage 3: risk, decision, lesson, correspondence (FR-273, plan §22.2)
 
 | # | Decision | Why | Revisit when |

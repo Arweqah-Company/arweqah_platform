@@ -292,6 +292,7 @@
     "apply": "Apply"
   },
   "combobox": {
+    "suggestions": "Suggestions",
     "choose": "Choose…",
     "clear": "Clear selection",
     "search": "Search…",

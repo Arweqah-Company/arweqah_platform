@@ -23,7 +23,7 @@ export function TargetsTab({ projectId }: { projectId: string }) {
   const list = useListPage('project-targets');
   const data = useTargets(projectId, { search: list.term || undefined, ...list.filters.values });
   const open = (id: string | null) => setParams((p) => { const next = new URLSearchParams(p); if (id) next.set('target', id); else next.delete('target'); return next; });
-  if (openId) return <TargetPage projectId={projectId} targetId={openId} units={data.data?.units ?? []} indicators={data.data?.indicators ?? []} onBack={() => open(null)} />;
+  if (openId) return <TargetPage projectId={projectId} targetId={openId} units={data.data?.units ?? []} onBack={() => open(null)} />;
   return <TargetsList projectId={projectId} list={list} data={data} onOpen={open} adding={adding} setAdding={setAdding} />;
 }
 
@@ -79,5 +79,5 @@ function TargetsList({ projectId, list, data, onOpen, adding, setAdding }: ListP
 
 /** The «Add a target» window; on save the new target's page opens. */
 function AddTarget({ projectId, data, onClose, onOpen }: { projectId: string; data: TargetsDto | undefined; onClose: () => void; onOpen: (id: string) => void }) {
-  return <TargetFormDialog projectId={projectId} item={null} units={data?.units ?? []} indicators={data?.indicators ?? []} onClose={onClose} onSaved={(saved) => { onClose(); onOpen(saved.id); }} />;
+  return <TargetFormDialog projectId={projectId} item={null} units={data?.units ?? []} onClose={onClose} onSaved={(saved) => { onClose(); onOpen(saved.id); }} />;
 }

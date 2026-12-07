@@ -1669,6 +1669,13 @@
     "worksCount": "{{count}} عمل",
     "indicator": "المؤشر",
     "unit": "الوحدة",
+    "unitHint": {
+      "output": "مخرج",
+      "trainee": "متدرب",
+      "workshop": "ورشة",
+      "publication": "منشور",
+      "percent": "%"
+    },
     "targetValue": "القيمة المستهدفة",
     "period": "الفترة",
     "periodFrom": "من",
