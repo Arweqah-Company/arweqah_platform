@@ -1,14 +1,13 @@
 import { Injectable } from '@nestjs/common';
-import { addDays, MIN_REPORT_SUMMARY, projectKeyOf, REPORT_LOCKED_SECTIONS, type ReportCreateInput, type ReportDetailDto, type ReportDraftInput, type ReportSettingsDto, type ReportsDto } from '@arweqah-platform/shared';
+import { addDays, MIN_REPORT_SUMMARY, projectKeyOf, type ReportCreateInput, type ReportDetailDto, type ReportDraftInput, type ReportSettingsDto, type ReportsDto } from '@arweqah-platform/shared';
 import { TransactionRunner } from '../../../../common/application/transaction-runner';
 import { NotFoundError } from '../../../../common/domain/domain-error';
 import { todayInRiyadh } from '../../../../common/domain/riyadh-date';
 import { ProjectReportRepository } from '../../domain/contracts/project-report.repository';
 import { ProjectReportCorrectionOpenError, ProjectReportIssuedError, ProjectReportNotIssuedError, ProjectReportSummaryError } from '../../domain/errors/project.errors';
-import { ownerFigures, ownerSectionsOf } from '../../domain/rules/report-owner-copy';
 import type { ReportView } from '../../domain/types/project-report.types';
 import { PROJECT_AUDIT, PROJECT_LOG } from '../messages/project.messages';
-import { toReportDetail, toReportRow } from '../transformers/project-report.transformer';
+import { toOwnerDetail, toReportDetail, toReportRow } from '../transformers/project-report.transformer';
 import { ProjectAccessService } from './project-access.service';
 import { ProjectActivityService } from './project-activity.service';
 import { ProjectAuditService } from './project-audit.service';
@@ -46,7 +45,7 @@ export class ProjectReportsService {
 
   async create(projectId: string, input: ReportCreateInput, actorId: string): Promise<ReportDetailDto> {
     await this.access.guard(projectId, actorId, key('create'));
-    const { figures } = await this.figures.of(projectId, (await this.repo.settings(projectId)).thresholds);
+    const figures = await this.figures.of(projectId, (await this.repo.settings(projectId)).thresholds);
     const id = await this.make(projectId, { ...input, declaredStatus: figures.computedStatus, summary: '', sharedWithOwner: false, sections: { on: [], comments: {}, extra: [] } }, actorId);
     return this.detail(projectId, await this.require(projectId, id), 'internal');
   }
@@ -79,7 +78,7 @@ export class ProjectReportsService {
     await this.access.guard(projectId, actorId, key('issue'));
     const report = await this.requireDraft(projectId, id);
     if (report.summary.trim().length < MIN_REPORT_SUMMARY) throw new ProjectReportSummaryError();
-    const { figures } = await this.figures.of(projectId, (await this.repo.settings(projectId)).thresholds);
+    const figures = await this.figures.of(projectId, (await this.repo.settings(projectId)).thresholds);
     await this.tx.run(async (tx) => {
       await this.repo.update(id, { state: 'issued', snapshot: figures, issuedAt: new Date(), issuedBy: actorId }, tx);
       await this.log.record({ projectId, actorUserId: actorId, action: PROJECT_LOG.reportIssued, params: { number: String(report.number) } }, tx);
@@ -110,6 +109,13 @@ export class ProjectReportsService {
     });
     this.auditor.emit(actorId, PROJECT_AUDIT.reportShared, projectId, { reportId: id, shared });
     return this.detail(projectId, await this.require(projectId, id), 'internal');
+  }
+
+  /** The issued reports shared with the owner party, newest first, as its copy. Built from the frozen figures; the portal's guard decides who may ask, and its section switch whether. */
+  async ownerCopies(projectId: string): Promise<ReportDetailDto[]> {
+    const [all, settings] = await Promise.all([this.repo.list(projectId), this.repo.settings(projectId)]);
+    const numberOf = new Map(all.map((r) => [r.id, r.number]));
+    return all.flatMap((r) => (r.state === 'issued' && r.sharedWithOwner && r.snapshot ? [toOwnerDetail(toReportDetail(r, r.correctsReportId ? (numberOf.get(r.correctsReportId) ?? null) : null, r.snapshot), settings)] : []));
   }
 
   async settings(projectId: string, actorId: string): Promise<ReportSettingsDto> {
@@ -151,11 +157,9 @@ export class ProjectReportsService {
 
   private async detail(projectId: string, report: ReportView, version: 'internal' | 'owner'): Promise<ReportDetailDto> {
     const [settings, all] = await Promise.all([this.repo.settings(projectId), this.repo.list(projectId)]);
-    const { figures, sharedRiskIds } = await this.figures.of(projectId, settings.thresholds);
+    const figures = await this.figures.of(projectId, settings.thresholds);
     const correctsNumber = all.find((r) => r.id === report.correctsReportId)?.number ?? null;
     const full = toReportDetail(report, correctsNumber, figures);
-    if (version === 'internal') return full;
-    const on = ownerSectionsOf(report.sections, settings);
-    return { ...full, figures: ownerFigures(full.figures, sharedRiskIds), sections: { on, comments: Object.fromEntries(Object.entries(report.sections.comments).filter(([k]) => (REPORT_LOCKED_SECTIONS as readonly string[]).includes(k) || (on as string[]).includes(k))), extra: report.sections.extra } };
+    return version === 'internal' ? full : toOwnerDetail(full, settings);
   }
 }

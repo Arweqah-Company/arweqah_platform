@@ -80,6 +80,8 @@ export interface ReportFiguresDto {
   late: ReportDeliverableDto[];
   lateCount: number;
   risks: ReportRiskDto[];
+  /** The top risks among those the team shared with the owner party: what the owner party's copy shows (kept at issue, so a later change of sharing does not rewrite an issued report). */
+  sharedRisks: ReportRiskDto[];
 }
 
 export interface ReportRowDto {

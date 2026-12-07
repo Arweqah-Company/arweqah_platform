@@ -7,6 +7,6 @@ export function ownerSectionsOf(sections: ReportSections, settings: Pick<ReportS
 }
 
 /** The owner party's copy of the figures: the same status and progress, but only the risks the team shared, and no internal gap against plan. */
-export function ownerFigures(figures: ReportFiguresDto, sharedRiskIds: ReadonlySet<string>): ReportFiguresDto {
-  return { ...figures, gap: 0, risks: figures.risks.filter((r) => sharedRiskIds.has(r.id)) };
+export function ownerFigures(figures: ReportFiguresDto): ReportFiguresDto {
+  return { ...figures, gap: 0, risks: figures.sharedRisks ?? [], sharedRisks: [] };
 }

@@ -12,7 +12,7 @@ const key = (action: string) => projectKeyOf('reports', action);
 const ALL = [key('view'), key('view_internal'), key('view_owner'), key('create'), key('edit'), key('delete'), key('set_status'), key('issue'), key('share'), key('settings'), key('export')];
 
 const row = (over: Partial<ReportRowDto> = {}): ReportRowDto => ({ id: 'q1', number: 1, periodFrom: '2026-12-01', periodTo: '2026-12-07', declaredStatus: 'at_risk', state: 'draft', sharedWithOwner: false, issuedAt: null, correctsNumber: null, summary: 'أنجزنا التحليل', ...over });
-const figures = { computedStatus: 'at_risk' as const, gap: 9, lateShare: 0, progress: 40, planned: 49, deliverables: 3, done: 1, inProgress: 1, late: [], lateCount: 0, risks: [] };
+const figures = { computedStatus: 'at_risk' as const, gap: 9, lateShare: 0, progress: 40, planned: 49, deliverables: 3, done: 1, inProgress: 1, late: [], lateCount: 0, risks: [], sharedRisks: [] };
 const detail = (over: Partial<ReportDetailDto> = {}): ReportDetailDto => ({ ...row(), sections: { on: [], comments: {}, extra: [] }, figures, ...over });
 
 function show(keys: string[], rows: ReportRowDto[], ...extra: RequestHandler[]): void {

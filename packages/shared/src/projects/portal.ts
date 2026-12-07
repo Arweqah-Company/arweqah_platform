@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { ReportDetailDto } from './reports';
 import type { ProjectRequestType } from './requests';
 
 /** The owner party's sign-in: the e-mail and the password the project manager gave them. */
@@ -16,7 +17,7 @@ export interface PortalMeDto {
 }
 
 /** A tab of the portal; one that has nothing shared is left out. */
-export const PORTAL_TABS = ['requests', 'plan', 'payments', 'files', 'risks', 'targets', 'decisions'] as const;
+export const PORTAL_TABS = ['requests', 'plan', 'payments', 'files', 'risks', 'targets', 'reports', 'decisions'] as const;
 export type PortalTab = (typeof PORTAL_TABS)[number];
 
 /** What the project manager shares with the owner party, as the portal draws it. Nothing internal (margin, budget, internal names, computed-status reasons) is ever part of these shapes. */
@@ -107,6 +108,11 @@ export interface PortalRisksDto {
 /** The targets of the project, read only (when the manager shares the section). */
 export interface PortalTargetsDto {
   rows: { id: string; name: string; kind: 'main' | 'support'; indicator: string; unit: string; targetValue: number; achieved: number; percent: number }[];
+}
+
+/** The status reports the team issued and shared (newest first), each as the owner party's copy: no costs or lessons, no internal gap against plan, only the shared risks. */
+export interface PortalReportsDto {
+  rows: ReportDetailDto[];
 }
 
 /** The reply of the owner party to a decision: accept, reject or comment, with a note (required unless accepting). It is final. */

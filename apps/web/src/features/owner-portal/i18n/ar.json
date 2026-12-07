@@ -24,6 +24,7 @@
     "files": "الملفات",
     "risks": "المخاطر المشتركة",
     "targets": "المستهدفات",
+    "reports": "التقارير",
     "decisions": "قرارات مطلوبة منكم"
   },
   "summary": {
@@ -212,6 +213,29 @@
       "budget": "الميزانية",
       "quality": "الجودة",
       "resources": "الموارد"
+    }
+  },
+  "reports": {
+    "title": "تقرير الحالة {{n}}",
+    "empty": "لا تقارير مشتركة بعد.",
+    "status": {
+      "on_track": "في المسار",
+      "at_risk": "في خطر",
+      "off_track": "خارج المسار"
+    },
+    "summary": "ملخص الفترة",
+    "progress": "الإنجاز",
+    "deliverables": "المخرجات",
+    "risks": "المخاطر المشتركة",
+    "progressLine": "المنجز {{done}}% مقابل المخطط {{planned}}%",
+    "deliverablesLine": "{{total}} مخرجًا · {{done}} معتمدة · {{active}} قيد العمل",
+    "lateLine": "منها {{n}} متأخرة",
+    "section": {
+      "payments": "الدفعات",
+      "changes": "طلبات التغيير",
+      "upcoming": "الفترة القادمة",
+      "closing_note": "ملاحظة بعد تاريخ الإقفال",
+      "attachments": "المرفقات"
     }
   },
   "targets": {

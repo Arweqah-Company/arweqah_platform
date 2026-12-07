@@ -8,7 +8,7 @@ export interface FigureDeliverable {
   start: string | null;
   end: string | null;
 }
-export interface FigureRisk { id: string; title: string; severity: number; grade: 'high' | 'medium' | 'low' }
+export interface FigureRisk { id: string; title: string; severity: number; grade: 'high' | 'medium' | 'low'; shared: boolean }
 
 const day = (iso: string): number => Date.UTC(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8, 10)) / 86_400_000;
 
@@ -33,11 +33,11 @@ export function reportFigures(input: { deliverables: FigureDeliverable[]; risks:
   const late = deliverables.map((d) => lateOf(d, today)).filter((d): d is ReportDeliverableDto => d !== null).sort((a, b) => b.daysLate - a.daysLate);
   const gap = Math.max(0, planned - progress);
   const lateShare = deliverables.length === 0 ? 0 : Math.round((late.length / deliverables.length) * 100);
-  const risks: ReportRiskDto[] = [...input.risks].sort((a, b) => b.severity - a.severity).slice(0, 3);
+  const top = (xs: FigureRisk[]): ReportRiskDto[] => [...xs].sort((a, b) => b.severity - a.severity).slice(0, 3).map(({ id, title, grade, severity }) => ({ id, title, grade, severity }));
   return {
     computedStatus: computeReportStatus(gap, lateShare, input.thresholds), gap, lateShare, progress, planned,
     deliverables: deliverables.length, done: deliverables.filter((d) => d.progress >= 100).length,
     inProgress: deliverables.filter((d) => d.progress > 0 && d.progress < 100).length,
-    late: late.slice(0, 3), lateCount: late.length, risks,
+    late: late.slice(0, 3), lateCount: late.length, risks: top(input.risks), sharedRisks: top(input.risks.filter((r) => r.shared)),
   };
 }
