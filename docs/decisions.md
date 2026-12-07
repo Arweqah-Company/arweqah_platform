@@ -2,6 +2,13 @@
 
 Short records of choices that are not obvious from the code. Newest first.
 
+## 2026-12-07 — Records m-4/m-5 and FR-275 built; what stayed out
+
+| # | Decision | Why | Revisit when |
+|---|---|---|---|
+| 724 | **Portal sharing of risks and targets is by section** (`risks`, `targets` added to `OWNER_SHARE_AVAILABLE`); a risk is also shown only when its own «shows to the owner party» flag is on and it is open; targets have no per-target flag (the manager shares the whole section, figures only: no owner, note or works). The new platform keys `projects.corrections.view` / `export` are `all`-scope keys for operations management, so they do **not** go into `LEVEL_HEAD_DEFAULT_PERMISSIONS` (standing rule 17 concerns a leader's own unit); the team-role keys (records, `chg_cancel`, `chg_addendum`) are inserted into project roles by migrations `1800001000000` and `1800001200000`. | A per-target flag needs a column, a form field and an import column; the owner asked for «shared only» but the section switch already gives the manager the control. | The owner wants some targets hidden while others are shown. |
+| 725 | **Left for a later step (written in the plan log):** the owner's reply (accept / reject / comment) to a decision record, import of stakeholders from a file, the redirect of `#p-stake` to the records list, FR-275 for deliverable quantity and price (the plan lists them but the deliverables screen does not carry a price yet). The old stakeholders tab stays for access management (grant, revoke, regenerate, unlock). | Each needs its own plan rows, keys and portal screens. | The owner asks for them. |
+
 ## 2026-12-07 — Open points of records and targets settled by the owner (plan §5.13)
 
 | # | Decision | Why | Revisit when |
