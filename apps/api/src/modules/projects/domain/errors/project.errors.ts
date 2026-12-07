@@ -483,3 +483,31 @@ export class PortalDecisionAnsweredError extends BusinessRuleError {
     super('This decision was already answered');
   }
 }
+
+export class ProjectReportIssuedError extends BusinessRuleError {
+  override readonly code = 'PROJECT_REPORT_ISSUED';
+  constructor() {
+    super('An issued report is frozen; issue a corrected report instead');
+  }
+}
+
+export class ProjectReportNotIssuedError extends BusinessRuleError {
+  override readonly code = 'PROJECT_REPORT_NOT_ISSUED';
+  constructor() {
+    super('Only an issued report can be corrected or shared');
+  }
+}
+
+export class ProjectReportSummaryError extends BusinessRuleError {
+  override readonly code = 'PROJECT_REPORT_SUMMARY';
+  constructor() {
+    super('The period summary is required before the report is issued');
+  }
+}
+
+export class ProjectReportCorrectionOpenError extends ConflictError {
+  override readonly code = 'PROJECT_REPORT_CORRECTION_OPEN';
+  constructor() {
+    super('A correction of this report is already a draft');
+  }
+}

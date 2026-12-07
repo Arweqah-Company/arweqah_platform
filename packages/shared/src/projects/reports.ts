@@ -1,0 +1,112 @@
+import { z } from 'zod';
+
+/** The status a report declares (chosen by hand); the computed one is a suggestion beside it (FR-276). */
+export const REPORT_STATUSES = ['on_track', 'at_risk', 'off_track'] as const;
+export type ReportStatus = (typeof REPORT_STATUSES)[number];
+export const REPORT_STATES = ['draft', 'issued'] as const;
+export type ReportState = (typeof REPORT_STATES)[number];
+export const REPORT_FREQUENCIES = ['weekly', 'biweekly', 'monthly'] as const;
+export const REPORT_OWNER_DETAILS = ['summary', 'detailed'] as const;
+
+/** The sections a report can switch on or off. The first five are locked (always in the report); the rest are optional. */
+export const REPORT_LOCKED_SECTIONS = ['status', 'progress', 'deliverables', 'asks', 'risks'] as const;
+export const REPORT_OPTIONAL_SECTIONS = ['payments', 'costs', 'changes', 'lessons', 'upcoming', 'closing_note', 'attachments'] as const;
+export type ReportOptionalSection = (typeof REPORT_OPTIONAL_SECTIONS)[number];
+/** The optional sections the owner party's copy can never have, whatever the settings say. */
+export const REPORT_INTERNAL_ONLY_SECTIONS = ['costs', 'lessons'] as const;
+export const REPORT_OWNER_SECTIONS = REPORT_OPTIONAL_SECTIONS.filter((s) => !(REPORT_INTERNAL_ONLY_SECTIONS as readonly string[]).includes(s));
+
+/** Thresholds of the computed status: a report is on track up to `onTrack`, at risk up to `atRisk`, off track beyond (points of progress behind plan, and percent of deliverables late). */
+export const reportThresholdsSchema = z.strictObject({
+  onTrackGap: z.number().int().min(0).max(100),
+  atRiskGap: z.number().int().min(0).max(100),
+  onTrackLate: z.number().int().min(0).max(100),
+  atRiskLate: z.number().int().min(0).max(100),
+}).refine((t) => t.onTrackGap <= t.atRiskGap && t.onTrackLate <= t.atRiskLate, { message: 'REPORT_THRESHOLDS_ORDER' });
+export type ReportThresholds = z.infer<typeof reportThresholdsSchema>;
+export const DEFAULT_REPORT_THRESHOLDS: ReportThresholds = { onTrackGap: 5, atRiskGap: 15, onTrackLate: 10, atRiskLate: 25 };
+
+export const reportSettingsSchema = z.strictObject({
+  frequency: z.enum(REPORT_FREQUENCIES),
+  ownerDetail: z.enum(REPORT_OWNER_DETAILS),
+  ownerSections: z.array(z.enum(REPORT_OPTIONAL_SECTIONS)).max(REPORT_OPTIONAL_SECTIONS.length),
+  thresholds: reportThresholdsSchema,
+});
+export type ReportSettingsInput = z.infer<typeof reportSettingsSchema>;
+export interface ReportSettingsDto extends ReportSettingsInput {}
+
+const day = z.iso.date();
+const comment = z.string().trim().max(1000);
+const extraSection = z.strictObject({ title: z.string().trim().min(1).max(120), body: z.string().trim().max(4000).default('') });
+
+/** The part of a report the team writes: what is on, a comment under each section, and the extra «detailed views». */
+export const reportSectionsSchema = z.strictObject({
+  on: z.array(z.enum(REPORT_OPTIONAL_SECTIONS)).max(REPORT_OPTIONAL_SECTIONS.length).default([]),
+  comments: z.record(z.string().max(30), comment).default({}),
+  extra: z.array(extraSection).max(10).default([]),
+});
+export type ReportSections = z.infer<typeof reportSectionsSchema>;
+
+/** A new draft: the next number is given by the server; the period must run forward. */
+export const reportCreateSchema = z.strictObject({ periodFrom: day, periodTo: day }).refine((r) => r.periodFrom <= r.periodTo, { message: 'REPORT_PERIOD' });
+export type ReportCreateInput = z.infer<typeof reportCreateSchema>;
+
+/** Saving a draft. The summary may be empty while it is a draft; issuing needs three letters or more. */
+export const reportDraftSchema = z.strictObject({
+  periodFrom: day,
+  periodTo: day,
+  declaredStatus: z.enum(REPORT_STATUSES),
+  summary: z.string().trim().max(4000),
+  sharedWithOwner: z.boolean().default(false),
+  sections: reportSectionsSchema,
+}).refine((r) => r.periodFrom <= r.periodTo, { message: 'REPORT_PERIOD' });
+export type ReportDraftInput = z.infer<typeof reportDraftSchema>;
+
+export const MIN_REPORT_SUMMARY = 3;
+
+/** The figures of a report: live for a draft, frozen at issue. */
+export interface ReportDeliverableDto { code: string; name: string; progress: number; end: string | null; daysLate: number }
+export interface ReportRiskDto { id: string; title: string; grade: 'high' | 'medium' | 'low'; severity: number }
+export interface ReportFiguresDto {
+  computedStatus: ReportStatus;
+  /** Why the computed status is what it is (the gap and the share of late deliverables). */
+  gap: number;
+  lateShare: number;
+  progress: number;
+  planned: number;
+  deliverables: number;
+  done: number;
+  inProgress: number;
+  late: ReportDeliverableDto[];
+  lateCount: number;
+  risks: ReportRiskDto[];
+}
+
+export interface ReportRowDto {
+  id: string;
+  number: number;
+  periodFrom: string;
+  periodTo: string;
+  declaredStatus: ReportStatus;
+  state: ReportState;
+  sharedWithOwner: boolean;
+  issuedAt: string | null;
+  correctsNumber: number | null;
+  summary: string;
+}
+export interface ReportDetailDto extends ReportRowDto {
+  sections: ReportSections;
+  figures: ReportFiguresDto;
+}
+export interface ReportsDto {
+  rows: ReportRowDto[];
+  /** What the next report would start with (number and first day). */
+  next: { number: number; periodFrom: string };
+}
+
+/** The status the figures suggest. */
+export function computeReportStatus(gap: number, lateShare: number, t: ReportThresholds = DEFAULT_REPORT_THRESHOLDS): ReportStatus {
+  if (gap <= t.onTrackGap && lateShare <= t.onTrackLate) return 'on_track';
+  if (gap <= t.atRiskGap && lateShare <= t.atRiskLate) return 'at_risk';
+  return 'off_track';
+}

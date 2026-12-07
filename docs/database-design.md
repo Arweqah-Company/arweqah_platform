@@ -1798,6 +1798,33 @@ erDiagram
     uuid created_by
   }
   projects ||--o{ project_records : "records"
+  project_reports {
+    uuid id PK
+    uuid project_id FK
+    int number "UK with project_id"
+    date period_from
+    date period_to
+    varchar declared_status "on_track | at_risk | off_track"
+    text summary
+    varchar state "draft | issued"
+    boolean shared_with_owner
+    jsonb sections "optional sections on, comments, extra views"
+    jsonb snapshot "figures frozen at issue"
+    timestamptz issued_at
+    uuid issued_by
+    uuid corrects_report_id "the issued report this corrects"
+    uuid created_by
+  }
+  projects ||--o{ project_reports : "status reports"
+  project_report_settings {
+    uuid id PK
+    uuid project_id FK "UK"
+    varchar frequency "weekly | biweekly | monthly"
+    varchar owner_detail "summary | detailed"
+    jsonb owner_sections
+    jsonb thresholds "computed status limits"
+  }
+  projects ||--o| project_report_settings : "report settings"
   project_targets {
     uuid id PK
     uuid project_id FK
@@ -2319,6 +2346,8 @@ erDiagram
 | `project_document_required` | «Required» of a document type changed for one project only (FR-265); no row = the default of the document types page. |
 | `project_budget_lines` | A budget line of a project (FR-270): one catalog item (`expense_item_id`) on one deliverable of the plan (`deliverable_id`, unique together), with the planned amount (tax included), the expected date, the beneficiary and the stage (`planned`, `due`, `spent`, `unsettled`, `cancelled`); `spent` is the amount actually spent for the last two. It is also the spending item. A deliverable or catalog item with lines cannot be deleted (RESTRICT). |
 | `project_records` | A record of a project (FR-273) of one `type` (risk, decision, lesson, correspondence now; meeting and stakeholder later): title, owner from the team, `recorded_on`, `status`, the risk's `severity` (probability × impact), the flag that shares a risk with the owner party, and the fields that belong to the kind in the `data` jsonb (a risk's probability, impact, category, mitigation and closing outcome; a lesson's category, phase, what happened and recommendation; a correspondence's kind and linked deliverable). Deleting the project deletes its records. |
+| `project_reports` | A periodic status report of a project (FR-276), numbered per project (`UNIQUE (project_id, number)`): period, declared status, summary, `state` draft or issued, `shared_with_owner` (shown in the owner portal only), optional sections and their comments in `sections`, and the figures frozen at issue in `snapshot`; a correction is a new draft pointing at the issued one (`corrects_report_id`). |
+| `project_report_settings` | One row per project (made on first save): how often reports are made, what the owner party's copy holds and the thresholds of the computed status (FR-276). |
 | `project_targets` | A target of a project (FR-274) (with the flag `shared_with_owner`, off by default, that shows it in the owner portal): name, `kind` (`main` or `support`), indicator and unit (free text), the whole `target_value` to reach, the `source` of its progress chosen when it is added (`works`: the sum of the achieved quantity of its direct works; `manual`: the latest measurement by date), an owner from the team, a period and a note. The achieved value and the percent are never stored. There is no baseline column. Deleting the project or the target deletes everything under it. |
 | `project_target_works` | A work under a target (FR-274): name, free-text kind, owner, due date, `status` (`not_started`, `in_progress`, `stalled`, `done`), `contribution` (`direct` adds its `achieved` quantity to the target, `indirect` only supports it), the `planned` and `achieved` quantities and notes. |
 | `project_target_work_updates` | The update log of a direct work (FR-274): who moved the achieved quantity, from what to what, a note and when. |

@@ -2,6 +2,12 @@
 
 Short records of choices that are not obvious from the code. Newest first.
 
+## 2026-12-07 — Reports and conversations: owner's answers on the open points (plan §23, §24)
+
+| # | Decision | Why | Revisit when |
+|---|---|---|---|
+| 726 | **Reports (FR-276) and conversations (FR-277) are built in stages, reports first, each stage its own PR.** The computed status = progress gap against plan + share of late deliverables, thresholds set in the project's report settings (default: on track ≤ 5 points and ≤ 10 % late, at risk up to 15 points and 25 %, beyond that off track); a report shared with the owner party appears **in its portal only, no e-mail**, and sharing can be withdrawn, so the settings have **no «recipients» field**; «save to documents» puts the file in the project's files, folder «Periodic reports» (no separate documents module); every message of a conversation has a «visible to the client» box, closed by default, key `chat.share_thread`; the conversation engine of tasks (FR-66) is reused. Owner's answers 2026-12-07 on open points 11, 24, 25, 36 | The tabs `reports` and `chat` have their 15 and 10 keys in the catalog already; the plan left these four points open | The owner wants e-mail for shared reports |
+
 ## 2026-12-07 — Records m-4/m-5 and FR-275 built; what stayed out
 
 | # | Decision | Why | Revisit when |
