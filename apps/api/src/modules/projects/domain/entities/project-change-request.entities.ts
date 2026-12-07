@@ -1,7 +1,7 @@
 import { Column, Entity, Index, JoinColumn, ManyToOne, PrimaryColumn } from 'typeorm';
 import { BaseEntity } from '../../../../common/domain/base.entity';
 
-/** A change request on the contract of a project: its number (`seq`) is per project and never reused. Approved ones move the current contract value. */
+/** A change request on the contract of a project: its number (`seq`) is per project and never reused. Nothing in it changes a value by itself (FR-275): its items are executed by the manager. */
 @Entity('project_change_requests')
 @Index('UQ_project_change_requests_project_seq', ['projectId', 'seq'], { unique: true })
 export class ProjectChangeRequest extends BaseEntity {
@@ -30,7 +30,11 @@ export class ProjectChangeRequest extends BaseEntity {
   @Column({ type: 'text', default: '' })
   description: string;
 
-  /** `draft`, `sent`, `approved` or `rejected`. */
+  /** The signed addendum (a stored file); optional, and its absence never stops an item from being executed. */
+  @Column({ name: 'addendum_file_id', type: 'uuid', nullable: true })
+  addendumFileId: string | null;
+
+  /** `draft`, `sent`, `approved`, `rejected` or `cancelled`. */
   @Column({ type: 'varchar', length: 10, default: 'draft' })
   status: string;
 

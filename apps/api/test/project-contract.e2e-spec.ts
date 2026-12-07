@@ -35,17 +35,17 @@ describe('Project contract and change requests (FR-271)', () => {
     await agent.put(`${base}/contract`).send({ ...CONTRACT, contractNo: '' }).expect(400);
   });
 
-  it('FR-271: a change request goes draft → sent → approved and moves the current value; a rejected one does not', async () => {
+  it('FR-271: a change request goes draft → sent → approved; it changes no value by itself (FR-275); a rejected one is just rejected', async () => {
     const { agent, base, deliverable, read } = await setup();
     const id = (await agent.post(`${base}/changes`).send(change({ deliverableIds: [deliverable] })).expect(201)).body.id as string;
     expect((await read()).changes[0]).toMatchObject({ seq: 1, status: 'draft', valueImpact: 10_000, durationImpact: 5, deliverables: [{ code: '1.1' }] });
     await agent.post(`${base}/changes/${id}/approve`).expect(422);
     await agent.post(`${base}/changes/${id}/send`).expect(204);
     await agent.post(`${base}/changes/${id}/approve`).expect(204);
-    expect(await read()).toMatchObject({ approvedImpact: 10_000, currentValue: 110_000 });
+    expect(await read()).toMatchObject({ approvedImpact: 10_000, currentValue: 100_000 });
     const other = (await agent.post(`${base}/changes`).send(change({ title: 'تخفيض', valueImpact: -2_000, send: true })).expect(201)).body.id as string;
     await agent.post(`${base}/changes/${other}/reject`).expect(204);
-    expect(await read()).toMatchObject({ approvedImpact: 10_000, currentValue: 110_000 });
+    expect(await read()).toMatchObject({ approvedImpact: 10_000, currentValue: 100_000 });
     await agent.post(`${base}/changes/${id}/reject`).expect(422);
   });
 

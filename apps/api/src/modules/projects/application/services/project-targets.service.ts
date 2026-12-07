@@ -14,6 +14,7 @@ import { personNamesOf } from './project-person-names';
 import { ProjectAccessService } from './project-access.service';
 import { ProjectActivityService } from './project-activity.service';
 import { ProjectAuditService } from './project-audit.service';
+import { ProjectValueChangesService } from './project-value-changes.service';
 
 const key = (action: string) => projectKeyOf('targets', action);
 const KEY = { view: key('view'), create: key('create'), edit: key('edit'), remove: key('delete') };
@@ -31,6 +32,7 @@ export class ProjectTargetsService {
     private readonly log: ProjectActivityService,
     private readonly tx: TransactionRunner,
     private readonly auditor: ProjectAuditService,
+    private readonly values: ProjectValueChangesService,
   ) {}
 
   async list(projectId: string, query: TargetListQuery, actorId: string): Promise<TargetsDto> {
@@ -65,8 +67,10 @@ export class ProjectTargetsService {
     await this.access.guard(projectId, actorId, KEY.edit);
     const target = await this.require(projectId, id);
     if (input.ownerUserId !== target.ownerUserId) await this.assertOwner(projectId, input.ownerUserId);
+    const { reason, ...fields } = input;
     await this.tx.run(async (tx) => {
-      await this.repo.update(id, input, tx);
+      await this.values.record({ projectId, actorId }, [{ kind: 'target_value', recordId: id, recordName: target.name, before: String(target.targetValue), after: String(fields.targetValue) }], reason, tx);
+      await this.repo.update(id, fields, tx);
       await this.log.record({ projectId, actorUserId: actorId, action: PROJECT_LOG.targetChanged, params: { name: input.name, from: String(target.targetValue), to: String(input.targetValue) } }, tx);
     });
     this.auditor.emit(actorId, PROJECT_AUDIT.targetChanged, projectId, { targetId: id, targetValue: { from: target.targetValue, to: input.targetValue } });

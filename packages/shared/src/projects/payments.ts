@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { valueReasonSchema } from './value-changes';
 import type { PaymentBillingDto } from './billing-path';
 
 /** One payment of the contract: its name, its share of the contract value (percent), the due date and the plan deliverables it is tied to. An `id` keeps an existing payment; one without is new. */
@@ -11,7 +12,8 @@ export const paymentInputSchema = z.strictObject({
 });
 
 /** The whole list of payments in one save: payments not listed are deleted, listed ones keep the order given. */
-export const savePaymentsSchema = z.strictObject({ payments: z.array(paymentInputSchema).max(60) });
+/** `reason`: why an existing payment's share changes (FR-275); required then. */
+export const savePaymentsSchema = z.strictObject({ payments: z.array(paymentInputSchema).max(60), reason: valueReasonSchema.optional() });
 export type SavePaymentsInput = z.infer<typeof savePaymentsSchema>;
 
 export interface PaymentDto {

@@ -11,10 +11,12 @@ import { ProjectMemberRepository } from '../../domain/contracts/project-member.r
 import type { AccessContext } from '../../../../core/access/domain/access-context';
 import { ProjectContractRepository } from '../../domain/contracts/project-contract.repository';
 import { ProjectRepository } from '../../domain/contracts/project.repository';
-import { ProjectClientUnknownError, ProjectCodeTakenError, ProjectContractValueLockedError, ProjectManagerUnknownError, ProjectPortfolioUnknownError } from '../../domain/errors/project.errors';
+import { ProjectClientUnknownError, ProjectCodeTakenError, ProjectManagerUnknownError, ProjectPortfolioUnknownError } from '../../domain/errors/project.errors';
 import type { ProjectView } from '../../domain/types/project.types';
+import type { ValueEdit } from '../../domain/types/project-value-change.types';
 import { PROJECT_AUDIT } from '../messages/project.messages';
 import { ProjectTeamService } from './project-team.service';
+import { ProjectValueChangesService } from './project-value-changes.service';
 import { matchesProject, toProjectDto, type ProjectNames } from '../transformers/project.transformer';
 
 const today = () => new Date().toISOString().slice(0, 10);
@@ -33,6 +35,7 @@ export class ProjectsService {
     private readonly members: ProjectMemberRepository,
     private readonly tx: TransactionRunner,
     private readonly events: EventEmitter2,
+    private readonly values: ProjectValueChangesService,
   ) {}
 
   /** Null when the person sees every project (the platform key at the scope «all»); otherwise the ids of the projects they are on the team of. */
@@ -71,8 +74,9 @@ export class ProjectsService {
 
   async create(input: UpsertProjectInput, actorId: string): Promise<ProjectDto> {
     await this.assertValid(input);
-    const { contract, removePreviousManager, ...data } = input;
+    const { contract, removePreviousManager, reason, ...data } = input;
     void removePreviousManager;
+    void reason;
     const id = await this.tx.run(async (tx) => {
       const created = await this.repo.insert(data, tx);
       if (contract) await this.contracts.save(created, contract, tx);
@@ -86,11 +90,12 @@ export class ProjectsService {
   async update(id: string, input: UpsertProjectInput, actorId: string): Promise<ProjectDto> {
     await this.require(id);
     await this.assertValid(input, id);
-    const { contract, removePreviousManager, ...data } = input;
+    const { contract, removePreviousManager, reason, ...data } = input;
     void removePreviousManager;
-    await this.assertContractValueKept(id, contract);
-    const previous = (await this.require(id)).managerUserId;
+    const before = await this.require(id);
+    const previous = before.managerUserId;
     await this.tx.run(async (tx) => {
+      await this.values.record({ projectId: id, actorId }, await this.agreedEdits(before, { contract, endDate: data.endDate }), reason, tx);
       await this.repo.update(id, data, tx);
       if (contract) await this.contracts.save(id, contract, tx);
       if (input.removePreviousManager && previous && previous !== data.managerUserId) await this.team.removeMember(id, previous, tx);
@@ -113,11 +118,13 @@ export class ProjectsService {
     if (input.managerUserId && !(await this.people.describe([input.managerUserId])).has(input.managerUserId)) throw new ProjectManagerUnknownError();
   }
 
-  /** Once a project has a contract its value is not edited here: it changes only by an approved change request (phase 2). */
-  private async assertContractValueKept(id: string, contract: UpsertProjectInput['contract']): Promise<void> {
-    if (!contract) return;
-    const existing = (await this.contracts.byProjects([id])).get(id);
-    if (existing && existing.value !== contract.value) throw new ProjectContractValueLockedError();
+  /** The agreed values this edit changes (FR-275): the contract value of an existing contract and the end date once it was set; they need a reason. */
+  private async agreedEdits(before: ProjectView, next: { contract: UpsertProjectInput['contract']; endDate: string | null }): Promise<ValueEdit[]> {
+    const edits: ValueEdit[] = [];
+    const existing = next.contract ? (await this.contracts.byProjects([before.id])).get(before.id) : undefined;
+    if (existing && next.contract) edits.push({ kind: 'contract_value', recordId: null, recordName: null, before: String(existing.value), after: String(next.contract.value) });
+    if (before.endDate) edits.push({ kind: 'contract_end', recordId: null, recordName: null, before: before.endDate, after: next.endDate ?? '' });
+    return edits;
   }
 
   private async get(id: string): Promise<ProjectDto> {

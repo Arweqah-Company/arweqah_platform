@@ -61,6 +61,7 @@ import { ProjectPayment, ProjectPaymentDeliverable, ProjectPaymentDraftRevision,
 import { ProjectOwnerInvitation, ProjectOwnerLink, ProjectOwnerShare, ProjectPortalAction, ProjectPortalRead, ProjectPortalSession } from '../modules/projects/domain/entities/project-owner-link.entities';
 import { ProjectChangeEmail, ProjectChangeRequest, ProjectChangeRequestDeliverable } from '../modules/projects/domain/entities/project-change-request.entities';
 import { ProjectBudgetLine } from '../modules/projects/domain/entities/project-budget-line.entity';
+import { ProjectChangeItem, ProjectValueChange } from '../modules/projects/domain/entities/project-value-change.entities';
 import { ProjectRecord } from '../modules/projects/domain/entities/project-record.entity';
 import { ProjectTarget, ProjectTargetMeasurement, ProjectTargetWork, ProjectTargetWorkUpdate } from '../modules/projects/domain/entities/project-target.entities';
 import { ProjectRequest, ProjectRequestAction, ProjectRequestFile } from '../modules/projects/domain/entities/project-request.entities';
@@ -158,6 +159,8 @@ export const ENTITIES = [
   ProjectChangeRequest,
   ProjectChangeRequestDeliverable,
   ProjectChangeEmail,
+  ProjectChangeItem,
+  ProjectValueChange,
   ProjectOwnerLink,
   ProjectOwnerShare,
   ProjectPortalSession,

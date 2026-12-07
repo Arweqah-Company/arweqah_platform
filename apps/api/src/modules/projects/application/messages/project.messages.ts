@@ -112,6 +112,7 @@ export const PROJECT_LOG = {
   changeCreated: 'change_created',
   changeSent: 'change_sent',
   changeApproved: 'change_approved',
+  changeCancelled: 'change_cancelled',
   changeRejected: 'change_rejected',
   changeDeleted: 'change_deleted',
   paymentsSaved: 'payments_saved',

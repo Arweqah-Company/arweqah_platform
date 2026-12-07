@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { valueReasonSchema } from './value-changes';
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const day = z.string().regex(DAY);
@@ -7,7 +8,7 @@ const optionalText = (max: number) => z.string().trim().max(max).nullish().trans
 export const PROJECT_OUR_ROLES = ['solo', 'lead_partner', 'partner'] as const;
 export type ProjectOurRole = (typeof PROJECT_OUR_ROLES)[number];
 
-/** The contract of a project (one per project): its number and its value before tax go together. The value changes only by an approved change request (phase 2). */
+/** The contract of a project (one per project): its number and its value before tax go together. The value changes only by the manager's own edit, with a reason (FR-275). */
 export const projectContractSchema = z.strictObject({
   contractNo: z.string().trim().min(1).max(100),
   signedOn: day.nullish().transform((v) => v ?? null),
@@ -37,10 +38,12 @@ export const upsertProjectSchema = z
     clientId: z.uuid().nullish().transform((v) => v ?? null),
     startDate: day.nullish().transform((v) => v ?? null),
     endDate: day.nullish().transform((v) => v ?? null),
-    /** Optional on create; on edit, omitted or null leaves the contract as it is (its value is locked once it exists). */
+    /** Optional on create; on edit, omitted or null leaves the contract as it is (an edit of its value or of the end date needs a reason, FR-275). */
     contract: projectContractSchema.nullish().transform((v) => v ?? null),
     /** When the manager is changed: true takes the previous manager off the project team (they are replaced by the new one); false or left out keeps them on the team. */
     removePreviousManager: z.boolean().optional(),
+    /** Why the contract value or the end date changes (FR-275); required when an existing one changes. */
+    reason: valueReasonSchema.optional(),
   })
   .superRefine((v, ctx) => {
     if (v.startDate && v.endDate && v.endDate < v.startDate) ctx.addIssue({ code: 'custom', path: ['endDate'], message: 'The end cannot be before the start' });

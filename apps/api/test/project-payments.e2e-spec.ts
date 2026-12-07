@@ -32,7 +32,9 @@ describe('Project payments (FR-271)', () => {
     const { agent, base, read } = await setup();
     await agent.put(`${base}/payments`).send({ payments: [pay(), pay({ name: 'ب', percent: 30 })] }).expect(204);
     const [first, second] = (await read()).payments;
-    await agent.put(`${base}/payments`).send({ payments: [{ ...pay({ name: 'ب معدلة', percent: 55 }), id: second!.id }, pay({ name: 'جديدة', percent: 5 })] }).expect(204);
+    const changed = { payments: [{ ...pay({ name: 'ب معدلة', percent: 55 }), id: second!.id }, pay({ name: 'جديدة', percent: 5 })] };
+    await agent.put(`${base}/payments`).send(changed).expect(422);
+    await agent.put(`${base}/payments`).send({ ...changed, reason: { type: 'correction', note: 'خطأ في إدخال النسبة' } }).expect(204);
     const after = (await read()).payments;
     expect(after.map((p) => [p.name, p.percent])).toEqual([['ب معدلة', 55], ['جديدة', 5]]);
     expect(after[0]?.id).toBe(second!.id);

@@ -39,6 +39,7 @@ export * from './projects/change-email';
 export * from './projects/owner-link';
 export * from './projects/portal';
 export * from './projects/contract';
+export * from './projects/value-changes';
 export * from './projects/billing-path';
 export * from './projects/payments';
 export * from './projects/settings';

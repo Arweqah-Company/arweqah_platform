@@ -448,3 +448,31 @@ export class ProjectRecordDeliverableError extends BusinessRuleError {
     super('The deliverable is not in the plan of this project');
   }
 }
+
+export class ProjectValueReasonRequiredError extends BusinessRuleError {
+  override readonly code = 'PROJECT_VALUE_REASON_REQUIRED';
+  constructor() {
+    super('An agreed value changes only with a reason: an item of a change request, or an entry correction with a note');
+  }
+}
+
+export class ProjectValueReasonInvalidError extends BusinessRuleError {
+  override readonly code = 'PROJECT_VALUE_REASON_INVALID';
+  constructor(why: string) {
+    super(`This reason cannot be used: ${why}`);
+  }
+}
+
+export class ProjectChangeExecutedError extends BusinessRuleError {
+  override readonly code = 'PROJECT_CHANGE_EXECUTED';
+  constructor() {
+    super('A change request with an executed item cannot be cancelled');
+  }
+}
+
+export class ProjectChangeItemRecordError extends BusinessRuleError {
+  override readonly code = 'PROJECT_CHANGE_ITEM_RECORD';
+  constructor() {
+    super('A payment or a target of an item does not belong to this project');
+  }
+}

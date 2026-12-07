@@ -94,7 +94,7 @@ describe('The owner party portal: what it does (FR-272)', () => {
     expect(mine.actions[0]).toMatchObject({ action: 'created', side: 'owner', params: { by: 'مندوب العميل' } });
   });
 
-  it('FR-272: a change request: a draft is invisible; accept moves the contract value once; reject and comment need a reason; a comment leaves it open', async () => {
+  it('FR-272: a change request: a draft is invisible; accept decides it once (the contract value does not move by itself); reject and comment need a reason; a comment leaves it open', async () => {
     const { post, sentChange, agent, base, actions } = await setup();
     const draft = (await agent.post(`${base}/changes`).send(change()).expect(201)).body.id as string;
     await post(`changes/${draft}/accept`).expect(404);
@@ -104,7 +104,7 @@ describe('The owner party portal: what it does (FR-272)', () => {
     await post(`changes/${id}/reject`).send({ reason: '' }).expect(400);
     expect((await agent.get(`${base}/contract`).expect(200)).body.changes.find((c: { id: string }) => c.id === id).status).toBe('sent');
     await post(`changes/${id}/accept`).expect(204);
-    expect((await agent.get(`${base}/contract`).expect(200)).body).toMatchObject({ approvedImpact: 10_000, currentValue: 110_000 });
+    expect((await agent.get(`${base}/contract`).expect(200)).body).toMatchObject({ approvedImpact: 10_000, currentValue: 100_000 });
     await post(`changes/${id}/accept`).expect(422);
     await post(`changes/${id}/reject`).send({ reason: 'تراجع عن القرار' }).expect(422);
     expect((await actions()).map((a) => a.action)).toEqual(['change_accepted', 'change_commented']);

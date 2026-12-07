@@ -28,7 +28,8 @@ describe('Project targets: a target, its works and its achieved value (FR-274)',
     expect(list.units).toEqual(expect.arrayContaining(['مخرج', 'ورشة']));
     expect((await agent.get(`${base}?search=الورش`).expect(200)).body.rows).toHaveLength(1);
     expect((await agent.get(`${base}?kind=main`).expect(200)).body.rows).toHaveLength(1);
-    const edited = (await agent.put(`${base}/${support.id}`).send({ ...target({ targetValue: 16 }), note: 'اتفق على 16' }).expect(200)).body as TargetDetailDto;
+    await agent.put(`${base}/${support.id}`).send({ ...target({ targetValue: 16 }), note: 'اتفق على 16' }).expect(422);
+    const edited = (await agent.put(`${base}/${support.id}`).send({ ...target({ targetValue: 16 }), note: 'اتفق على 16', reason: { type: 'correction', note: 'خطأ في إدخال القيمة' } }).expect(200)).body as TargetDetailDto;
     expect(edited).toMatchObject({ targetValue: 16, note: 'اتفق على 16' });
     await agent.delete(`${base}/${main.id}`).expect(204);
     await agent.get(`${base}/${main.id}`).expect(404);

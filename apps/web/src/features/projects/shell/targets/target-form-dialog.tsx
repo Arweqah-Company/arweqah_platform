@@ -1,4 +1,4 @@
-import { TARGET_KINDS, TARGET_SOURCES, type TargetDetailDto, type TargetInput, type TargetKind, type TargetSource, type TargetUpdateInput } from '@arweqah-platform/shared';
+import { TARGET_KINDS, TARGET_SOURCES, type TargetDetailDto, type TargetInput, type TargetKind, type TargetSource, type TargetUpdateInput, type ValueReason } from '@arweqah-platform/shared';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
@@ -6,6 +6,7 @@ import { errorMessage } from '@/shared/lib/error-message';
 import { useLiveError, useRules } from '@/shared/lib/live-validation';
 import { Button, DateInput, Dialog, DialogFooter, FormField, Input, Select, SuggestInput, Textarea } from '@/shared/ui';
 import { useSaveTarget } from '../../targets-api';
+import { reasonComplete, ValueReasonField } from '../value-reason/value-reason-field';
 import { TeamSelect } from './team-select';
 import { UNIT_HINTS } from './targets-model';
 
@@ -49,10 +50,12 @@ export function TargetFormDialog({ projectId, item, units, onClose, onSaved }: {
   const { t: tc } = useTranslation();
   const save = useSaveTarget(projectId);
   const [form, setForm] = useState(() => initial(item));
-  const valid = form.name.trim() !== '' && form.indicator.trim() !== '' && form.unit.trim() !== '' && valueOk(form) && periodOk(form);
+  const [reason, setReason] = useState<ValueReason | undefined>(undefined);
+  const valueChanged = !!item && valueOk(form) && valueOf(form) !== item.targetValue;
+  const valid = (!valueChanged || reasonComplete(reason)) && form.name.trim() !== '' && form.indicator.trim() !== '' && form.unit.trim() !== '' && valueOk(form) && periodOk(form);
   const submit = async () => {
     try {
-      const saved = await save.mutateAsync({ ...(item ? { id: item.id } : { source: form.source }), ...body(form) } as TargetInput & { id?: string });
+      const saved = await save.mutateAsync({ ...(item ? { id: item.id } : { source: form.source }), ...body(form), ...(valueChanged && reason && { reason }) } as TargetInput & { id?: string });
       toast.success(item ? t('targets.saved', { achieved: saved.achieved, target: saved.targetValue }) : t('targets.added', { name: saved.name }));
       onSaved(saved);
     } catch (error) {
@@ -62,6 +65,7 @@ export function TargetFormDialog({ projectId, item, units, onClose, onSaved }: {
   return (
     <Dialog open wide onOpenChange={(o) => !o && onClose()} title={t(item ? 'targets.editTitle' : 'targets.newTitle')}>
       <Fields projectId={projectId} form={form} set={(p) => setForm({ ...form, ...p })} editing={!!item} units={units} current={item ? item.achieved : null} />
+      {item && valueChanged && <ValueReasonField projectId={projectId} kind="target_value" recordId={item.id} value={reason} onChange={setReason} />}
       <DialogFooter>
         <Button variant="secondary" onClick={onClose}>{tc('actions.cancel')}</Button>
         <Button disabled={!valid || save.isPending} onClick={submit}>{tc('actions.save')}</Button>

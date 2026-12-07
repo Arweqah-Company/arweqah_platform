@@ -9,7 +9,6 @@ import { ProjectChangeRepository } from '../../domain/contracts/project-change.r
 import { ProjectOwnerLinkRepository } from '../../domain/contracts/project-owner-link.repository';
 import { ProjectPlanRepository } from '../../domain/contracts/project-plan.repository';
 import { ProjectRepository } from '../../domain/contracts/project.repository';
-import { approvedImpact } from '../../domain/rules/contract-figures';
 import { holderOf } from '../../domain/rules/request-flow';
 import type { RequestView } from '../../domain/types/project-request.types';
 import { PortalRequestsReadService } from './portal-requests-read.service';
@@ -73,10 +72,9 @@ export class PortalReadService {
     const [page, all] = await Promise.all([this.payments.presentForOwner(projectId), this.changes.list(projectId)]);
     const sent = all.filter((c) => c.status !== 'draft');
     const described = await describeChanges({ plan: this.planRepo, people: this.people }, projectId, sent, true);
-    const approved = approvedImpact(all);
     return {
       contractValue: page.contractValue,
-      currentValue: page.hasContract && page.contractValue !== null ? page.contractValue + approved : null,
+      currentValue: page.hasContract ? page.contractValue : null,
       payments: page.payments.map((p) => ({ id: p.id, name: p.name, percent: p.percent, amount: p.amount, dueOn: p.dueOn, status: p.billing.current === 'done' ? 'paid' : p.late ? 'late' : 'pending' })),
       changes: described.map(changeRow),
     };

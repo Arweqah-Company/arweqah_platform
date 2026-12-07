@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { valueReasonSchema } from './value-changes';
 
 /** A target is `main` (a headline result) or `support`; main ones are listed first. */
 export const TARGET_KINDS = ['main', 'support'] as const;
@@ -48,6 +49,8 @@ export const targetUpdateSchema = z
     periodFrom: maybeDate,
     periodTo: maybeDate,
     note: z.string().trim().max(2000).default(''),
+    /** Why the target value changes (FR-275); required when it does. */
+    reason: valueReasonSchema.optional(),
   })
   .refine((v) => !v.periodFrom || !v.periodTo || v.periodFrom <= v.periodTo, { path: ['periodTo'], message: 'period_order' });
 export type TargetUpdateInput = z.infer<typeof targetUpdateSchema>;

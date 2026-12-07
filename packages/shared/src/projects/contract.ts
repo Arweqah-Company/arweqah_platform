@@ -1,9 +1,10 @@
 import { z } from 'zod';
+import { changeItemSchema, valueReasonSchema, type ChangeItemDto } from './value-changes';
 import type { ChangeEmailSummaryDto } from './change-email';
 import type { InvoiceSettingsDto } from './settings';
 import { projectContractSchema, type ProjectContractDto } from './schemas';
 
-export const CHANGE_STATUSES = ['draft', 'sent', 'approved', 'rejected'] as const;
+export const CHANGE_STATUSES = ['draft', 'sent', 'approved', 'rejected', 'cancelled'] as const;
 export type ChangeStatus = (typeof CHANGE_STATUSES)[number];
 
 /** `ت-001`: the number of a change request inside its project. */
@@ -20,6 +21,8 @@ export const createChangeSchema = z.strictObject({
   assessment: z.string().trim().max(2000).default(''),
   description: z.string().trim().max(4000).default(''),
   deliverableIds: z.array(z.uuid()).max(100).default([]),
+  /** What the request asks to change, item by item (FR-275). Executing an item is the manager's own edit of the value. */
+  items: z.array(changeItemSchema).max(30).default([]),
   send: z.boolean().default(false),
 });
 export type CreateChangeInput = z.infer<typeof createChangeSchema>;
@@ -27,7 +30,7 @@ export type CreateChangeInput = z.infer<typeof createChangeSchema>;
 export const updateChangeSchema = createChangeSchema;
 export type UpdateChangeInput = CreateChangeInput;
 
-export const saveContractSchema = projectContractSchema;
+export const saveContractSchema = projectContractSchema.extend({ reason: valueReasonSchema.optional() });
 export type SaveContractInput = z.infer<typeof saveContractSchema>;
 
 export interface ChangeRequestDto {
@@ -46,6 +49,11 @@ export interface ChangeRequestDto {
   decidedAt: string | null;
   /** The latest e-mail to the client; null when none was sent or the person lacks the e-mail log key. */
   email: ChangeEmailSummaryDto | null;
+  items: ChangeItemDto[];
+  /** The signed addendum (a stored file), when attached. */
+  addendumFileId: string | null;
+  /** Items were executed and no signed addendum is attached yet (a mark, not a block). */
+  noAddendum: boolean;
 }
 
 /** What the contract tab shows: the contract (its amounts only for a person who may see them), the approved changes, the current value, the dates, and the change requests. */
