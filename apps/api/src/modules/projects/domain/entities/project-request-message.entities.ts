@@ -1,4 +1,5 @@
 import { Column, CreateDateColumn, Entity, Index, JoinColumn, ManyToOne, PrimaryColumn, PrimaryGeneratedColumn, UpdateDateColumn } from 'typeorm';
+import { MessageFileBase } from './message-file.base';
 
 /** One message in the conversation of a request. A reply points at the message it answers (`parentId`); a deleted message keeps its row (it may have replies) with its text and files removed. */
 @Entity('project_request_messages')
@@ -53,23 +54,8 @@ export class ProjectRequestMessage {
 
 /** A file attached to a message (the stored file of the core files module). */
 @Entity('project_request_message_files')
-export class ProjectRequestMessageFile {
-  @PrimaryGeneratedColumn('uuid')
-  id: string;
-
-  @Index('IDX_project_request_message_files_message')
-  @Column({ name: 'message_id', type: 'uuid' })
-  messageId: string;
-
-  @Column({ name: 'file_id', type: 'uuid' })
-  fileId: string;
-
-  @Column({ type: 'varchar', length: 250 })
-  name: string;
-
-  @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
-  createdAt: Date;
-
+@Index('IDX_project_request_message_files_message', ['messageId'])
+export class ProjectRequestMessageFile extends MessageFileBase {
   @ManyToOne(() => ProjectRequestMessage, { onDelete: 'CASCADE' })
   @JoinColumn({ name: 'message_id', foreignKeyConstraintName: 'FK_project_request_message_files_message' })
   message?: ProjectRequestMessage;

@@ -211,6 +211,13 @@ export class ProjectRequestNotSharedError extends BusinessRuleError {
   }
 }
 
+export class ProjectChatMessageOwnError extends ForbiddenError {
+  override readonly code = 'PROJECT_CHAT_MESSAGE_OWN';
+  constructor() {
+    super('Only the author can change this message');
+  }
+}
+
 export class ProjectRequestMessageOwnError extends ForbiddenError {
   override readonly code = 'PROJECT_REQUEST_MESSAGE_OWN';
   constructor() {
@@ -481,5 +488,33 @@ export class PortalDecisionAnsweredError extends BusinessRuleError {
   override readonly code = 'PROJECT_DECISION_ANSWERED';
   constructor() {
     super('This decision was already answered');
+  }
+}
+
+export class ProjectReportIssuedError extends BusinessRuleError {
+  override readonly code = 'PROJECT_REPORT_ISSUED';
+  constructor() {
+    super('An issued report is frozen; issue a corrected report instead');
+  }
+}
+
+export class ProjectReportNotIssuedError extends BusinessRuleError {
+  override readonly code = 'PROJECT_REPORT_NOT_ISSUED';
+  constructor() {
+    super('Only an issued report can be corrected or shared');
+  }
+}
+
+export class ProjectReportSummaryError extends BusinessRuleError {
+  override readonly code = 'PROJECT_REPORT_SUMMARY';
+  constructor() {
+    super('The period summary is required before the report is issued');
+  }
+}
+
+export class ProjectReportCorrectionOpenError extends ConflictError {
+  override readonly code = 'PROJECT_REPORT_CORRECTION_OPEN';
+  constructor() {
+    super('A correction of this report is already a draft');
   }
 }

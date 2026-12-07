@@ -6,7 +6,7 @@ A project opens from the «View» icon or by clicking its row in the projects li
 
 - **The platform key of each section (read only):** «Overview» `projects.overview.view`, «Requests» `projects.requests.view`, «Files» `projects.files.view`, «Targets» `projects.targets.view`, «Stakeholders» `projects.stakeholders.view`. A person given a section's key sees it and changes nothing in it. «Settings» has no view key in the permissions page.
 - **What goes beyond reading is decided by your role in the project's own team** (the «Roles and permissions» page): someone who is not on the team sees the sections they may see and cannot add or edit. A project's manager is added to its team automatically with the first role.
-- The bar lists only a section that is built, that you may see and that is not hidden for this project. The payments, costs, reports and conversations come in later releases; records are not built yet.
+- The bar lists only a section that is built, that you may see and that is not hidden for this project. The conversations come in a later release.
 
 ### Overview
 
@@ -176,6 +176,56 @@ Every morning (06:00, Riyadh time) an open request tells, in the app, the person
 **Risk:** probability and impact from 1 to 5, a category (schedule, budget, quality, resources) and a mitigation plan. «Close the risk» asks for what was done (or why it is no longer a risk) and keeps who closed it and when; «Reopen the risk» clears it; editing a closed risk keeps it closed. **Decision:** open or decided, with details, and «Ask the owner party to answer» (`share`): the decision then shows in the portal tab «Decisions asked of you» where the owner party **accepts, rejects or comments** (a note is required unless accepting; the answer is final; accepting or rejecting makes the decision «decided»); the answer shows in the decision's details and in the project log. **Lesson learned:** category, phase, what happened and the recommendation (both required). **Correspondence:** a letter / e-mail, a note or meeting minutes, optionally linked to a deliverable of the plan. **Meeting:** a title, a kind (steering committee, progress, team, with the owner party), attendees (team members and the owner party's people), decisions (one per line) and actions (what, who, due day). Its status is computed from its actions: «Complete» when none is open, «Late» when an open one passed its day, otherwise «Open». The **«Open actions»** table under the list shows every action not done yet, earliest day first, a late one marked red; the tick icon (`meet_edit`) completes it and keeps who and when. **Stakeholder:** a person of the owner party (name, e-mail, phone); it is the same person as in the «Stakeholders» tab, which stays the place to give, withdraw or regenerate access. **Change request:** a row for each request of the contract (view only; its number, status and the project manager as owner).
 
 **The owner party's portal:** a risk with «Share with the owner party» on, while it is open, shows in the portal tab «Shared risks» (title, severity, category; never the mitigation plan or the team's owner) once the manager shares the section «Risks».
+
+### Reports
+
+**Who sees it:** everyone whose role in the project holds the «Reports» key (`projects.reports.view`). The internal copy needs `view_internal` and the owner party's copy `view_owner`.
+
+**The idea:** periodic status reports **numbered** (1, 2 …) per project. A report starts as a **draft** whose summary you write and whose status you choose, then is **issued**: its figures are frozen as they were at that moment and it can no longer be edited. To correct an issued report you issue a «corrected report»: a new draft with the same period and text, pointing at the original (one correction draft at a time).
+
+| Action | Key |
+|---|---|
+| Start a new status report, start a corrected report | `create` |
+| Edit the draft (period, summary, sections, comments, detailed views) | `edit` |
+| Choose the declared status | `set_status` |
+| Delete a draft | `delete` |
+| Issue the report | `issue` |
+| Share the report with the owner party, or withdraw it | `share` |
+| Download the report as a PDF (the copy on screen) | `pdf` |
+| Save the issued report in the project files under «Periodic reports» (the copy on screen) | `save_to_docs` |
+| Report settings | `settings` |
+| Export the list | `export` |
+
+**The list:** search by number, summary or date, filters by report state (draft / issued), declared status and sharing, table or cards; a click on the row opens the report, and the pencil and the bin are for drafts only.
+
+**Status:** you choose it by hand (on track, at risk, off track) and beside it stands the **computed status** as a suggestion: the gap of progress behind plan and the share of late deliverables, with their limits in «Report settings» (default: on track up to 5 points and 10 % late, at risk up to 15 points and 25 %). **The period summary is required** (three letters or more), otherwise «Issue the report» stays disabled.
+
+**The two copies:** the **internal** one never leaves the team and shows the status, progress against plan (with «N points behind plan»), the deliverables and the three latest late ones, the top open risks and the optional sections (payments, costs, change requests, lessons learned, next period, a note after the closing date, attachments). The **owner party's copy** is built by the server: never costs or lessons learned whatever the settings, no gap against plan, only the risks marked as shared, and the optional sections the project settings allow. It shows in the owner portal only once **issued**, «shared with the owner party», and once the manager shares the «Reports» section in the project settings («Owner party»): the «Reports» tab then shows it with the figures it was issued with; withdrawing hides it again; no e-mail is sent.
+
+**Report settings:** the frequency (weekly, every two weeks, monthly), the detail level of the owner party's copy, its optional sections, and the limits of the computed status.
+
+**Detailed reports:** at the top of the tab a switch between «Status reports» and «Detailed reports». The second are **live** tables (read from the project's data every time, never frozen): **Project status** (for each deliverable: progress, planned, start, end and days late), **Risks** (every risk of the project, the highest first), **Payments and collection** (share, amount, due date and billing step, with the total), **Costs** (planned, spent and remaining per line, with the total). Each table has a search, filters (grade, status, shared, late, billing step), a table or cards view, and an Excel or CSV file by the `excel` key. Project status and Risks need the `view` key alone; Payments and collection also needs the key of the «Payments and contract» page, and Costs the key of the «Costs and spending» page (a report never shows what its page hides). The amount is empty for a person without the amounts key.
+
+### Conversations
+
+**Who sees it:** everyone whose role in the project holds the «Conversations» key (`projects.chat.view`).
+
+**What it is:** one place for the project's conversation and for the conversation of **each item of the records** (risk, decision, meeting, lesson, correspondence). **One side of the page** is the list: a search «Search conversations», chips «All», «Unread» and «Mentions of me», a «Mark all as read» button, then «Project conversation» and the record items your role may read, each with its last message, date and unread counter. **The other side** is the open conversation: path and title (with a «Record item» badge and an «Open the item» link for records), the messages with author and time, a separator for each day, a «New messages» line before the first message you have not read, and the writing box. Opening a conversation counts as reading it. On a phone the list or the conversation shows, one at a time.
+
+| Action | Key |
+|---|---|
+| Write a message | `write` |
+| Reply to a message | `reply` |
+| Mention a colleague with @ (project team members only) | `mention` |
+| Attach a file (up to five) | `attach` |
+| Mark all as read | `mark_read` |
+| Delete my messages / delete any message | `delete_own` / `delete_any` |
+| Mark a message «Visible to the client», or take the mark off | `share_thread` |
+| Export the open conversation | `export` |
+
+Only the author edits a message (needs `write`); a deleted message stays a grey line if it has replies under it.
+
+**«Visible to the client»:** every message is **closed to the team** by default. Whoever holds `share_thread` sees a «Visible to the client» box (off) in the writing box and a «Show to the client» button under each message, and takes it back with «Hide from the client». The owner party receives only the marked messages, in its portal only (the «Conversations» tab once the «Conversations» section is on in the owner link), read only and with no files: the project conversation and the shared record items only (a shared item shows its title, others show none), mentions appear as names, and a reply to a message that is not visible shows without a link. Deleting a message hides it from the owner party.
 
 ### Targets
 

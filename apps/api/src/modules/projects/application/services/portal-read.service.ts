@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { addDays, type OwnerShareSection, type PlanDto, type ProjectPaymentsPageDto, type PortalChangeDto, type PortalFilesDto, type PortalPaymentsDto, type PortalPlanDto, type PortalDecisionsDto, type PortalRisksDto, type PortalTargetsDto, type PortalSummaryDto, type PortalTab } from '@arweqah-platform/shared';
+import { addDays, type OwnerShareSection, type PlanDto, type ProjectPaymentsPageDto, type PortalChangeDto, type PortalFilesDto, type PortalReportsDto, type PortalChatsDto, type PortalPaymentsDto, type PortalPlanDto, type PortalDecisionsDto, type PortalRisksDto, type PortalTargetsDto, type PortalSummaryDto, type PortalTab } from '@arweqah-platform/shared';
 import { NotFoundError } from '../../../../common/domain/domain-error';
 import { todayInRiyadh } from '../../../../common/domain/riyadh-date';
 import { ClientsService } from '../../../clients/application/services/clients.service';
@@ -17,6 +17,8 @@ import { ProjectFilesService } from './project-files.service';
 import { ProjectPaymentsService } from './project-payments.service';
 import { ProjectPlanService } from './project-plan.service';
 import { ProjectRecordsService } from './project-records.service';
+import { ProjectChatService } from './project-chat.service';
+import { ProjectReportsService } from './project-reports.service';
 import { ProjectTargetsService } from './project-targets.service';
 
 const UPCOMING_DAYS = 30;
@@ -37,6 +39,8 @@ export class PortalReadService {
     private readonly people: PeopleLookupService,
     private readonly records: ProjectRecordsService,
     private readonly targets: ProjectTargetsService,
+    private readonly reports: ProjectReportsService,
+    private readonly chat: ProjectChatService,
   ) {}
 
   async summary(projectId: string, stakeholderId: string | null = null): Promise<PortalSummaryDto> {
@@ -94,6 +98,16 @@ export class PortalReadService {
     return { rows: (await this.targets.presentForOwner(projectId)).map((t) => ({ id: t.id, name: t.name, kind: t.kind, indicator: t.indicator, unit: t.unit, targetValue: t.targetValue, achieved: t.achieved, percent: t.percent })) };
   }
 
+  async chatsOf(projectId: string): Promise<PortalChatsDto> {
+    await this.require(projectId, 'chats');
+    return this.chat.ownerChats(projectId);
+  }
+
+  async reportsOf(projectId: string): Promise<PortalReportsDto> {
+    await this.require(projectId, 'reports');
+    return { rows: await this.reports.ownerCopies(projectId) };
+  }
+
   /** The decisions asked of the owner party: no section switch (the team asks by flagging the decision), the tab exists while one is flagged. */
   async decisionsOf(projectId: string): Promise<PortalDecisionsDto> {
     return { rows: await this.records.sharedDecisions(projectId) };
@@ -127,7 +141,7 @@ function overallProgress(rows: { parentId: string | null; progress: number }[]):
 
 function tabsOf({ requests, sections, decisions }: { requests: boolean; sections: string[]; decisions: boolean }): PortalTab[] {
   const open = (section: PortalTab): PortalTab[] => (sections.includes(section) ? [section] : []);
-  return [...(requests ? (['requests'] as PortalTab[]) : []), ...open('plan'), ...open('payments'), ...open('files'), ...open('risks'), ...open('targets'), ...(decisions ? (['decisions'] as PortalTab[]) : [])];
+  return [...(requests ? (['requests'] as PortalTab[]) : []), ...open('plan'), ...open('payments'), ...open('files'), ...open('risks'), ...open('targets'), ...open('reports'), ...open('chats'), ...(decisions ? (['decisions'] as PortalTab[]) : [])];
 }
 
 /** The last five things the team did on the shared requests, newest first. */

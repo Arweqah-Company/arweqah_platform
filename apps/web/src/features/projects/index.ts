@@ -25,6 +25,8 @@ export const projectsFeature: FeatureModule = {
     { key: 'project-owner', target: PAGE_MAIN_TARGET, route: '/projects', placement: 'auto' },
     { key: 'project-payments', target: PAGE_MAIN_TARGET, route: '/projects', placement: 'auto' },
     { key: 'project-records', target: PAGE_MAIN_TARGET, route: '/projects', placement: 'auto' },
+    { key: 'project-reports', target: PAGE_MAIN_TARGET, route: '/projects', placement: 'auto' },
+    { key: 'project-chat', target: PAGE_MAIN_TARGET, route: '/projects', placement: 'auto' },
     { key: 'project-targets', target: PAGE_MAIN_TARGET, route: '/projects', placement: 'auto' },
     { key: 'project-corrections', target: PAGE_MAIN_TARGET, route: '/projects/corrections', placement: 'auto', can: [{ id: 'export', permission: CorePermission.ProjectsCorrectionsExport }] },
     { key: 'project-costs', target: PAGE_MAIN_TARGET, route: '/projects', placement: 'auto' },

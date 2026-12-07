@@ -2,6 +2,19 @@
 
 Short records of choices that are not obvious from the code. Newest first.
 
+## 2026-12-07 — Detailed reports and conversations built (FR-276 R-4b, FR-277)
+
+| # | Decision | Why | Revisit when |
+|---|---|---|---|
+| 727 | **Detailed reports are live tables, not frozen documents.** Four kinds (project status per deliverable, risks, payments and collection, costs), read through the reports `view` key **and** the key of the page behind the data (payments / costs): a report never shows what its page would hide. Excel and CSV come from the shared export (key `excel`); no PDF and no «save to documents» for them yet. «By stage» means by top row of the plan (the project's five stages are not linked to plan rows). | A frozen snapshot only makes sense for the numbered status reports; tables of live data are always read fresh, and reusing the page keys keeps one rule for who sees amounts. | The owner wants a frozen or printable detailed report. |
+| 728 | **A conversation is a thread per project and one per record of the records tab (kinds that live in the records table: risk, decision, meeting, lesson, correspondence), created with its first message.** The inbox lists every readable record, a record the role may not read is a 404. A message is closed to the client unless someone with `chat.share_thread` marks it; only marked, undeleted messages reach the owner portal (read only, no files, a record's title only when the record is itself shared, mentions as names, a reply pointing at a message the portal cannot see loses its link). Reading a thread counts as reading it; «mark all read» needs `chat.mark_read`; a mention needs `chat.mention` and only team members are stored as mentions. The task-conversation engine (FR-66) is not reused as code (it is tied to tasks and their relations matrix): the request conversation's pattern of the same module and the shared post, mention and attachment components are. | Keeps the client from ever seeing a thread by accident, and keeps the engine of each module independent. | A conversation must reach the owner party in both directions. |
+
+## 2026-12-07 — Reports and conversations: owner's answers on the open points (plan §23, §24)
+
+| # | Decision | Why | Revisit when |
+|---|---|---|---|
+| 726 | **Reports (FR-276) and conversations (FR-277) are built in stages, reports first, each stage its own PR.** The computed status = progress gap against plan + share of late deliverables, thresholds set in the project's report settings (default: on track ≤ 5 points and ≤ 10 % late, at risk up to 15 points and 25 %, beyond that off track); a report shared with the owner party appears **in its portal only, no e-mail**, and sharing can be withdrawn, so the settings have **no «recipients» field**; «save to documents» puts the file in the project's files, folder «Periodic reports» (no separate documents module); every message of a conversation has a «visible to the client» box, closed by default, key `chat.share_thread`; the conversation engine of tasks (FR-66) is reused. Owner's answers 2026-12-07 on open points 11, 24, 25, 36 | The tabs `reports` and `chat` have their 15 and 10 keys in the catalog already; the plan left these four points open | The owner wants e-mail for shared reports |
+
 ## 2026-12-07 — Records m-4/m-5 and FR-275 built; what stayed out
 
 | # | Decision | Why | Revisit when |

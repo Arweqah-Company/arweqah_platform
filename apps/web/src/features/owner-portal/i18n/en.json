@@ -24,7 +24,9 @@
     "files": "Files",
     "risks": "Shared risks",
     "targets": "Targets",
-    "decisions": "Decisions asked of you"
+    "reports": "Reports",
+    "decisions": "Decisions asked of you",
+    "chats": "Conversations"
   },
   "summary": {
     "progress": "Overall progress",
@@ -214,6 +216,29 @@
       "resources": "Resources"
     }
   },
+  "reports": {
+    "title": "Status report {{n}}",
+    "empty": "No shared reports yet.",
+    "status": {
+      "on_track": "On track",
+      "at_risk": "At risk",
+      "off_track": "Off track"
+    },
+    "summary": "Period summary",
+    "progress": "Progress",
+    "deliverables": "Deliverables",
+    "risks": "Shared risks",
+    "progressLine": "Done {{done}}% against plan {{planned}}%",
+    "deliverablesLine": "{{total}} deliverables · {{done}} approved · {{active}} in progress",
+    "lateLine": "{{n}} of them late",
+    "section": {
+      "payments": "Payments",
+      "changes": "Change requests",
+      "upcoming": "Next period",
+      "closing_note": "Note after the closing date",
+      "attachments": "Attachments"
+    }
+  },
   "targets": {
     "title": "Targets",
     "name": "Target",
@@ -241,5 +266,11 @@
       "reject": "Rejected",
       "comment": "Commented"
     }
+  },
+  "chats": {
+    "empty": "No shared messages yet.",
+    "project": "Project conversation",
+    "items": "Items of the records",
+    "replyTo": "In reply to: {{text}}"
   }
 }

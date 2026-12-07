@@ -105,4 +105,31 @@ describe('The owner party portal: summary and tabs (FR-272)', () => {
     fireEvent.click(confirm);
     await waitFor(() => expect(sent).toEqual([{ answer: 'reject', note: 'الموقع بعيد' }]));
   });
+
+  it('draws a shared report as the owner copy: status, summary, progress and only the sections it carries (FR-276)', async () => {
+    const figures = { computedStatus: 'at_risk', gap: 0, lateShare: 0, progress: 40, planned: 49, deliverables: 3, done: 1, inProgress: 1, late: [], lateCount: 1, risks: [{ id: 'k1', title: 'خطر مشترك', grade: 'high', severity: 16 }], sharedRisks: [] };
+    const report = { id: 'q1', number: 2, periodFrom: '2026-12-01', periodTo: '2026-12-07', declaredStatus: 'at_risk', state: 'issued', sharedWithOwner: true, issuedAt: '2026-12-08T08:00:00.000Z', correctsNumber: null, summary: 'أنجزنا التحليل', sections: { on: ['changes'], comments: { progress: 'ضمن المتوقع', changes: 'طلب واحد' }, extra: [{ title: 'ملخص الورش', body: 'ورشتان' }] }, figures };
+    show(get('summary', { ...SUMMARY, tabs: ['reports'], waiting: [], upcoming: [], updates: [] }), get('reports', { rows: [report] }));
+    expect(await screen.findByText('تقرير الحالة 2')).toBeInTheDocument();
+    expect(screen.getByText('في خطر')).toBeInTheDocument();
+    expect(screen.getByText('أنجزنا التحليل')).toBeInTheDocument();
+    expect(screen.getByText('المنجز 40% مقابل المخطط 49%')).toBeInTheDocument();
+    expect(screen.getByText('خطر مشترك')).toBeInTheDocument();
+    expect(screen.getByText('طلب واحد')).toBeInTheDocument();
+    expect(screen.getByText('ورشتان')).toBeInTheDocument();
+    expect(screen.queryByText(/التكاليف|الدروس/)).not.toBeInTheDocument();
+  });
+  it('draws the messages the team marked visible, the project conversation and the shared items apart, with a reply pointing at its message (FR-277)', async () => {
+    const rows = [
+      { id: 'c1', parentId: null, thread: { kind: 'project', title: null }, author: 'منى', body: 'اكتمل التحليل', createdAt: '2026-12-07T08:00:00.000Z' },
+      { id: 'c2', parentId: 'c1', thread: { kind: 'project', title: null }, author: 'خالد', body: 'شكرًا @منى', createdAt: '2026-12-07T09:00:00.000Z' },
+      { id: 'c3', parentId: null, thread: { kind: 'record', title: null }, author: 'منى', body: 'عن بند مشترك', createdAt: '2026-12-07T10:00:00.000Z' },
+    ];
+    show(get('summary', { ...SUMMARY, tabs: ['chats'], waiting: [], upcoming: [], updates: [] }), get('chats', { rows }));
+    expect(await screen.findByText('اكتمل التحليل')).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'محادثة المشروع' })).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'بنود من السجلات' })).toBeInTheDocument();
+    expect(screen.getByText('رد على: اكتمل التحليل')).toBeInTheDocument();
+    expect(screen.getByText('شكرًا @منى')).toBeInTheDocument();
+  });
 });

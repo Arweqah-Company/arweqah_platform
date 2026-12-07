@@ -102,12 +102,20 @@
       "title": "Project records",
       "body": "The “Records” tab keeps the project's risks (with a grade from probability and impact), decisions, lessons learned and correspondence in one list. Pick the kind first when you add one; what you see and do follows your role in the project team."
     },
+    "project-reports": {
+      "title": "Project reports",
+      "body": "In the «Reports» tab you make numbered periodic status reports: a draft whose summary you write and whose status you choose, then an issue that freezes its figures. Each report has two copies: an internal one, and one for the owner party built without costs and lessons, shown in its portal only when you share it. What you can do depends on your role in the project team."
+    },
     "project-corrections": {
       "title": "Value corrections",
       "body": "The entry corrections project managers recorded on the agreed values: read only.",
       "can": {
         "export": "Export the list"
       }
+    },
+    "project-chat": {
+      "title": "Project conversations",
+      "body": "The Conversations tab has the project's conversation and one for each item of the records. Write a message or a reply, mention a colleague with @, and attach a file. Every message is closed to the team, and reaches the owner party in its portal only if you mark it «visible to the client». What you can do depends on your role in the project team."
     }
   },
   "codeShort": "Code",
@@ -1587,6 +1595,190 @@
       }
     }
   },
+  "reports": {
+    "tab": "Reports",
+    "title": "Status report {{n}}",
+    "description": "Periodic status reports of the project: a draft whose summary you write, then an issue that freezes its figures; every report has an internal copy and one for the owner party.",
+    "count": "{{n}} reports",
+    "searchLabel": "Search reports",
+    "searchPlaceholder": "Search by number, summary or date",
+    "empty": "No reports yet. Start a new status report.",
+    "emptySearch": "No report matches the search or the filters.",
+    "new": "New status report",
+    "settings": "Report settings",
+    "settingsTitle": "Project report settings",
+    "settingsSaved": "Report settings saved",
+    "number": "Report",
+    "period": "Period",
+    "declared": "Declared status",
+    "stateColumn": "Report state",
+    "sharedBadge": "Shared with the owner party",
+    "actions": "Actions",
+    "edit": "Edit",
+    "delete": "Delete",
+    "yes": "Yes",
+    "no": "No",
+    "correctsOf": "Corrects report {{n}}",
+    "state": {
+      "draft": "Draft",
+      "issued": "Issued"
+    },
+    "status": {
+      "on_track": "On track",
+      "at_risk": "At risk",
+      "off_track": "Off track"
+    },
+    "computed": "Computed: {{status}}",
+    "internalOnly": "Internal: never sent to the owner party",
+    "section": {
+      "status": "Status",
+      "progress": "Progress",
+      "deliverables": "Deliverables",
+      "asks": "Needed from the owner party",
+      "risks": "Top risks",
+      "payments": "Payments",
+      "costs": "Costs",
+      "changes": "Change requests",
+      "lessons": "Lessons learned",
+      "upcoming": "Next period",
+      "closing_note": "Note after the closing date",
+      "attachments": "Attachments"
+    },
+    "progressLine": "Done {{done}}% against plan {{planned}}%",
+    "gapLine": "{{n}} points behind plan",
+    "deliverablesLine": "{{total}} deliverables · {{done}} approved · {{active}} in progress",
+    "lateLine": "{{n}} of them late",
+    "daysLate": "{{n}} days late",
+    "noRisks": "No open risks to show.",
+    "from": "From",
+    "to": "To",
+    "summary": "Period summary",
+    "summaryPlaceholder": "Write the period summary",
+    "summaryRequired": "The period summary is required before issuing (three letters or more)",
+    "optionalSections": "Optional sections",
+    "commentUnder": "Comment under «{{section}}»",
+    "addExtra": "Add a detailed view",
+    "extraTitle": "Section name",
+    "extraBody": "Section text",
+    "removeExtra": "Remove the section",
+    "shareOnIssue": "Share with the owner party (shown in its portal)",
+    "saveDraft": "Save the draft",
+    "draftSaved": "Draft saved",
+    "editTitle": "Edit status report {{n}}",
+    "copy": "Copy",
+    "copyInternal": "Internal copy",
+    "copyOwner": "Owner party copy",
+    "issue": "Issue the report",
+    "issued": "Report issued",
+    "correct": "Issue a corrected report",
+    "correctionMade": "Corrected report draft started",
+    "share": "Share with the owner party",
+    "sharedDone": "Report shared with the owner party",
+    "withdraw": "Withdraw sharing",
+    "withdrawn": "Sharing withdrawn",
+    "pdf": "PDF",
+    "saveToFiles": "Save to documents",
+    "savedToFiles": "The report was saved in the project files (Periodic reports)",
+    "deleted": "Draft deleted",
+    "confirmDelete": "Delete the draft of status report {{n}}?",
+    "frequency": "Frequency",
+    "frequencyOf": {
+      "weekly": "Weekly",
+      "biweekly": "Every two weeks",
+      "monthly": "Monthly"
+    },
+    "ownerDetail": "Detail level in the owner party copy",
+    "detailOf": {
+      "summary": "Summary",
+      "detailed": "Detailed"
+    },
+    "ownerSections": "Optional sections in the owner party copy",
+    "threshold": {
+      "onTrackGap": "On track: largest gap behind plan (points)",
+      "atRiskGap": "At risk: largest gap behind plan (points)",
+      "onTrackLate": "On track: largest share late %",
+      "atRiskLate": "At risk: largest share late %"
+    },
+    "parts": {
+      "label": "Kind of reports",
+      "status": "Status reports",
+      "detail": "Detailed reports"
+    },
+    "detail": {
+      "title": "Detailed reports",
+      "type": "Report type",
+      "types": {
+        "status": "Project status",
+        "risks": "Risks",
+        "payments": "Payments and collection",
+        "costs": "Costs"
+      },
+      "about": {
+        "status": "Deliverables: progress against plan and which are late",
+        "risks": "Every risk of the project, the highest first",
+        "payments": "The payments, their shares, amounts and billing step",
+        "costs": "Budget lines: planned, spent and remaining"
+      },
+      "searchLabel": "Search the report",
+      "searchPlaceholder": "Search the rows of the report",
+      "empty": "This report has no rows yet.",
+      "emptySearch": "No rows match the search.",
+      "totals": "Total",
+      "col": {
+        "code": "No.",
+        "progress": "Progress %",
+        "planned": "Planned %",
+        "start": "Start",
+        "end": "End",
+        "daysLate": "Days late",
+        "title": "Risk",
+        "category": "Category",
+        "probability": "Probability",
+        "impact": "Impact",
+        "severity": "Severity",
+        "grade": "Grade",
+        "status": "Status",
+        "shared": "Shared with the owner",
+        "percent": "Share %",
+        "amount": "Amount",
+        "dueOn": "Due",
+        "step": "Billing step",
+        "late": "Late",
+        "deliverable": "Deliverable",
+        "item": "Item",
+        "remaining": "Remaining",
+        "spent": "Spent",
+        "payment": "Payment"
+      },
+      "value": {
+        "grade": {
+          "high": "High",
+          "medium": "Medium",
+          "low": "Low"
+        },
+        "status": {
+          "open": "Open",
+          "closed": "Closed"
+        },
+        "shared": {
+          "yes": "Yes",
+          "no": "No"
+        },
+        "late": {
+          "yes": "Yes",
+          "no": "No"
+        },
+        "step": {
+          "deliv": "Deliverables completed",
+          "draft": "Invoice draft",
+          "inv": "Payment invoice",
+          "cert": "Completion certificate",
+          "col": "Collection confirmation",
+          "done": "Done"
+        }
+      }
+    }
+  },
   "records": {
     "description": "Risks, decisions, lessons learned and correspondence of the project in one list; what you see and do follows your role in the project team.",
     "count": "{{n}} records",
@@ -1899,5 +2091,54 @@
     "note": "Note",
     "changeItem": "Item of change request {{seq}}: {{title}}",
     "unknown": "—"
+  },
+  "chat": {
+    "description": "The project's conversation and one for each item of the records, in one place. What you write is seen by the team only, except what you mark «visible to the client».",
+    "inbox": "Conversations",
+    "searchLabel": "Search conversations",
+    "searchPlaceholder": "Search conversations",
+    "filter": "Filter conversations",
+    "filters": {
+      "all": "All",
+      "unread": "Unread",
+      "mentions": "Mentions of me"
+    },
+    "markAllRead": "Mark all as read",
+    "emptyInbox": "No conversations yet.",
+    "emptySearch": "No conversations match the search.",
+    "noMessagesYet": "No messages yet",
+    "unreadCount": "{{n}} unread",
+    "projectThread": "Project conversation",
+    "crumbProject": "Project",
+    "crumbRecords": "Records",
+    "recordBadge": "Record item",
+    "openItem": "Open the item",
+    "back": "Back to the list",
+    "messages": "Messages",
+    "newMessages": "New messages",
+    "emptyThread": "No messages yet. Start the conversation.",
+    "loading": "Loading",
+    "loadError": "The conversation could not be loaded.",
+    "composerLabel": "Write a message",
+    "mentionList": "Team people",
+    "attach": "Attach a file",
+    "send": "Send",
+    "visibleBox": "Visible to the client",
+    "visibleToClient": "Visible to the client",
+    "reply": "Reply",
+    "replyingTo": "Replying to {{who}}: {{text}}",
+    "cancelReply": "Cancel the reply",
+    "share": "Show to the client",
+    "unshare": "Hide from the client",
+    "edited": "edited",
+    "deleted": "This message was deleted",
+    "filesOnly": "Attached files",
+    "editLabel": "Edit the message",
+    "export": {
+      "at": "Time",
+      "author": "Author",
+      "body": "Message",
+      "visible": "Visible to the client"
+    }
   }
 }

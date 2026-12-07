@@ -89,10 +89,10 @@ describe('Owner link and shared sections (FR-272)', () => {
     const first = await read();
     expect(first.sections).toHaveLength(10);
     expect(first.sections.every((s) => !s.shared)).toBe(true);
-    expect(first.sections.filter((s) => s.available).map((s) => s.section)).toEqual(['plan', 'risks', 'targets', 'files', 'payments', 'costs']);
+    expect(first.sections.filter((s) => s.available).map((s) => s.section)).toEqual(['plan', 'risks', 'targets', 'files', 'payments', 'costs', 'reports', 'chats']);
     const saved = (await agent.put(`${link}/shares`).send({ sections: ['plan', 'payments', 'plan'] }).expect(200)).body as OwnerSharesDto;
     expect(saved.sections.filter((s) => s.shared).map((s) => s.section)).toEqual(['plan', 'payments']);
-    await agent.put(`${link}/shares`).send({ sections: ['reports'] }).expect(422);
+    await agent.put(`${link}/shares`).send({ sections: ['requests'] }).expect(422);
     await agent.put(`${link}/shares`).send({ sections: ['nope'] }).expect(400);
     await agent.put(`${link}/shares`).send({ sections: [], extra: 1 }).expect(400);
     expect((await agent.put(`${link}/shares`).send({ sections: [] }).expect(200)).body.sections.every((s: { shared: boolean }) => !s.shared)).toBe(true);

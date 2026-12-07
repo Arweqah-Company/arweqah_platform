@@ -5,7 +5,7 @@ export const OWNER_SHARE_SECTIONS = ['requests', 'plan', 'product_log', 'risks',
 export type OwnerShareSection = (typeof OWNER_SHARE_SECTIONS)[number];
 
 /** The sections that can be switched on today (the rest wait for their tab to be built). */
-export const OWNER_SHARE_AVAILABLE: readonly OwnerShareSection[] = ['plan', 'files', 'payments', 'costs', 'risks', 'targets'];
+export const OWNER_SHARE_AVAILABLE: readonly OwnerShareSection[] = ['plan', 'files', 'payments', 'costs', 'risks', 'targets', 'reports', 'chats'];
 
 export const OWNER_LINK_STATUSES = ['none', 'active', 'disabled', 'expired'] as const;
 export type OwnerLinkStatus = (typeof OWNER_LINK_STATUSES)[number];

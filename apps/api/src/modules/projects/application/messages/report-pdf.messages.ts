@@ -1,0 +1,22 @@
+/** The words of a status report's PDF (Arabic, the language of the clients' documents). */
+export const REPORT_PDF_WORDS = {
+  title: 'تقرير الحالة',
+  period: 'الفترة',
+  status: 'الحالة',
+  statuses: { on_track: 'في المسار', at_risk: 'في خطر', off_track: 'خارج المسار' } as Record<string, string>,
+  summary: 'ملخص الفترة',
+  progress: 'الإنجاز',
+  progressValue: (done: number, planned: number) => `المنجز ${done}% مقابل المخطط ${planned}%`,
+  gap: 'أقل من المخطط',
+  gapValue: (n: number) => `${n} نقطة`,
+  deliverables: 'المخرجات',
+  deliverablesValue: (total: number, done: number, active: number) => `${total} مخرجًا · ${done} معتمدة · ${active} قيد العمل`,
+  late: 'المتأخرة',
+  lateValue: (code: string, name: string, days: number) => `${code} ${name}: متأخر ${days} يومًا`,
+  risks: 'أعلى المخاطر',
+  noRisks: 'لا مخاطر مفتوحة لعرضها',
+  comment: (section: string) => `تعليق: ${section}`,
+  sections: { status: 'الحالة', progress: 'الإنجاز', deliverables: 'المخرجات', asks: 'المطلوب من الجهة', risks: 'أعلى المخاطر', payments: 'الدفعات', costs: 'التكاليف', changes: 'طلبات التغيير', lessons: 'الدروس المستفادة', upcoming: 'الفترة القادمة', closing_note: 'ملاحظة بعد تاريخ الإقفال', attachments: 'المرفقات' } as Record<string, string>,
+  internalFooter: 'داخلي: لا يُرسل إلى الجهة المالكة',
+  fileName: (number: number, version: 'internal' | 'owner') => `تقرير-الحالة-${number}${version === 'owner' ? '-الجهة' : ''}.pdf`,
+} as const;

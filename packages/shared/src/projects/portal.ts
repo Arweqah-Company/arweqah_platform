@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { ReportDetailDto } from './reports';
 import type { ProjectRequestType } from './requests';
 
 /** The owner party's sign-in: the e-mail and the password the project manager gave them. */
@@ -16,7 +17,7 @@ export interface PortalMeDto {
 }
 
 /** A tab of the portal; one that has nothing shared is left out. */
-export const PORTAL_TABS = ['requests', 'plan', 'payments', 'files', 'risks', 'targets', 'decisions'] as const;
+export const PORTAL_TABS = ['requests', 'plan', 'payments', 'files', 'risks', 'targets', 'reports', 'chats', 'decisions'] as const;
 export type PortalTab = (typeof PORTAL_TABS)[number];
 
 /** What the project manager shares with the owner party, as the portal draws it. Nothing internal (margin, budget, internal names, computed-status reasons) is ever part of these shapes. */
@@ -109,6 +110,11 @@ export interface PortalTargetsDto {
   rows: { id: string; name: string; kind: 'main' | 'support'; indicator: string; unit: string; targetValue: number; achieved: number; percent: number }[];
 }
 
+/** The status reports the team issued and shared (newest first), each as the owner party's copy: no costs or lessons, no internal gap against plan, only the shared risks. */
+export interface PortalReportsDto {
+  rows: ReportDetailDto[];
+}
+
 /** The reply of the owner party to a decision: accept, reject or comment, with a note (required unless accepting). It is final. */
 export const PORTAL_DECISION_ANSWERS = ['accept', 'reject', 'comment'] as const;
 export const portalDecisionReplySchema = z.strictObject({ answer: z.enum(PORTAL_DECISION_ANSWERS), note: z.string().trim().max(1000).default('') }).refine((v) => v.answer === 'accept' || v.note.length >= 3, { path: ['note'], message: 'A note is required' });
@@ -171,3 +177,20 @@ export type OwnerUpdateMessage = { projectId: string; requestId: string; kind: O
 
 /** The message the portal puts on the bus after an action of the owner party, for the team's notice. */
 export const PROJECT_PORTAL_ACTION_TOPIC = 'projects.portal_action';
+
+/** A message of the team that the team marked «visible to the client», with the thread it belongs to: the project's conversation, or an item of the records tab when that item is shared. No files and no internal thread titles. */
+export interface PortalChatMessageDto {
+  id: string;
+  /** The reply it answers, when that message is shared too. */
+  parentId: string | null;
+  /** The project's own conversation (`project`) or one shared item of the records tab (`record`). */
+  thread: { kind: 'project' | 'record'; title: string | null };
+  author: string;
+  /** Mentions are shown as the person's name. */
+  body: string;
+  createdAt: string;
+}
+
+export interface PortalChatsDto {
+  rows: PortalChatMessageDto[];
+}
