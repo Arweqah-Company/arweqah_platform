@@ -3,6 +3,7 @@ import { Plus } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
+import type { ExportColumn } from '@/shared/data-exchange/types';
 import { ExchangeButtons } from '@/shared/data-exchange/exchange-buttons';
 import { errorMessage } from '@/shared/lib/error-message';
 import { useListPage } from '@/shared/lib/use-list-page';
@@ -21,7 +22,8 @@ import { ALL_STATUSES, recordKey } from './records-model';
 type Window = { kind: 'add' } | { kind: 'view'; id: string } | { kind: 'edit'; id: string } | { kind: 'delete'; row: RecordRowDto };
 
 /** A filter for every attribute a person narrows by: the kind, the status and the owner. */
-function useRecordFilters(projectId: string, types: RecordType[]): FilterField[] {
+function useRecordFilters(projectId: string, readable: RecordType[]): FilterField[] {
+  const types = readable.length ? readable : [...RECORD_TYPES];
   const { t, i18n } = useTranslation('projects');
   const team = useProjectTeam(projectId, true);
   const owners = (team.data?.members ?? []).map((m) => ({ value: m.userId, label: (i18n.language === 'ar' ? m.nameAr : m.nameEn) || m.nameAr }));
@@ -66,6 +68,20 @@ function Windows({ projectId, open, setOpen, types }: { projectId: string; open:
   return <RecordViewDialog projectId={projectId} id={open.id} onEdit={(item) => setOpen({ kind: 'edit', id: item.id })} onClose={close} />;
 }
 
+interface ActionsProps { can: (key: string) => boolean; types: RecordType[]; rows: RecordRowDto[]; exportColumns: ExportColumn<RecordRowDto>[]; onAdd: () => void }
+
+/** Export (by its key) and «Add a record» (shown when a create key of any kind is held). */
+function ListActions({ can, types, rows, exportColumns, onAdd }: ActionsProps) {
+  const { t } = useTranslation('projects');
+  const canAdd = types.some((x) => can(recordKey(x, 'create')));
+  return (
+    <>
+      <ExchangeButtons can={can} permissions={{ export: PROJECT_KEYS.recordExport }} exporting={{ columns: exportColumns, filename: 'records', pageRows: rows, total: rows.length, loadAll: async () => rows }} />
+      {canAdd && <Button data-tour="project-records-new" onClick={onAdd}><Plus className="size-4" aria-hidden />{t('records.add')}</Button>}
+    </>
+  );
+}
+
 /** The «Records» tab: one list of every kind of record the caller may read (search, kind, status and owner filters, table or cards, export) with the add, edit and delete of each kind by its own key. */
 export function RecordsTab({ projectId }: { projectId: string }) {
   const { t } = useTranslation('projects');
@@ -74,16 +90,10 @@ export function RecordsTab({ projectId }: { projectId: string }) {
   const list = useListPage('project-records');
   const data = useRecords(projectId, { search: list.term || undefined, ...list.filters.values });
   const types = data.data?.types ?? [];
-  const filters = useRecordFilters(projectId, types.length ? types : [...RECORD_TYPES]);
+  const filters = useRecordFilters(projectId, types);
   const rows = data.data?.rows ?? [];
   const { columns, exportColumns } = useRecordColumns({ can, onEdit: (r) => setOpen({ kind: 'edit', id: r.id }), onDelete: (row) => setOpen({ kind: 'delete', row }) });
-  const canAdd = types.some((x) => can(recordKey(x, 'create')));
-  const actions = (
-    <>
-      <ExchangeButtons can={can} permissions={{ export: PROJECT_KEYS.recordExport }} exporting={{ columns: exportColumns, filename: 'records', pageRows: rows, total: rows.length, loadAll: async () => rows }} />
-      {canAdd && <Button data-tour="project-records-new" onClick={() => setOpen({ kind: 'add' })}><Plus className="size-4" aria-hidden />{t('records.add')}</Button>}
-    </>
-  );
+  const actions = <ListActions can={can} types={types} rows={rows} exportColumns={exportColumns} onAdd={() => setOpen({ kind: 'add' })} />;
   return (
     <section aria-label={t('shell.tab.records')} className="flex flex-col gap-4" data-tour="project-records">
       <div className="flex flex-wrap items-center justify-between gap-3">

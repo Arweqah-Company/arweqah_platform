@@ -36,20 +36,29 @@ export const FORM_BLANK: RecordForm = { type: 'risk', title: '', ownerUserId: ''
 
 const text = (v: unknown): string => (typeof v === 'string' ? v : '');
 
-export function formFromRecord(r: RecordDetailDto): RecordForm {
+type Stored = { title: string; ownerUserId: string | null; dueOn: string | null; done: boolean };
+const listOf = <T,>(v: unknown): T[] => (Array.isArray(v) ? (v as T[]) : []);
+
+/** The meeting's and the stakeholder's own fields, read from the record's `data`. */
+function meetingPart(d: Record<string, unknown>): Pick<RecordForm, 'email' | 'phone' | 'meetKind' | 'attendees' | 'decisions' | 'actions'> {
+  return {
+    email: text(d.email),
+    phone: text(d.phone),
+    meetKind: text(d.kind) || FORM_BLANK.meetKind,
+    attendees: listOf<{ kind: string; id: string }>(d.attendees).map((a) => `${a.kind}:${a.id}`),
+    decisions: listOf<string>(d.decisions).join('\n'),
+    actions: listOf<Stored>(d.actions).map((a) => ({ title: a.title, ownerUserId: a.ownerUserId ?? '', dueOn: a.dueOn ?? '', done: a.done })),
+  };
+}
+
+/** The risk's, decision's, lesson's and correspondence's own fields. */
+function kindPart(r: RecordDetailDto): Partial<RecordForm> {
   const d = r.data;
   return {
-    ...FORM_BLANK,
-    type: r.type as WritableRecordType,
-    title: r.title,
-    ownerUserId: r.ownerUserId ?? '',
-    recordedOn: r.recordedOn,
     probability: Number(d.probability ?? 3),
     impact: Number(d.impact ?? 3),
     category: text(d.category) || FORM_BLANK.category,
     mitigation: text(d.mitigation),
-    sharedWithOwner: r.sharedWithOwner,
-    decisionStatus: r.type === 'dec' ? (r.status ?? 'open') : 'open',
     details: text(d.details),
     lessonCategory: r.type === 'lesson' ? text(d.category) : FORM_BLANK.lessonCategory,
     phase: text(d.phase) || FORM_BLANK.phase,
@@ -57,12 +66,20 @@ export function formFromRecord(r: RecordDetailDto): RecordForm {
     recommendation: text(d.recommendation),
     corrKind: text(d.kind) || FORM_BLANK.corrKind,
     deliverableId: text(d.deliverableId),
-    email: text(d.email),
-    phone: text(d.phone),
-    meetKind: text(d.kind) || FORM_BLANK.meetKind,
-    attendees: (Array.isArray(d.attendees) ? (d.attendees as { kind: string; id: string }[]) : []).map((a) => `${a.kind}:${a.id}`),
-    decisions: (Array.isArray(d.decisions) ? (d.decisions as string[]) : []).join('\n'),
-    actions: (Array.isArray(d.actions) ? (d.actions as { title: string; ownerUserId: string | null; dueOn: string | null; done: boolean }[]) : []).map((a) => ({ title: a.title, ownerUserId: a.ownerUserId ?? '', dueOn: a.dueOn ?? '', done: a.done })),
+  };
+}
+
+export function formFromRecord(r: RecordDetailDto): RecordForm {
+  return {
+    ...FORM_BLANK,
+    type: r.type as WritableRecordType,
+    title: r.title,
+    ownerUserId: r.ownerUserId ?? '',
+    recordedOn: r.recordedOn,
+    sharedWithOwner: r.sharedWithOwner,
+    decisionStatus: r.type === 'dec' ? (r.status ?? 'open') : 'open',
+    ...kindPart(r),
+    ...meetingPart(r.data),
   };
 }
 
