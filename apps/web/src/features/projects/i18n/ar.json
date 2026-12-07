@@ -1631,7 +1631,9 @@
     "status": {
       "open": "مفتوح",
       "closed": "مغلق",
-      "decided": "تم القرار"
+      "decided": "تم القرار",
+      "complete": "مكتمل",
+      "late": "متأخر"
     },
     "probability": "الاحتمال (١–٥)",
     "impact": "الأثر (١–٥)",
@@ -1680,7 +1682,32 @@
     "closeTitle": "إغلاق الخطر",
     "closeAction": "إغلاق الخطر",
     "reopenAction": "إعادة فتح الخطر",
-    "closed": "أُغلق الخطر."
+    "closed": "أُغلق الخطر.",
+    "email": "البريد الإلكتروني",
+    "phone": "الجوال",
+    "meetKind": "نوع الاجتماع",
+    "meetKindOption": {
+      "steering": "لجنة توجيهية",
+      "progress": "متابعة التقدم",
+      "team": "الفريق",
+      "owner": "مع الجهة المالكة"
+    },
+    "attendees": "الحضور",
+    "attendeesCount": "{{n}} حاضر",
+    "decisions": "القرارات",
+    "decisionsHint": "قرار واحد في كل سطر.",
+    "actionsTitle": "الإجراءات",
+    "actionTitle": "الإجراء",
+    "dueOn": "يوم الاستحقاق",
+    "addAction": "إضافة إجراء",
+    "removeAction": "إزالة الإجراء",
+    "actionDone": "مكتمل",
+    "actionOpen": "مفتوح",
+    "openActions": "الإجراءات المفتوحة",
+    "openActionsCount": "{{n}} مفتوح",
+    "completeAction": "إكمال",
+    "actionCompleted": "تم إكمال الإجراء.",
+    "changeDuration": "الأثر على المدة (أيام)"
   },
   "targets": {
     "description": "مستهدفات المشروع: قيمة يُراد بلوغها لكل مؤشر، ويُحسب المحقق من أعمال المستهدف أو من قياس يدوي.",

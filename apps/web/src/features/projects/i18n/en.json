@@ -1625,7 +1625,9 @@
     "status": {
       "open": "Open",
       "closed": "Closed",
-      "decided": "Decided"
+      "decided": "Decided",
+      "complete": "Complete",
+      "late": "Late"
     },
     "probability": "Probability (1–5)",
     "impact": "Impact (1–5)",
@@ -1674,7 +1676,32 @@
     "closeTitle": "Close the risk",
     "closeAction": "Close the risk",
     "reopenAction": "Reopen the risk",
-    "closed": "The risk was closed."
+    "closed": "The risk was closed.",
+    "email": "E-mail",
+    "phone": "Phone",
+    "meetKind": "Meeting kind",
+    "meetKindOption": {
+      "steering": "Steering committee",
+      "progress": "Progress",
+      "team": "Team",
+      "owner": "With the owner party"
+    },
+    "attendees": "Attendees",
+    "attendeesCount": "{{n}} attendees",
+    "decisions": "Decisions",
+    "decisionsHint": "One decision per line.",
+    "actionsTitle": "Actions",
+    "actionTitle": "Action",
+    "dueOn": "Due day",
+    "addAction": "Add an action",
+    "removeAction": "Remove the action",
+    "actionDone": "Done",
+    "actionOpen": "Open",
+    "openActions": "Open actions",
+    "openActionsCount": "{{n}} open",
+    "completeAction": "Complete",
+    "actionCompleted": "The action was completed.",
+    "changeDuration": "Effect on the duration (days)"
   },
   "targets": {
     "description": "The targets of the project: a value to reach for each indicator; the achieved value comes from the target's works or from a manual measurement.",

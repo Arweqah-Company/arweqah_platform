@@ -8,6 +8,7 @@ import { Button, DateInput, Dialog, DialogFooter, FormField, Input, Select, Text
 import { usePlan } from '../../api';
 import { useSaveRecord } from '../../records-api';
 import { TeamSelect } from '../targets/team-select';
+import { MeetingFields } from './meeting-fields';
 import { FORM_BLANK, formFromRecord, formValid, inputOf, type RecordForm } from './record-form-model';
 
 type SetForm = (patch: Partial<RecordForm>) => void;
@@ -42,6 +43,18 @@ function LessonFields({ form, set }: { form: RecordForm; set: SetForm }) {
   );
 }
 
+function StakeFields({ form, set }: { form: RecordForm; set: SetForm }) {
+  const { t } = useTranslation('projects');
+  const rules = useRules();
+  const email = useLiveError(form.email, rules.email);
+  return (
+    <>
+      <FormField label={`${t('records.email')} *`} error={email.error}>{(p) => <Input {...p} dir="ltr" type="email" maxLength={200} onBlur={email.onBlur} value={form.email} onChange={(e) => set({ email: e.target.value })} />}</FormField>
+      <FormField label={t('records.phone')}>{(p) => <Input {...p} dir="ltr" maxLength={30} value={form.phone} onChange={(e) => set({ phone: e.target.value })} />}</FormField>
+    </>
+  );
+}
+
 function DeliverableSelect({ projectId, value, onChange }: { projectId: string; value: string; onChange: (v: string) => void }) {
   const { t } = useTranslation('projects');
   const plan = usePlan(projectId, true);
@@ -58,6 +71,8 @@ function KindFields({ projectId, form, set, canShare }: { projectId: string; for
   const { t } = useTranslation('projects');
   if (form.type === 'risk') return <RiskFields form={form} set={set} canShare={canShare} />;
   if (form.type === 'lesson') return <LessonFields form={form} set={set} />;
+  if (form.type === 'meet') return <MeetingFields projectId={projectId} form={form} set={set} />;
+  if (form.type === 'stake') return <StakeFields form={form} set={set} />;
   if (form.type === 'dec') return <><FormField label={t('records.decisionStatus')}>{(p) => <Select {...p} value={form.decisionStatus} onChange={(e) => set({ decisionStatus: e.target.value })}>{options(t, 'records.status', DECISION_STATUSES)}</Select>}</FormField><div className="sm:col-span-2"><FormField label={t('records.details')}>{(p) => <Textarea {...p} rows={3} maxLength={4000} value={form.details} onChange={(e) => set({ details: e.target.value })} />}</FormField></div></>;
   return <><FormField label={t('records.corrKind')}>{(p) => <Select {...p} value={form.corrKind} onChange={(e) => set({ corrKind: e.target.value })}>{options(t, 'records.corrKindOption', CORRESPONDENCE_KINDS)}</Select>}</FormField><FormField label={t('records.deliverable')}>{() => <DeliverableSelect projectId={projectId} value={form.deliverableId} onChange={(v) => set({ deliverableId: v })} />}</FormField></>;
 }
@@ -69,9 +84,9 @@ function Fields({ projectId, form, set, editing, types, canShare }: { projectId:
   return (
     <div className="grid gap-4 sm:grid-cols-2">
       <FormField label={`${t('records.typeColumn')} *`}>{(p) => <Select {...p} disabled={editing} value={form.type} onChange={(e) => set({ type: e.target.value as WritableRecordType })}>{types.map((x) => <option key={x} value={x}>{t(`records.type.${x}`)}</option>)}</Select>}</FormField>
-      <FormField label={t('records.recordedOn')}>{(p) => <DateInput {...p} value={form.recordedOn} onChange={(e) => set({ recordedOn: e.target.value })} />}</FormField>
+      {form.type !== 'stake' && <FormField label={t('records.recordedOn')}>{(p) => <DateInput {...p} value={form.recordedOn} onChange={(e) => set({ recordedOn: e.target.value })} />}</FormField>}
       <div className="sm:col-span-2"><FormField label={`${t('records.title')} *`} error={title.error}>{(p) => <Input {...p} maxLength={300} onBlur={title.onBlur} value={form.title} onChange={(e) => set({ title: e.target.value })} />}</FormField></div>
-      <FormField label={t('records.owner')}>{(p) => <TeamSelect {...p} projectId={projectId} optional value={form.ownerUserId} onChange={(v) => set({ ownerUserId: v })} />}</FormField>
+      {form.type !== 'stake' && <FormField label={t('records.owner')}>{(p) => <TeamSelect {...p} projectId={projectId} optional value={form.ownerUserId} onChange={(v) => set({ ownerUserId: v })} />}</FormField>}
       <KindFields projectId={projectId} form={form} set={set} canShare={canShare} />
     </div>
   );

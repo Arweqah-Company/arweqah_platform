@@ -11,6 +11,7 @@ import { useProjectTeam } from '../../api';
 import { useDeleteRecord, useRecord, useRecords } from '../../records-api';
 import { useProjectKeys } from '../project-access';
 import { PROJECT_KEYS } from '../project-keys';
+import { OpenActionsTable } from './open-actions-table';
 import { RecordCard } from './record-cards';
 import { useRecordColumns } from './record-columns';
 import { RecordFormDialog } from './record-form-dialog';
@@ -102,6 +103,7 @@ export function RecordsTab({ projectId }: { projectId: string }) {
         columns={columns}
         renderCard={(r) => <RecordCard row={r} />}
       />
+      <OpenActionsTable projectId={projectId} rows={data.data?.openActions ?? []} canComplete={can(recordKey('meet', 'edit'))} />
       <Windows projectId={projectId} open={open} setOpen={setOpen} types={types} />
     </section>
   );

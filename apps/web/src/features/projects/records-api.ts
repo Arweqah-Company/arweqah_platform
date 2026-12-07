@@ -22,3 +22,4 @@ export const useSaveRecord = (projectId: string) => useRecordMutation(projectId,
 export const useDeleteRecord = (projectId: string) => useRecordMutation(projectId, (id: string) => apiClient.delete(`${root(projectId)}/${id}`));
 export const useCloseRisk = (projectId: string) => useRecordMutation(projectId, ({ id, ...input }: CloseRiskInput & { id: string }) => apiClient.post<RecordDetailDto>(`${root(projectId)}/${id}/close`, input));
 export const useReopenRisk = (projectId: string) => useRecordMutation(projectId, (id: string) => apiClient.post<RecordDetailDto>(`${root(projectId)}/${id}/reopen`, {}));
+export const useCompleteAction = (projectId: string) => useRecordMutation(projectId, ({ id, index }: { id: string; index: number }) => apiClient.post<RecordDetailDto>(`${root(projectId)}/${id}/actions/${index}/complete`, {}));
