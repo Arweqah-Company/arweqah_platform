@@ -57,6 +57,18 @@ export class ProjectFilesService {
     this.auditor.emit(actorId, PROJECT_AUDIT.fileAdded, projectId, { docCode });
   }
 
+  /** A file the platform made (a report's PDF) put under a document type, for a person whose own key (not the upload key) allows it. */
+  async addGenerated(projectId: string, docCode: string, file: { name: string; content: Buffer }, actorId: string): Promise<void> {
+    const document = (await this.documents.list()).find((d) => d.code === docCode);
+    if (!document) throw new ProjectFileDocumentUnknownError();
+    const stored = await this.files.upload(actorId, { buffer: file.content, originalName: file.name, size: file.content.length });
+    await this.tx.run(async (tx) => {
+      await this.repo.insert(projectId, { docCode, kind: 'file', fileId: stored.id, url: null, name: file.name, addedBy: actorId }, tx);
+      await this.log.record({ projectId, actorUserId: actorId, action: PROJECT_LOG.fileAdded, params: { name: file.name, document: document.name } }, tx);
+    });
+    this.auditor.emit(actorId, PROJECT_AUDIT.fileAdded, projectId, { docCode });
+  }
+
   /** «Required» of one document type for this project only (the default stays in the document types page). */
   async setRequired(projectId: string, docCode: string, required: boolean, actorId: string): Promise<void> {
     await this.access.guard(projectId, actorId, KEY.required);

@@ -191,6 +191,8 @@ Every morning (06:00, Riyadh time) an open request tells, in the app, the person
 | Delete a draft | `delete` |
 | Issue the report | `issue` |
 | Share the report with the owner party, or withdraw it | `share` |
+| Download the report as a PDF (the copy on screen) | `pdf` |
+| Save the issued report in the project files under «Periodic reports» (the copy on screen) | `save_to_docs` |
 | Report settings | `settings` |
 | Export the list | `export` |
 

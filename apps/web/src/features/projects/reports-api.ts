@@ -22,4 +22,6 @@ export const useDeleteReport = (projectId: string) => useReportMutation(projectI
 export const useIssueReport = (projectId: string) => useReportMutation(projectId, (id: string) => apiClient.post<ReportDetailDto>(`${root(projectId)}/${id}/issue`, {}));
 export const useCorrectReport = (projectId: string) => useReportMutation(projectId, (id: string) => apiClient.post<ReportDetailDto>(`${root(projectId)}/${id}/correct`, {}));
 export const useShareReport = (projectId: string) => useReportMutation(projectId, ({ id, shared }: { id: string; shared: boolean }) => apiClient.put<ReportDetailDto>(`${root(projectId)}/${id}/share`, { shared }));
+export const useSaveReportToFiles = (projectId: string) => useReportMutation(projectId, ({ id, version }: { id: string; version: 'internal' | 'owner' }) => apiClient.post<void>(`${root(projectId)}/${id}/save-to-files?version=${version}`, {}));
+export const reportPdfUrl = (projectId: string, id: string, version: 'internal' | 'owner') => `/api${root(projectId)}/${id}/pdf?version=${version}`;
 export const useSaveReportSettings = (projectId: string) => useReportMutation(projectId, (input: ReportSettingsDto) => apiClient.put<ReportSettingsDto>(settingsUrl(projectId), input));

@@ -1,4 +1,5 @@
-import { Body, Controller, Delete, Get, HttpCode, Param, Post, Put, Query } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, Param, Post, Put, Query, Res } from '@nestjs/common';
+import type { Response } from 'express';
 import { ApiTags } from '@nestjs/swagger';
 import type { ReportCreateInput, ReportDetailDto, ReportDraftInput, ReportSettingsDto, ReportsDto } from '@arweqah-platform/shared';
 import { CurrentUser } from '../../../../common/presentation/current-user.decorator';
@@ -52,6 +53,21 @@ export class ProjectReportsController {
   @Post('reports/:rid/correct')
   correct(@Param() { id, rid }: ReportParams, @CurrentUser() user: SessionUser): Promise<ReportDetailDto> {
     return this.reports.correct(id, rid, user.id);
+  }
+
+  @Get('reports/:rid/pdf')
+  async pdf(@Param() { id, rid }: ReportParams, @Query() { version }: ReportVersionQueryDto, @CurrentUser() user: SessionUser, @Res() res: Response): Promise<void> {
+    const file = await this.reports.pdfOf(id, rid, version, user.id);
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename*=UTF-8''${encodeURIComponent(file.name)}`);
+    res.setHeader('Cache-Control', 'no-store');
+    res.end(file.content);
+  }
+
+  @Post('reports/:rid/save-to-files')
+  @HttpCode(204)
+  async saveToFiles(@Param() { id, rid }: ReportParams, @Query() { version }: ReportVersionQueryDto, @CurrentUser() user: SessionUser): Promise<void> {
+    await this.reports.saveToFiles(id, rid, version, user.id);
   }
 
   @Put('reports/:rid/share')

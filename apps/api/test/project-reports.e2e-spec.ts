@@ -98,6 +98,22 @@ describe('Project reports: numbered status reports, draft then issued (FR-276)',
     expect(((await agent.put(`${base}/${report.id}/share`).send({ shared: false }).expect(200)).body as ReportDetailDto).sharedWithOwner).toBe(false);
   });
 
+  it('FR-276: downloads the report as a PDF in either copy, and saves an issued report in the project files under «Periodic reports»', async () => {
+    const { agent, base, make, project } = await setup();
+    const report = await make();
+    await agent.put(`${base}/${report.id}`).send(draft()).expect(200);
+    const pdf = await agent.get(`${base}/${report.id}/pdf`).buffer(true).parse((res, cb) => { const chunks: Buffer[] = []; res.on('data', (c: Buffer) => chunks.push(c)); res.on('end', () => cb(null, Buffer.concat(chunks))); }).expect(200);
+    expect(pdf.headers['content-type']).toContain('application/pdf');
+    expect((pdf.body as Buffer).subarray(0, 4).toString()).toBe('%PDF');
+    await agent.get(`${base}/${report.id}/pdf?version=owner`).expect(200);
+    await agent.get(`${base}/${report.id}/pdf?version=other`).expect(400);
+    await agent.post(`${base}/${report.id}/save-to-files`).expect(422);
+    await agent.post(`${base}/${report.id}/issue`).expect(200);
+    await agent.post(`${base}/${report.id}/save-to-files?version=owner`).expect(204);
+    const files = (await agent.get(`/api/projects/${project.id}/files`).expect(200)).body as { entries: { docCode: string; name: string; kind: string }[] };
+    expect(files.entries).toMatchObject([{ docCode: '9.3', kind: 'file', name: expect.stringContaining('تقرير-الحالة-1') }]);
+  });
+
   it('FR-276: a role without a key gets 403 on its action; a person outside the team 403; another project 404', async () => {
     const { agent, maker, project, base, make } = await setup();
     const report = await make();
@@ -111,6 +127,8 @@ describe('Project reports: numbered status reports, draft then issued (FR-276)',
     await seen.delete(`${base}/${report.id}`).expect(403);
     await seen.post(`${base}/${report.id}/issue`).expect(403);
     await seen.put(`${base}/${report.id}/share`).send({ shared: true }).expect(403);
+    await seen.get(`${base}/${report.id}/pdf`).expect(403);
+    await seen.post(`${base}/${report.id}/save-to-files`).expect(403);
     await seen.put(`/api/projects/${project.id}/report-settings`).send({ frequency: 'weekly', ownerDetail: 'summary', ownerSections: [], thresholds: { onTrackGap: 5, atRiskGap: 15, onTrackLate: 10, atRiskLate: 25 } }).expect(403);
     await maker.get(base).expect(403);
     await agent.get(`/api/projects/${UNKNOWN}/reports`).expect(404);
