@@ -23,12 +23,12 @@ export class ProjectsDemoSeeder {
   private readonly logger = new Logger('Seed');
 
   constructor(
-    private readonly db: DataSource,
     private readonly config: AppConfig,
+    private readonly db: DataSource,
   ) {}
 
   async run(adminUserId: string | null): Promise<void> {
-    if (!this.config.get('SEED_DEMO_ORG') || !adminUserId) return;
+    if (!adminUserId || !this.config.get('SEED_DEMO_ORG')) return;
     const project = (await this.db.query<{ id: string }[]>('SELECT id FROM projects WHERE deleted_at IS NULL ORDER BY created_at LIMIT 1'))[0];
     if (!project) return;
     if ((await this.db.query('SELECT 1 FROM project_targets WHERE project_id = $1 LIMIT 1', [project.id])).length === 0) await this.seedTargets(project.id, adminUserId);
