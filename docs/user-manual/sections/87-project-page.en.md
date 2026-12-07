@@ -156,6 +156,22 @@ Every morning (06:00, Riyadh time) an open request tells, in the app, the person
 
 **Spending items:** cards (lines, budget, spent with its percentage, the biggest) and a table gathered from the catalog by a level switch (by stamp, group or item) with each node's share of the budget, a spending bar and its stages. **By month:** planned, due and spent per month of the expected dates.
 
+### Records
+
+**Who sees it:** anyone whose role in the project holds the «Records» key (`projects.records.view`). Inside the tab each person sees only the kinds their role may view (`risk_view`, `dec_view`, `lesson_view`, `corr_view`).
+
+**The idea:** one list keeps the project's **risks, decisions, lessons learned and correspondence**. Pick the kind first when you add a record; the other fields follow it.
+
+| Action | Key |
+|---|---|
+| Add / edit / delete a record of a kind | `<kind>_create` / `<kind>_edit` / `<kind>_delete` (kinds: `risk`, `dec`, `lesson`, `corr`) |
+| Share a risk with the owner party | `share` |
+| Export the list | `export` |
+
+**The list:** search in the title, filters for the kind, the status and the owner, and a table or cards view, newest first. The row shows the kind, the risk grade (high, medium or low from probability × impact, 15 and over is high, 8 and over medium) or the decision status, the owner and the date; a click opens the record, the pen edits it and the bin deletes it after a confirmation.
+
+**Risk:** probability and impact from 1 to 5, a category (schedule, budget, quality, resources) and a mitigation plan. «Close the risk» asks for what was done (or why it is no longer a risk) and keeps who closed it and when; «Reopen the risk» clears it; editing a closed risk keeps it closed. **Decision:** open or decided, with details. **Lesson learned:** category, phase, what happened and the recommendation (both required). **Correspondence:** a letter / e-mail, a note or meeting minutes, optionally linked to a deliverable of the plan.
+
 ### Targets
 
 **Who sees it:** anyone whose role in the project holds the «Targets» key (`projects.targets.view`). The «Targets» card in «Overview» shows to the same people.

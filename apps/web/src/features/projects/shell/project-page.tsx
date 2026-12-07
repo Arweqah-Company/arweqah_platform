@@ -10,6 +10,7 @@ import { PlanTab } from './plan/plan-tab';
 import { OverviewTab } from './overview/overview-tab';
 import { PaymentsTab } from './payments/payments-tab';
 import { CostsTab } from './costs/costs-tab';
+import { RecordsTab } from './records/records-tab';
 import { TargetsTab } from './targets/targets-tab';
 import { RequestsTab } from './requests/requests-tab';
 import { StakeholdersTab } from './stakeholders/stakeholders-tab';
@@ -50,6 +51,7 @@ const SECTIONS: Record<string, (p: ProjectDto) => ReactNode> = {
   requests: (p) => <RequestsTab projectId={p.id} />,
   payments: (p) => <PaymentsTab projectId={p.id} />,
   costs: (p) => <CostsTab projectId={p.id} />,
+  records: (p) => <RecordsTab projectId={p.id} />,
   targets: (p) => <TargetsTab projectId={p.id} />,
   files: (p) => <FilesTab projectId={p.id} />,
   stake: (p) => <StakeholdersTab projectId={p.id} />,

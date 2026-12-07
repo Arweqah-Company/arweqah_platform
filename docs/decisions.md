@@ -2,6 +2,12 @@
 
 Short records of choices that are not obvious from the code. Newest first.
 
+## 2026-12-06 — Project records, stage 3: risk, decision, lesson, correspondence (FR-273, plan §22.2)
+
+| # | Decision | Why | Revisit when |
+|---|---|---|---|
+| 722 | **One `project_records` table for every kind, the fields of each kind in a `data` jsonb column; one key set per kind** (`projects.records.<type>_view/_create/_edit/_delete` for risk, dec, stake, meet, lesson, corr, plus `chg_view`, `share`, `columns`, `export`). The list returns only the kinds the caller's role may view; a record of a kind the role may not view is 403. The keys of the earlier sketch (`deliv_*`, `templates_*`, `new_from_template`, `import`, `bulk_add`) are removed and the migration copies each new key from the role that held its nearest old one (lesson / meeting / stakeholder / change from correspondence, `share` / `columns` / `export` from the risk keys). A risk's closing fields (`outcome`, `closedAt`, `closedBy`) live in `data`; closing needs the outcome, reopening clears it, and editing a closed risk keeps it closed. The risk grade is probability × impact (15+ high, 8+ medium, else low). The body is a union by `type`, validated by a pipe on the schema (a DTO class cannot extend a union). | The owner's artifact lists seven kinds in one table; separate tables would copy the list, search and export seven times. | Records reach the owner portal (stage 5) or a kind needs a column to filter by. |
+
 ## 2026-12-06 — Project targets built (FR-274, plan §22.1)
 
 | # | Decision | Why | Revisit when |

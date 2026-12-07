@@ -427,3 +427,24 @@ export class ProjectTargetUnchangedError extends BusinessRuleError {
     super('The achieved quantity did not change');
   }
 }
+
+export class ProjectRecordTypeError extends BusinessRuleError {
+  override readonly code = 'PROJECT_RECORD_TYPE';
+  constructor() {
+    super('A record keeps its kind; add a new record of the other kind instead');
+  }
+}
+
+export class ProjectRecordRiskStateError extends BusinessRuleError {
+  override readonly code = 'PROJECT_RECORD_RISK_STATE';
+  constructor(reason: 'not_risk' | 'already_closed' | 'not_closed') {
+    super(reason === 'not_risk' ? 'Only a risk can be closed' : reason === 'already_closed' ? 'The risk is already closed' : 'The risk is not closed');
+  }
+}
+
+export class ProjectRecordDeliverableError extends BusinessRuleError {
+  override readonly code = 'PROJECT_RECORD_DELIVERABLE';
+  constructor() {
+    super('The deliverable is not in the plan of this project');
+  }
+}

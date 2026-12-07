@@ -1,0 +1,83 @@
+import type { RecordDetailDto } from '@arweqah-platform/shared';
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { toast } from 'sonner';
+import { errorMessage } from '@/shared/lib/error-message';
+import { Button, Dialog, DialogFooter, DetailsDialog, FormField, Textarea } from '@/shared/ui';
+import { useCloseRisk, useRecord, useReopenRisk } from '../../records-api';
+import { useProjectKeys } from '../project-access';
+import { personName } from '../targets/targets-model';
+import { StateBadge, TypeBadge } from './record-badges';
+import { recordKey } from './records-model';
+
+const text = (v: unknown): string | null => (typeof v === 'string' && v !== '' ? v : null);
+
+/** The facts that belong to the kind of the record. */
+function useKindRows(r: RecordDetailDto): [string, React.ReactNode][] {
+  const { t } = useTranslation('projects');
+  const d = r.data;
+  if (r.type === 'risk') return [[t('records.probability'), String(d.probability)], [t('records.impact'), String(d.impact)], [t('records.category'), t(`records.riskCategory.${String(d.category)}`)], [t('records.mitigation'), text(d.mitigation)], [t('records.outcome'), text(d.outcome)], [t('records.share'), t(r.sharedWithOwner ? 'records.shareYes' : 'records.shareNo')]];
+  if (r.type === 'dec') return [[t('records.details'), text(d.details)]];
+  if (r.type === 'lesson') return [[t('records.category'), t(`records.lessonCategory.${String(d.category)}`)], [t('records.phase'), t(`records.lessonPhase.${String(d.phase)}`)], [t('records.whatHappened'), text(d.whatHappened)], [t('records.recommendation'), text(d.recommendation)]];
+  const deliverable = d.deliverable as { code: string; name: string } | null;
+  return [[t('records.corrKind'), t(`records.corrKindOption.${String(d.kind)}`)], [t('records.deliverable'), deliverable ? `${deliverable.code} ${deliverable.name}` : null]];
+}
+
+function CloseRiskDialog({ projectId, id, onDone, onClose }: { projectId: string; id: string; onDone: () => void; onClose: () => void }) {
+  const { t } = useTranslation('projects');
+  const { t: tc } = useTranslation();
+  const close = useCloseRisk(projectId);
+  const [outcome, setOutcome] = useState('');
+  const submit = async () => {
+    try {
+      await close.mutateAsync({ id, outcome: outcome.trim() });
+      toast.success(t('records.closed'));
+      onDone();
+    } catch (error) {
+      toast.error(errorMessage(tc, error));
+    }
+  };
+  return (
+    <Dialog open onOpenChange={(o) => !o && onClose()} title={t('records.closeTitle')}>
+      <FormField label={`${t('records.outcome')} *`} hint={t('records.outcomeHint')}>{(p) => <Textarea {...p} rows={3} maxLength={2000} value={outcome} onChange={(e) => setOutcome(e.target.value)} />}</FormField>
+      <DialogFooter>
+        <Button variant="secondary" onClick={onClose}>{tc('actions.cancel')}</Button>
+        <Button disabled={outcome.trim() === '' || close.isPending} onClick={submit}>{t('records.closeAction')}</Button>
+      </DialogFooter>
+    </Dialog>
+  );
+}
+
+function Buttons({ projectId, r, onEdit, onClose, onCloseRisk }: { projectId: string; r: RecordDetailDto; onEdit: () => void; onClose: () => void; onCloseRisk: () => void }) {
+  const { t } = useTranslation('projects');
+  const { t: tc } = useTranslation();
+  const { can } = useProjectKeys(projectId);
+  const reopen = useReopenRisk(projectId);
+  const canEdit = can(recordKey(r.type, 'edit'));
+  return (
+    <>
+      {r.type === 'risk' && canEdit && (r.status === 'closed' ? <Button variant="secondary" disabled={reopen.isPending} onClick={() => reopen.mutate(r.id)}>{t('records.reopenAction')}</Button> : <Button onClick={onCloseRisk}>{t('records.closeAction')}</Button>)}
+      {canEdit && <Button variant="secondary" onClick={onEdit}>{tc('actions.edit')}</Button>}
+      <Button variant="secondary" onClick={onClose}>{tc('actions.close')}</Button>
+    </>
+  );
+}
+
+/** The details of a record: the common facts, the facts of its kind, and for a risk the buttons «Close the risk» / «Reopen». */
+export function RecordViewDialog({ projectId, id, onEdit, onClose }: { projectId: string; id: string; onEdit: (r: RecordDetailDto) => void; onClose: () => void }) {
+  const { t, i18n } = useTranslation('projects');
+  const record = useRecord(projectId, id);
+  const [closing, setClosing] = useState(false);
+  const r = record.data;
+  const kind = useKindRows(r ?? ({ type: 'corr', data: {} } as RecordDetailDto));
+  if (!r) return null;
+  if (closing) return <CloseRiskDialog projectId={projectId} id={id} onDone={() => setClosing(false)} onClose={() => setClosing(false)} />;
+  return (
+    <DetailsDialog
+      title={r.title}
+      rows={[[t('records.typeColumn'), <TypeBadge type={r.type} />], [t('records.state'), <StateBadge row={r} />], [t('records.owner'), personName(r.owner, i18n.language) || null], [t('records.recordedOn'), <span dir="ltr">{r.recordedOn}</span>], ...kind]}
+      onClose={onClose}
+      footer={<Buttons projectId={projectId} r={r} onEdit={() => onEdit(r)} onClose={onClose} onCloseRisk={() => setClosing(true)} />}
+    />
+  );
+}

@@ -82,6 +82,8 @@ export const PROJECT_KEYS = {
   targetDelete: projectKeyOf('targets', 'delete'),
   targetAchieved: projectKeyOf('targets', 'update_achieved'),
   targetExport: projectKeyOf('targets', 'export'),
+  recordShare: projectKeyOf('records', 'share'),
+  recordExport: projectKeyOf('records', 'export'),
   chatView: projectKeyOf('chat', 'view'),
   chatWrite: projectKeyOf('chat', 'write'),
   chatReply: projectKeyOf('chat', 'reply'),

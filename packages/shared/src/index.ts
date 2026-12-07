@@ -34,6 +34,7 @@ export * from './projects/files';
 export * from './projects/requests';
 export * from './projects/costs';
 export * from './projects/targets';
+export * from './projects/records';
 export * from './projects/change-email';
 export * from './projects/owner-link';
 export * from './projects/portal';
