@@ -7,10 +7,11 @@ import { ExchangeButtons } from '@/shared/data-exchange/exchange-buttons';
 import { errorMessage } from '@/shared/lib/error-message';
 import { formatDate } from '@/shared/lib/format-date';
 import { useListPage } from '@/shared/lib/use-list-page';
-import { Badge, Button, ConfirmDialog, DataTable, ListToolbar, type FilterField } from '@/shared/ui';
+import { Badge, Button, ConfirmDialog, DataTable, ListToolbar, SegmentedControl, type FilterField } from '@/shared/ui';
 import { useCreateReport, useDeleteReport, useReport, useReports } from '../../reports-api';
 import { useProjectKeys } from '../project-access';
 import { PROJECT_KEYS } from '../project-keys';
+import { DetailReports } from './detail-reports';
 import { ReportCard } from './report-card';
 import { useReportColumns } from './report-columns';
 import { ReportEditorDialog } from './report-editor-dialog';
@@ -78,8 +79,8 @@ function useStartReport(projectId: string, next: { periodFrom: string } | undefi
   };
 }
 
-/** The «Reports» tab: numbered status reports (draft, then issued) with search, filters, table or cards, export, the report settings and the add, edit, delete of drafts by their keys. */
-export function ReportsTab({ projectId }: { projectId: string }) {
+/** The numbered status reports (draft, then issued) with search, filters, table or cards, export, the report settings and the add, edit, delete of drafts by their keys. */
+function StatusReports({ projectId }: { projectId: string }) {
   const { t } = useTranslation('projects');
   const { can } = useProjectKeys(projectId);
   const [open, setOpen] = useState<Window | null>(null);
@@ -118,5 +119,17 @@ export function ReportsTab({ projectId }: { projectId: string }) {
       />
       <Windows projectId={projectId} open={open} setOpen={setOpen} />
     </section>
+  );
+}
+
+/** The «Reports» tab: the numbered status reports, and the detailed reports (live tables of the plan, risks, payments and costs). */
+export function ReportsTab({ projectId }: { projectId: string }) {
+  const { t } = useTranslation('projects');
+  const [part, setPart] = useState<'status' | 'detail'>('status');
+  return (
+    <div className="flex flex-col gap-4">
+      <SegmentedControl label={t('reports.parts.label')} value={part} onChange={setPart} choices={[{ id: 'status', label: t('reports.parts.status') }, { id: 'detail', label: t('reports.parts.detail') }]} />
+      {part === 'status' ? <StatusReports projectId={projectId} /> : <DetailReports projectId={projectId} />}
+    </div>
   );
 }

@@ -1,13 +1,14 @@
 import { Body, Controller, Delete, Get, HttpCode, Param, Post, Put, Query, Res } from '@nestjs/common';
 import type { Response } from 'express';
 import { ApiTags } from '@nestjs/swagger';
-import type { ReportCreateInput, ReportDetailDto, ReportDraftInput, ReportSettingsDto, ReportsDto } from '@arweqah-platform/shared';
+import type { DetailedReportDto, ReportCreateInput, ReportDetailDto, ReportDraftInput, ReportSettingsDto, ReportsDto } from '@arweqah-platform/shared';
 import { CurrentUser } from '../../../../common/presentation/current-user.decorator';
 import type { SessionUser } from '../../../../common/presentation/request-context';
 import { IdParam } from '../../../../common/presentation/zod-query';
 import { HiddenWithPage } from '../../../../core/access/presentation/require-permission.decorator';
+import { ProjectDetailReportsService } from '../../application/services/project-detail-reports.service';
 import { ProjectReportsService } from '../../application/services/project-reports.service';
-import { reportCreatePipe, reportDraftPipe, ReportParams, reportSettingsPipe, ReportShareBody, ReportVersionQueryDto } from '../dtos/project-reports.dtos';
+import { DetailReportQueryDto, reportCreatePipe, reportDraftPipe, ReportParams, reportSettingsPipe, ReportShareBody, ReportVersionQueryDto } from '../dtos/project-reports.dtos';
 
 /** The reports tab of a project: decided by the caller's team role in this project.
  * security: self-scoped. No platform key: every method of the service starts with `ProjectAccessService.guard` (the project exists, else 404; the caller's team role in this project holds the key of the action, else 403).
@@ -16,7 +17,15 @@ import { reportCreatePipe, reportDraftPipe, ReportParams, reportSettingsPipe, Re
 @Controller('projects/:id')
 @HiddenWithPage('projects')
 export class ProjectReportsController {
-  constructor(private readonly reports: ProjectReportsService) {}
+  constructor(
+    private readonly reports: ProjectReportsService,
+    private readonly details: ProjectDetailReportsService,
+  ) {}
+
+  @Get('report-detail')
+  detail(@Param() { id }: IdParam, @Query() { type }: DetailReportQueryDto, @CurrentUser() user: SessionUser): Promise<DetailedReportDto> {
+    return this.details.build(id, type, user.id);
+  }
 
   @Get('reports')
   list(@Param() { id }: IdParam, @CurrentUser() user: SessionUser): Promise<ReportsDto> {

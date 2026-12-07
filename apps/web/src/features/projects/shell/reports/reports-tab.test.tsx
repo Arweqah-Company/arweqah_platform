@@ -73,4 +73,13 @@ describe('The reports tab (FR-276)', () => {
     expect(within(dialog).queryByRole('button', { name: 'إصدار التقرير' })).not.toBeInTheDocument();
     expect(within(dialog).queryByRole('button', { name: 'تعديل' })).not.toBeInTheDocument();
   });
+  it('the detailed reports tab shows a table by type, with its totals, and hides the file buttons without the excel key', async () => {
+    const costs = { type: 'costs', columns: ['code', 'deliverable', 'item', 'planned', 'spent', 'remaining'], rows: [{ code: '1', deliverable: 'التحليل', item: 'أجهزة', planned: 100, spent: 30, remaining: 70 }], totals: { code: null, deliverable: null, item: null, planned: 100, spent: 30, remaining: 70 } };
+    show([key('view')], [row()], http.get('*/api/projects/p1/report-detail', ({ request }) => HttpResponse.json(new URL(request.url).searchParams.get('type') === 'costs' ? costs : { ...costs, type: 'status', rows: [] })));
+    fireEvent.click(await screen.findByRole('button', { name: 'تقارير تفصيلية' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'التكاليف' }));
+    expect(await screen.findByText('أجهزة')).toBeInTheDocument();
+    expect(screen.getByLabelText('الإجمالي')).toHaveTextContent('100');
+    expect(screen.queryByRole('button', { name: /تصدير/ })).not.toBeInTheDocument();
+  });
 });

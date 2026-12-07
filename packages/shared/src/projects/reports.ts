@@ -112,3 +112,19 @@ export function computeReportStatus(gap: number, lateShare: number, t: ReportThr
   if (gap <= t.atRiskGap && lateShare <= t.atRiskLate) return 'at_risk';
   return 'off_track';
 }
+
+/** The kinds of detailed report: one table each, read live (not frozen like a status report). */
+export const DETAIL_REPORT_TYPES = ['status', 'risks', 'payments', 'costs'] as const;
+export type DetailReportType = (typeof DETAIL_REPORT_TYPES)[number];
+
+export const detailReportQuerySchema = z.strictObject({ type: z.enum(DETAIL_REPORT_TYPES) });
+
+export type DetailCell = string | number | null;
+
+/** A detailed report: its column ids (the screen names them), the rows by column id, and a totals row where a sum makes sense. */
+export interface DetailedReportDto {
+  type: DetailReportType;
+  columns: string[];
+  rows: Record<string, DetailCell>[];
+  totals: Record<string, DetailCell> | null;
+}

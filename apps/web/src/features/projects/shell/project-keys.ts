@@ -72,6 +72,7 @@ export const PROJECT_KEYS = {
   payPrintDraft: projectKeyOf('payments', 'print_draft'),
   payPrintInvoice: projectKeyOf('payments', 'print_invoice'),
   reportExport: projectKeyOf('reports', 'export'),
+  reportExcel: projectKeyOf('reports', 'excel'),
   reportCreate: projectKeyOf('reports', 'create'),
   reportSettings: projectKeyOf('reports', 'settings'),
   reportEdit: projectKeyOf('reports', 'edit'),

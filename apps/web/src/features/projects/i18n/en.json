@@ -1694,6 +1694,85 @@
       "atRiskGap": "At risk: largest gap behind plan (points)",
       "onTrackLate": "On track: largest share late %",
       "atRiskLate": "At risk: largest share late %"
+    },
+    "parts": {
+      "label": "Kind of reports",
+      "status": "Status reports",
+      "detail": "Detailed reports"
+    },
+    "detail": {
+      "title": "Detailed reports",
+      "type": "Report type",
+      "types": {
+        "status": "Project status",
+        "risks": "Risks",
+        "payments": "Payments and collection",
+        "costs": "Costs"
+      },
+      "about": {
+        "status": "Deliverables: progress against plan and which are late",
+        "risks": "Every risk of the project, the highest first",
+        "payments": "The payments, their shares, amounts and billing step",
+        "costs": "Budget lines: planned, spent and remaining"
+      },
+      "searchLabel": "Search the report",
+      "searchPlaceholder": "Search the rows of the report",
+      "empty": "This report has no rows yet.",
+      "emptySearch": "No rows match the search.",
+      "totals": "Total",
+      "col": {
+        "code": "No.",
+        "progress": "Progress %",
+        "planned": "Planned %",
+        "start": "Start",
+        "end": "End",
+        "daysLate": "Days late",
+        "title": "Risk",
+        "category": "Category",
+        "probability": "Probability",
+        "impact": "Impact",
+        "severity": "Severity",
+        "grade": "Grade",
+        "status": "Status",
+        "shared": "Shared with the owner",
+        "percent": "Share %",
+        "amount": "Amount",
+        "dueOn": "Due",
+        "step": "Billing step",
+        "late": "Late",
+        "deliverable": "Deliverable",
+        "item": "Item",
+        "remaining": "Remaining",
+        "spent": "Spent",
+        "payment": "Payment"
+      },
+      "value": {
+        "grade": {
+          "high": "High",
+          "medium": "Medium",
+          "low": "Low"
+        },
+        "status": {
+          "open": "Open",
+          "closed": "Closed"
+        },
+        "shared": {
+          "yes": "Yes",
+          "no": "No"
+        },
+        "late": {
+          "yes": "Yes",
+          "no": "No"
+        },
+        "step": {
+          "deliv": "Deliverables completed",
+          "draft": "Invoice draft",
+          "inv": "Payment invoice",
+          "cert": "Completion certificate",
+          "col": "Collection confirmation",
+          "done": "Done"
+        }
+      }
     }
   },
   "records": {

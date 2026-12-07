@@ -1,4 +1,4 @@
-import type { ProjectTeamDto, ReportDetailDto, ReportSettingsDto, ReportsDto } from '@arweqah-platform/shared';
+import type { DetailedReportDto, ProjectTeamDto, ReportDetailDto, ReportSettingsDto, ReportsDto } from '@arweqah-platform/shared';
 import { describe, expect, it } from 'vitest';
 import { PLAN } from './helpers/project-contract-fixtures';
 import { UNKNOWN } from './helpers/project-request-fixtures';
@@ -152,5 +152,43 @@ describe('Project report settings (FR-276)', () => {
     await agent.put(url).send({ ...next, thresholds: { onTrackGap: 20, atRiskGap: 10, onTrackLate: 5, atRiskLate: 20 } }).expect(400);
     await agent.put(url).send({ ...next, frequency: 'daily' }).expect(400);
     await agent.put(url).send({ ...next, ownerSections: ['costs_secret'] }).expect(400);
+  });
+});
+
+describe('Project detailed reports: live tables (FR-276)', () => {
+  const t = useTestApp();
+
+  it('FR-276: the status table lists the deliverables; the risks table lists the risks, highest first', async () => {
+    const { agent, base, project } = await projectWorld(t, 'تقارير تفصيلية');
+    await agent.put(`/api/projects/${project.id}/plan`).send(PLAN).expect(200);
+    const status = (await agent.get(`${base}/report-detail?type=status`).expect(200)).body as DetailedReportDto;
+    expect(status.columns).toContain('daysLate');
+    expect(status.rows).toHaveLength(1);
+    const records = `${base}/records`;
+    const risk = (title: string, probability: number) => ({ type: 'risk', title, probability, impact: 2, category: 'schedule', mitigation: 'خطة' });
+    await agent.post(records).send(risk('خطر صغير', 1)).expect(201);
+    await agent.post(records).send(risk('خطر كبير', 5)).expect(201);
+    const risks = (await agent.get(`${base}/report-detail?type=risks`).expect(200)).body as DetailedReportDto;
+    expect(risks.rows.map((r) => r.title)).toEqual(['خطر كبير', 'خطر صغير']);
+    expect(risks.rows[0]).toMatchObject({ severity: 10, status: 'open', shared: 'no' });
+  });
+
+  it('FR-276: the payments and costs tables come with a totals row', async () => {
+    const { agent, base } = await projectWorld(t, 'تفصيلي مالي');
+    const payments = (await agent.get(`${base}/report-detail?type=payments`).expect(200)).body as DetailedReportDto;
+    expect(payments.columns).toEqual(['payment', 'percent', 'amount', 'dueOn', 'step', 'late']);
+    expect(payments.totals).toMatchObject({ percent: 0 });
+    const costs = (await agent.get(`${base}/report-detail?type=costs`).expect(200)).body as DetailedReportDto;
+    expect(costs.totals).toMatchObject({ planned: 0, spent: 0 });
+  });
+
+  it('FR-276: refuses an unknown type, a person without the reports key, and another project', async () => {
+    const { agent, project, base } = await projectWorld(t, 'تفصيلي أمني');
+    await agent.get(`${base}/report-detail?type=secrets`).expect(400);
+    await agent.get(`${base}/report-detail`).expect(400);
+    const outsider = await t.factories.signIn(await t.factories.user({ grants: [] }));
+    await outsider.get(`${base}/report-detail?type=status`).expect(403);
+    await agent.get(`/api/projects/${UNKNOWN}/report-detail?type=status`).expect(404);
+    expect(project.id).toBeTruthy();
   });
 });
