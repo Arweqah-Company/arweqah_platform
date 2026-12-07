@@ -62,7 +62,7 @@ test.describe('Projects: the list and the form (FR-264)', () => {
     await page.getByRole('searchbox', { name: 'بحث في المشاريع' }).fill(name);
     await page.getByRole('row', { name: new RegExp(name) }).getByRole('button', { name: 'تعديل' }).click();
     const edit = page.getByRole('dialog', { name: 'تعديل المشروع' });
-    await expect(edit.getByLabel('قيمة العقد قبل الضريبة (ر.س)')).toBeDisabled();
+    await expect(edit.getByLabel('قيمة العقد قبل الضريبة (ر.س)')).toBeEnabled();
     await expect(edit.getByLabel('رقم العقد')).toHaveValue('E2E-1');
     await edit.getByRole('button', { name: 'إلغاء' }).click();
 

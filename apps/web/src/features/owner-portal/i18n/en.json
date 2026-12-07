@@ -21,7 +21,10 @@
     "requests": "Requests",
     "plan": "Plan",
     "payments": "Payments and contract",
-    "files": "Files"
+    "files": "Files",
+    "risks": "Shared risks",
+    "targets": "Targets",
+    "decisions": "Decisions asked of you"
   },
   "summary": {
     "progress": "Overall progress",
@@ -192,5 +195,51 @@
     "attach": "Attach files to the message",
     "removeFile": "Remove {{name}}",
     "refused": "The message was not accepted: the file type is not allowed or the file is too big."
+  },
+  "risks": {
+    "title": "Shared risks",
+    "name": "Risk",
+    "severity": "Severity",
+    "category": "Category",
+    "empty": "No risks are shared.",
+    "grades": {
+      "high": "High",
+      "medium": "Medium",
+      "low": "Low"
+    },
+    "categories": {
+      "schedule": "Schedule",
+      "budget": "Budget",
+      "quality": "Quality",
+      "resources": "Resources"
+    }
+  },
+  "targets": {
+    "title": "Targets",
+    "name": "Target",
+    "kind": "Type",
+    "indicator": "Indicator",
+    "achieved": "Achieved / required",
+    "percent": "Progress",
+    "empty": "No targets are shared.",
+    "kinds": {
+      "main": "Main",
+      "support": "Supporting"
+    }
+  },
+  "decisions": {
+    "title": "Decisions asked of you",
+    "name": "Decision",
+    "recordedOn": "Date",
+    "answer": "Your answer",
+    "actions": "Actions",
+    "waiting": "Waiting for your answer",
+    "empty": "No decisions are waiting for you.",
+    "acceptTitle": "Accept the decision «{{title}}»?",
+    "answers": {
+      "accept": "Accepted",
+      "reject": "Rejected",
+      "comment": "Commented"
+    }
   }
 }

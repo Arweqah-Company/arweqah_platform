@@ -2,6 +2,19 @@
 
 Short records of choices that are not obvious from the code. Newest first.
 
+## 2026-12-07 — Records m-4/m-5 and FR-275 built; what stayed out
+
+| # | Decision | Why | Revisit when |
+|---|---|---|---|
+| 724 | **Portal sharing:** risks by section `risks` plus the risk's own «shows to the owner party» flag (open risks only, no mitigation plan); targets by section `targets` plus a per-target flag `shared_with_owner` (off by default, set in the target form by whoever may edit the target; figures only, no owner, note or works); decisions by the flag «Ask the owner party to answer» (needs the records `share` key), with no section switch: the portal tab «Decisions asked of you» exists while one is flagged, the answer (accept / reject / comment, a note unless accepting) is final, an accept or reject makes the decision «decided», it is kept in `data.ownerReply` (an edit of the decision keeps it), and the action goes to the project log and the team's notice. The platform keys `projects.corrections.view` / `export` are `all`-scope keys for operations management, so they do **not** go into `LEVEL_HEAD_DEFAULT_PERMISSIONS` (standing rule 17); the team-role keys (records, `chg_cancel`, `chg_addendum`) reach project roles through migrations `1800001000000` and `1800001200000`. | The owner asked for «shared only» in the portal and for the owner's reply to decisions (plan §5.5); no new key was needed. | The owner wants a separate key for sharing targets. |
+| 725 | **Still out (reported to the owner):** the redirect of `#p-stake`: the stakeholders tab stays because access (grant, withdraw, regenerate, unlock) lives there, while the records list shows and edits the same people and imports them from a file with the same template (key `projects.stake.import`); FR-275 for deliverable quantity and price (the plan lists them but the deliverables screen carries no price yet). The demo seed (`SEED_DEMO_ORG`) adds example targets and records to the oldest project only when it has none. | Removing the tab would lose the access buttons; a price column on deliverables is its own task. | The owner decides to merge the tabs or adds prices to deliverables. |
+
+## 2026-12-07 — Open points of records and targets settled by the owner (plan §5.13)
+
+| # | Decision | Why | Revisit when |
+|---|---|---|---|
+| 723 | **Owner's answers on the open points (2026-12-07):** records keys approved as in plan §5.5; the `projects.targets.view_beneficiaries` key is dropped (no key, no screen until the owner explains them); no baseline on targets; FR-271's automatic application of change-request values is stopped before FR-275 (the manager edits the value and gives the reason, decision 717); §5.13: a change request with no executed item may be cancelled, one item may cover several values, a different entered value counts as partly executed, and a «no signed addendum» mark shows when items ran before the addendum was attached. | Owner's decision, closes the open points of 5.4, 5.5 and 5.13. | The owner explains beneficiaries, or asks for a baseline. |
+
 ## 2026-12-06 — Project records, stage 3: risk, decision, lesson, correspondence (FR-273, plan §22.2)
 
 | # | Decision | Why | Revisit when |

@@ -1811,6 +1811,7 @@ erDiagram
     date period_from
     date period_to
     text note
+    boolean shared_with_owner "shown in the owner portal"
     uuid created_by
   }
   project_target_works {
@@ -1856,11 +1857,35 @@ erDiagram
     int duration_impact "days"
     text assessment
     text description
-    varchar status "draft | sent | approved | rejected"
+    varchar status "draft | sent | approved | rejected | cancelled"
     uuid created_by
     uuid decided_by
     timestamptz decided_at
+    uuid addendum_file_id FK "the signed addendum, once attached"
   }
+  project_change_items {
+    uuid id PK
+    uuid change_id FK
+    int position
+    varchar title "what the request asks to change"
+    jsonb values "one entry per value: kind, record, new value, executedAt / By, appliedValue"
+  }
+  project_value_changes {
+    uuid id PK
+    uuid project_id FK
+    varchar kind "contract_value | contract_end | payment_percent | target_value"
+    uuid record_id "the payment or the target"
+    varchar record_name
+    varchar before
+    varchar after
+    varchar reason "change_item | correction"
+    uuid item_id FK "the item of an approved request, when reason is change_item"
+    text note
+    uuid file_id "optional file of a correction"
+    uuid changed_by
+  }
+  project_change_requests ||--o{ project_change_items : "items"
+  projects ||--o{ project_value_changes : "log of changed agreed values"
   project_change_emails {
     uuid id PK
     uuid change_id FK
@@ -2294,11 +2319,13 @@ erDiagram
 | `project_document_required` | «Required» of a document type changed for one project only (FR-265); no row = the default of the document types page. |
 | `project_budget_lines` | A budget line of a project (FR-270): one catalog item (`expense_item_id`) on one deliverable of the plan (`deliverable_id`, unique together), with the planned amount (tax included), the expected date, the beneficiary and the stage (`planned`, `due`, `spent`, `unsettled`, `cancelled`); `spent` is the amount actually spent for the last two. It is also the spending item. A deliverable or catalog item with lines cannot be deleted (RESTRICT). |
 | `project_records` | A record of a project (FR-273) of one `type` (risk, decision, lesson, correspondence now; meeting and stakeholder later): title, owner from the team, `recorded_on`, `status`, the risk's `severity` (probability × impact), the flag that shares a risk with the owner party, and the fields that belong to the kind in the `data` jsonb (a risk's probability, impact, category, mitigation and closing outcome; a lesson's category, phase, what happened and recommendation; a correspondence's kind and linked deliverable). Deleting the project deletes its records. |
-| `project_targets` | A target of a project (FR-274): name, `kind` (`main` or `support`), indicator and unit (free text), the whole `target_value` to reach, the `source` of its progress chosen when it is added (`works`: the sum of the achieved quantity of its direct works; `manual`: the latest measurement by date), an owner from the team, a period and a note. The achieved value and the percent are never stored. There is no baseline column. Deleting the project or the target deletes everything under it. |
+| `project_targets` | A target of a project (FR-274) (with the flag `shared_with_owner`, off by default, that shows it in the owner portal): name, `kind` (`main` or `support`), indicator and unit (free text), the whole `target_value` to reach, the `source` of its progress chosen when it is added (`works`: the sum of the achieved quantity of its direct works; `manual`: the latest measurement by date), an owner from the team, a period and a note. The achieved value and the percent are never stored. There is no baseline column. Deleting the project or the target deletes everything under it. |
 | `project_target_works` | A work under a target (FR-274): name, free-text kind, owner, due date, `status` (`not_started`, `in_progress`, `stalled`, `done`), `contribution` (`direct` adds its `achieved` quantity to the target, `indirect` only supports it), the `planned` and `achieved` quantities and notes. |
 | `project_target_work_updates` | The update log of a direct work (FR-274): who moved the achieved quantity, from what to what, a note and when. |
 | `project_target_measurements` | The dated readings of a manually measured target (FR-274): `measured_on`, `value`, a note and who recorded it; the latest by date is the target's achieved value. |
-| `project_change_requests` | A change request on the project's contract (FR-271): its number in the project (`seq`, unique with `project_id`, never reused), title, date, effect on the contract value before tax and on the days, assessment, description and status (`draft`, `sent`, `approved`, `rejected`); approved ones add to the contract's current value. |
+| `project_change_items` | An item of a change request (FR-275): its title and, in `values`, the agreed values it covers (contract value, contract end, a payment's percent, a target's value) each with its new value and, once the manager executes it, when, by whom and the value applied (a differing value makes the item «partly executed»). Deleting the request deletes its items. |
+| `project_value_changes` | The log of every change of an agreed value (FR-275): which value, its record, before and after, why (an item of an approved change request, or an entry correction with a note and an optional file), who and when. Read by the corrections page of operations management. Deleting the project deletes its log. |
+| `project_change_requests` | A change request on the project's contract (FR-271): its number in the project (`seq`, unique with `project_id`, never reused), title, date, effect on the contract value before tax and on the days, assessment, description and status (`draft`, `sent`, `approved`, `rejected`); approved ones add to the contract's current value (since FR-275 the values are edited by the manager with a reason, nothing is applied by itself); `cancelled` and the signed addendum file were added by FR-275. |
 | `project_change_emails` | One «send to the client» of a change request (FR-271 b-4): the addresses it went to (the client's and the project's stakeholders), the subject and message (variables already filled), whether the PDF was attached, `sent` or `failed`, the failure reason and the addresses still failing (a retry sends only to them). |
 | `project_owner_links` | The secret link of a project's owner party (FR-272 j-1): one row per project, the token kept only as a sha256 hash (for the lookup) and encrypted (so the team can copy the link again), `active` or `disabled`, the day it expires, and its two switches (the client may create requests, e-mail the client on updates). A new link replaces the row's token. |
 | `project_portal_sessions` | A signed-in person of the owner party (FR-272 j-2): the id is the sha256 of the cookie's secret (the secret itself is never stored), with the project, the stakeholder, the last time it was used (a 30-minute idle limit), its end time (12 hours) and the address and browser. Deleted whenever the person's password changes or their access is withdrawn; ignored when the link is disabled or expired. `project_stakeholder_access` gained `failed_count` and `locked_until` (five wrong passwords lock the person for 15 minutes). |

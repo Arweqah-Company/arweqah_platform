@@ -160,17 +160,22 @@ Every morning (06:00, Riyadh time) an open request tells, in the app, the person
 
 **Who sees it:** anyone whose role in the project holds the «Records» key (`projects.records.view`). Inside the tab each person sees only the kinds their role may view (`risk_view`, `dec_view`, `lesson_view`, `corr_view`).
 
-**The idea:** one list keeps the project's **risks, decisions, lessons learned and correspondence**. Pick the kind first when you add a record; the other fields follow it.
+**The idea:** one list keeps the project's **risks, decisions, stakeholders, meetings, lessons learned and correspondence**, and shows the project's change requests read-only (they are made in «Payments and contract»). Pick the kind first when you add a record; the other fields follow it.
 
 | Action | Key |
 |---|---|
-| Add / edit / delete a record of a kind | `<kind>_create` / `<kind>_edit` / `<kind>_delete` (kinds: `risk`, `dec`, `lesson`, `corr`) |
+| Add / edit / delete a record of a kind | `<kind>_create` / `<kind>_edit` / `<kind>_delete` (kinds: `risk`, `dec`, `stake`, `meet`, `lesson`, `corr`) |
+| Import stakeholders from a file (name, e-mail, phone; the template lists the columns) | `projects.stake.import` |
+| Complete an action of a meeting | `meet_edit` |
+| See the change request rows | `chg_view` (payments) |
 | Share a risk with the owner party | `share` |
 | Export the list | `export` |
 
 **The list:** search in the title, filters for the kind, the status and the owner, and a table or cards view, newest first. The row shows the kind, the risk grade (high, medium or low from probability × impact, 15 and over is high, 8 and over medium) or the decision status, the owner and the date; a click opens the record, the pen edits it and the bin deletes it after a confirmation.
 
-**Risk:** probability and impact from 1 to 5, a category (schedule, budget, quality, resources) and a mitigation plan. «Close the risk» asks for what was done (or why it is no longer a risk) and keeps who closed it and when; «Reopen the risk» clears it; editing a closed risk keeps it closed. **Decision:** open or decided, with details. **Lesson learned:** category, phase, what happened and the recommendation (both required). **Correspondence:** a letter / e-mail, a note or meeting minutes, optionally linked to a deliverable of the plan.
+**Risk:** probability and impact from 1 to 5, a category (schedule, budget, quality, resources) and a mitigation plan. «Close the risk» asks for what was done (or why it is no longer a risk) and keeps who closed it and when; «Reopen the risk» clears it; editing a closed risk keeps it closed. **Decision:** open or decided, with details, and «Ask the owner party to answer» (`share`): the decision then shows in the portal tab «Decisions asked of you» where the owner party **accepts, rejects or comments** (a note is required unless accepting; the answer is final; accepting or rejecting makes the decision «decided»); the answer shows in the decision's details and in the project log. **Lesson learned:** category, phase, what happened and the recommendation (both required). **Correspondence:** a letter / e-mail, a note or meeting minutes, optionally linked to a deliverable of the plan. **Meeting:** a title, a kind (steering committee, progress, team, with the owner party), attendees (team members and the owner party's people), decisions (one per line) and actions (what, who, due day). Its status is computed from its actions: «Complete» when none is open, «Late» when an open one passed its day, otherwise «Open». The **«Open actions»** table under the list shows every action not done yet, earliest day first, a late one marked red; the tick icon (`meet_edit`) completes it and keeps who and when. **Stakeholder:** a person of the owner party (name, e-mail, phone); it is the same person as in the «Stakeholders» tab, which stays the place to give, withdraw or regenerate access. **Change request:** a row for each request of the contract (view only; its number, status and the project manager as owner).
+
+**The owner party's portal:** a risk with «Share with the owner party» on, while it is open, shows in the portal tab «Shared risks» (title, severity, category; never the mitigation plan or the team's owner) once the manager shares the section «Risks».
 
 ### Targets
 
@@ -186,7 +191,7 @@ Every morning (06:00, Riyadh time) an open request tells, in the app, the person
 | Update the quantity of a direct work, record and delete a measurement | `update_achieved` |
 | Export the list | `export` |
 
-**The list:** search in the name, indicator or unit, filters for the type (main / supporting), the owner and whether the value is reached, and a table or cards view; main targets first. Columns: the target and its indicator, type, owner, progress («X of Y unit» with a bar and percent), number of works. A click on a row opens the target page.
+**The list:** search in the name, indicator or unit, filters for the type (main / supporting), the owner and whether the value is reached, and a table or cards view; main targets first. Columns: the target and its indicator, type, owner, progress («X of Y unit» with a bar and percent), number of works. A click on a row opens the target page. The target form has «Show to the owner party»: only a target switched on shows in the portal tab «Targets» (figures only), once the manager shares the section «Targets».
 
 **The target page:** the progress with its bar, the target's facts (unit, period, owner, note), the «Works of the target» card (work, owner, due date, a late one in red with the word «overdue», status, contribution) and, for a manually measured target, the «Measurements» card (date, value, who recorded it, the latest marked «Latest»).
 
@@ -202,7 +207,7 @@ Every morning (06:00, Riyadh time) an open request tells, in the app, the person
 
 **The four figures:** contract value before tax, approved changes (the sum of the value effects of the approved change requests), the current value (contract + approved changes) and the end of the contract.
 
-**The contract card:** number, signing date, duration in months, the owner party, the contracting party, our role and the tax rate. «Add the contract» (`add_contract`) and «Edit the contract» (`edit_contract`) open the same fields as the project form. Once the contract exists its **value is locked**: it changes only through an approved change request.
+**The contract card:** number, signing date, duration in months, the owner party, the contracting party, our role and the tax rate. «Add the contract» (`add_contract`) and «Edit the contract» (`edit_contract`) open the same fields as the project form. Once the contract exists its **value and its end date are changed by the project manager only, and every save asks for a reason** (see «Reason for changing agreed values» below); an approved change request no longer changes a value by itself.
 
 **Change requests:** a table or cards with search, a status filter and export (`export`). «+ New change request» (`chg_create`) asks for the title, date, the effect on the value before tax (plus or minus), the effect on the days, the affected deliverables of the plan, the impact assessment and the description. A request is saved as a draft or sent for approval at once.
 
@@ -213,6 +218,8 @@ Every morning (06:00, Riyadh time) an open request tells, in the app, the person
 | Approve | `chg_approve` | a sent request |
 | Reject | `chg_reject` | a sent request |
 | Delete | `chg_delete` | a draft only |
+| Cancel | `chg_cancel` | a sent or approved request with no executed item |
+| Attach the signed addendum | `chg_addendum` | an approved request (optional) |
 | Send to client | `chg_email` | a sent, approved or rejected request (not a draft) |
 | See the sends and the «Sent to client» column | `chg_email_log` | after any send |
 
@@ -223,6 +230,15 @@ A click on the row opens its details. A project without a contract shows «Not a
 **Payments tab** (`view_pays`): the contract's payments with name, share, amount before tax, deliverables, due date and status («On time» or «Collection late» once the due date has passed), with search, a status filter, table or cards and export (`export`). «Add the payments» / «Edit the payments» (`pays_edit`) opens one form for every payment (name, share of the contract %, due date, deliverables): add, delete or change them and save together; the sum of the shares is shown and should be 100 % (a warning, not a block). **A payment's billing path** (`path_view`): the table has «Billing stage» and «Next step» columns, and the «Payment path» icon opens a window with the payment's five stages in the project's order (deliverables completed, invoice draft, payment invoice, completion certificate, collection confirmation) and their steps. Only the next step can be done, by whoever holds its key (`step_d1` … `step_t2`), and it is recorded with their name and the time; attaching steps (draft, invoice, certificate) take one file; «Confirmation by the client» is optional and can be skipped. «Ask for a change» (`step_d4_object`) on the draft, after it is issued and before the invoice is asked for: the reason is required, the draft goes back to the accountant and the manager's approval and the attached draft are cancelled. The «Take the step back» icon (`undo_step`) takes the step and the ones after it back (not what was moved by hand). The «The payment's stage now» list (`set_stage`) moves the payment to any stage: what is before it counts as done «moved by hand» and what is after it is taken back. The first stage completes by itself when the payment's deliverables reach 100 % in the plan. «Print the draft» and «Print the invoice» (`print_draft` / `print_invoice`) open a preview with the number `DR-…` or `INV-…`, the deliverables, the amount before tax, the tax and the total (amounts need `view_amounts`). A «Contract value · Collected» line shows the sum of the finished payments. A payment whose path has started cannot be deleted before its steps are taken back. Under the table the **collection forecast by month** shows the planned amount (by due month) and the expected one (a late payment moves two months on). Without a contract the amounts are zero and a note says to add it. Amounts need `view_amounts`.
 
 **Billing path card** on the contract tab: the five stages in the order set for this project and its periods; «Set it from the settings» (needs `psettings.invoice_path`) opens the settings tab.
+
+### Reason for changing agreed values
+
+Four agreed values change **only by the project manager's edit, and each save asks for a reason**: the contract value, the contract end date, the payment's percent and a target's value. Nothing changes by itself when a change request is approved.
+
+- **What a change request carries:** items (a title and one or more values: which value, the payment or target it concerns, the new value). The request is a record of what was agreed with the owner party.
+- **The reason when you save:** either an **item of an approved change request** (shown as executed with who and when; one item may cover several values; if you enter a value different from the item's, it is marked «partly executed» and the difference is shown), or **«Entry correction»** with a note and an optional file.
+- **Cancel** (`chg_cancel`) is allowed while no item of the request was executed. **The signed addendum** (`chg_addendum`) is optional; an executed request without one shows «No signed addendum».
+- **The log:** every change keeps the value, before, after, the reason, who and when. Operations management reads the entry corrections in the page **«Value corrections»** (`projects.corrections.view`, export `projects.corrections.export`; read only, a table with search and filters).
 
 ### The owner party's portal
 What the owner party's people see and do, with the address the project manager gave them (`/portal/<secret>`): a page of its own, outside the employees' menu, in Arabic or English, light or dark.

@@ -35,7 +35,7 @@ function ManagerField({ form, setForm, initialName }: { form: ProjectForm; setFo
 }
 
 /** The inputs sit in their own component so that "touched" starts fresh every time the dialog opens. */
-export function ProjectFields({ form, setForm, options, managerName, valueLocked }: { form: ProjectForm; setForm: Setter; options: ProjectOptionsDto | undefined; managerName: string | null; valueLocked: boolean }) {
+export function ProjectFields({ form, setForm, options, managerName }: { form: ProjectForm; setForm: Setter; options: ProjectOptionsDto | undefined; managerName: string | null }) {
   const { t, i18n } = useTranslation('projects');
   const rules = useRules();
   const name = useLiveError(form.name, rules.text(2));
@@ -49,7 +49,7 @@ export function ProjectFields({ form, setForm, options, managerName, valueLocked
       <div className="sm:col-span-2"><ClientField form={form} setForm={setForm} options={options} /></div>
       <FormField label={t('start')}>{(p) => <DateInput {...p} value={form.startDate} onChange={(e) => set({ startDate: e.target.value })} />}</FormField>
       <FormField label={t('end')}>{(p) => <DateInput {...p} min={form.startDate || undefined} value={form.endDate} onChange={(e) => set({ endDate: e.target.value })} />}</FormField>
-      <div className="sm:col-span-2"><ContractFields form={form} setForm={(next) => setForm({ ...form, ...next })} valueLocked={valueLocked} /></div>
+      <div className="sm:col-span-2"><ContractFields form={form} setForm={(next) => setForm({ ...form, ...next })} /></div>
     </div>
   );
 }

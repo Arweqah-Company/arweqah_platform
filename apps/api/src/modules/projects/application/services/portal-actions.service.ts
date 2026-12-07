@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { ALLOWED_UPLOAD_TYPES, PROJECT_PORTAL_ACTION_TOPIC, type PortalAction, type PortalCreateRequestInput, type PortalMessageInput, type PortalReasonInput } from '@arweqah-platform/shared';
+import { ALLOWED_UPLOAD_TYPES, PROJECT_PORTAL_ACTION_TOPIC, type PortalAction, type PortalCreateRequestInput, type PortalDecisionReplyInput, type PortalMessageInput, type PortalReasonInput } from '@arweqah-platform/shared';
 import { TransactionRunner } from '../../../../common/application/transaction-runner';
 import { NotFoundError } from '../../../../common/domain/domain-error';
 import type { TransactionContext } from '../../../../common/domain/transaction-context';
@@ -9,9 +9,10 @@ import { Outbox } from '../../../../core/messaging/application/outbox';
 import { ProjectChangeRepository } from '../../domain/contracts/project-change.repository';
 import { ProjectOwnerLinkRepository } from '../../domain/contracts/project-owner-link.repository';
 import { ProjectPortalRepository } from '../../domain/contracts/project-portal.repository';
+import { ProjectRecordRepository } from '../../domain/contracts/project-record.repository';
 import { ProjectRequestMessageRepository } from '../../domain/contracts/project-request-message.repository';
 import { ProjectRequestRepository } from '../../domain/contracts/project-request.repository';
-import { PortalMessageEmptyError, PortalRequestsNotAllowedError, ProjectChangeStateError, ProjectRequestClosedError, ProjectRequestRejectError, ProjectRequestTurnError } from '../../domain/errors/project.errors';
+import { PortalDecisionAnsweredError, PortalMessageEmptyError, PortalRequestsNotAllowedError, ProjectChangeStateError, ProjectRequestClosedError, ProjectRequestRejectError, ProjectRequestTurnError } from '../../domain/errors/project.errors';
 import { allows } from '../../domain/rules/contract-figures';
 import { canReject, holderOf, nextStep, stepKey } from '../../domain/rules/request-flow';
 import type { RequestView } from '../../domain/types/project-request.types';
@@ -35,7 +36,7 @@ export interface PortalActor {
 interface Footprint {
   action: PortalAction;
   log: string;
-  target: { kind: 'request' | 'change'; id: string; title: string };
+  target: { kind: 'request' | 'change' | 'decision'; id: string; title: string };
   reason?: string;
 }
 
@@ -54,6 +55,7 @@ export class PortalActionsService {
     private readonly outbox: Outbox,
     private readonly files: FilesService,
     private readonly settings: SecuritySettingsService,
+    private readonly records: ProjectRecordRepository,
   ) {}
 
   /** A new request from the owner party, only while the manager allows it; the team sees it at once. */
@@ -113,6 +115,19 @@ export class PortalActionsService {
     await this.tx.run(async (tx) => {
       if (decision !== 'comment' && !(await this.changes.updateIfStatus(id, 'sent', decided, tx))) throw new ProjectChangeStateError('decided');
       await this.leave(actor, { action: outcome[decision][0], log: outcome[decision][1], target: { kind: 'change', id, title: change.title }, ...(input ? { reason: input.reason } : {}) }, tx);
+    });
+  }
+
+  /** The reply of the owner party to a decision the team flagged: accept, reject or comment (a note is needed unless accepting). It is final; the decision becomes «decided» when accepted or rejected. */
+  async replyDecision(actor: PortalActor, id: string, input: PortalDecisionReplyInput): Promise<void> {
+    const decision = await this.records.find(actor.projectId, id);
+    if (!decision || decision.type !== 'dec' || !decision.sharedWithOwner) throw new NotFoundError('Decision', id);
+    if (decision.data.ownerReply) throw new PortalDecisionAnsweredError();
+    const outcome = { accept: ['decision_accepted', PROJECT_LOG.portalDecisionAccepted], reject: ['decision_rejected', PROJECT_LOG.portalDecisionRejected], comment: ['decision_commented', PROJECT_LOG.portalDecisionCommented] } as const;
+    const reply = { answer: input.answer, note: input.note, at: new Date().toISOString(), by: actor.name };
+    await this.tx.run(async (tx) => {
+      await this.records.update(id, { data: { ...decision.data, ownerReply: reply }, ...(input.answer === 'comment' ? {} : { status: 'decided' }) }, tx);
+      await this.leave(actor, { action: outcome[input.answer][0], log: outcome[input.answer][1], target: { kind: 'decision', id, title: decision.title }, ...(input.note ? { reason: input.note } : {}) }, tx);
     });
   }
 

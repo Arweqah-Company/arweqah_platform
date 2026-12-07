@@ -61,7 +61,8 @@
     "stageLists": "Stage lists",
     "expenseItems": "Expense items",
     "projectRoles": "Roles and permissions",
-    "clients": "Clients"
+    "clients": "Clients",
+    "projectCorrections": "Value corrections"
   },
   "actions": {
     "save": "Save",
@@ -292,6 +293,7 @@
     "apply": "Apply"
   },
   "combobox": {
+    "suggestions": "Suggestions",
     "choose": "Choose…",
     "clear": "Clear selection",
     "search": "Search…",

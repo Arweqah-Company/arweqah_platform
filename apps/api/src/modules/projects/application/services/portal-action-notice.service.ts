@@ -7,7 +7,7 @@ import { ProjectRequestRepository } from '../../domain/contracts/project-request
 export interface PortalActionMessage {
   projectId: string;
   action: PortalAction;
-  targetKind: 'request' | 'change';
+  targetKind: 'request' | 'change' | 'decision';
   targetId: string;
   title: string;
   name: string;
@@ -20,6 +20,9 @@ const TEXT: Record<PortalAction, { ar: string; en: string }> = {
   change_accepted: { ar: 'قبلت الجهة المالكة طلب تغيير', en: 'The owner party accepted a change request' },
   change_rejected: { ar: 'رفضت الجهة المالكة طلب تغيير', en: 'The owner party rejected a change request' },
   request_message: { ar: 'رسالة جديدة من الجهة المالكة في محادثة طلب', en: 'A new message from the owner party in a request conversation' },
+  decision_accepted: { ar: 'قبلت الجهة المالكة قرارًا', en: 'The owner party accepted a decision' },
+  decision_rejected: { ar: 'رفضت الجهة المالكة قرارًا', en: 'The owner party rejected a decision' },
+  decision_commented: { ar: 'علّقت الجهة المالكة على قرار', en: 'The owner party commented on a decision' },
   change_commented: { ar: 'علّقت الجهة المالكة على طلب تغيير', en: 'The owner party commented on a change request' },
 };
 

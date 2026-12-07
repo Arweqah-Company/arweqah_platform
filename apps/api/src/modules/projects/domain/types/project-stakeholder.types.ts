@@ -9,6 +9,7 @@ export interface StakeholderView {
   access: StakeholderAccess;
   lastLoginAt: Date | null;
   lockedUntil: Date | null;
+  createdAt: Date;
 }
 
 export type StakeholderWrite = StakeholderInput;

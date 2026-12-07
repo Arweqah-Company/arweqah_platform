@@ -9,6 +9,7 @@ import { useProjectKeys } from '../project-access';
 import { PROJECT_KEYS } from '../project-keys';
 import { ChangeEmailDialog } from './change-email-dialog';
 import { ChangeEmailsCard } from './change-emails-card';
+import { ChangeItemsView } from './change-items-view';
 import { signed, STATUS_TONE } from './payments-model';
 
 /** The fact rows of a change request; an empty one shows as a dash. */
@@ -41,6 +42,7 @@ export function ChangeDetails({ projectId, change, onClose }: { projectId: strin
       onClose={onClose}
       rows={changeRows(change, t, i18n.language)}
     >
+      <ChangeItemsView projectId={projectId} change={change} />
       {showEmail && (
         <section className="grid gap-2">
           <h3 className="font-bold">{t('payments.email.card')}</h3>

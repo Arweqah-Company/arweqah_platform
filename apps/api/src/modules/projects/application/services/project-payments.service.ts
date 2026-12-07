@@ -15,6 +15,7 @@ import { PROJECT_AUDIT, PROJECT_LOG } from '../messages/project.messages';
 import { ProjectAccessService } from './project-access.service';
 import { ProjectActivityService } from './project-activity.service';
 import { ProjectAuditService } from './project-audit.service';
+import { ProjectValueChangesService } from './project-value-changes.service';
 
 const key = (action: string) => projectKeyOf('payments', action);
 const KEY = { view: key('view_pays'), amounts: key('view_amounts'), edit: key('pays_edit') };
@@ -32,6 +33,7 @@ export class ProjectPaymentsService {
     private readonly auditor: ProjectAuditService,
     private readonly steps: ProjectPaymentStepRepository,
     private readonly invoices: ProjectInvoiceSettingsRepository,
+    private readonly values: ProjectValueChangesService,
   ) {}
 
   async page(projectId: string, actorId: string): Promise<ProjectPaymentsPageDto> {
@@ -81,7 +83,9 @@ export class ProjectPaymentsService {
     if (removed.length && [...(await this.steps.byPayments(removed)).values()].some((v) => v.length > 0)) throw new ProjectPaymentStartedError();
     const deliverables = new Set(items.filter((i) => i.level === 1).map((i) => i.id));
     if (input.payments.some((p) => p.deliverableIds.some((id) => !deliverables.has(id)))) throw new ProjectPaymentDeliverableError();
+    const edits = input.payments.flatMap((p) => { const old = existing.find((e) => e.id === p.id); return old && old.percent !== p.percent ? [{ kind: 'payment_percent' as const, recordId: old.id, recordName: old.name, before: String(old.percent), after: String(p.percent) }] : []; });
     await this.tx.run(async (tx) => {
+      await this.values.record({ projectId, actorId }, edits, input.reason, tx);
       await this.repo.replace(projectId, input.payments, tx);
       await this.log.record({ projectId, actorUserId: actorId, action: PROJECT_LOG.paymentsSaved, params: { count: String(input.payments.length) } }, tx);
     });

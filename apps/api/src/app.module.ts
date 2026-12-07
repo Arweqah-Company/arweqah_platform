@@ -31,6 +31,7 @@ import { OrgLevelsSeeder } from './database/seeds/org-levels.seeder';
 import { OrgStructureSeeder } from './database/seeds/org-structure.seeder';
 import { RolesCatalogSeeder } from './database/seeds/roles-catalog.seeder';
 import { TicketsDemoSeeder } from './database/seeds/tickets-demo.seeder';
+import { ProjectsDemoSeeder } from './database/seeds/projects-demo.seeder';
 import { CompaniesSeeder } from './database/seeds/companies.seeder';
 import { FoundationSeeder } from './database/seeds/foundation.seeder';
 import { LookupsSeeder } from './database/seeds/lookups.seeder';
@@ -118,6 +119,7 @@ const JSON_LIMIT = '1mb';
     OrgLevelsSeeder,
     OrgStructureSeeder,
     TicketsDemoSeeder,
+    ProjectsDemoSeeder,
     RolesCatalogSeeder,
   ],
 })

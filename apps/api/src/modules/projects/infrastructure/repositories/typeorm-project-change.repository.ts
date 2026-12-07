@@ -8,7 +8,7 @@ import { ProjectChangeRepository } from '../../domain/contracts/project-change.r
 import { ProjectChangeRequest, ProjectChangeRequestDeliverable } from '../../domain/entities/project-change-request.entities';
 import type { ChangePatch, ChangeView, ChangeWrite } from '../../domain/types/project-change.types';
 
-const toView = (r: ProjectChangeRequest, ids: string[]): ChangeView => ({ id: r.id, projectId: r.projectId, seq: r.seq, title: r.title, requestedOn: r.requestedOn, valueImpact: Number(r.valueImpact), durationImpact: r.durationImpact, assessment: r.assessment, description: r.description, status: r.status as ChangeStatus, deliverableIds: ids, createdBy: r.createdBy, decidedAt: r.decidedAt });
+const toView = (r: ProjectChangeRequest, ids: string[]): ChangeView => ({ id: r.id, projectId: r.projectId, seq: r.seq, title: r.title, requestedOn: r.requestedOn, valueImpact: Number(r.valueImpact), durationImpact: r.durationImpact, assessment: r.assessment, description: r.description, status: r.status as ChangeStatus, deliverableIds: ids, createdBy: r.createdBy, decidedAt: r.decidedAt, addendumFileId: r.addendumFileId });
 const toColumns = (p: ChangePatch) => ({ ...p, valueImpact: p.valueImpact === undefined ? undefined : String(p.valueImpact) });
 
 @Injectable()

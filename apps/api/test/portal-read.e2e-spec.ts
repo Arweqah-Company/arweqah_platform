@@ -1,4 +1,4 @@
-import type { PlanDto, PortalFilesDto, PortalPaymentsDto, PortalPlanDto, PortalRequestDto, PortalRequestRowDto, PortalSummaryDto } from '@arweqah-platform/shared';
+import type { PortalRisksDto, PortalTargetsDto, PlanDto, PortalFilesDto, PortalPaymentsDto, PortalPlanDto, PortalRequestDto, PortalRequestRowDto, PortalSummaryDto } from '@arweqah-platform/shared';
 import { describe, expect, it } from 'vitest';
 import { CONTRACT, PLAN, change } from './helpers/project-contract-fixtures';
 import { portalWorld } from './helpers/portal-world';
@@ -88,11 +88,37 @@ describe('The owner party portal: what it reads (FR-272)', () => {
     await get(`files/${list.entries[0]!.id}/content`, cookie).expect(404);
   });
 
+  it('FR-273: a shared risks section lists only the open risks the team switched «shows to the owner party» on, with no mitigation or team owner', async () => {
+    const { get, cookie, share, agent, base, summary } = await setup();
+    const risk = (over: Record<string, unknown>) => ({ type: 'risk', title: 'تأخر وصول المحكّمين', probability: 3, impact: 3, category: 'schedule', mitigation: 'خطة داخلية', sharedWithOwner: true, ...over });
+    await agent.post(`${base}/records`).send(risk({})).expect(201);
+    await agent.post(`${base}/records`).send(risk({ title: 'خطر داخلي', sharedWithOwner: false })).expect(201);
+    const closed = (await agent.post(`${base}/records`).send(risk({ title: 'خطر مغلق' })).expect(201)).body.id as string;
+    await agent.post(`${base}/records/${closed}/close`).send({ outcome: 'عولج' }).expect(200);
+    await get('risks', cookie).expect(404);
+    await share(['risks']);
+    const page = (await get('risks', cookie).expect(200)).body as PortalRisksDto;
+    expect(page.rows.map((r) => [r.title, r.severity, r.grade, r.category])).toEqual([['تأخر وصول المحكّمين', 9, 'medium', 'schedule']]);
+    expect(JSON.stringify(page)).not.toContain('خطة داخلية');
+    expect((await summary()).tabs).toEqual(['risks']);
+  });
+
+  it('FR-274: a shared targets section shows only the targets switched on, with the figures only, never the owner, the note or the works', async () => {
+    const { get, cookie, share, agent, base } = await setup();
+    await agent.post(`${base}/targets`).send({ name: 'اعتماد 24 مخرجًا', kind: 'main', indicator: 'مخرجات معتمدة', unit: 'مخرج', targetValue: 24, note: 'ملاحظة داخلية', sharedWithOwner: true }).expect(201);
+    await agent.post(`${base}/targets`).send({ name: 'مستهدف داخلي', kind: 'support', indicator: 'مؤشر', unit: 'ورشة', targetValue: 5 }).expect(201);
+    await get('targets', cookie).expect(404);
+    await share(['targets']);
+    const page = (await get('targets', cookie).expect(200)).body as PortalTargetsDto;
+    expect(page.rows).toMatchObject([{ name: 'اعتماد 24 مخرجًا', kind: 'main', unit: 'مخرج', targetValue: 24, achieved: 0, percent: 0 }]);
+    expect(Object.keys(page.rows[0]!).sort()).toEqual(['achieved', 'id', 'indicator', 'kind', 'name', 'percent', 'targetValue', 'unit']);
+  });
+
   it('FR-272: leak matrix: every read route refuses a call with no session, with an employee session, and with another project\'s link', async () => {
     const world = await setup();
     const other = await portalWorld(t, 'مشروع آخر');
     const otherCookie = await other.signIn();
-    const paths = ['summary', 'plan', 'payments', 'files', 'requests', `requests/${UNKNOWN}`, `files/${UNKNOWN}/content`, `requests/${UNKNOWN}/files/${UNKNOWN}/content`];
+    const paths = ['summary', 'plan', 'payments', 'files', 'risks', 'targets', 'requests', `requests/${UNKNOWN}`, `files/${UNKNOWN}/content`, `requests/${UNKNOWN}/files/${UNKNOWN}/content`];
     for (const path of paths) {
       await world.door.get(`${world.portal}/${path}`).expect(401);
       await world.agent.get(`${world.portal}/${path}`).expect(401);

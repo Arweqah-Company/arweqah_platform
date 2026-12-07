@@ -13,5 +13,5 @@ export function monthsBetween(start: string | null, end: string | null): number 
 }
 
 /** What a change request in each status may still do: only a draft is edited, sent or deleted; only a sent one is approved or rejected. */
-export const CHANGE_ALLOWS = { edit: ['draft'], send: ['draft'], delete: ['draft'], approve: ['sent'], reject: ['sent'] } as const satisfies Record<string, readonly ChangeStatus[]>;
+export const CHANGE_ALLOWS = { edit: ['draft'], send: ['draft'], delete: ['draft'], approve: ['sent'], reject: ['sent'], cancel: ['draft', 'sent', 'approved'], addendum: ['draft', 'sent', 'approved'] } as const satisfies Record<string, readonly ChangeStatus[]>;
 export const allows = (action: keyof typeof CHANGE_ALLOWS, status: ChangeStatus): boolean => (CHANGE_ALLOWS[action] as readonly ChangeStatus[]).includes(status);

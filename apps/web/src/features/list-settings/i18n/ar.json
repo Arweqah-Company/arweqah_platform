@@ -710,5 +710,22 @@
   "filtersTitle": "الفلاتر",
   "filtersHint": "علّم الفلاتر التي تظهر في لوحة التصفية.",
   "saved": "حُفظت إعدادات القائمة.",
-  "listLabel": "القائمة"
+  "listLabel": "القائمة",
+  "project-corrections": {
+    "name": "تصحيحات القيم",
+    "columns": {
+      "project": "المشروع",
+      "kind": "القيمة",
+      "record": "السجل",
+      "before": "قبل",
+      "after": "بعد",
+      "reason": "السبب",
+      "by": "من عدّل",
+      "at": "متى"
+    },
+    "filters": {
+      "projectId": "المشروع",
+      "kind": "القيمة"
+    }
+  }
 }

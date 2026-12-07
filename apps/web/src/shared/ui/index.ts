@@ -14,6 +14,7 @@ export { ErrorPage, type ErrorCode } from './error-page';
 export { ListToolbar, ListToolbarPanel, ViewSwitch, type FilterField, type FilterOption, type ViewChoice } from './list-toolbar';
 export { TreeChart, type ChartItem, type ChartTone } from './tree-chart';
 export { ToneBadge } from './tone-badge';
+export { SuggestInput } from './suggest-input';
 export { Combobox, type ComboboxCreate, type ComboboxOption } from './combobox';
 export { MultiCombobox } from './multi-combobox';
 export { RichTextEditor } from './rich-text-editor';

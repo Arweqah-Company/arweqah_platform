@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { valueReasonSchema } from './value-changes';
 
 /** A target is `main` (a headline result) or `support`; main ones are listed first. */
 export const TARGET_KINDS = ['main', 'support'] as const;
@@ -32,6 +33,7 @@ export const targetInputSchema = z
     periodFrom: maybeDate,
     periodTo: maybeDate,
     note: z.string().trim().max(2000).default(''),
+    sharedWithOwner: z.boolean().default(false),
   })
   .refine((v) => !v.periodFrom || !v.periodTo || v.periodFrom <= v.periodTo, { path: ['periodTo'], message: 'period_order' });
 export type TargetInput = z.infer<typeof targetInputSchema>;
@@ -48,6 +50,9 @@ export const targetUpdateSchema = z
     periodFrom: maybeDate,
     periodTo: maybeDate,
     note: z.string().trim().max(2000).default(''),
+    sharedWithOwner: z.boolean().default(false),
+    /** Why the target value changes (FR-275); required when it does. */
+    reason: valueReasonSchema.optional(),
   })
   .refine((v) => !v.periodFrom || !v.periodTo || v.periodFrom <= v.periodTo, { path: ['periodTo'], message: 'period_order' });
 export type TargetUpdateInput = z.infer<typeof targetUpdateSchema>;
@@ -127,6 +132,8 @@ export interface TargetRowDto {
   periodFrom: string | null;
   periodTo: string | null;
   note: string;
+  /** Shown to the owner party in its portal (when the section «Targets» is shared). */
+  sharedWithOwner: boolean;
   worksCount: number;
 }
 

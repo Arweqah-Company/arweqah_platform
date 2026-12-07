@@ -127,7 +127,6 @@ export const PROJECT_KEY_SECTIONS: ProjectKeySection[] = [
     nameEn: "Targets",
     keys: [
       k("view", "page", "المستهدفات", "Targets"),
-      k("view_beneficiaries", "tab", "تبويب المستفيدين", "Beneficiaries tab"),
       k("create", "button", "إضافة مستهدف", "Add a target"),
       k("edit", "button", "تعديل مستهدف", "Edit a target"),
       k("delete", "button", "حذف مستهدف", "Delete a target"),
@@ -171,6 +170,8 @@ export const PROJECT_KEY_SECTIONS: ProjectKeySection[] = [
       k("chg_approve", "button", "اعتماد طلب تغيير", "Approve a change request"),
       k("chg_reject", "button", "رفض طلب تغيير", "Reject a change request"),
       k("chg_delete", "button", "حذف طلب تغيير (مسودة)", "Delete a change request (draft)"),
+      k("chg_cancel", "button", "إلغاء طلب تغيير", "Cancel a change request"),
+      k("chg_addendum", "button", "إرفاق الملحق الموقع بطلب تغيير", "Attach the signed addendum to a change request"),
       k("view_pays", "tab", "تبويب الدفعات", "Payments tab"),
       k("pays_edit", "button", "إضافة الدفعات وتعديلها (إضافة وحذف وتغيير النسب)", "Add and edit payments (add, delete, change percentages)"),
       k("path_view", "list", "مسار الدفعة (نافذة المراحل والخطوات)", "Payment path (stages and steps window)"),

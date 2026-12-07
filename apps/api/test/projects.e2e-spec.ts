@@ -107,7 +107,7 @@ describe('Projects: the list and the form of phase 1 (FR-264)', () => {
       expect(rows.map((r) => r.action)).toEqual(['project.created', 'project.updated', 'project.deleted']);
     });
   });
-  it('adds a project with its contract, shows it in the list, keeps it when an edit omits it, and refuses to change its value (FR-264)', async () => {
+  it('adds a project with its contract, shows it in the list, keeps it when an edit omits it, and refuses to change its value without a reason (FR-264, FR-275)', async () => {
     const agent = await as();
     const contract = { contractNo: 'MOT-2026-001', signedOn: '2026-11-01', value: 1500000, vatPercent: 15, party: 'وزارة النقل', ourRole: 'lead_partner' };
     const made = await agent.post('/api/projects').send({ name: 'مشروع بعقد', contract }).expect(201);
@@ -120,7 +120,7 @@ describe('Projects: the list and the form of phase 1 (FR-264)', () => {
     expect(kept.body.contract).toEqual(contract);
     const edited = await agent.put(`/api/projects/${made.body.id}`).send({ name: 'مشروع بعقد', contract: { ...contract, party: 'جهة أخرى', vatPercent: 5 } }).expect(200);
     expect(edited.body.contract).toMatchObject({ party: 'جهة أخرى', vatPercent: 5, value: 1500000 });
-    expect((await agent.put(`/api/projects/${made.body.id}`).send({ name: 'مشروع بعقد', contract: { ...contract, value: 2000000 } }).expect(422)).body.code).toBe('PROJECT_CONTRACT_VALUE_LOCKED');
+    expect((await agent.put(`/api/projects/${made.body.id}`).send({ name: 'مشروع بعقد', contract: { ...contract, value: 2000000 } }).expect(422)).body.code).toBe('PROJECT_VALUE_REASON_REQUIRED');
     const late = await agent.put(`/api/projects/${plain.body.id}`).send({ name: 'مشروع بلا عقد', contract }).expect(200);
     expect(late.body.contract?.value).toBe(1500000);
   });

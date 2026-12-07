@@ -6,19 +6,25 @@ import { errorMessage } from '@/shared/lib/error-message';
 import { Button, Dialog, DialogFooter } from '@/shared/ui';
 import { useContractCall } from '../../api';
 import { ContractFields } from '../../project-contract-fields';
+import { useValueReason, ValueReasonField } from '../value-reason/value-reason-field';
 import { contractFormOf, contractProblem, toContractInput, type ContractForm } from '../../project-contract';
 
-/** «Add the contract» and «Edit the contract details»: the same fields as the project form; once the contract exists its value is locked (an approved change request moves it). */
+const initialForm = (existing: ProjectContractPageDto['contract']): ContractForm => contractFormOf(existing && existing.value !== null && existing.vatPercent !== null ? { ...existing, value: existing.value, vatPercent: existing.vatPercent } : null);
+const valueChangedOf = (existing: ProjectContractPageDto['contract'], input: ReturnType<typeof toContractInput>): boolean => !!existing && !!input && existing.value !== null && input.value !== existing.value;
+
+/** «Add the contract» and «Edit the contract details»: the same fields as the project form; changing the value of an existing contract asks for a reason (FR-275). */
 export function ContractFormDialog({ projectId, page, onClose }: { projectId: string; page: ProjectContractPageDto; onClose: () => void }) {
   const { t } = useTranslation('projects');
   const { t: tc } = useTranslation();
   const call = useContractCall(projectId);
   const existing = page.contract;
-  const [form, setForm] = useState<ContractForm>(contractFormOf(existing && existing.value !== null && existing.vatPercent !== null ? { ...existing, value: existing.value, vatPercent: existing.vatPercent } : null));
+  const [form, setForm] = useState<ContractForm>(initialForm(existing));
   const input = toContractInput(form);
+  const valueChanged = valueChangedOf(existing, input);
+  const why = useValueReason(valueChanged);
   const submit = async () => {
     try {
-      await call.mutateAsync({ path: '/contract', method: 'put', body: input });
+      await call.mutateAsync({ path: '/contract', method: 'put', body: { ...input, ...(why.reason && { reason: why.reason }) } });
       toast.success(t('payments.contractSaved'));
       onClose();
     } catch (error) {
@@ -27,10 +33,11 @@ export function ContractFormDialog({ projectId, page, onClose }: { projectId: st
   };
   return (
     <Dialog open wide onOpenChange={(o) => !o && onClose()} title={t(existing ? 'payments.editContract' : 'payments.addContract')}>
-      <ContractFields form={form} setForm={setForm} valueLocked={!!existing} />
+      <ContractFields form={form} setForm={setForm} />
+      {valueChanged && <ValueReasonField projectId={projectId} kind="contract_value" recordId={null} value={why.reason} onChange={why.setReason} />}
       <DialogFooter>
         <Button variant="secondary" onClick={onClose}>{tc('actions.cancel')}</Button>
-        <Button disabled={!input || contractProblem(form) !== null || call.isPending} onClick={submit}>{tc('actions.save')}</Button>
+        <Button disabled={!input || contractProblem(form) !== null || call.isPending || why.blocked} onClick={submit}>{tc('actions.save')}</Button>
       </DialogFooter>
     </Dialog>
   );

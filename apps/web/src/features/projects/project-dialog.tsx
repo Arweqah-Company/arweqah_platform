@@ -5,6 +5,7 @@ import { toast } from 'sonner';
 import { errorMessage } from '@/shared/lib/error-message';
 import { Alert, Button, Dialog, DialogFooter, SaveBar } from '@/shared/ui';
 import { useProjectOptions, useSaveProject } from './api';
+import { useValueReason, ValueReasonField } from './shell/value-reason/value-reason-field';
 import { contractFormOf, contractProblem, EMPTY_CONTRACT, toContractInput } from './project-contract';
 import { ProjectFields, type ProjectForm } from './project-fields';
 
@@ -16,6 +17,15 @@ const fromProject = (p: ProjectDto): ProjectForm => ({ name: p.name, zohoCode: p
 
 const initialForm = (p: ProjectDto | null): ProjectForm => (p ? fromProject(p) : EMPTY_FORM);
 
+/** The agreed values of an existing project this edit changes (the contract value, the end date once set): they need a reason (FR-275). */
+function changedValues(project: ProjectDto | null, f: ProjectForm): Array<'contract_value' | 'contract_end'> {
+  if (!project) return [];
+  const out: Array<'contract_value' | 'contract_end'> = [];
+  if (project.contract && f.contractValue.trim() !== '' && Number(f.contractValue) !== project.contract.value) out.push('contract_value');
+  if (project.endDate && f.endDate !== project.endDate) out.push('contract_end');
+  return out;
+}
+
 const orNull = (v: string) => v.trim() || null;
 
 /** What the form sends: empty boxes become «nothing chosen». */
@@ -26,12 +36,14 @@ function useProjectForm(project: ProjectDto | null, close: () => void) {
   const save = useSaveProject();
   const [form, setForm] = useState<ProjectForm>(() => initialForm(project));
   const [asking, setAsking] = useState(false);
+  const changed = changedValues(project, form);
+  const why = useValueReason(changed.length > 0);
   const previous = project?.manager?.userId ?? '';
   /** The manager is being replaced: the person is asked whether the previous one leaves the project team too. */
   const replacing = !!project && previous !== '' && form.managerUserId !== previous;
   const send = async (removePreviousManager?: boolean) => {
     try {
-      await save.mutateAsync({ ...(project && { id: project.id }), ...toInput(form), ...(removePreviousManager !== undefined && { removePreviousManager }) });
+      await save.mutateAsync({ ...(project && { id: project.id }), ...toInput(form), ...(why.reason && { reason: why.reason }), ...(removePreviousManager !== undefined && { removePreviousManager }) });
       toast.success(t(project ? 'saved' : 'added'));
       close();
     } catch {
@@ -40,7 +52,7 @@ function useProjectForm(project: ProjectDto | null, close: () => void) {
     setAsking(false);
   };
   const submit = async () => (replacing ? setAsking(true) : send());
-  return { form, setForm, save, submit, send, asking, setAsking, valid: isValid(form) };
+  return { form, setForm, save, submit, send, asking, setAsking, changed, why, valid: isValid(form) && !why.blocked };
 }
 
 /** Add or edit a project: only the name is required; the contract box is optional (its number and value go together) and the plan is filled inside the project (phase 2). */
@@ -48,13 +60,14 @@ export function ProjectDialog({ project, onClose }: { project: ProjectDto | null
   const { t, i18n } = useTranslation('projects');
   const { t: tc } = useTranslation();
   const options = useProjectOptions();
-  const { form, setForm, save, submit, send, asking, setAsking, valid } = useProjectForm(project, onClose);
+  const { form, setForm, save, submit, send, asking, setAsking, changed, why, valid } = useProjectForm(project, onClose);
   const managerName = project?.manager ? (i18n.language === 'ar' ? project.manager.nameAr : project.manager.nameEn) : null;
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()} title={project ? t('edit') : t('new')} wide>
       <div className="flex flex-col gap-4">
         {save.isError && <Alert>{errorMessage(tc, save.error)}</Alert>}
-        <ProjectFields form={form} setForm={setForm} options={options.data} managerName={managerName} valueLocked={!!project?.contract} />
+        <ProjectFields form={form} setForm={setForm} options={options.data} managerName={managerName} />
+        {project && changed.length > 0 && <ValueReasonField projectId={project.id} kind={changed[0] as 'contract_value'} recordId={null} value={why.reason} onChange={why.setReason} correctionOnly={changed.length > 1} />}
         <SaveBar onCancel={onClose} onSave={() => void submit()} disabled={!valid || save.isPending} />
       </div>
       <Dialog open={asking} onOpenChange={(o) => !o && setAsking(false)} title={t('managerChange.title')}>

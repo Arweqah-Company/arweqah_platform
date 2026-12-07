@@ -22,6 +22,7 @@ import { ExpenseItemsDefaultsService } from '../../modules/expense-items/applica
 import { NoticeChannelService } from '../../modules/notices/application/services/notice-channel.service';
 import { OrgLevelsSeeder } from './org-levels.seeder';
 import { OrgStructureSeeder } from './org-structure.seeder';
+import { ProjectsDemoSeeder } from './projects-demo.seeder';
 import { TicketsDemoSeeder } from './tickets-demo.seeder';
 
 export const SYSTEM_ADMIN_ROLE = 'System Admin';
@@ -44,6 +45,7 @@ export class FoundationSeeder {
     private readonly companies: CompaniesSeeder,
     private readonly demo: OrgStructureSeeder,
     private readonly ticketsDemo: TicketsDemoSeeder,
+    private readonly projectsDemo: ProjectsDemoSeeder,
     private readonly rolesCatalog: RolesCatalogSeeder,
     private readonly autoRoles: AutoRolesService,
     private readonly noticeChannels: NoticeChannelService,
@@ -68,6 +70,7 @@ export class FoundationSeeder {
     await this.demo.run();
     await this.firstAdmin(admin);
     await this.ticketsDemo.run(await this.adminUserId());
+    await this.projectsDemo.run(await this.adminUserId());
     await this.autoRoles.sync();
   }
 

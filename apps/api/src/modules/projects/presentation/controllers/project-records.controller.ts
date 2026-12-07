@@ -6,7 +6,7 @@ import type { SessionUser } from '../../../../common/presentation/request-contex
 import { IdParam } from '../../../../common/presentation/zod-query';
 import { HiddenWithPage } from '../../../../core/access/presentation/require-permission.decorator';
 import { ProjectRecordsService } from '../../application/services/project-records.service';
-import { CloseRiskBody, recordBodyPipe, RecordListQueryDto, RecordParams } from '../dtos/project-records.dtos';
+import { ActionParams, CloseRiskBody, recordBodyPipe, RecordListQueryDto, RecordParams } from '../dtos/project-records.dtos';
 
 /** The records tab of a project: decided by the caller's team role in this project.
  * security: self-scoped. No platform key: every method of the service starts with `ProjectAccessService.guard` (the project exists, else 404; the caller's team role in this project holds the key of the action and of the record's kind, else 403).
@@ -47,6 +47,12 @@ export class ProjectRecordsController {
   @HttpCode(200)
   close(@Param() { id, rid }: RecordParams, @Body() body: CloseRiskBody, @CurrentUser() user: SessionUser): Promise<RecordDetailDto> {
     return this.records.closeRisk(id, rid, body, user.id);
+  }
+
+  @Post(':rid/actions/:index/complete')
+  @HttpCode(200)
+  completeAction(@Param() { id, rid, index }: ActionParams, @CurrentUser() user: SessionUser): Promise<RecordDetailDto> {
+    return this.records.completeAction(id, rid, index, user.id);
   }
 
   @Post(':rid/reopen')

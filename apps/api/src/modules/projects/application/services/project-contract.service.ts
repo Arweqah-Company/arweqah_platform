@@ -10,14 +10,18 @@ import { ProjectInvoiceSettingsRepository } from '../../domain/contracts/project
 import { ProjectContractRepository } from '../../domain/contracts/project-contract.repository';
 import { ProjectPlanRepository } from '../../domain/contracts/project-plan.repository';
 import { ProjectRepository } from '../../domain/contracts/project.repository';
-import { ProjectContractValueLockedError } from '../../domain/errors/project.errors';
 import { approvedImpact, monthsBetween } from '../../domain/rules/contract-figures';
+import { isPartial } from '../../domain/rules/value-changes';
+import { ProjectPaymentRepository } from '../../domain/contracts/project-payment.repository';
+import { ProjectTargetRepository } from '../../domain/contracts/project-target.repository';
+import { ProjectValueChangeRepository } from '../../domain/contracts/project-value-change.repository';
 import { planCodes } from '../../domain/rules/deliverable-codes';
 import type { ChangeView } from '../../domain/types/project-change.types';
 import { PROJECT_AUDIT, PROJECT_LOG } from '../messages/project.messages';
 import { ProjectAccessService } from './project-access.service';
 import { ProjectActivityService } from './project-activity.service';
 import { ProjectAuditService } from './project-audit.service';
+import { ProjectValueChangesService } from './project-value-changes.service';
 
 const key = (action: string) => projectKeyOf('payments', action);
 export const CONTRACT_KEY = { view: key('view_contract'), amounts: key('view_amounts'), add: key('add_contract'), edit: key('edit_contract'), changes: key('chg_view'), emailLog: key('chg_email_log') };
@@ -30,7 +34,7 @@ function figuresOf({ mine, approved, amounts }: { mine: Mine; approved: number; 
   return {
     contract: mine ? { ...mine, value: amounts ? mine.value : null, vatPercent: amounts ? mine.vatPercent : null } : null,
     approvedImpact: amounts ? approved : null,
-    currentValue: amounts && mine && mine.value !== null ? round(mine.value + approved) : null,
+    currentValue: amounts && mine && mine.value !== null ? round(mine.value) : null,
   };
 }
 
@@ -41,7 +45,7 @@ export async function describeChanges(deps: { plan: ProjectPlanRepository; peopl
   const codes = planCodes(items);
   const byId = new Map(items.map((i) => [i.id, i]));
   const who = await people.describe(changes.flatMap((c) => (c.createdBy ? [c.createdBy] : [])));
-  return changes.map((c) => ({ id: c.id, seq: c.seq, title: c.title, requestedOn: c.requestedOn, valueImpact: amounts ? c.valueImpact : null, durationImpact: c.durationImpact, assessment: c.assessment, description: c.description, status: c.status, deliverables: c.deliverableIds.flatMap((id) => (byId.has(id) ? [{ id, code: codes.get(id) ?? '', name: (byId.get(id) as { name: string }).name }] : [])), createdBy: c.createdBy && who.get(c.createdBy) ? { userId: c.createdBy, nameAr: (who.get(c.createdBy) as { nameAr: string }).nameAr, nameEn: (who.get(c.createdBy) as { nameEn: string }).nameEn } : null, decidedAt: c.decidedAt ? c.decidedAt.toISOString() : null, email: null }));
+  return changes.map((c) => ({ id: c.id, seq: c.seq, title: c.title, requestedOn: c.requestedOn, valueImpact: amounts ? c.valueImpact : null, durationImpact: c.durationImpact, assessment: c.assessment, description: c.description, status: c.status, deliverables: c.deliverableIds.flatMap((id) => (byId.has(id) ? [{ id, code: codes.get(id) ?? '', name: (byId.get(id) as { name: string }).name }] : [])), createdBy: c.createdBy && who.get(c.createdBy) ? { userId: c.createdBy, nameAr: (who.get(c.createdBy) as { nameAr: string }).nameAr, nameEn: (who.get(c.createdBy) as { nameEn: string }).nameEn } : null, decidedAt: c.decidedAt ? c.decidedAt.toISOString() : null, email: null, items: [], addendumFileId: c.addendumFileId, noAddendum: false }));
 }
 
 /** The contract side of the «Payments and contract» tab: the contract card and the figures, adding and editing the contract. Every method starts with `ProjectAccessService.guard`. */
@@ -60,6 +64,10 @@ export class ProjectContractService {
     private readonly auditor: ProjectAuditService,
     private readonly invoices: ProjectInvoiceSettingsRepository,
     private readonly emails: ProjectChangeEmailRepository,
+    private readonly values: ProjectValueChangesService,
+    private readonly items: ProjectValueChangeRepository,
+    private readonly payments: ProjectPaymentRepository,
+    private readonly targets: ProjectTargetRepository,
   ) {}
 
   async page(projectId: string, actorId: string): Promise<ProjectContractPageDto> {
@@ -84,9 +92,22 @@ export class ProjectContractService {
     };
   }
 
+  /** Each request with its items: what they ask, which values were executed (who, when, what was entered) and whether the signed addendum is missing. */
+  private async withItems(projectId: string, described: ChangeRequestDto[]): Promise<ChangeRequestDto[]> {
+    const items = await this.items.itemsOf(described.map((c) => c.id));
+    const [payments, targets] = await Promise.all([this.payments.list(projectId), this.targets.list(projectId)]);
+    const names = new Map([...payments.map((p) => [p.id, p.name] as const), ...targets.map((t) => [t.id, t.name] as const)]);
+    const who = await this.people.describe(items.flatMap((i) => i.values.flatMap((v) => (v.executedBy ? [v.executedBy] : []))));
+    return described.map((c) => {
+      const mine = items.filter((i) => i.changeId === c.id).map((i) => ({ id: i.id, title: i.title, values: i.values.map((v) => ({ kind: v.kind, recordId: v.recordId, recordName: v.recordId ? (names.get(v.recordId) ?? null) : null, newValue: v.newValue, executedAt: v.executedAt, executedBy: v.executedBy && who.get(v.executedBy) ? { userId: v.executedBy, nameAr: (who.get(v.executedBy) as { nameAr: string }).nameAr, nameEn: (who.get(v.executedBy) as { nameEn: string }).nameEn } : null, appliedValue: v.appliedValue, partial: isPartial(v) })) }));
+      const executed = mine.some((i) => i.values.some((v) => v.executedAt !== null));
+      return { ...c, items: mine, noAddendum: executed && c.addendumFileId === null };
+    });
+  }
+
   /** The change requests as the tab shows them; with the e-mail log key each carries its latest e-mail to the client. */
   private async changesOf(projectId: string, changes: ChangeView[], shown: { amounts: boolean; emails: boolean }): Promise<ChangeRequestDto[]> {
-    const described = await describeChanges({ plan: this.plan, people: this.people }, projectId, changes, shown.amounts);
+    const described = await this.withItems(projectId, await describeChanges({ plan: this.plan, people: this.people }, projectId, changes, shown.amounts));
     if (!shown.emails) return described;
     const sent = await this.emails.listOfProject(projectId);
     return described.map((c) => {
@@ -96,17 +117,17 @@ export class ProjectContractService {
     });
   }
 
-  /** Adds the contract (needs `add_contract`) or edits its details (needs `edit_contract`); the value stays as it is once the contract exists, it changes only by an approved change request. */
+  /** Adds the contract (needs `add_contract`) or edits it (needs `edit_contract`). Changing the value of an existing contract needs a reason (FR-275): the value changes only by this edit, never by a change request on its own. */
   async save(projectId: string, input: SaveContractInput, actorId: string): Promise<void> {
     await this.access.guard(projectId, actorId, CONTRACT_KEY.view);
     const existing = (await this.contracts.byProjects([projectId])).get(projectId);
     await this.access.assertKey(actorId, projectId, existing ? CONTRACT_KEY.edit : CONTRACT_KEY.add);
-    if (existing && existing.value !== input.value) throw new ProjectContractValueLockedError();
+    const { reason, ...contract } = input;
     await this.tx.run(async (tx) => {
-      await this.contracts.save(projectId, input, tx);
+      if (existing) await this.values.record({ projectId, actorId }, [{ kind: 'contract_value', recordId: null, recordName: null, before: String(existing.value), after: String(contract.value) }], reason, tx);
+      await this.contracts.save(projectId, contract, tx);
       await this.log.record({ projectId, actorUserId: actorId, action: PROJECT_LOG.contractSaved, params: { added: existing ? 'no' : 'yes' } }, tx);
     });
     this.auditor.emit(actorId, PROJECT_AUDIT.contractSaved, projectId, { added: !existing });
   }
 }
-

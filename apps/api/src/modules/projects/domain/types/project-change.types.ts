@@ -14,6 +14,7 @@ export interface ChangeView {
   deliverableIds: string[];
   createdBy: string | null;
   decidedAt: Date | null;
+  addendumFileId: string | null;
 }
 
 export interface ChangeWrite {
@@ -27,4 +28,4 @@ export interface ChangeWrite {
   createdBy: string;
 }
 
-export type ChangePatch = Partial<Omit<ChangeWrite, 'createdBy'>> & { decidedBy?: string | null; decidedAt?: Date | null };
+export type ChangePatch = Partial<Omit<ChangeWrite, 'createdBy'>> & { decidedBy?: string | null; decidedAt?: Date | null; addendumFileId?: string | null };

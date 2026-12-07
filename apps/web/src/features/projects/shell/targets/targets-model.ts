@@ -13,3 +13,6 @@ export const NO_OWNER = '';
 
 /** The kind of a work is free text; these are the suggestions (a work already used in the project is offered too). */
 export const WORK_KIND_HINTS = ['workshop', 'training', 'publication', 'review', 'campaign'] as const;
+
+/** The unit of a target is free text; these are the examples offered first (units already used in the project follow). */
+export const UNIT_HINTS = ['output', 'trainee', 'workshop', 'publication', 'percent'] as const;

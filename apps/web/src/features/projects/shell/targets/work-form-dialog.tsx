@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { errorMessage } from '@/shared/lib/error-message';
 import { useLiveError, useRules } from '@/shared/lib/live-validation';
-import { Button, DateInput, Dialog, DialogFooter, FormField, Input, Select, Textarea } from '@/shared/ui';
+import { Button, DateInput, Dialog, DialogFooter, FormField, Input, Select, SuggestInput, Textarea } from '@/shared/ui';
 import { useSaveWork } from '../../targets-api';
 import { WORK_KIND_HINTS } from './targets-model';
 import { TeamSelect } from './team-select';
@@ -26,7 +26,7 @@ function Fields({ projectId, form, set, manual, locked, others, target }: { proj
   return (
     <div className="grid gap-4 sm:grid-cols-2">
       <div className="sm:col-span-2"><FormField label={`${t('targets.work.name')} *`} error={name.error}>{(p) => <Input {...p} maxLength={200} onBlur={name.onBlur} value={form.name} onChange={(e) => set({ name: e.target.value })} />}</FormField></div>
-      <FormField label={t('targets.work.kind')}>{(p) => <><Input {...p} list="work-kinds" maxLength={80} value={form.kind} onChange={(e) => set({ kind: e.target.value })} /><datalist id="work-kinds">{WORK_KIND_HINTS.map((k) => <option key={k} value={t(`targets.work.kindHint.${k}`)} />)}</datalist></>}</FormField>
+      <FormField label={t('targets.work.kind')}>{(p) => <SuggestInput {...p} maxLength={80} value={form.kind} onValueChange={(v) => set({ kind: v })} suggestions={WORK_KIND_HINTS.map((k) => t(`targets.work.kindHint.${k}`))} />}</FormField>
       <FormField label={`${t('targets.work.owner')} *`} error={owner.error}>{(p) => <TeamSelect {...p} projectId={projectId} value={form.ownerUserId} onChange={(v) => set({ ownerUserId: v })} />}</FormField>
       <FormField label={t('targets.work.dueOn')}>{(p) => <DateInput {...p} value={form.dueOn} onChange={(e) => set({ dueOn: e.target.value })} />}</FormField>
       <FormField label={t('targets.work.status')}>{(p) => <Select {...p} value={form.status} onChange={(e) => set({ status: e.target.value as TargetWorkStatus })}>{TARGET_WORK_STATUSES.map((s) => <option key={s} value={s}>{t(`targets.status.${s}`)}</option>)}</Select>}</FormField>

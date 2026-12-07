@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { addDays, type OwnerShareSection, type PlanDto, type ProjectPaymentsPageDto, type PortalChangeDto, type PortalFilesDto, type PortalPaymentsDto, type PortalPlanDto, type PortalSummaryDto, type PortalTab } from '@arweqah-platform/shared';
+import { addDays, type OwnerShareSection, type PlanDto, type ProjectPaymentsPageDto, type PortalChangeDto, type PortalFilesDto, type PortalPaymentsDto, type PortalPlanDto, type PortalDecisionsDto, type PortalRisksDto, type PortalTargetsDto, type PortalSummaryDto, type PortalTab } from '@arweqah-platform/shared';
 import { NotFoundError } from '../../../../common/domain/domain-error';
 import { todayInRiyadh } from '../../../../common/domain/riyadh-date';
 import { ClientsService } from '../../../clients/application/services/clients.service';
@@ -9,7 +9,6 @@ import { ProjectChangeRepository } from '../../domain/contracts/project-change.r
 import { ProjectOwnerLinkRepository } from '../../domain/contracts/project-owner-link.repository';
 import { ProjectPlanRepository } from '../../domain/contracts/project-plan.repository';
 import { ProjectRepository } from '../../domain/contracts/project.repository';
-import { approvedImpact } from '../../domain/rules/contract-figures';
 import { holderOf } from '../../domain/rules/request-flow';
 import type { RequestView } from '../../domain/types/project-request.types';
 import { PortalRequestsReadService } from './portal-requests-read.service';
@@ -17,6 +16,8 @@ import { describeChanges } from './project-contract.service';
 import { ProjectFilesService } from './project-files.service';
 import { ProjectPaymentsService } from './project-payments.service';
 import { ProjectPlanService } from './project-plan.service';
+import { ProjectRecordsService } from './project-records.service';
+import { ProjectTargetsService } from './project-targets.service';
 
 const UPCOMING_DAYS = 30;
 
@@ -34,6 +35,8 @@ export class PortalReadService {
     private readonly changes: ProjectChangeRepository,
     private readonly clients: ClientsService,
     private readonly people: PeopleLookupService,
+    private readonly records: ProjectRecordsService,
+    private readonly targets: ProjectTargetsService,
   ) {}
 
   async summary(projectId: string, stakeholderId: string | null = null): Promise<PortalSummaryDto> {
@@ -44,7 +47,7 @@ export class PortalReadService {
     return {
       project: { name: project.name, client, startDate: project.startDate, endDate: project.endDate },
       progress: plan ? overallProgress(plan.rows) : null,
-      tabs: tabsOf({ requests: shared.length > 0 || !!link?.allowRequests, sections }),
+      tabs: tabsOf({ requests: shared.length > 0 || !!link?.allowRequests, sections, decisions: (await this.records.sharedDecisions(projectId)).length > 0 }),
       allowRequests: link?.allowRequests ?? false,
       waiting: await this.requests.rows(shared.filter((r) => holderOf(r) === 'owner'), stakeholderId),
       updates: updatesOf(shared),
@@ -73,13 +76,27 @@ export class PortalReadService {
     const [page, all] = await Promise.all([this.payments.presentForOwner(projectId), this.changes.list(projectId)]);
     const sent = all.filter((c) => c.status !== 'draft');
     const described = await describeChanges({ plan: this.planRepo, people: this.people }, projectId, sent, true);
-    const approved = approvedImpact(all);
     return {
       contractValue: page.contractValue,
-      currentValue: page.hasContract && page.contractValue !== null ? page.contractValue + approved : null,
+      currentValue: page.hasContract ? page.contractValue : null,
       payments: page.payments.map((p) => ({ id: p.id, name: p.name, percent: p.percent, amount: p.amount, dueOn: p.dueOn, status: p.billing.current === 'done' ? 'paid' : p.late ? 'late' : 'pending' })),
       changes: described.map(changeRow),
     };
+  }
+
+  async risksOf(projectId: string): Promise<PortalRisksDto> {
+    await this.require(projectId, 'risks');
+    return { rows: await this.records.sharedRisks(projectId) };
+  }
+
+  async targetsOf(projectId: string): Promise<PortalTargetsDto> {
+    await this.require(projectId, 'targets');
+    return { rows: (await this.targets.presentForOwner(projectId)).map((t) => ({ id: t.id, name: t.name, kind: t.kind, indicator: t.indicator, unit: t.unit, targetValue: t.targetValue, achieved: t.achieved, percent: t.percent })) };
+  }
+
+  /** The decisions asked of the owner party: no section switch (the team asks by flagging the decision), the tab exists while one is flagged. */
+  async decisionsOf(projectId: string): Promise<PortalDecisionsDto> {
+    return { rows: await this.records.sharedDecisions(projectId) };
   }
 
   async filesOf(projectId: string): Promise<PortalFilesDto> {
@@ -108,9 +125,9 @@ function overallProgress(rows: { parentId: string | null; progress: number }[]):
   return top.length === 0 ? 0 : Math.round(top.reduce((a, r) => a + r.progress, 0) / top.length);
 }
 
-function tabsOf({ requests, sections }: { requests: boolean; sections: string[] }): PortalTab[] {
+function tabsOf({ requests, sections, decisions }: { requests: boolean; sections: string[]; decisions: boolean }): PortalTab[] {
   const open = (section: PortalTab): PortalTab[] => (sections.includes(section) ? [section] : []);
-  return [...(requests ? (['requests'] as PortalTab[]) : []), ...open('plan'), ...open('payments'), ...open('files')];
+  return [...(requests ? (['requests'] as PortalTab[]) : []), ...open('plan'), ...open('payments'), ...open('files'), ...open('risks'), ...open('targets'), ...(decisions ? (['decisions'] as PortalTab[]) : [])];
 }
 
 /** The last five things the team did on the shared requests, newest first. */

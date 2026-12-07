@@ -16,7 +16,7 @@ export interface PortalMeDto {
 }
 
 /** A tab of the portal; one that has nothing shared is left out. */
-export const PORTAL_TABS = ['requests', 'plan', 'payments', 'files'] as const;
+export const PORTAL_TABS = ['requests', 'plan', 'payments', 'files', 'risks', 'targets', 'decisions'] as const;
 export type PortalTab = (typeof PORTAL_TABS)[number];
 
 /** What the project manager shares with the owner party, as the portal draws it. Nothing internal (margin, budget, internal names, computed-status reasons) is ever part of these shapes. */
@@ -99,12 +99,32 @@ export interface PortalPaymentsDto {
   changes: PortalChangeDto[];
 }
 
+/** A risk the team switched «shows to the owner party» on (open ones only): what it is, how serious, its category. Never the mitigation plan or who owns it inside the team. */
+export interface PortalRisksDto {
+  rows: { id: string; title: string; severity: number; grade: 'high' | 'medium' | 'low'; category: string }[];
+}
+
+/** The targets of the project, read only (when the manager shares the section). */
+export interface PortalTargetsDto {
+  rows: { id: string; name: string; kind: 'main' | 'support'; indicator: string; unit: string; targetValue: number; achieved: number; percent: number }[];
+}
+
+/** The reply of the owner party to a decision: accept, reject or comment, with a note (required unless accepting). It is final. */
+export const PORTAL_DECISION_ANSWERS = ['accept', 'reject', 'comment'] as const;
+export const portalDecisionReplySchema = z.strictObject({ answer: z.enum(PORTAL_DECISION_ANSWERS), note: z.string().trim().max(1000).default('') }).refine((v) => v.answer === 'accept' || v.note.length >= 3, { path: ['note'], message: 'A note is required' });
+export type PortalDecisionReplyInput = z.infer<typeof portalDecisionReplySchema>;
+
+/** The decisions the team asked the owner party to answer, with the answer once given. */
+export interface PortalDecisionsDto {
+  rows: { id: string; title: string; details: string; recordedOn: string; reply: { answer: (typeof PORTAL_DECISION_ANSWERS)[number]; note: string; at: string } | null }[];
+}
+
 export interface PortalFilesDto {
   entries: { id: string; docCode: string; kind: 'file' | 'link'; name: string; size: number | null; contentType: string | null; url: string | null; addedAt: string }[];
 }
 
 /** What the owner party does, as it is recorded (who, when, from where) in the project's log and in the portal's own action table. */
-export const PORTAL_ACTIONS = ['request_created', 'request_step', 'request_rejected', 'change_accepted', 'change_rejected', 'change_commented', 'request_message'] as const;
+export const PORTAL_ACTIONS = ['request_created', 'request_step', 'request_rejected', 'change_accepted', 'change_rejected', 'change_commented', 'request_message', 'decision_accepted', 'decision_rejected', 'decision_commented'] as const;
 export type PortalAction = (typeof PORTAL_ACTIONS)[number];
 
 /** The reason for a rejection or a comment: required, so the team knows what to answer. */

@@ -40,6 +40,9 @@ export class ProjectTarget extends BaseEntity {
   @Column({ type: 'text', default: '' })
   note: string;
 
+  @Column({ name: 'shared_with_owner', type: 'boolean', default: false })
+  sharedWithOwner: boolean;
+
   @Column({ name: 'created_by', type: 'uuid', nullable: true })
   createdBy: string | null;
 

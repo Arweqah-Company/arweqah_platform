@@ -6,6 +6,7 @@ import { errorMessage } from '@/shared/lib/error-message';
 import { Button, DateInput, Dialog, DialogFooter, FormField, Input, MultiCombobox, Textarea } from '@/shared/ui';
 import { useContractCall } from '../../api';
 import { useProjectKeys } from '../project-access';
+import { ChangeItemsEditor, itemsOf, itemsValid, toItemInputs, type ItemRow } from './change-items-editor';
 import { PROJECT_KEYS } from '../project-keys';
 
 interface Form {
@@ -16,13 +17,14 @@ interface Form {
   assessment: string;
   description: string;
   deliverableIds: string[];
+  items: ItemRow[];
 }
 
-const blank = (): Form => ({ title: '', requestedOn: '', valueImpact: '', durationImpact: '0', assessment: '', description: '', deliverableIds: [] });
-const fromChange = (c: ChangeRequestDto): Form => ({ title: c.title, requestedOn: c.requestedOn, valueImpact: String(c.valueImpact ?? 0), durationImpact: String(c.durationImpact), assessment: c.assessment, description: c.description, deliverableIds: c.deliverables.map((d) => d.id) });
+const blank = (): Form => ({ title: '', requestedOn: '', valueImpact: '', durationImpact: '0', assessment: '', description: '', deliverableIds: [], items: [] });
+const fromChange = (c: ChangeRequestDto): Form => ({ title: c.title, requestedOn: c.requestedOn, valueImpact: String(c.valueImpact ?? 0), durationImpact: String(c.durationImpact), assessment: c.assessment, description: c.description, deliverableIds: c.deliverables.map((d) => d.id), items: itemsOf(c.items) });
 const number = (v: string): number | null => (v.trim() !== '' && Number.isFinite(Number(v)) ? Number(v) : null);
-const valid = (f: Form) => f.title.trim().length >= 3 && /^\d{4}-\d{2}-\d{2}$/.test(f.requestedOn) && number(f.valueImpact) !== null && Number.isInteger(number(f.durationImpact));
-const body = (f: Form, send: boolean) => ({ title: f.title.trim(), requestedOn: f.requestedOn, valueImpact: number(f.valueImpact), durationImpact: number(f.durationImpact), assessment: f.assessment.trim(), description: f.description.trim(), deliverableIds: f.deliverableIds, send });
+const valid = (f: Form) => f.title.trim().length >= 3 && /^\d{4}-\d{2}-\d{2}$/.test(f.requestedOn) && number(f.valueImpact) !== null && Number.isInteger(number(f.durationImpact)) && itemsValid(f.items);
+const body = (f: Form, send: boolean) => ({ title: f.title.trim(), requestedOn: f.requestedOn, valueImpact: number(f.valueImpact), durationImpact: number(f.durationImpact), assessment: f.assessment.trim(), description: f.description.trim(), deliverableIds: f.deliverableIds, items: toItemInputs(f.items), send });
 
 function Fields({ form, set, page }: { form: Form; set: (patch: Partial<Form>) => void; page: ProjectContractPageDto }) {
   const { t } = useTranslation('projects');
@@ -57,7 +59,7 @@ export function ChangeFormDialog({ projectId, page, change, onClose }: { project
   };
   return (
     <Dialog open wide onOpenChange={(o) => !o && onClose()} title={t(change ? 'payments.change.editTitle' : 'payments.change.newTitle')}>
-      <div data-tour="project-payments-change-form"><Fields form={form} set={(p) => setForm({ ...form, ...p })} page={page} /></div>
+      <div data-tour="project-payments-change-form" className="grid gap-4"><Fields form={form} set={(p) => setForm({ ...form, ...p })} page={page} /><ChangeItemsEditor projectId={projectId} rows={form.items} onChange={(items) => setForm({ ...form, items })} /></div>
       <DialogFooter>
         <Button variant="secondary" onClick={onClose}>{t('payments.change.close')}</Button>
         <Button variant="secondary" disabled={!valid(form) || call.isPending} onClick={() => save(false)}>{tc('actions.save')}</Button>

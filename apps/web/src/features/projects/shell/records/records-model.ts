@@ -9,5 +9,5 @@ export const gradeOf = (row: RecordRowDto): RiskGrade | null => (row.type === 'r
 export const recordKey = (type: RecordType, action: 'create' | 'edit' | 'delete'): string => `projects.records.${type}_${action}`;
 
 /** The statuses a row of this kind can have (the status filter's choices). */
-export const STATUS_OF: Partial<Record<RecordType, string[]>> = { risk: ['open', 'closed'], dec: ['open', 'decided'] };
-export const ALL_STATUSES = ['open', 'closed', 'decided'];
+export const STATUS_OF: Partial<Record<RecordType, string[]>> = { risk: ['open', 'closed'], dec: ['open', 'decided'], meet: ['complete', 'late', 'open'] };
+export const ALL_STATUSES = ['open', 'closed', 'decided', 'complete', 'late'];

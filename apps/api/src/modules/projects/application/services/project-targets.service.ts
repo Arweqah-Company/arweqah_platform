@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { projectKeyOf, type TargetDetailDto, type TargetInput, type TargetListQuery, type TargetsDto, type TargetUpdateInput } from '@arweqah-platform/shared';
+import { projectKeyOf, type TargetDetailDto, type TargetInput, type TargetListQuery, type TargetRowDto, type TargetsDto, type TargetUpdateInput } from '@arweqah-platform/shared';
 import { TransactionRunner } from '../../../../common/application/transaction-runner';
 import { NotFoundError } from '../../../../common/domain/domain-error';
 import { todayInRiyadh } from '../../../../common/domain/riyadh-date';
@@ -14,6 +14,7 @@ import { personNamesOf } from './project-person-names';
 import { ProjectAccessService } from './project-access.service';
 import { ProjectActivityService } from './project-activity.service';
 import { ProjectAuditService } from './project-audit.service';
+import { ProjectValueChangesService } from './project-value-changes.service';
 
 const key = (action: string) => projectKeyOf('targets', action);
 const KEY = { view: key('view'), create: key('create'), edit: key('edit'), remove: key('delete') };
@@ -31,6 +32,7 @@ export class ProjectTargetsService {
     private readonly log: ProjectActivityService,
     private readonly tx: TransactionRunner,
     private readonly auditor: ProjectAuditService,
+    private readonly values: ProjectValueChangesService,
   ) {}
 
   async list(projectId: string, query: TargetListQuery, actorId: string): Promise<TargetsDto> {
@@ -42,6 +44,14 @@ export class ProjectTargetsService {
     const shown = all.filter((t) => (!query.kind || t.kind === query.kind) && (!query.owner || t.ownerUserId === query.owner) && (!query.search || matches(t, query.search)));
     const rows = shown.map((t) => toRowDto(t, works.filter((w) => w.targetId === t.id), measurements.filter((m) => m.targetId === t.id), nameOf)).filter((r) => !query.reached || (query.reached === 'yes') === (r.achieved >= r.targetValue));
     return { rows, units: distinct(all.map((t) => t.unit)), indicators: distinct(all.map((t) => t.indicator)) };
+  }
+
+  /** The targets as the owner party reads them (the section's sharing is checked by the caller): the figures only, never the owner, the note or the works. */
+  async presentForOwner(projectId: string): Promise<TargetRowDto[]> {
+    const all = await this.repo.list(projectId);
+    const ids = all.map((t) => t.id);
+    const [works, measurements] = await Promise.all([this.repo.worksOf(ids), this.repo.measurementsOf(ids)]);
+    return all.filter((t) => t.sharedWithOwner).map((t) => toRowDto(t, works.filter((w) => w.targetId === t.id), measurements.filter((m) => m.targetId === t.id), () => null));
   }
 
   async get(projectId: string, id: string, actorId: string): Promise<TargetDetailDto> {
@@ -65,8 +75,10 @@ export class ProjectTargetsService {
     await this.access.guard(projectId, actorId, KEY.edit);
     const target = await this.require(projectId, id);
     if (input.ownerUserId !== target.ownerUserId) await this.assertOwner(projectId, input.ownerUserId);
+    const { reason, ...fields } = input;
     await this.tx.run(async (tx) => {
-      await this.repo.update(id, input, tx);
+      await this.values.record({ projectId, actorId }, [{ kind: 'target_value', recordId: id, recordName: target.name, before: String(target.targetValue), after: String(fields.targetValue) }], reason, tx);
+      await this.repo.update(id, fields, tx);
       await this.log.record({ projectId, actorUserId: actorId, action: PROJECT_LOG.targetChanged, params: { name: input.name, from: String(target.targetValue), to: String(input.targetValue) } }, tx);
     });
     this.auditor.emit(actorId, PROJECT_AUDIT.targetChanged, projectId, { targetId: id, targetValue: { from: target.targetValue, to: input.targetValue } });

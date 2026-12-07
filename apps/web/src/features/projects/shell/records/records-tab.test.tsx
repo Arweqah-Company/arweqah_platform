@@ -4,6 +4,7 @@ import { http, HttpResponse, type RequestHandler } from 'msw';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { me, server } from '../../../../../test/msw';
 import { renderRoute } from '../../../../../test/render';
+import { chooseOption } from '../../../../../test/select';
 import { teamAccess } from '../requests/request-fixtures';
 import { RecordsTab } from './records-tab';
 
@@ -12,7 +13,7 @@ const key = (action: string) => projectKeyOf('records', action);
 const ALL = [key('view'), key('risk_view'), key('dec_view'), key('risk_create'), key('risk_edit'), key('risk_delete'), key('dec_create'), key('share'), key('export')];
 const person = { nameAr: 'نورة العتيبي', nameEn: 'Noura Alotaibi' };
 
-const row = (over: Partial<RecordRowDto> = {}): RecordRowDto => ({ id: 'r1', type: 'risk', title: 'تأخر توريد الأجهزة', owner: person, ownerUserId: 'u1', recordedOn: '2026-12-01', status: 'open', severity: 16, sharedWithOwner: false, ...over });
+const row = (over: Partial<RecordRowDto> = {}): RecordRowDto => ({ id: 'r1', type: 'risk', title: 'تأخر توريد الأجهزة', owner: person, ownerUserId: 'u1', recordedOn: '2026-12-01', status: 'open', severity: 16, sharedWithOwner: false, openActions: 0, ...over });
 const detail = (over: Partial<RecordDetailDto> = {}): RecordDetailDto => ({ ...row(), data: { probability: 4, impact: 4, category: 'schedule', mitigation: 'طلب بديل' }, ...over });
 
 function show(keys: string[], rows: RecordRowDto[], ...extra: RequestHandler[]): void {
@@ -82,5 +83,39 @@ describe('The records tab (FR-273)', () => {
     await waitFor(() => expect(confirm).toBeEnabled());
     fireEvent.click(confirm);
     await waitFor(() => expect(sent).toEqual([{ outcome: 'وصلت الأجهزة' }]));
+  });
+
+  it('shows the open actions of the meetings, marks a late one and completes it with the meeting edit key (FR-273)', async () => {
+    const calls: string[] = [];
+    const meeting = row({ id: 'm1', type: 'meet', title: 'اجتماع المتابعة', status: 'late', severity: null, openActions: 1 });
+    const open = { recordId: 'm1', meeting: 'اجتماع المتابعة', index: 0, title: 'إرسال المحضر', owner: person, dueOn: '2026-11-01', late: true };
+    show([...ALL, key('meet_view'), key('meet_edit')], [meeting], http.get('*/api/projects/p1/records', () => HttpResponse.json({ rows: [meeting], openActions: [open], types: ['risk', 'meet'] })), http.post('*/api/projects/p1/records/m1/actions/0/complete', () => { calls.push('done'); return HttpResponse.json(detail({ id: 'm1', type: 'meet', status: 'complete' })); }));
+    expect(await screen.findByText('إرسال المحضر')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'الإجراءات المفتوحة' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'إكمال' }));
+    await waitFor(() => expect(calls).toEqual(['done']));
+  });
+
+  it('hides «Complete» from a role without the meeting edit key', async () => {
+    const meeting = row({ id: 'm1', type: 'meet', title: 'اجتماع', status: 'open', severity: null, openActions: 1 });
+    const open = { recordId: 'm1', meeting: 'اجتماع', index: 0, title: 'إرسال المحضر', owner: null, dueOn: null, late: false };
+    show([key('view'), key('meet_view')], [meeting], http.get('*/api/projects/p1/records', () => HttpResponse.json({ rows: [meeting], openActions: [open], types: ['meet'] })));
+    await screen.findByText('إرسال المحضر');
+    expect(screen.queryByRole('button', { name: 'إكمال' })).not.toBeInTheDocument();
+  });
+
+  it('adding a stakeholder row asks for the name and a valid e-mail and sends them (FR-273)', async () => {
+    const sent: unknown[] = [];
+    show([...ALL, key('stake_create')], [], http.get('*/api/projects/p1/records', () => HttpResponse.json({ rows: [], openActions: [], types: ['risk', 'stake'] })), http.post('*/api/projects/p1/records', async ({ request }) => { sent.push(await request.json()); return HttpResponse.json(detail({ type: 'stake', title: 'سلطان' }), { status: 201 }); }));
+    fireEvent.click(await screen.findByRole('button', { name: 'إضافة سجل' }));
+    const dialog = await screen.findByRole('dialog');
+    await chooseOption(within(dialog).getByLabelText(/^النوع/), 'stake');
+    fireEvent.change(within(dialog).getByLabelText(/^العنوان/), { target: { value: 'سلطان' } });
+    const save = within(dialog).getByRole('button', { name: 'حفظ' });
+    expect(save).toBeDisabled();
+    fireEvent.change(within(dialog).getByLabelText(/^البريد الإلكتروني/), { target: { value: 's@mot.example' } });
+    await waitFor(() => expect(save).toBeEnabled());
+    fireEvent.click(save);
+    await waitFor(() => expect(sent).toEqual([{ type: 'stake', title: 'سلطان', email: 's@mot.example', phone: null }]));
   });
 });
