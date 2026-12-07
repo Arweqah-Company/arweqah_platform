@@ -1,6 +1,6 @@
 import { Controller, Param, Res } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
-import type { PortalFilesDto, PortalMessageDto, PortalPaymentsDto, PortalPlanDto, PortalRequestDto, PortalRequestRowDto, PortalSummaryDto } from '@arweqah-platform/shared';
+import type { PortalFilesDto, PortalMessageDto, PortalPaymentsDto, PortalPlanDto, PortalRisksDto, PortalTargetsDto, PortalRequestDto, PortalRequestRowDto, PortalSummaryDto } from '@arweqah-platform/shared';
 import type { Response } from 'express';
 import { FilesService } from '../../../../core/files/application/files.service';
 import { sendOpenedFile, sendPreviewStream } from '../../../../core/files/presentation/send-file';
@@ -37,6 +37,16 @@ export class PortalReadController {
   @PortalGet('payments')
   payments(@PortalUser() who: PortalCaller): Promise<PortalPaymentsDto> {
     return this.read.paymentsOf(who.projectId);
+  }
+
+  @PortalGet('risks')
+  risks(@PortalUser() who: PortalCaller): Promise<PortalRisksDto> {
+    return this.read.risksOf(who.projectId);
+  }
+
+  @PortalGet('targets')
+  targets(@PortalUser() who: PortalCaller): Promise<PortalTargetsDto> {
+    return this.read.targetsOf(who.projectId);
   }
 
   @PortalGet('files')

@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { projectKeyOf, type TargetDetailDto, type TargetInput, type TargetListQuery, type TargetsDto, type TargetUpdateInput } from '@arweqah-platform/shared';
+import { projectKeyOf, type TargetDetailDto, type TargetInput, type TargetListQuery, type TargetRowDto, type TargetsDto, type TargetUpdateInput } from '@arweqah-platform/shared';
 import { TransactionRunner } from '../../../../common/application/transaction-runner';
 import { NotFoundError } from '../../../../common/domain/domain-error';
 import { todayInRiyadh } from '../../../../common/domain/riyadh-date';
@@ -44,6 +44,14 @@ export class ProjectTargetsService {
     const shown = all.filter((t) => (!query.kind || t.kind === query.kind) && (!query.owner || t.ownerUserId === query.owner) && (!query.search || matches(t, query.search)));
     const rows = shown.map((t) => toRowDto(t, works.filter((w) => w.targetId === t.id), measurements.filter((m) => m.targetId === t.id), nameOf)).filter((r) => !query.reached || (query.reached === 'yes') === (r.achieved >= r.targetValue));
     return { rows, units: distinct(all.map((t) => t.unit)), indicators: distinct(all.map((t) => t.indicator)) };
+  }
+
+  /** The targets as the owner party reads them (the section's sharing is checked by the caller): the figures only, never the owner, the note or the works. */
+  async presentForOwner(projectId: string): Promise<TargetRowDto[]> {
+    const all = await this.repo.list(projectId);
+    const ids = all.map((t) => t.id);
+    const [works, measurements] = await Promise.all([this.repo.worksOf(ids), this.repo.measurementsOf(ids)]);
+    return all.map((t) => toRowDto(t, works.filter((w) => w.targetId === t.id), measurements.filter((m) => m.targetId === t.id), () => null));
   }
 
   async get(projectId: string, id: string, actorId: string): Promise<TargetDetailDto> {

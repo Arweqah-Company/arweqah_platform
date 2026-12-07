@@ -80,4 +80,13 @@ describe('The owner party portal: summary and tabs (FR-272)', () => {
     show(get('summary', { ...SUMMARY, tabs: [], waiting: [], upcoming: [], updates: [], progress: null }));
     expect(await screen.findByText('لا توجد بيانات مشارَكة بعد.')).toBeInTheDocument();
   });
+
+  it('draws the shared risks and targets tabs with only their figures (FR-273, FR-274)', async () => {
+    show(get('summary', { ...SUMMARY, tabs: ['risks', 'targets'], waiting: [], upcoming: [], updates: [] }), get('risks', { rows: [{ id: 'k1', title: 'تأخر وصول المحكّمين', severity: 9, grade: 'medium', category: 'schedule' }] }), get('targets', { rows: [{ id: 't1', name: 'اعتماد 24 مخرجًا', kind: 'main', indicator: 'مخرجات معتمدة', unit: 'مخرج', targetValue: 24, achieved: 2, percent: 8 }] }));
+    expect(await screen.findByText('تأخر وصول المحكّمين')).toBeInTheDocument();
+    expect(screen.getByText('متوسط')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('tab', { name: 'المستهدفات' }));
+    expect(await screen.findByText('اعتماد 24 مخرجًا')).toBeInTheDocument();
+    expect(screen.getByText('8%')).toBeInTheDocument();
+  });
 });

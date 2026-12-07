@@ -16,7 +16,7 @@ export interface PortalMeDto {
 }
 
 /** A tab of the portal; one that has nothing shared is left out. */
-export const PORTAL_TABS = ['requests', 'plan', 'payments', 'files'] as const;
+export const PORTAL_TABS = ['requests', 'plan', 'payments', 'files', 'risks', 'targets'] as const;
 export type PortalTab = (typeof PORTAL_TABS)[number];
 
 /** What the project manager shares with the owner party, as the portal draws it. Nothing internal (margin, budget, internal names, computed-status reasons) is ever part of these shapes. */
@@ -97,6 +97,16 @@ export interface PortalPaymentsDto {
   currentValue: number | null;
   payments: { id: string; name: string; percent: number; amount: number | null; dueOn: string | null; status: 'paid' | 'late' | 'pending' }[];
   changes: PortalChangeDto[];
+}
+
+/** A risk the team switched «shows to the owner party» on (open ones only): what it is, how serious, its category. Never the mitigation plan or who owns it inside the team. */
+export interface PortalRisksDto {
+  rows: { id: string; title: string; severity: number; grade: 'high' | 'medium' | 'low'; category: string }[];
+}
+
+/** The targets of the project, read only (when the manager shares the section). */
+export interface PortalTargetsDto {
+  rows: { id: string; name: string; kind: 'main' | 'support'; indicator: string; unit: string; targetValue: number; achieved: number; percent: number }[];
 }
 
 export interface PortalFilesDto {

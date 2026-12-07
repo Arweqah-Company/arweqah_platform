@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { addDays, type OwnerShareSection, type PlanDto, type ProjectPaymentsPageDto, type PortalChangeDto, type PortalFilesDto, type PortalPaymentsDto, type PortalPlanDto, type PortalSummaryDto, type PortalTab } from '@arweqah-platform/shared';
+import { addDays, type OwnerShareSection, type PlanDto, type ProjectPaymentsPageDto, type PortalChangeDto, type PortalFilesDto, type PortalPaymentsDto, type PortalPlanDto, type PortalRisksDto, type PortalTargetsDto, type PortalSummaryDto, type PortalTab } from '@arweqah-platform/shared';
 import { NotFoundError } from '../../../../common/domain/domain-error';
 import { todayInRiyadh } from '../../../../common/domain/riyadh-date';
 import { ClientsService } from '../../../clients/application/services/clients.service';
@@ -16,6 +16,8 @@ import { describeChanges } from './project-contract.service';
 import { ProjectFilesService } from './project-files.service';
 import { ProjectPaymentsService } from './project-payments.service';
 import { ProjectPlanService } from './project-plan.service';
+import { ProjectRecordsService } from './project-records.service';
+import { ProjectTargetsService } from './project-targets.service';
 
 const UPCOMING_DAYS = 30;
 
@@ -33,6 +35,8 @@ export class PortalReadService {
     private readonly changes: ProjectChangeRepository,
     private readonly clients: ClientsService,
     private readonly people: PeopleLookupService,
+    private readonly records: ProjectRecordsService,
+    private readonly targets: ProjectTargetsService,
   ) {}
 
   async summary(projectId: string, stakeholderId: string | null = null): Promise<PortalSummaryDto> {
@@ -80,6 +84,16 @@ export class PortalReadService {
     };
   }
 
+  async risksOf(projectId: string): Promise<PortalRisksDto> {
+    await this.require(projectId, 'risks');
+    return { rows: await this.records.sharedRisks(projectId) };
+  }
+
+  async targetsOf(projectId: string): Promise<PortalTargetsDto> {
+    await this.require(projectId, 'targets');
+    return { rows: (await this.targets.presentForOwner(projectId)).map((t) => ({ id: t.id, name: t.name, kind: t.kind, indicator: t.indicator, unit: t.unit, targetValue: t.targetValue, achieved: t.achieved, percent: t.percent })) };
+  }
+
   async filesOf(projectId: string): Promise<PortalFilesDto> {
     await this.require(projectId, 'files');
     const { entries } = await this.files.present(projectId);
@@ -108,7 +122,7 @@ function overallProgress(rows: { parentId: string | null; progress: number }[]):
 
 function tabsOf({ requests, sections }: { requests: boolean; sections: string[] }): PortalTab[] {
   const open = (section: PortalTab): PortalTab[] => (sections.includes(section) ? [section] : []);
-  return [...(requests ? (['requests'] as PortalTab[]) : []), ...open('plan'), ...open('payments'), ...open('files')];
+  return [...(requests ? (['requests'] as PortalTab[]) : []), ...open('plan'), ...open('payments'), ...open('files'), ...open('risks'), ...open('targets')];
 }
 
 /** The last five things the team did on the shared requests, newest first. */

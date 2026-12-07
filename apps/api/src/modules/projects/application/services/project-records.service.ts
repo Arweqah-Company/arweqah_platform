@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { projectKeyOf, RECORD_TYPES, type CloseRiskInput, type OpenActionDto, type RecordDetailDto, type RecordInput, type RecordListQuery, type RecordRowDto, type RecordsDto, type RecordType } from '@arweqah-platform/shared';
+import { projectKeyOf, RECORD_TYPES, type CloseRiskInput, type OpenActionDto, type PortalRisksDto, type RecordDetailDto, type RecordInput, type RecordListQuery, type RecordRowDto, type RecordsDto, type RecordType } from '@arweqah-platform/shared';
 import { TransactionRunner } from '../../../../common/application/transaction-runner';
 import { NotFoundError } from '../../../../common/domain/domain-error';
 import { todayInRiyadh } from '../../../../common/domain/riyadh-date';
@@ -10,7 +10,7 @@ import { ProjectRecordRepository } from '../../domain/contracts/project-record.r
 import { ProjectRecordDeliverableError, ProjectRecordRiskStateError, ProjectRecordTypeError, ProjectTargetOwnerError } from '../../domain/errors/project.errors';
 import { planCodes } from '../../domain/rules/deliverable-codes';
 import { actionsOf, isLate } from '../../domain/rules/meeting-actions';
-import { columnsOf } from '../../domain/rules/record-fields';
+import { columnsOf, gradeOfRisk } from '../../domain/rules/record-fields';
 import type { RecordView } from '../../domain/types/project-record.types';
 import { PROJECT_AUDIT, PROJECT_LOG } from '../messages/project.messages';
 import { toRecordDetail, toRecordRow, type RecordNameOf } from '../transformers/project-record.transformer';
@@ -157,6 +157,12 @@ export class ProjectRecordsService {
     await this.access.guard(projectId, actorId, keyOfType('risk', 'edit'));
     if (record.type !== 'risk') throw new ProjectRecordRiskStateError('not_risk');
     return record;
+  }
+
+  /** The open risks the team switched «shows to the owner party» on, for the portal (the section's sharing is checked by the caller): what, how serious, which category; nothing else. */
+  async sharedRisks(projectId: string): Promise<PortalRisksDto['rows']> {
+    const risks = await this.repo.list(projectId, { types: ['risk'] });
+    return risks.filter((r) => r.sharedWithOwner && r.status === 'open').map((r) => ({ id: r.id, title: r.title, severity: r.severity ?? 0, grade: gradeOfRisk(r.data), category: String(r.data.category ?? '') }));
   }
 
   /** Marks one action of a meeting as done (needs the meeting's edit key). */
