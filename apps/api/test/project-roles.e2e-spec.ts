@@ -112,7 +112,7 @@ describe('Project roles: the team roles granted per project (FR-262)', () => {
     await service.ensure();
     const agent = await as();
     const seeded = ((await agent.get('/api/project-roles').expect(200)).body as ProjectRoleDto[]).filter((r) => r.isSystem);
-    expect(seeded.map((r) => r.keys.length)).toEqual([188, 50, 53, 53, 52, 40, 40, 40]);
+    expect(seeded.map((r) => r.keys.length)).toEqual([189, 49, 52, 52, 51, 39, 39, 39]);
     await agent.put(`/api/project-roles/${seeded[1]?.id}/keys`).send({ keys: ['projects.plan.view'] }).expect(200);
     await service.ensure();
     const again = ((await agent.get('/api/project-roles').expect(200)).body as ProjectRoleDto[]).filter((r) => r.isSystem);
