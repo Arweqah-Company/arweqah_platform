@@ -72,6 +72,7 @@ export const LIST_CATALOG = {
   'stage-lists': { columns: ['name', 'stage', 'link'], filters: ['stage', 'link'] },
   'expense-items': { columns: ['name', 'level', 'projects', 'budget', 'share', 'spent', 'spending', 'stages'], filters: ['level', 'usage'] },
   'project-roles': { columns: ['name', 'members', 'keys'], filters: [] },
+  'project-corrections': { columns: ['project', 'kind', 'record', 'before', 'after', 'reason', 'by', 'at'], filters: ['projectId', 'kind'] },
   notifications: { columns: [], filters: ['state', 'from', 'until'] },
 } as const satisfies Record<string, { columns: readonly string[]; filters: readonly string[] }>;
 

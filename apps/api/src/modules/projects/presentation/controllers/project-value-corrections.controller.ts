@@ -10,7 +10,7 @@ import { ProjectValueChangesService } from '../../application/services/project-v
  */
 @ApiTags('projects')
 @Controller('project-value-corrections')
-@HiddenWithPage('projects')
+@HiddenWithPage('project-corrections')
 export class ProjectValueCorrectionsController {
   constructor(private readonly changes: ProjectValueChangesService) {}
 

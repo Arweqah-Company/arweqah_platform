@@ -101,6 +101,13 @@
     "project-records": {
       "title": "Project records",
       "body": "The “Records” tab keeps the project's risks (with a grade from probability and impact), decisions, lessons learned and correspondence in one list. Pick the kind first when you add one; what you see and do follows your role in the project team."
+    },
+    "project-corrections": {
+      "title": "Value corrections",
+      "body": "The entry corrections project managers recorded on the agreed values: read only.",
+      "can": {
+        "export": "Export the list"
+      }
     }
   },
   "codeShort": "Code",
@@ -1832,5 +1839,22 @@
     "contract_end": "Contract end date",
     "payment_percent": "Payment share",
     "target_value": "Target value"
+  },
+  "corrections": {
+    "title": "Value corrections",
+    "description": "Entry corrections of the values agreed with the owner party (contract value, end date, payment share, target value): read only.",
+    "searchLabel": "Search the corrections",
+    "searchPlaceholder": "Search by project, record, note or person",
+    "project": "Project",
+    "kind": "Value",
+    "record": "Record",
+    "before": "Before",
+    "after": "After",
+    "reason": "Reason",
+    "by": "Changed by",
+    "at": "When",
+    "note": "Note",
+    "changeItem": "Item of change request {{seq}}: {{title}}",
+    "unknown": "—"
   }
 }

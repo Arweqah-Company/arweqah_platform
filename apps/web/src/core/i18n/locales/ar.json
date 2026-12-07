@@ -61,7 +61,8 @@
     "stageLists": "قوائم المراحل",
     "expenseItems": "بنود المصروفات",
     "projectRoles": "الأدوار والصلاحيات",
-    "clients": "العملاء"
+    "clients": "العملاء",
+    "projectCorrections": "تصحيحات القيم"
   },
   "actions": {
     "save": "حفظ",
