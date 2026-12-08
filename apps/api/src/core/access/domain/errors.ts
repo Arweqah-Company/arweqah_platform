@@ -53,6 +53,14 @@ export class AdminModeNotAllowedError extends ForbiddenError {
   }
 }
 
+/** A person who linked an authenticator app asked for the e-mailed code of admin mode: the app stays their only proof (FR-279). */
+export class EmailCodeNotAllowedError extends ForbiddenError {
+  override readonly code = 'EMAIL_CODE_NOT_ALLOWED';
+  constructor() {
+    super('The code is sent to the e-mail only to a person who has not linked an authenticator app');
+  }
+}
+
 /** The code is right but already used: wait for the next one (not counted as a failed attempt). */
 export class CodeAlreadyUsedError extends BusinessRuleError {
   override readonly code = 'CODE_ALREADY_USED';

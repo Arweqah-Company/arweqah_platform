@@ -21,7 +21,7 @@ function serve(state: { adminMode: AdminModeDto }, activate: (code: string) => R
   );
 }
 const open = () => renderRoute([{ path: '/', element: <AdminModeToggle /> }], '/');
-const type = (code: string) => code.split('').forEach((digit, i) => fireEvent.change(screen.getByLabelText(`رمز تطبيق المصادقة ${i + 1}`), { target: { value: digit } }));
+const type = (code: string, label = 'رمز تطبيق المصادقة') => code.split('').forEach((digit, i) => fireEvent.change(screen.getByLabelText(`${label} ${i + 1}`), { target: { value: digit } }));
 const error = (status: number, code: string) => HttpResponse.json({ statusCode: status, code, message: code }, { status });
 
 describe('Platform admin mode switch (FR-34)', () => {
@@ -96,5 +96,39 @@ describe('Platform admin mode switch (FR-34)', () => {
     type('123456');
     expect(await screen.findByText((content) => content.includes(text))).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'إيقاف وضع مدير المنصة' })).not.toBeInTheDocument();
+  });});
+
+describe('Admin mode code by e-mail (FR-279)', () => {
+  it('FR-279: offers a code by e-mail only to a person with no linked app, and activates with method email', async () => {
+    const state = { adminMode: OFF };
+    const bodies: unknown[] = [];
+    let mailed = 0;
+    server.use(
+      http.get('*/api/me', () => HttpResponse.json({ ...me(), adminMode: state.adminMode, authenticatorEnabled: false })),
+      http.post('*/api/admin-mode/email-code', () => {
+        mailed += 1;
+        return new HttpResponse(null, { status: 204 });
+      }),
+      http.post('*/api/admin-mode/activate', async ({ request }) => {
+        bodies.push(await request.json());
+        state.adminMode = ON;
+        return HttpResponse.json(ON);
+      }),
+    );
+    open();
+    fireEvent.click(await screen.findByRole('button', { name: 'تفعيل وضع مدير المنصة' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'أرسل رمزًا إلى بريدي' }));
+    await waitFor(() => expect(mailed).toBe(1));
+    expect(await screen.findByRole('status')).toHaveTextContent('أُرسل رمز إلى');
+    type('123456', 'الرمز الذي وصلك على البريد');
+    await waitFor(() => expect(bodies).toEqual([{ code: '123456', method: 'email' }]));
+  });
+
+  it('FR-279: a person who linked the app sees no e-mail button', async () => {
+    serve({ adminMode: OFF }, () => error(400, 'INVALID_CODE'));
+    open();
+    fireEvent.click(await screen.findByRole('button', { name: 'تفعيل وضع مدير المنصة' }));
+    await screen.findByRole('dialog');
+    expect(screen.queryByRole('button', { name: 'أرسل رمزًا إلى بريدي' })).not.toBeInTheDocument();
   });
 });

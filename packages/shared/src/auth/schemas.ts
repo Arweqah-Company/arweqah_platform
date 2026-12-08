@@ -18,8 +18,10 @@ export type CodeMethod = (typeof CODE_METHODS)[number];
 export const authCodeSchema = z.strictObject({ code: z.string().trim().min(6).max(12) });
 export type AuthCodeInput = z.infer<typeof authCodeSchema>;
 
-/** A fresh 6-digit code from the authenticator app (backup codes are not accepted here); it may be left out only while the security setting `adminModeRequiresCode` is off. */
-export const adminModeActivateSchema = z.strictObject({ code: z.string().trim().regex(/^\d{6}$/).optional() });
+/** How the code for admin mode was obtained: from the authenticator app (the default), or e-mailed to a person who has not linked an app (FR-279). */
+export const ADMIN_MODE_METHODS = ['app', 'email'] as const;
+/** A fresh 6-digit code from the authenticator app (backup codes are not accepted here), or the e-mailed one with `method: 'email'`; it may be left out only while the security setting `adminModeRequiresCode` is off. */
+export const adminModeActivateSchema = z.strictObject({ code: z.string().trim().regex(/^\d{6}$/).optional(), method: z.enum(ADMIN_MODE_METHODS).optional() });
 export type AdminModeActivateInput = z.infer<typeof adminModeActivateSchema>;
 
 /** Platform admin mode switches off by itself after this many minutes without admin activity. */

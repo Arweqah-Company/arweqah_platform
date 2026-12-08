@@ -86,7 +86,7 @@ import { AUTH_DB_POOL, BETTER_AUTH, TOTP_SIGN_IN_DEPS } from './infrastructure/t
     { provide: IdentityProvider, useClass: BetterAuthIdentityProvider },
   ],
   controllers: [MfaController, SessionsController, SecuritySettingsController],
-  exports: [BETTER_AUTH, IdentityProvider, AuthenticatorService, InvitationService, AccountPreferencesService, SecuritySettingsService, AllowedEmailDomainsService],
+  exports: [BETTER_AUTH, IdentityProvider, AuthenticatorService, EmailLoginCodesService, InvitationService, AccountPreferencesService, SecuritySettingsService, AllowedEmailDomainsService],
 })
 export class AuthCoreModule implements OnModuleDestroy {
   constructor(@Inject(AUTH_DB_POOL) private readonly pool: Pool) {}
