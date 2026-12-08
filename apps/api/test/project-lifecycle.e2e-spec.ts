@@ -70,6 +70,27 @@ describe('Project lifecycle: eight roles, one project, every area (plan §29)', 
 
   it('S1-S9: full dataset in every area; figures stay consistent across tabs, the owner copy and the frozen report', async () => {
     const w = await lifecycleWorld(t);
+    const costs = await budgetAndPayments(w);
+    await changesRecordsRequestsChat(w);
+    await reportsFrozenAfterIssue(w, costs);
+    mkdirSync('../../docs/lifecycle-run', { recursive: true });
+    writeFileSync('../../docs/lifecycle-run/findings-flows.json', JSON.stringify({ findings: FINDINGS }, null, 2));
+    expect(FINDINGS, FINDINGS.join('\n')).toEqual([]);
+  }, 600_000);
+
+  it('S11: bad values in every field of the main forms never end in a server error (500)', async () => {
+    const w = await lifecycleWorld(t);
+    const errors = await fuzzForms(w);
+    for (const e of errors) note(e);
+    writeFileSync('../../docs/lifecycle-run/findings-fuzz.json', JSON.stringify({ errors }, null, 2));
+    expect(errors, errors.slice(0, 20).join('\n')).toEqual([]);
+  }, 900_000);
+});
+
+type World = Awaited<ReturnType<typeof lifecycleWorld>>;
+type Costs = { figures: { budget: number; spent: number; due: number; remaining: number } };
+
+async function budgetAndPayments(w: World): Promise<Costs> {
     const { base, agent, deliverables } = w;
     await agent.put(`${base}/contract`).send(CONTRACT).expect(chk);
     const items = ((await agent.get('/api/expense-items').expect(chk)).body as { id: string; selectable: boolean }[]).filter((n) => n.selectable);
@@ -82,6 +103,11 @@ describe('Project lifecycle: eight roles, one project, every area (plan §29)', 
     const pay = (await agent.get(`${base}/payments`).expect(chk)).body as { totalPercent: number; contractValue: number; payments: { amount: number }[] };
     if (pay.totalPercent !== 100) note(`مجموع نسب الدفعات ${pay.totalPercent}`);
     if (pay.payments.reduce((a, p) => a + p.amount, 0) !== pay.contractValue) note('مجموع مبالغ الدفعات لا يساوي قيمة العقد');
+    return costs;
+}
+
+async function changesRecordsRequestsChat(w: World): Promise<void> {
+    const { base, agent } = w;
     // Change requests: one approved, one rejected.
     const c1 = (await agent.post(`${base}/changes`).send({ title: 'زيادة نطاق', requestedOn: '2026-12-01', valueImpact: 50_000, durationImpact: 10 }).expect(chk)).body?.id as string;
     await agent.post(`${base}/changes/${c1}/send`).expect(chk);
@@ -110,6 +136,10 @@ describe('Project lifecycle: eight roles, one project, every area (plan §29)', 
     const thread = (await agent.post(`${base}/chat/project/messages`).send({ body: 'بداية المشروع' }).expect(chk)).body?.id as string;
     await agent.post(`${base}/chat/project/messages`).send({ body: 'رد', parentId: thread }).expect(chk);
     await agent.put(`${base}/chat/project/messages/${thread}/share`).send({ shared: true }).expect(chk);
+}
+
+async function reportsFrozenAfterIssue(w: World, costs: Costs): Promise<void> {
+    const { base, agent } = w;
     // Reports.
     const rid = (await agent.post(`${base}/reports`).send({ periodFrom: '2026-12-01', periodTo: '2026-12-07' }).expect(chk)).body?.id as string;
     const settings = (await agent.get(`${base}/report-settings`).expect(chk)).body as { ownerSections: string[] };
@@ -128,13 +158,9 @@ describe('Project lifecycle: eight roles, one project, every area (plan §29)', 
     // The owner copy has no costs or lessons.
     const owner = (await agent.get(`${base}/reports/${rid}?version=owner`).expect(chk)).body as { figures: { extras: Record<string, unknown> }; sections: { on: string[] } };
     if (owner.figures.extras.costs || owner.figures.extras.lessons || owner.sections.on.includes('costs')) note('نسخة الجهة تحمل التكاليف أو الدروس');
-    mkdirSync('../../docs/lifecycle-run', { recursive: true });
-    writeFileSync('../../docs/lifecycle-run/findings-flows.json', JSON.stringify({ findings: FINDINGS }, null, 2));
-    expect(FINDINGS, FINDINGS.join('\n')).toEqual([]);
-  }, 600_000);
+}
 
-  it('S11: bad values in every field of the main forms never end in a server error (500)', async () => {
-    const w = await lifecycleWorld(t);
+async function fuzzForms(w: World): Promise<string[]> {
     const { base, agent, deliverables } = w;
     await agent.put(`${base}/contract`).send(CONTRACT);
     const items = ((await agent.get('/api/expense-items').expect(200)).body as { id: string; selectable: boolean }[]).filter((n) => n.selectable);
@@ -162,16 +188,11 @@ describe('Project lifecycle: eight roles, one project, every area (plan §29)', 
     ];
     const bad: unknown[] = [null, '', ' ', 'x'.repeat(6000), -1, 0, 1e15, 1.5, 'abc', "'; DROP TABLE projects; --", '<script>alert(1)</script>', '😀'.repeat(50), {}, [], [null], { a: { b: 1 } }, true, '2026-13-45', '00000000-0000-0000-0000-000000000000', 'not-a-uuid', '\u0000', '\\'];
     const errors: string[] = [];
-    for (const [method, path, body] of targets) {
-      for (const field of Object.keys(body)) {
-        for (const value of bad) {
-          const res = await (agent as unknown as Record<string, (p: string) => { send: (b: object) => Promise<{ status: number; body: unknown }> }>)[method]!(path).send({ ...body, [field]: value });
-          if (res.status >= 500) errors.push(`${method.toUpperCase()} ${path.replace(base, '')} ${field}=${JSON.stringify(value).slice(0, 30)} → ${res.status}`);
-        }
-      }
+    const call = (method: string, path: string, payload: object) => (agent as unknown as Record<string, (p: string) => { send: (b: object) => Promise<{ status: number }> }>)[method]!(path).send(payload);
+    const cases = targets.flatMap(([method, path, body]) => Object.keys(body).flatMap((field) => bad.map((value) => ({ method, path, body, field, value }))));
+    for (const c of cases) {
+      const res = await call(c.method, c.path, { ...c.body, [c.field]: c.value });
+      if (res.status >= 500) errors.push(`${c.method.toUpperCase()} ${c.path.replace(base, '')} ${c.field}=${JSON.stringify(c.value).slice(0, 30)} → ${res.status}`);
     }
-    for (const e of errors) note(e);
-    writeFileSync('../../docs/lifecycle-run/findings-fuzz.json', JSON.stringify({ errors }, null, 2));
-    expect(errors, errors.slice(0, 20).join('\n')).toEqual([]);
-  }, 900_000);
-});
+    return errors;
+}
