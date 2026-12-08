@@ -14,9 +14,10 @@ interface UserRow {
   name: string;
   locale: 'ar' | 'en';
   is_active: boolean;
+  first_verified_at: Date | null;
 }
 
-const toUser = (r: UserRow): AuthUser => ({ id: r.id, email: r.email, name: r.name, locale: r.locale, isActive: r.is_active });
+const toUser = (r: UserRow): AuthUser => ({ id: r.id, email: r.email, name: r.name, locale: r.locale, isActive: r.is_active, firstVerifiedAt: r.first_verified_at });
 
 @Injectable()
 export class TypeOrmAuthenticatorRepository extends AuthenticatorRepository {
@@ -25,12 +26,12 @@ export class TypeOrmAuthenticatorRepository extends AuthenticatorRepository {
   }
 
   async userById(id: string): Promise<AuthUser | null> {
-    const rows: UserRow[] = await this.ds.query('SELECT id, email, name, locale, is_active FROM users WHERE id = $1', [id]);
+    const rows: UserRow[] = await this.ds.query('SELECT id, email, name, locale, is_active, first_verified_at FROM users WHERE id = $1', [id]);
     return rows[0] ? toUser(rows[0]) : null;
   }
 
   async userByEmail(email: string): Promise<AuthUser | null> {
-    const rows: UserRow[] = await this.ds.query('SELECT id, email, name, locale, is_active FROM users WHERE email = $1', [email]);
+    const rows: UserRow[] = await this.ds.query('SELECT id, email, name, locale, is_active, first_verified_at FROM users WHERE email = $1', [email]);
     return rows[0] ? toUser(rows[0]) : null;
   }
 
@@ -111,5 +112,10 @@ export class TypeOrmAuthenticatorRepository extends AuthenticatorRepository {
 
   async markSessionVerified(sessionId: string, userId: string): Promise<void> {
     await this.ds.query('UPDATE auth_sessions SET mfa_verified_at = now() WHERE id = $1 AND user_id = $2', [sessionId, userId]);
+    await this.markFirstVerified(userId);
+  }
+
+  async markFirstVerified(userId: string): Promise<void> {
+    await this.ds.query('UPDATE users SET first_verified_at = now() WHERE id = $1 AND first_verified_at IS NULL', [userId]);
   }
 }

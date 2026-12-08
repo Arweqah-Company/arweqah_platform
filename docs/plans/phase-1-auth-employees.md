@@ -1555,3 +1555,11 @@ shared/data-exchange/   export-file · template · read-sheet · csv · mapping 
 **الاختبارات.** API e2e في `admin-mode.e2e-spec.ts` (FR-279): من بلا تطبيق يرسل الرمز ويفعّل به ثم لا يعيد استعماله، رمز خاطئ يرفض، من ربط التطبيق يُرفض إرسال البريد (403) وتفعيله بـ`method: email` يُرفض، غير الأهل 403، تحقق المدخلات. مكوّن: النافذة تُظهر الزر لمن بلا تطبيق فقط وتُرسل `method: email`. Playwright/axe للنافذة، وخطوة الجولة القائمة لوضع المدير لا تتغير. دليل المستخدم (06-security) ar + en.
 
 **ما تم (2026-12-08).** `POST /api/admin-mode/email-code` و`activate` بـ`method:'email'` (`AdminModeService`)، الخطأ `EMAIL_CODE_NOT_ALLOWED`، حدث التدقيق `auth.admin_mode.enabled_by_email`، زر «أرسل رمزًا إلى بريدي» في نافذة وضع المدير لمن لم يربط التطبيق فقط (`use-admin-mode.ts`، `admin-mode-dialog.tsx`، ar/en). اختبارات: 4 في `admin-mode.e2e-spec.ts` (FR-279) و2 مكوّن في `admin-mode-toggle.test.tsx`؛ ظهر أن الرمز الخاطئ يعيد 400 (لا 422). فحوص i18n والتصميم والأمان والمعمارية نظيفة. لا ترحيل جديد. وأُضيف حارس `assertTestDatabase` في `test-app.ts` يمنع تشغيل الـe2e على قاعدة لا ينتهي اسمها بـ`_test`/`_e2e`.
+
+### مَن أكمل خطوة الرمز مرة لا يرى «أول دخول» ثانية (2026-12-08، FR-280، القرار 734)
+
+**القاعدة.** من لم يربط تطبيق المصادقة يرى شاشة «أول دخول» (ربط التطبيق أو رمز البريد) حتى يُكمل خطوة الرمز مرة واحدة بأي طريقة؛ بعدها يُرسَل إليه رمز البريد مباشرة عند كل دخول ولا تُرسَل رسالة التفعيل ولا تظهر الشاشة.
+**البيانات.** عمود `users.first_verified_at` (هجرة `UserFirstVerifiedAt1800001900000`، تعبئة من الجلسات المتحقَّقة وسجل التدقيق)، يُضبط عند `markSessionVerified` وعند الدخول بالبريد والرمز. `/api/me` يعيد `verifiedBefore`، و`/api/mfa/identify` يعيد `firstTime:false` لمن أكمل.
+**الشاشات.** `verify-page.tsx`: `firstTime = !authenticatorEnabled && !verifiedBefore`.
+**الاختبارات.** API: `email-code.e2e-spec.ts` (FR-280) ومكوّن: `verify-page.test.tsx`.
+**ما تم (2026-12-08).** كل ما سبق مبني ومختبَر محليًا.

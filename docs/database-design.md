@@ -24,6 +24,7 @@ erDiagram
     timestamp_with_time_zone created_at
     timestamp_with_time_zone updated_at
     character_varying theme
+    timestamp_with_time_zone first_verified_at
   }
   auth_accounts {
     uuid id PK
@@ -2198,7 +2199,7 @@ erDiagram
 
 | Table | What it does |
 |---|---|
-| `users` | One row per person who can sign in: name, e-mail, language, theme, active flag. The root of almost every relation. |
+| `users` | One row per person who can sign in: name, e-mail, language, theme, active flag, and when they first completed the code step (`first_verified_at`: until then the sign-in shows the «first time» screen). The root of almost every relation. |
 | `auth_accounts` | Better Auth link between a user and a sign-in provider (Microsoft Entra or work e-mail). |
 | `auth_sessions` | Active login sessions: token, expiry, when the authenticator code was verified, platform-admin-mode timestamps, and (for «sign in as») the administrator working as the user, the administrator's own session to go back to, and the last activity. |
 | `auth_verifications` | Short-lived Better Auth tokens (e-mail verification, sign-in links). |

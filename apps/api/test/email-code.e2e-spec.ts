@@ -147,4 +147,25 @@ describe('Sign-in code by e-mail, and a remembered device (FR-164)', () => {
       await trustedSignIn(user.email, cookie).expect(401);
     });
   });
+  it('FR-280: a person with no app is «new» until they complete the code step once; then the first-time screen and its activation e-mail stop', async () => {
+    const user = await t.factories.user({ enrolled: false });
+    const identify = async () => (await request(server()).post('/api/mfa/identify').set('x-forwarded-for', nextIp()).send({ email: user.email }).expect(200)).body.firstTime;
+    expect(await identify()).toBe(true);
+    await sendTo(user.email).expect(204);
+    const agent = request.agent(server());
+    await agent.post('/api/auth/totp/sign-in').set('x-forwarded-for', nextIp()).send({ email: user.email, code: lastCode(), method: 'email' }).expect(200);
+    expect((await agent.get('/api/me').expect(200)).body).toMatchObject({ authenticatorEnabled: false, verifiedBefore: true });
+    t.mail.sent.length = 0;
+    expect(await identify()).toBe(false);
+    expect(t.mail.sent).toHaveLength(0);
+  });
+
+  it('FR-280: verifiedBefore follows the first completed code step', async () => {
+    const user = await t.factories.user();
+    const agent = await t.factories.signIn(user);
+    await t.db.query('UPDATE users SET first_verified_at = NULL WHERE id = $1', [user.id]);
+    expect((await agent.get('/api/me').expect(200)).body.verifiedBefore).toBe(false);
+    await t.db.query('UPDATE users SET first_verified_at = now() WHERE id = $1', [user.id]);
+    expect((await agent.get('/api/me').expect(200)).body.verifiedBefore).toBe(true);
+  });
 });

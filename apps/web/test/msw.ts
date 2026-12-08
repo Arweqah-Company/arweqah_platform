@@ -34,6 +34,7 @@ export const me = (permissions: PermissionGrant[] = [], options: { adminMode?: b
   theme: 'system',
   isActive: true,
   authenticatorEnabled: true,
+  verifiedBefore: true,
   mfaVerified: true,
   impersonation: null,
   impersonationEnabled: false,

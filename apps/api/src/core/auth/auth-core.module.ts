@@ -69,7 +69,7 @@ import { AUTH_DB_POOL, BETTER_AUTH, TOTP_SIGN_IN_DEPS } from './infrastructure/t
       provide: TOTP_SIGN_IN_DEPS,
       inject: [AppConfig, AuthenticatorService, TrustedDevicesService, EmailLoginCodesService],
       useFactory: (c: AppConfig, authenticator: AuthenticatorService, trusted: TrustedDevicesService, emailCodes: EmailLoginCodesService): TotpSignInDeps => ({
-        verifySignIn: (email, code, method) => (method === 'email' ? emailCodes.verifySignIn(email, code) : authenticator.verifySignIn(email, code)),
+        verifySignIn: async (email, code, method) => authenticator.recordSignIn(await (method === 'email' ? emailCodes.verifySignIn(email, code) : authenticator.verifySignIn(email, code))),
         trustedSignIn: async (email, cookieHeader) => {
           const userId = await authenticator.activeUserIdByEmail(email);
           return userId && (await trusted.accepts(userId, deviceSecretFromHeader(cookieHeader))) ? userId : null;

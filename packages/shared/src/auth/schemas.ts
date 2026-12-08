@@ -67,6 +67,8 @@ export interface UserDto {
   isActive: boolean;
   /** An authenticator app is linked to this account. */
   authenticatorEnabled: boolean;
+  /** The person has completed the code step before (so no «first time» screen when no app is linked). */
+  verifiedBefore: boolean;
   roles: { id: string; nameAr: string; nameEn: string }[];
   placement: PlacementInput;
   createdAt: string;
