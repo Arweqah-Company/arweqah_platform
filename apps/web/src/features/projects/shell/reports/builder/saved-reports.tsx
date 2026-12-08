@@ -69,15 +69,15 @@ function UpdateButton({ projectId, definition, current, onSaved }: { projectId: 
 function SavedRow({ report, canDelete, onOpen, onDelete }: { report: SavedReportDto; canDelete: boolean; onOpen: () => void; onDelete: () => void }) {
   const { t } = useTranslation('projects');
   return (
-    <li className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-neutral-200 bg-white px-3 py-2">
+    <li className={`flex flex-wrap items-center justify-between gap-2 rounded-xl border border-neutral-200 bg-white px-3 py-2 ${report.runnable ? 'cursor-pointer hover:bg-petrol-50' : ''}`} onClick={report.runnable ? onOpen : undefined}>
       <div className="min-w-0">
         <p className="truncate text-sm font-medium">{report.name}</p>
         <p className="text-xs text-muted">{t('reports.builder.byOn', { name: report.createdByName || '—', date: formatDate(report.updatedAt) })}</p>
       </div>
-      <div className="flex items-center gap-1">
+      <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
         <Badge tone={report.shared ? 'info' : 'neutral'}>{t(report.shared ? 'reports.builder.sharedBadge' : 'reports.builder.privateBadge')}</Badge>
         {!report.runnable && <Badge tone="warning">{t('reports.builder.locked')}</Badge>}
-        <RowAction label={t('reports.builder.open')} icon={Eye} disabled={!report.runnable} onClick={onOpen} />
+        <Button variant="secondary" size="sm" disabled={!report.runnable} onClick={onOpen}><Eye className="size-4" aria-hidden />{t('reports.builder.open')}</Button>
         {canDelete && <RowAction label={t('reports.builder.deleteSaved')} icon={TrashBin} danger onClick={onDelete} />}
       </div>
     </li>
@@ -105,7 +105,7 @@ export function SavedReports({ projectId, definition, current, onOpen }: Props) 
     }
   };
   return (
-    <section aria-label={t('reports.builder.saved')} className="flex flex-col gap-3 rounded-[var(--radius-panel)] border border-neutral-200 bg-white p-5" data-tour="project-report-saved">
+    <section id="saved-reports" aria-label={t('reports.builder.saved')} className="flex flex-col gap-3 rounded-[var(--radius-panel)] border border-neutral-200 bg-white p-5" data-tour="project-report-saved">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="text-base font-bold">{t('reports.builder.mySaved')}</h3>
         {can(PROJECT_KEYS.builderSave) && (
@@ -119,7 +119,7 @@ export function SavedReports({ projectId, definition, current, onOpen }: Props) 
       <ul className="flex flex-col gap-2">
         {(saved.data?.reports ?? []).map((r) => <SavedRow key={r.id} report={r} canDelete={r.mine || can(PROJECT_KEYS.builderDelete)} onOpen={() => onOpen(r)} onDelete={() => setDoomed(r)} />)}
       </ul>
-      {dialog && <SaveDialog projectId={projectId} definition={definition} current={current} onSaved={onOpen} onClose={() => setDialog(false)} />}
+      {dialog && <SaveDialog projectId={projectId} definition={definition} current={current} onSaved={(r) => { onOpen(r); document.getElementById('saved-reports')?.scrollIntoView({ block: 'center', behavior: 'smooth' }); }} onClose={() => setDialog(false)} />}
       {doomed && <ConfirmDialog open onOpenChange={(o) => !o && setDoomed(null)} tone="danger" title={t('reports.builder.confirmDelete', { name: doomed.name })} confirmLabel={tc('actions.delete')} onConfirm={drop} />}
     </section>
   );

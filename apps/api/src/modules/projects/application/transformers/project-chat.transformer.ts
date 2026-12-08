@@ -37,9 +37,10 @@ export function toPortalChat(rows: SharedChatView[], nameOf: (id: string) => str
 /** What names an inbox line before its figures. */
 export interface ThreadHead {
   ref: string;
-  kind: 'project' | 'record';
+  kind: 'project' | 'record' | 'request';
   title: string;
   recordType: string | null;
+  seq?: number | null;
 }
 
 /** One inbox line: its name, and the last message and counters of the thread when it has one. */
@@ -47,5 +48,5 @@ export function toThreadRow(head: ThreadHead, s: ThreadSummaryView | undefined, 
   const none: ThreadSummaryView = { recordId: null, lastBody: null, lastAt: null, lastAuthorUserId: null, lastOwnerName: null, unread: 0, mentions: 0 };
   const t = s ?? none;
   const author = t.lastAuthorUserId ? names.get(t.lastAuthorUserId) : undefined;
-  return { ...head, lastBody: t.lastBody, lastAt: t.lastAt ? t.lastAt.toISOString() : null, lastAuthor: author ? author.nameAr : t.lastOwnerName, unread: t.unread, mentions: t.mentions };
+  return { ...head, seq: head.seq ?? null, lastBody: t.lastBody, lastAt: t.lastAt ? t.lastAt.toISOString() : null, lastAuthor: author ? author.nameAr : t.lastOwnerName, unread: t.unread, mentions: t.mentions };
 }

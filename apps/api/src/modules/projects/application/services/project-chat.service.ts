@@ -15,6 +15,8 @@ import { toChatMessage, toPortalChat, toThreadRow, type ThreadHead } from '../tr
 import { ProjectAccessService } from './project-access.service';
 import { ProjectAuditService } from './project-audit.service';
 import { ProjectRecordsService } from './project-records.service';
+import { ProjectRequestsService } from './project-requests.service';
+import { ProjectRequestMessageRepository } from '../../domain/contracts/project-request-message.repository';
 
 const key = (action: string) => projectKeyOf('chat', action);
 const KEY = { view: key('view'), write: key('write'), reply: key('reply'), mention: key('mention'), attach: key('attach'), markRead: key('mark_read'), deleteOwn: key('delete_own'), deleteAny: key('delete_any'), share: key('share_thread') };
@@ -34,6 +36,8 @@ export class ProjectChatService {
   constructor(
     private readonly repo: ProjectThreadRepository,
     private readonly records: ProjectRecordsService,
+    private readonly requests: ProjectRequestsService,
+    private readonly requestMessages: ProjectRequestMessageRepository,
     private readonly members: ProjectMemberRepository,
     private readonly files: FilesService,
     private readonly people: PeopleLookupService,
@@ -51,8 +55,23 @@ export class ProjectChatService {
     const row = (head: ThreadHead, s?: ThreadSummaryView): ChatThreadRowDto => toThreadRow(head, s, names);
     const by = new Map(summaries.map((s) => [s.recordId, s]));
     const items = list.rows.filter((r) => THREAD_TYPES.includes(r.type)).map((r) => row({ ref: r.id, kind: 'record', title: r.title, recordType: r.type }, by.get(r.id)));
-    const rows = [row({ ref: CHAT_PROJECT_REF, kind: 'project', title: '', recordType: null }, by.get(null)), ...items.sort((a, b) => (b.lastAt ?? '').localeCompare(a.lastAt ?? ''))];
+    const asked = await this.requestRows(projectId, actorId);
+    const rows = [row({ ref: CHAT_PROJECT_REF, kind: 'project', title: '', recordType: null }, by.get(null)), ...[...items, ...asked].sort((a, b) => (b.lastAt ?? '').localeCompare(a.lastAt ?? ''))];
     return { rows, unreadTotal: rows.reduce((a, r) => a + r.unread, 0), mentionsTotal: rows.reduce((a, r) => a + r.mentions, 0) };
+  }
+
+  /** The requests whose conversation the caller may read (the ones shared with the owner party or that came from it), each with its newest message: the conversation is continued through the request's own messages. */
+  private async requestRows(projectId: string, actorId: string): Promise<ChatThreadRowDto[]> {
+    const keys = (await this.access.of(actorId, projectId)).keys;
+    if (!keys.includes(projectKeyOf('requests', 'view'))) return [];
+    const shown = (await this.requests.list(projectId, actorId)).filter((r) => r.origin === 'owner' || r.sharedWithOwner);
+    const last = await this.requestMessages.lastOf(shown.map((r) => r.id));
+    const names = await this.people.describe([...last.values()].flatMap((m) => (m.authorUserId ? [m.authorUserId] : [])));
+    return shown.map((r) => {
+      const m = last.get(r.id);
+      const summary: ThreadSummaryView | undefined = m ? { recordId: null, lastBody: m.body, lastAt: m.createdAt, lastAuthorUserId: m.authorUserId, lastOwnerName: m.side === 'owner' ? m.authorName : null, unread: 0, mentions: 0 } : undefined;
+      return toThreadRow({ ref: r.id, kind: 'request', title: r.title, recordType: r.type, seq: r.seq }, summary, names);
+    });
   }
 
   /** The thread with its messages; reading it does not mark it read (the screen does, by its own call). */

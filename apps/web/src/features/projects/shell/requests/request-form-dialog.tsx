@@ -4,7 +4,8 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { errorMessage } from '@/shared/lib/error-message';
 import { useLiveError, useRules } from '@/shared/lib/live-validation';
-import { Button, DateInput, Dialog, DialogFooter, FileAttachments, FormField, Input, Select, Switch, Textarea } from '@/shared/ui';
+import { useSubmitGuard } from '@/shared/lib/use-submit-guard';
+import { Button, DateInput, Dialog, DialogFooter, FileAttachments, FormField, FormProblems, Input, Select, Switch, Textarea } from '@/shared/ui';
 import { useRequestCall } from '../../api';
 import { useProjectKeys } from '../project-access';
 import { PROJECT_KEYS } from '../project-keys';
@@ -57,7 +58,12 @@ function useRequestForm(projectId: string, item: ProjectRequestDto | null, onClo
   const [files, setFiles] = useState<FileDto[]>([]);
   const [uploading, setUploading] = useState(false);
   const set = (patch: Partial<Form>) => setForm((f) => ({ ...f, ...patch }));
-  const valid = form.title.trim().length >= 2 && (!!item || (/^\d{4}-\d{2}-\d{2}$/.test(form.date) && validTime(form.time)));
+  const problems = [
+    ...(form.title.trim().length < 2 ? [`${t('requests.field.title')}: ${t('requests.problem.title')}`] : []),
+    ...(!item && !/^\d{4}-\d{2}-\d{2}$/.test(form.date) ? [`${t('requests.field.date')}: ${t('requests.problem.date')}`] : []),
+    ...(!item && !validTime(form.time) ? [`${t('requests.field.time')}: ${t('requests.problem.time')}`] : []),
+  ];
+  const guard = useSubmitGuard(problems);
   const submit = async () => {
     const base = { title: form.title.trim(), description: form.description.trim(), priority: form.priority };
     try {
@@ -69,7 +75,7 @@ function useRequestForm(projectId: string, item: ProjectRequestDto | null, onClo
       toast.error(errorMessage(tc, error));
     }
   };
-  return { form, set, files, setFiles, setUploading, submit, canShare: can(PROJECT_KEYS.reqShare), busy: call.isPending || uploading, valid };
+  return { form, set, files, setFiles, setUploading, submit, canShare: can(PROJECT_KEYS.reqShare), busy: call.isPending || uploading, guard };
 }
 
 /** «New request» (type, title, description, priority, due moment, sharing, files) and «Edit request» (title, description, priority; the due moment has its own window with a reason). */
@@ -83,11 +89,12 @@ export function RequestFormDialog({ projectId, item, onClose }: { projectId: str
         <Fields form={f.form} set={f.set} editing={!!item} />
         {!item && <DueFields form={f.form} set={f.set} />}
         {!item && f.canShare && <label className="flex items-center gap-3 text-sm"><Switch checked={f.form.shared} onChange={(shared) => f.set({ shared })} label={t('requests.shareToggle')} />{t('requests.shareToggle')}</label>}
+        <FormProblems problems={f.guard.shown} />
         {!item && <FileAttachments files={f.files} onChange={f.setFiles} max={10} compact label={t('requests.attachments')} onBusyChange={f.setUploading} />}
       </div>
       <DialogFooter>
         <Button variant="secondary" onClick={onClose}>{tc('actions.cancel')}</Button>
-        <Button disabled={!f.valid || f.busy} onClick={f.submit}>{tc('actions.save')}</Button>
+        <Button disabled={f.busy} onClick={f.guard.run(f.submit)}>{tc('actions.save')}</Button>
       </DialogFooter>
     </Dialog>
   );

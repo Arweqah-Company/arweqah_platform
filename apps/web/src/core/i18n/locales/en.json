@@ -438,7 +438,8 @@
   "validation": {
     "required": "This field is required.",
     "minLength": "Enter at least {{min}} characters.",
-    "email": "Enter a valid e-mail address."
+    "email": "Enter a valid e-mail address.",
+    "fixBefore": "Complete the following, then save:"
   },
   "impersonation": {
     "bar": "You are working as {{name}} — signed in by {{by}}.",

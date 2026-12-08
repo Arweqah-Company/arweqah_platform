@@ -1,6 +1,7 @@
 import { PROJECT_REQUEST_ORIGINS, PROJECT_REQUEST_PRIORITIES, PROJECT_REQUEST_TYPES, type ProjectRequestDto } from '@arweqah-platform/shared';
 import { Eye, Kanban, LayoutGrid, Plus, Table2 } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
+import { useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { ExchangeButtons } from '@/shared/data-exchange/exchange-buttons';
@@ -58,7 +59,13 @@ export function RequestsTab({ projectId }: { projectId: string }) {
   const query = useProjectRequests(projectId);
   const list = useListPage('project-requests');
   const [mode, setMode] = useViewMode<Mode>('project-requests-mode', { modes: ['board', 'table', 'cards'], phoneDefault: 'cards' });
-  const [open, setOpen] = useState<Open>(null);
+  // A link «view» from the conversations lands on the request's own window, once: it starts open and the mark is taken off the address.
+  const [params, setParams] = useSearchParams();
+  const wanted = params.get('open');
+  const [open, setOpen] = useState<Open>(() => (wanted ? { kind: 'view', id: wanted } : null));
+  useEffect(() => {
+    if (wanted) setParams((p) => { p.delete('open'); return p; }, { replace: true });
+  }, [wanted, setParams]);
   const { columns, exportColumns } = useRequestColumns();
   const all = query.data ?? [];
   const rows = filterRequests(all, { q: list.term, ...list.filters.values });

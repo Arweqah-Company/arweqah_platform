@@ -6,6 +6,8 @@ export abstract class ProjectRequestMessageRepository {
   abstract list(requestId: string): Promise<MessageView[]>;
   /** The time of the newest message the team wrote in each of these requests (requests with none are left out). */
   abstract lastTeamMessageAt(requestIds: string[]): Promise<Map<string, Date>>;
+  /** The newest message of each of these requests (deleted ones left out); requests with none are left out. */
+  abstract lastOf(requestIds: string[]): Promise<Map<string, MessageView>>;
   abstract find(requestId: string, id: string): Promise<MessageView | null>;
   abstract insert(data: MessageWrite, files: { fileId: string; name: string }[], tx: TransactionContext): Promise<string>;
   abstract edit(id: string, body: string, tx: TransactionContext): Promise<void>;

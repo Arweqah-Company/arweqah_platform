@@ -2,6 +2,10 @@
 
 Short records of choices that are not obvious from the code. Newest first.
 
+## 2026-12-08 — Conversations page gathers every conversation; save buttons say what is missing (FR-281)
+
+Decision 735: the conversations inbox lists every conversation of the project (project, records items, requests shared with the owner party) with its source and a «View» button; request conversations are continued through the request's own messages (no data migration, no read marks for requests). Decision 736: a save button is never disabled for missing fields; pressing it lists what is missing (`useSubmitGuard` + `FormProblems`, `shared`), applied first to the change-request and request forms; the other forms follow.
+
 ## 2026-12-08 — «First time» ends at the first completed code step (FR-280)
 
 Decision 734: `users.first_verified_at` is set the first time a person completes the code step (any method). While it is null and no app is linked, sign-in shows the «first time» choice and e-mails the activation link; afterwards the e-mailed code is sent straight away and `identify` answers `firstTime: false`. Before, the screen came back at every sign-in for anyone who never linked the app.

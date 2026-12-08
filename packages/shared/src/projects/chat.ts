@@ -29,12 +29,14 @@ export interface ChatPersonDto {
   name: string;
 }
 
-/** One line of the inbox: the project's conversation, or the conversation of an item of the records tab. */
+/** One line of the inbox: the project's conversation, the conversation of an item of the records tab, or the conversation inside a request (its `ref` is then the request id and it is continued through the request's own messages). */
 export interface ChatThreadRowDto {
-  /** `project`, or the id of the record. */
+  /** `project`, or the id of the record or of the request. */
   ref: string;
-  kind: 'project' | 'record';
+  kind: 'project' | 'record' | 'request';
   title: string;
+  /** The number of the request inside the project (shown «ط-001») when the line is a request; null otherwise. */
+  seq: number | null;
   /** The kind of the record (`risk`, `dec`…); null for the project's own. */
   recordType: string | null;
   lastBody: string | null;
