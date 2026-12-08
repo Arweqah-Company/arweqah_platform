@@ -515,7 +515,8 @@
     "moreImages": "This slide has more pictures than are shown here. Download the file to see them.",
     "emptySlide": "This slide has no text and no pictures.",
     "emptyDeck": "This file has no slides.",
-    "deckTruncated": "Only the first {{count}} slides are shown. Download the file to see the rest."
+    "deckTruncated": "Only the first {{count}} slides are shown. Download the file to see the rest.",
+    "view": "View"
   },
   "attachments": {
     "remove": "Remove {{name}}",

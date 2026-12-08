@@ -233,6 +233,8 @@ Only the author edits a message (needs `write`); a deleted message stays a grey 
 
 **All conversations of the project in one list (FR-281):** the list holds the project's own conversation, one for each item of the records and one for each request that is shared with the owner party or came from it (and for which you may see the requests tab). Every line shows **where it comes from** («Project», «Records: Risk», «Request ط-001») and a **«View»** button that opens its own place (the item in the records tab, or the request in the requests tab); the source filter above the list narrows by source. A click on the line opens the conversation on the right and you continue it there with the features of its own place: for a request the same replies, likes, files and mentions as in the request window, under the same keys. A request line shows no unread count (requests keep no read marks); it shows the newest message.
 
+**Files in a conversation (FR-281):** each attached file shows its name with two buttons, **View** (opens it in a window inside the system) and **Download**.
+
 **Custom report, saved reports (FR-278):** after «Save as…» the report appears at the top of the tab under «Saved reports»; click its line or «Open» to view it again at any time.
 
 **Forms that cannot be saved yet (FR-281):** the save button of the change-request and request forms is never greyed out: press it and a red list says which field is missing or wrong (the same list goes away as you fix it).
