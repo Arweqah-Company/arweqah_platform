@@ -16,3 +16,4 @@ apps/api/storage-test/
 
 # «Solve with Claude» workflow: the run's state on the runner (never committed)
 .problem-fix/
+docs/lifecycle-run/screens/

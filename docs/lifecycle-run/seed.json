@@ -1,0 +1,73 @@
+{
+  "tag": "l3831110",
+  "seeded": {
+    "projectId": "dbbf6338-b1b6-40d9-9d47-e368b1e77303",
+    "deliverables": [
+      "8b9ddbf5-0f2e-4c75-b71d-5ead58d4be8b",
+      "dc3ee747-37c3-41ce-a8ce-282879f8b064",
+      "7555b622-836c-49f3-a79d-eb70686cdfa3",
+      "96ada95a-b32d-4ef1-b993-08922ddc7d44",
+      "9a601e3f-a609-49f4-ae25-0b90bb0e18ca"
+    ],
+    "stakeholderEmail": "clientl3831110@example.com",
+    "stakeholderPassword": "tENGxGgtbAGK",
+    "portalUrl": "http://localhost:4173/portal/hP9kHygIWSuD2F4BvKeqkKN0XOjpUgak0klNM0TWqps",
+    "requests": {
+      "approval": "b4ad7eb7-61cc-4541-92d7-4e42ac553688",
+      "info": "89ae9cb6-5249-4b30-bf0f-e5408f52d3e4",
+      "recorded": "5c740276-db81-492a-a588-acd9d4402be9",
+      "cancelled": "cf95fdeb-4fdd-4da4-adf0-d662e85e421d"
+    },
+    "reportId": "39c50547-8360-48b6-9a1e-58f18fd31a33"
+  },
+  "people": [
+    {
+      "id": "5383a76f-681c-4b4c-a9fe-af8a5a128d2c",
+      "userId": "ab34fe10-7f8c-4b17-a3ba-03a17e009a35",
+      "name": "مدير مشروع l3831110",
+      "role": "مدير مشروع"
+    },
+    {
+      "id": "8ffa983a-a7d4-4319-8cbc-a9a3efd78e59",
+      "userId": "cb621211-f6fd-4dcc-881d-1a877e469c2b",
+      "name": "عضو فريق l3831110",
+      "role": "عضو فريق"
+    },
+    {
+      "id": "756e4c9d-1bfd-42e2-9e76-fbd753927f30",
+      "userId": "d975dbc8-4a61-4aa6-9806-f8623f5334a6",
+      "name": "مدير تشغيل المحفظة l3831110",
+      "role": "مدير تشغيل المحفظة"
+    },
+    {
+      "id": "bf6ebd55-084d-4e4d-874c-d4ed9e3e6941",
+      "userId": "e7a6864c-ef96-43e7-bb19-56af58903615",
+      "name": "ضبط المشاريع l3831110",
+      "role": "ضبط المشاريع"
+    },
+    {
+      "id": "2e10f52a-6562-4163-bf3d-fdc445edda7d",
+      "userId": "5c64ee23-0e93-476e-9bee-e391a7eb1bde",
+      "name": "دعم المشاريع l3831110",
+      "role": "دعم المشاريع"
+    },
+    {
+      "id": "bb13963e-f3fa-4311-b4b9-e96ed90fde64",
+      "userId": "eb7a5d6f-4103-4d3d-aaae-965dff97fc0b",
+      "name": "مشاهد l3831110",
+      "role": "مشاهد"
+    },
+    {
+      "id": "3f9a0107-5a9c-405c-bd7d-fea1e51b72a4",
+      "userId": "475e9302-f3a4-4c44-b401-a14a1dcacb9e",
+      "name": "مدير قطاع التشغيل l3831110",
+      "role": "مدير قطاع التشغيل"
+    },
+    {
+      "id": "2bac24c1-3b8e-41f4-82a0-7a53e33e3b56",
+      "userId": "dd908127-dd04-4a21-bc9a-c0dd37a83617",
+      "name": "الدور الثامن l3831110",
+      "role": "الدور الثامن"
+    }
+  ]
+}

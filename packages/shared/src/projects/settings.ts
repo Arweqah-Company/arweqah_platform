@@ -25,7 +25,8 @@ export const INVOICE_STAGES = [
 export type InvoiceStageId = (typeof INVOICE_STAGES)[number]['id'];
 export const DEFAULT_INVOICE_ORDER: InvoiceStageId[] = INVOICE_STAGES.map((s) => s.id);
 
-const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+/** A real calendar day (2026-13-45 is refused, not left for the database to fail on). */
+const day = z.iso.date();
 
 /** The billing path of one project: the order of the five stages (each once), the day it is effective from and the two durations. */
 export const invoiceSettingsSchema = z

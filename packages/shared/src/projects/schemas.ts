@@ -1,8 +1,8 @@
 import { z } from 'zod';
 import { valueReasonSchema } from './value-changes';
 
-const DAY = /^\d{4}-\d{2}-\d{2}$/;
-const day = z.string().regex(DAY);
+/** A real calendar day (2026-13-45 is refused, not left for the database to fail on). */
+const day = z.iso.date();
 const optionalText = (max: number) => z.string().trim().max(max).nullish().transform((v) => v || null);
 
 export const PROJECT_OUR_ROLES = ['solo', 'lead_partner', 'partner'] as const;
