@@ -1,5 +1,6 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { http, HttpResponse, type RequestHandler } from 'msw';
+import { record } from '../../../../test/record-requests';
+import { http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
 import { server } from '../../../../test/msw';
 import { renderPage } from '../../../../test/render';
@@ -8,12 +9,6 @@ import { ContractFormDialog } from './payments/contract-form-dialog';
 import { AttachStepDialog } from './payments/path/attach-step-dialog';
 import { ReviseDraftDialog } from './payments/path/revise-draft-dialog';
 import { RequestPromptDialog } from './requests/request-prompt-dialog';
-
-function record(method: 'post' | 'put', path: string): { calls: unknown[]; handler: RequestHandler } {
-  const calls: unknown[] = [];
-  const handler = http[method](path, async ({ request }) => { calls.push(await request.json().catch(() => null)); return HttpResponse.json({}); });
-  return { calls, handler };
-}
 
 const REQUIRED = 'هذا الحقل مطلوب.';
 

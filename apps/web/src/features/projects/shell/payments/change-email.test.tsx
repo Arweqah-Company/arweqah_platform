@@ -13,6 +13,20 @@ const PREVIEW = {
 };
 const sent = (over = {}) => sampleChange({ id: 'c2', seq: 2, title: 'Second', status: 'sent', ...over });
 
+/** Opens the «send to the client» window of a sent change request; every body posted to the e-mail route lands in `bodies`. */
+async function openEmailWindow(): Promise<{ bodies: unknown[]; dialog: HTMLElement }> {
+  const bodies: unknown[] = [];
+  showPaymentsTab(
+    samplePage([sent()]),
+    [...BASE, key('chg_email')],
+    http.get('*/api/projects/p1/changes/c2/email-preview', () => HttpResponse.json(PREVIEW)),
+    http.post('*/api/projects/p1/changes/c2/emails', async ({ request }) => { bodies.push(await request.json()); return HttpResponse.json({ id: 'e1', changeId: 'c2', to: [], subject: '', attachPdf: true, status: 'sent', error: null, sentBy: null, sentAt: '2026-12-05T10:00:00Z' }, { status: 201 }); }),
+  );
+  await screen.findByText('Second');
+  fireEvent.click(screen.getByRole('button', { name: 'إرسال للعميل' }));
+  return { bodies, dialog: await screen.findByRole('dialog') };
+}
+
 describe('Emailing a change request to the client (FR-271)', () => {
   it('offers «إرسال للعميل» on a sent request for a role with chg_email, not on a draft and not without the key', async () => {
     showPaymentsTab(samplePage([sampleChange(), sent()]), [...BASE, key('chg_email')]);
@@ -27,16 +41,7 @@ describe('Emailing a change request to the client (FR-271)', () => {
   });
 
   it('the window opens with the default subject and sends to the people ticked with the PDF', async () => {
-    const bodies: unknown[] = [];
-    showPaymentsTab(
-      samplePage([sent()]),
-      [...BASE, key('chg_email')],
-      http.get('*/api/projects/p1/changes/c2/email-preview', () => HttpResponse.json(PREVIEW)),
-      http.post('*/api/projects/p1/changes/c2/emails', async ({ request }) => { bodies.push(await request.json()); return HttpResponse.json({ id: 'e1', changeId: 'c2', to: [], subject: '', attachPdf: true, status: 'sent', error: null, sentBy: null, sentAt: '2026-12-05T10:00:00Z' }, { status: 201 }); }),
-    );
-    await screen.findByText('Second');
-    fireEvent.click(screen.getByRole('button', { name: 'إرسال للعميل' }));
-    const dialog = await screen.findByRole('dialog');
+    const { bodies, dialog } = await openEmailWindow();
     expect(await within(dialog).findByDisplayValue('طلب تغيير {{رقم_الطلب}}')).toBeInTheDocument();
     fireEvent.click(within(dialog).getByRole('button', { name: 'معاينة' }));
     expect(within(dialog).getByText('طلب تغيير ت-002')).toBeInTheDocument();
@@ -45,16 +50,7 @@ describe('Emailing a change request to the client (FR-271)', () => {
   });
 
   it('an empty subject shows under its box on send and sends nothing; fixing it sends', async () => {
-    const bodies: unknown[] = [];
-    showPaymentsTab(
-      samplePage([sent()]),
-      [...BASE, key('chg_email')],
-      http.get('*/api/projects/p1/changes/c2/email-preview', () => HttpResponse.json(PREVIEW)),
-      http.post('*/api/projects/p1/changes/c2/emails', async ({ request }) => { bodies.push(await request.json()); return HttpResponse.json({ id: 'e1', changeId: 'c2', to: [], subject: '', attachPdf: true, status: 'sent', error: null, sentBy: null, sentAt: '2026-12-05T10:00:00Z' }, { status: 201 }); }),
-    );
-    await screen.findByText('Second');
-    fireEvent.click(screen.getByRole('button', { name: 'إرسال للعميل' }));
-    const dialog = await screen.findByRole('dialog');
+    const { bodies, dialog } = await openEmailWindow();
     fireEvent.change(await within(dialog).findByDisplayValue('طلب تغيير {{رقم_الطلب}}'), { target: { value: '' } });
     expect(within(dialog).getByRole('button', { name: 'إرسال' })).toBeEnabled();
     fireEvent.click(within(dialog).getByRole('button', { name: 'إرسال' }));

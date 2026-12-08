@@ -1,6 +1,7 @@
 import type { ProjectDocumentDto, ProjectMemberDto, ProjectTeamDto } from '@arweqah-platform/shared';
+import { record } from '../../../test/record-requests';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { http, HttpResponse, type RequestHandler } from 'msw';
+import { http, HttpResponse } from 'msw';
 import type { ReactElement } from 'react';
 import { describe, expect, it } from 'vitest';
 import { server } from '../../../test/msw';
@@ -15,13 +16,6 @@ import { ExtraDialog } from './shell/stages/extra-dialog';
 import { AddMemberRow } from './shell/team/add-member-row';
 import { EditMemberDialog } from './shell/team/edit-member-dialog';
 import { teamAccess } from './shell/requests/request-fixtures';
-
-/** Records every request a form sends (method + path), so a test can tell that «save» sent nothing. */
-function record(method: 'post' | 'put', path: string): { calls: unknown[]; handler: RequestHandler } {
-  const calls: unknown[] = [];
-  const handler = http[method](path, async ({ request }) => { calls.push(await request.json().catch(() => null)); return HttpResponse.json({}); });
-  return { calls, handler };
-}
 
 const press = (name: string | RegExp) => fireEvent.click(screen.getByRole('button', { name }));
 const field = (label: RegExp) => screen.getByLabelText(label);

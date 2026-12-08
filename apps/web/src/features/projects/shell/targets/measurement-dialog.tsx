@@ -4,8 +4,9 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { errorMessage } from '@/shared/lib/error-message';
 import { useSubmitGuard } from '@/shared/lib/use-submit-guard';
-import { Button, DateInput, Dialog, DialogFooter, FormField, Input } from '@/shared/ui';
+import { DateInput, Dialog, FormField, Input } from '@/shared/ui';
 import { useAddMeasurement } from '../../targets-api';
+import { NoteFooter } from './note-footer';
 
 /** «Record a measurement» of a manually measured target: the date and the value; the latest by date is the achieved value. */
 export function MeasurementDialog({ projectId, target, onClose }: { projectId: string; target: TargetDetailDto; onClose: () => void }) {
@@ -33,12 +34,8 @@ export function MeasurementDialog({ projectId, target, onClose }: { projectId: s
       <div className="grid gap-4">
         <FormField label={`${t('targets.measure.date')} *`} error={guard.error('date')}>{(p) => <DateInput {...p} value={date} onChange={(e) => setDate(e.target.value)} />}</FormField>
         <FormField label={`${t('targets.measure.value')} *`} error={guard.error('value')}>{(p) => <Input {...p} dir="ltr" inputMode="numeric" value={value} onChange={(e) => setValue(e.target.value.replace(/\D/g, ''))} />}</FormField>
-        <FormField label={t('targets.measure.note')}>{(p) => <Input {...p} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} />}</FormField>
       </div>
-      <DialogFooter>
-        <Button variant="secondary" onClick={onClose}>{tc('actions.cancel')}</Button>
-        <Button disabled={save.isPending} onClick={guard.run(submit)}>{tc('actions.save')}</Button>
-      </DialogFooter>
+      <NoteFooter label={t('targets.measure.note')} note={note} onNote={setNote} onClose={onClose} pending={save.isPending} onSave={guard.run(submit)} />
     </Dialog>
   );
 }
