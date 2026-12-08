@@ -136,7 +136,7 @@ describe('Platform admin mode (FR-34)', () => {
 describe('Admin mode with a code from the e-mail, for a person with no authenticator app (FR-279)', () => {
   const t = useTestApp();
   const GRANT = [{ key: CorePermission.AdminModeUse, scope: 'all' as const }];
-  const lastCode = (): string => /\d{6}/.exec(t.mail.sent.at(-1)?.text ?? '')?.[0] as string;
+  const lastCode = (): string => /\b(\d{6})\b/.exec(t.mail.sent.at(-1)?.text ?? '')?.[1] as string;
 
   /** Signed in with the e-mailed code, as the person without a linked app must be. */
   async function unlinked(grants = GRANT) {
