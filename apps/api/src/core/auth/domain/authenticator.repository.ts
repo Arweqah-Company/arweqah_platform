@@ -13,6 +13,8 @@ export interface AuthUser {
   name: string;
   locale: 'ar' | 'en';
   isActive: boolean;
+  /** When the person first completed the code step; null while they never have. */
+  firstVerifiedAt: Date | null;
 }
 
 export interface InviteRecord {
@@ -24,6 +26,8 @@ export interface InviteRecord {
 
 export abstract class AuthenticatorRepository {
   abstract userById(id: string): Promise<AuthUser | null>;
+  /** Remembers that the person completed the code step (only the first time counts). */
+  abstract markFirstVerified(userId: string): Promise<void>;
   abstract userByEmail(email: string): Promise<AuthUser | null>;
   abstract find(userId: string): Promise<AuthenticatorRecord | null>;
   /** Starts (or restarts) an enrollment; never replaces an enabled authenticator. */

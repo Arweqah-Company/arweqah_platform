@@ -44,7 +44,7 @@ export function AdminModeToggle() {
   if (!adminMode.available) return null;
   /** The profile said no code is needed; if the setting was turned on since, the server answers INVALID_CODE: read the profile again and ask for the code. */
   const activateWithoutCode = () =>
-    adminMode.activate.mutate(undefined, {
+    adminMode.activate.mutate({}, {
       onSuccess: () => toast.success(t('adminMode.turnedOn')),
       onError: (failure) => {
         if (failure instanceof ApiError && failure.code === 'INVALID_CODE') {

@@ -36,6 +36,7 @@ export const AUDIT_ACTIONS: Record<string, AuditAction> = {
   'auth.authenticator.enabled': a('sign_in', 'ربط تطبيق المصادقة', 'Linked the authenticator app'),
   'auth.authenticator.reset': a('sign_in', 'أعاد ضبط تطبيق المصادقة لموظف', 'Reset an employee’s authenticator app'),
   'auth.admin_mode.enabled': a('sign_in', 'شغّل وضع الإدارة', 'Turned admin mode on'),
+  'auth.admin_mode.enabled_by_email': a('sign_in', 'شغّل وضع الإدارة برمز البريد', 'Turned admin mode on with an e-mailed code'),
   'auth.admin_mode.disabled': a('sign_in', 'أوقف وضع الإدارة', 'Turned admin mode off'),
   'auth.admin_mode.expired': a('sign_in', 'انتهى وضع الإدارة تلقائيًا', 'Admin mode ended by itself'),
 

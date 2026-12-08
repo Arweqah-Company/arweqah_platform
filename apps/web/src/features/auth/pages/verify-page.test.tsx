@@ -144,7 +144,7 @@ describe('The code step after Microsoft sign-in (FR-13, FR-183)', () => {
 
 describe('First sign-in, no app linked yet (FR-164, FR-183)', () => {
   it('lets the person choose: link the app, or e-mail a code; nothing is sent until they ask', async () => {
-    unverified({ authenticatorEnabled: false });
+    unverified({ authenticatorEnabled: false, verifiedBefore: false });
     let sent: unknown;
     server.use(http.post('*/api/mfa/verify', async ({ request }) => { sent = await request.json(); unverified({ authenticatorEnabled: false, mfaVerified: true }); return new HttpResponse(null, { status: 204 }); }));
     open();
@@ -157,5 +157,22 @@ describe('First sign-in, no app linked yet (FR-164, FR-183)', () => {
     box(EMAIL_GROUP, '123456');
     await waitFor(() => expect(sent).toEqual({ code: '123456', method: 'email' }));
     expect(await screen.findByText('الرئيسية')).toBeInTheDocument();
+  });
+});
+
+describe('No app linked, after the first completed code step (FR-280)', () => {
+  it('FR-280: a person with no app who has completed the code step before gets the e-mailed code at once, with no first-time choice', async () => {
+    unverified({ authenticatorEnabled: false, verifiedBefore: true });
+    open();
+    expect(await screen.findByRole('group', { name: EMAIL_GROUP })).toBeInTheDocument();
+    expect(screen.queryByText(/هذا أول دخول لك/)).not.toBeInTheDocument();
+    expect(asked).toBe(1);
+  });
+
+  it('FR-280: a person with no app who never verified still gets the first-time choice and nothing is sent', async () => {
+    unverified({ authenticatorEnabled: false, verifiedBefore: false });
+    open();
+    expect(await screen.findByText(/هذا أول دخول لك/)).toBeInTheDocument();
+    expect(asked).toBe(0);
   });
 });

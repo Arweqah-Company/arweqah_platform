@@ -40,6 +40,7 @@ export class ProfileService {
       isActive: user.isActive,
       ...photo,
       authenticatorEnabled: await this.authenticator.isEnabled(user.id),
+      verifiedBefore: user.firstVerifiedAt !== null,
       mfaVerified: session.mfaVerified,
       // Before the code is verified, and while working as someone else, nothing administrative is on offer.
       adminMode: session.mfaVerified && !impersonation ? await this.adminMode.status(ctx, session.sessionId) : { available: false, active: false, expiresAt: null },

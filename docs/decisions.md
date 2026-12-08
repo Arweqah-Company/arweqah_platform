@@ -2,6 +2,20 @@
 
 Short records of choices that are not obvious from the code. Newest first.
 
+## 2026-12-08 — «First time» ends at the first completed code step (FR-280)
+
+Decision 734: `users.first_verified_at` is set the first time a person completes the code step (any method). While it is null and no app is linked, sign-in shows the «first time» choice and e-mails the activation link; afterwards the e-mailed code is sent straight away and `identify` answers `firstTime: false`. Before, the screen came back at every sign-in for anyone who never linked the app.
+
+## 2026-12-08 — Admin mode by e-mailed code for a person with no authenticator app (FR-279)
+
+Decision 733: a person who has **not** linked an authenticator app may turn admin mode on with a 6-digit code e-mailed to them (`POST /api/admin-mode/email-code`, then `activate` with `method: 'email'`); same code store as the e-mailed sign-in (10 min, 5 attempts, 1/min). A person who linked the app never gets this route (`EMAIL_CODE_NOT_ALLOWED`), so the app stays the only way for them. Audit: `auth.admin_mode.enabled_by_email`. The test suite refuses to run on any database not ending `_test`/`_e2e` (`assertTestDatabase`), after a sourced `.env` once pointed it at the development database.
+
+## 2026-12-08 — Report recipients stay on the portal (FR-276)
+
+| # | Decision | Why | Revisit when |
+|---|---|---|---|
+| 732 | Status reports reach the owner party through its portal link and the e-mail updates it already gets (`OwnerUpdateNotifier`). No «recipients» list in the report settings and no separate e-mail on issue. The concept page's open point «are recipients e-mailed?» (decision 25 there) is closed this way. The owner chose it after comparing the concept page with what is built. | The report is already visible in the portal as soon as it is shared; a second channel would duplicate it and add a recipients list to keep in step with the stakeholders. | The owner asks for reports to be sent as a PDF by e-mail. |
+
 ## 2026-12-08 — Report extras, report files, portal reply (FR-276, FR-277)
 
 See decision 730 in the table below.

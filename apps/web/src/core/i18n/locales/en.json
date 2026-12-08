@@ -462,7 +462,13 @@
     "used": "This code was already used. Wait for the next code in your app and enter it.",
     "locked": "Too many wrong attempts. Try again in a few minutes.",
     "turnedOn": "Platform admin mode is on.",
-    "expired": "Platform admin mode stopped because of inactivity. Turn it on again when you need it."
+    "expired": "Platform admin mode stopped because of inactivity. Turn it on again when you need it.",
+    "noAppHint": "You have not linked an authenticator app yet. We can send the code to your e-mail instead.",
+    "sendEmail": "Send a code to my e-mail",
+    "resendEmail": "Send a new code",
+    "emailSent": "A code was sent to {{email}}. It is valid for 10 minutes.",
+    "emailCodeLabel": "Code from your e-mail",
+    "emailFailed": "The code could not be sent. Try again in a minute."
   },
   "reactions": {
     "add": "React",

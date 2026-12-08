@@ -1,8 +1,9 @@
 import { CorePermission } from '@arweqah-platform/shared';
+import request from 'supertest';
 import { describe, expect, it } from 'vitest';
 import { generateBackupCodes } from '../src/core/auth/domain/totp';
 import { codeFor } from './helpers/totp';
-import { ADMIN_MODE_GRANT } from './factories/factories';
+import { ADMIN_MODE_GRANT, nextIp } from './factories/factories';
 import { useTestApp } from './setup/test-app';
 
 const NEXT_STEP = 30_000;
@@ -129,5 +130,60 @@ describe('Platform admin mode (FR-34)', () => {
     const anonymous = (await import('supertest')).default(t.app.getHttpServer());
     await anonymous.post('/api/admin-mode/activate').send({ code: '123456' }).expect(401);
     await anonymous.get('/api/test-admin-probe').expect(401);
+  });
+});
+
+describe('Admin mode with a code from the e-mail, for a person with no authenticator app (FR-279)', () => {
+  const t = useTestApp();
+  const GRANT = [{ key: CorePermission.AdminModeUse, scope: 'all' as const }];
+  const lastCode = (): string => /\d{6}/.exec(t.mail.sent.at(-1)?.text ?? '')?.[0] as string;
+
+  /** Signed in with the e-mailed code, as the person without a linked app must be. */
+  async function unlinked(grants = GRANT) {
+    const user = await t.factories.user({ grants, enrolled: false });
+    await request(t.app.getHttpServer()).post('/api/mfa/email-code').send({ email: user.email }).expect(204);
+    const agent = request.agent(t.app.getHttpServer());
+    await agent.post('/api/auth/totp/sign-in').set('x-forwarded-for', nextIp()).send({ email: user.email, code: lastCode(), method: 'email' }).expect(200);
+    t.mail.sent.length = 0;
+    return { user, agent };
+  }
+
+  it('FR-279: e-mails a code, turns the mode on with it once, and audits that it came by e-mail', async () => {
+    const { user, agent } = await unlinked();
+    await agent.post('/api/admin-mode/email-code').expect(204);
+    expect(t.mail.sent).toHaveLength(1);
+    expect(t.mail.sent[0]?.to).toBe(user.email);
+    expect(t.mail.sent[0]?.text).toContain('وضع مدير المنصة'); // its own wording, not the sign-in e-mail
+    const code = lastCode();
+    await agent.post('/api/admin-mode/activate').send({ code, method: 'email' }).expect(200);
+    await agent.get('/api/test-admin-probe').expect(200);
+    await agent.post('/api/admin-mode/deactivate').expect(204);
+    await agent.post('/api/admin-mode/activate').send({ code, method: 'email' }).expect(400);
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    const rows: { action: string }[] = await t.db.query(`SELECT action FROM audit_logs WHERE action LIKE 'auth.admin_mode.%' ORDER BY created_at`);
+    expect(rows.map((r) => r.action)).toContain('auth.admin_mode.enabled_by_email');
+  });
+
+  it('FR-279: a wrong code does not turn it on, and an e-mailed code sent as an app code is not accepted', async () => {
+    const { agent } = await unlinked();
+    await agent.post('/api/admin-mode/email-code').expect(204);
+    await agent.post('/api/admin-mode/activate').send({ code: '000000', method: 'email' }).expect(400);
+    await agent.post('/api/admin-mode/activate').send({ code: lastCode() }).expect(400);
+    await agent.get('/api/test-admin-probe').expect(403);
+  });
+
+  it('FR-279: a person who linked the app cannot use the e-mail route, and an unknown method is refused', async () => {
+    const user = await t.factories.user({ grants: GRANT });
+    const agent = await t.factories.signIn(user);
+    expect((await agent.post('/api/admin-mode/email-code').expect(403)).body.code).toBe('EMAIL_CODE_NOT_ALLOWED');
+    expect((await agent.post('/api/admin-mode/activate').send({ code: '123456', method: 'email' }).expect(403)).body.code).toBe('EMAIL_CODE_NOT_ALLOWED');
+    await agent.post('/api/admin-mode/activate').send({ code: '123456', method: 'sms' }).expect(400);
+  });
+
+  it('FR-279: a person without the admin-mode key gets 403 and no e-mail, and a visitor 401', async () => {
+    const { agent } = await unlinked([]);
+    expect((await agent.post('/api/admin-mode/email-code').expect(403)).body.code).toBe('ADMIN_MODE_NOT_ALLOWED');
+    expect(t.mail.sent).toHaveLength(0);
+    await request(t.app.getHttpServer()).post('/api/admin-mode/email-code').expect(401);
   });
 });

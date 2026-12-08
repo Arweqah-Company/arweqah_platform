@@ -28,8 +28,15 @@ export class AdminModeController {
 
   @Post('activate')
   @HttpCode(200)
-  activate(@Access() ctx: AccessContext, @Req() req: AuthenticatedRequest, @Body() { code }: ActivateBody): Promise<AdminModeDto> {
-    return this.adminMode.activate(ctx, sessionOf(req), code);
+  activate(@Access() ctx: AccessContext, @Req() req: AuthenticatedRequest, @Body() { code, method }: ActivateBody): Promise<AdminModeDto> {
+    return this.adminMode.activate(ctx, sessionOf(req), code, method);
+  }
+
+  /** For a person who has not linked an authenticator app: e-mails them the code that turns admin mode on (FR-279). */
+  @Post('email-code')
+  @HttpCode(204)
+  async emailCode(@Access() ctx: AccessContext): Promise<void> {
+    await this.adminMode.sendEmailCode(ctx);
   }
 
   @Post('deactivate')
