@@ -26,15 +26,15 @@ test.describe('Project roles: the team roles granted per project (FR-262)', () =
     await dialog.getByRole('button', { name: 'حفظ' }).click();
     await expect(page.getByText('أُضيف الدور.')).toBeVisible();
     await expect(page.getByRole('heading', { name: `مفاتيح «${name}»` })).toBeVisible();
-    await expect(page.getByText('0 أعضاء · 0/196').first()).toBeVisible();
+    await expect(page.getByText('0 أعضاء · 0/200').first()).toBeVisible();
 
     await page.getByRole('searchbox', { name: 'بحث في المفاتيح' }).fill('projects.plan.view');
     const row = page.locator('label', { hasText: 'projects.plan.view' }).first();
     await row.getByRole('checkbox').click();
     await expect(row.getByRole('checkbox')).toBeChecked();
-    await expect(page.getByText('1 أعضاء · 1/196').or(page.getByText('0 أعضاء · 1/196')).first()).toBeVisible();
+    await expect(page.getByText('1 أعضاء · 1/200').or(page.getByText('0 أعضاء · 1/200')).first()).toBeVisible();
     await page.getByRole('button', { name: 'مسح الكل' }).click();
-    await expect(page.getByText('0 أعضاء · 0/196').first()).toBeVisible();
+    await expect(page.getByText('0 أعضاء · 0/200').first()).toBeVisible();
     await page.getByRole('searchbox', { name: 'بحث في المفاتيح' }).fill('');
 
     await page.getByRole('button', { name: `تعديل ${name}` }).click();

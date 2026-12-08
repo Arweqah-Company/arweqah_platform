@@ -3,6 +3,8 @@ export interface PdfSpec {
   title: string;
   subtitle?: string;
   rows: { label: string; value: string }[];
+  /** An optional grid after the rows: a header line and the rows of cells (and a last totals line), equal columns, the header repeated on each page. */
+  table?: { headers: string[]; rows: string[][]; totals?: string[] };
   footer?: string;
   /** Right-to-left page (Arabic). */
   rtl: boolean;

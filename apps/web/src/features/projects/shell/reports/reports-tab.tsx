@@ -11,6 +11,7 @@ import { Badge, Button, ConfirmDialog, DataTable, ListToolbar, SegmentedControl,
 import { useCreateReport, useDeleteReport, useReport, useReports } from '../../reports-api';
 import { useProjectKeys } from '../project-access';
 import { PROJECT_KEYS } from '../project-keys';
+import { ReportBuilder } from './builder/report-builder';
 import { DetailReports } from './detail-reports';
 import { ReportCard } from './report-card';
 import { useReportColumns } from './report-columns';
@@ -122,14 +123,20 @@ function StatusReports({ projectId }: { projectId: string }) {
   );
 }
 
-/** The «Reports» tab: the numbered status reports, and the detailed reports (live tables of the plan, risks, payments and costs). */
+type Part = 'status' | 'detail' | 'custom';
+
+/** The «Reports» tab: the numbered status reports, the detailed reports (live tables of the plan, risks, payments and costs) and the custom report a person designs. */
 export function ReportsTab({ projectId }: { projectId: string }) {
   const { t } = useTranslation('projects');
-  const [part, setPart] = useState<'status' | 'detail'>('status');
+  const { can } = useProjectKeys(projectId);
+  const [part, setPart] = useState<Part>('status');
+  const choices: { id: Part; label: string }[] = [{ id: 'status', label: t('reports.parts.status') }, { id: 'detail', label: t('reports.parts.detail') }, ...(can(PROJECT_KEYS.reportBuilder) ? [{ id: 'custom' as const, label: t('reports.parts.custom') }] : [])];
   return (
     <div className="flex flex-col gap-4">
-      <SegmentedControl label={t('reports.parts.label')} value={part} onChange={setPart} choices={[{ id: 'status', label: t('reports.parts.status') }, { id: 'detail', label: t('reports.parts.detail') }]} />
-      {part === 'status' ? <StatusReports projectId={projectId} /> : <DetailReports projectId={projectId} />}
+      <SegmentedControl label={t('reports.parts.label')} value={part} onChange={setPart} choices={choices} />
+      {part === 'status' && <StatusReports projectId={projectId} />}
+      {part === 'detail' && <DetailReports projectId={projectId} />}
+      {part === 'custom' && <ReportBuilder projectId={projectId} />}
     </div>
   );
 }

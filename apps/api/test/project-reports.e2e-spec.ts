@@ -1,7 +1,7 @@
 import type { DetailedReportDto, ProjectTeamDto, ReportDetailDto, ReportSettingsDto, ReportsDto } from '@arweqah-platform/shared';
 import { describe, expect, it } from 'vitest';
 import { PLAN } from './helpers/project-contract-fixtures';
-import { UNKNOWN } from './helpers/project-request-fixtures';
+import { due, PNG, UNKNOWN } from './helpers/project-request-fixtures';
 import { projectWorld } from './helpers/project-world';
 import { useTestApp } from './setup/test-app';
 
@@ -98,6 +98,50 @@ describe('Project reports: numbered status reports, draft then issued (FR-276)',
     expect(((await agent.put(`${base}/${report.id}/share`).send({ shared: false }).expect(200)).body as ReportDetailDto).sharedWithOwner).toBe(false);
   });
 
+  it('FR-276: the report asks the owner party for what it holds now, and keeps that list once issued', async () => {
+    const { agent, base, make } = await setup();
+    await agent.post(`${base.replace('/reports', '/requests')}`).send({ type: 'info', title: 'أرسلوا الشعار', description: 'مطلوب', dueAt: due() }).expect(201);
+    await agent.post(`${base.replace('/reports', '/requests')}`).send({ type: 'approval', title: 'اعتماد داخلي', description: 'عند الفريق', dueAt: due() }).expect(201);
+    const report = await make();
+    expect(report.figures.asks?.map((a) => a.title)).toEqual(['أرسلوا الشعار']);
+    await agent.put(`${base}/${report.id}`).send(draft()).expect(200);
+    const issued = (await agent.post(`${base}/${report.id}/issue`).expect(200)).body as ReportDetailDto;
+    await agent.post(`${base.replace('/reports', '/requests')}`).send({ type: 'info', title: 'طلب بعد الإصدار', description: 'x', dueAt: due() }).expect(201);
+    const again = (await agent.get(`${base}/${report.id}`).expect(200)).body as ReportDetailDto;
+    expect(again.figures.asks).toEqual(issued.figures.asks);
+  });
+
+  it('FR-276: the data of an optional section is in the report only when the section is on; the owner copy never has costs or lessons', async () => {
+    const { agent, base, make } = await setup();
+    const report = await make();
+    expect(report.figures.extras).toEqual({});
+    await agent.put(`${base}/${report.id}`).send(draft({ sections: { on: ['costs', 'lessons', 'changes', 'payments'], comments: {}, extra: [] } })).expect(200);
+    await agent.post(`${base}/${report.id}/issue`).expect(200);
+    const internal = (await agent.get(`${base}/${report.id}`).expect(200)).body as ReportDetailDto;
+    expect(Object.keys(internal.figures.extras ?? {}).sort()).toEqual(['changes', 'costs', 'lessons', 'payments']);
+    await agent.put(`${base}/${report.id}/share`).send({ shared: true }).expect(200);
+    const owner = (await agent.get(`${base}/${report.id}?version=owner`).expect(200)).body as ReportDetailDto;
+    expect(Object.keys(owner.figures.extras ?? {})).toEqual(['changes']);
+  });
+
+  it('FR-276: files uploaded in a draft are checked, kept with the issued report and downloadable; someone else\'s upload and a sixth file are refused', async () => {
+    const { agent, base, make } = await setup();
+    const report = await make();
+    const up = async (name: string) => (await agent.post('/api/files').attach('file', PNG, name).expect(201)).body as { id: string };
+    const one = await up('a.png');
+    const sections = (files: { fileId: string; name: string }[]) => draft({ sections: { on: ['attachments'], comments: {}, extra: [], files } });
+    const saved = (await agent.put(`${base}/${report.id}`).send(sections([{ fileId: one.id, name: 'x' }])).expect(200)).body as ReportDetailDto;
+    expect(saved.sections.files).toEqual([{ fileId: one.id, name: 'a.png' }]);
+    await agent.put(`${base}/${report.id}`).send(sections([{ fileId: UNKNOWN, name: 'x' }])).expect(404);
+    const many = await Promise.all(['b', 'c', 'd', 'e', 'f'].map((n) => up(`${n}.png`)));
+    await agent.put(`${base}/${report.id}`).send(sections([one, ...many].map((f) => ({ fileId: f.id, name: 'x' })))).expect(400);
+    await agent.get(`${base}/${report.id}/files/${one.id}/content`).expect(200);
+    await agent.get(`${base}/${report.id}/files/${UNKNOWN}/content`).expect(404);
+    await agent.post(`${base}/${report.id}/issue`).expect(200);
+    await agent.put(`${base}/${report.id}`).send(sections([])).expect(422);
+    expect(((await agent.get(`${base}/${report.id}`).expect(200)).body as ReportDetailDto).sections.files).toHaveLength(1);
+  });
+
   it('FR-276: downloads the report as a PDF in either copy, and saves an issued report in the project files under «Periodic reports»', async () => {
     const { agent, base, make, project } = await setup();
     const report = await make();
@@ -106,6 +150,9 @@ describe('Project reports: numbered status reports, draft then issued (FR-276)',
     expect(pdf.headers['content-type']).toContain('application/pdf');
     expect((pdf.body as Buffer).subarray(0, 4).toString()).toBe('%PDF');
     await agent.get(`${base}/${report.id}/pdf?version=owner`).expect(200);
+    const english = await agent.get(`${base}/${report.id}/pdf?lang=en`).buffer(true).parse((res, cb) => { const chunks: Buffer[] = []; res.on('data', (c: Buffer) => chunks.push(c)); res.on('end', () => cb(null, Buffer.concat(chunks))); }).expect(200);
+    expect(decodeURIComponent(english.headers['content-disposition'] as string)).toContain('status-report-1.pdf');
+    await agent.get(`${base}/${report.id}/pdf?lang=fr`).expect(400);
     await agent.get(`${base}/${report.id}/pdf?version=other`).expect(400);
     await agent.post(`${base}/${report.id}/save-to-files`).expect(422);
     await agent.post(`${base}/${report.id}/issue`).expect(200);

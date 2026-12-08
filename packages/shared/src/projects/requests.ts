@@ -66,9 +66,13 @@ export type ProjectUpdateRequestInput = z.infer<typeof updateProjectRequestSchem
 export const changeRequestDueSchema = z.strictObject({ dueAt, reason: z.string().trim().min(3).max(500) });
 export type ProjectChangeDueInput = z.infer<typeof changeRequestDueSchema>;
 
+/** How the owner party's answer reached the team when the team records it for them. */
+export const REQUEST_REPLY_CHANNELS = ['phone', 'meeting', 'message', 'other'] as const;
+export type RequestReplyChannel = (typeof REQUEST_REPLY_CHANNELS)[number];
+
 /** The owner party's answer recorded by the team while there is no owner portal: accept (moves the step) or reject / ask for changes (a reason is required and the step stays). */
 export const respondProjectRequestSchema = z
-  .strictObject({ decision: z.enum(['accept', 'reject']), note: z.string().trim().max(1000).nullish().transform((v) => v ?? '') })
+  .strictObject({ decision: z.enum(['accept', 'reject']), via: z.enum(REQUEST_REPLY_CHANNELS), note: z.string().trim().max(1000).nullish().transform((v) => v ?? '') })
   .superRefine((v, ctx) => {
     if (v.decision === 'reject' && v.note.length < 3) ctx.addIssue({ code: 'custom', path: ['note'], message: 'A reason is required' });
   });
@@ -137,6 +141,8 @@ export const createRequestMessageSchema = z
     body: z.string().trim().max(4000).nullish().transform((v) => v ?? ''),
     parentId: z.uuid().nullish().transform((v) => v ?? null),
     fileIds: z.array(z.uuid()).max(5).default([]),
+    /** The team writes what the owner party said (a phone call, a meeting): it shows as the owner party's, marked as recorded by the writer. */
+    onBehalf: z.boolean().default(false),
   })
   .refine((v) => v.body.length > 0 || v.fileIds.length > 0, { message: 'A message needs a text or a file', path: ['body'] });
 export type ProjectCreateRequestMessageInput = z.infer<typeof createRequestMessageSchema>;
@@ -156,6 +162,8 @@ export interface ProjectRequestMessageDto {
   id: string;
   parentId: string | null;
   author: ProjectRequestPersonDto | null;
+  /** For a message of the owner party that the team wrote for them: who wrote it. */
+  recordedBy: ProjectRequestPersonDto | null;
   side: ProjectRequestSide;
   body: string;
   edited: boolean;

@@ -1,16 +1,18 @@
 import type { ReportDetailDto } from '@arweqah-platform/shared';
 import type { PdfSpec } from '../../../../common/application/pdf-renderer';
-import { REPORT_PDF_WORDS as W } from '../messages/report-pdf.messages';
+import { reportPdfWords, type ReportPdfLang } from '../messages/report-pdf.messages';
 
-const comments = (report: ReportDetailDto): PdfSpec['rows'] => Object.entries(report.sections.comments).filter(([, v]) => v).map(([section, value]) => ({ label: W.comment(W.sections[section] ?? section), value }));
+type Words = ReturnType<typeof reportPdfWords>;
+const comments = (report: ReportDetailDto, W: Words): PdfSpec['rows'] => Object.entries(report.sections.comments).filter(([, v]) => v).map(([section, value]) => ({ label: W.comment(W.sections[section] ?? section), value }));
 
 /** A status report as a printable document: the copy asked for (the owner party's copy was already trimmed by the server), in Arabic. */
-export function reportPdf(report: ReportDetailDto, projectName: string, version: 'internal' | 'owner'): PdfSpec {
+export function reportPdf(report: ReportDetailDto, projectName: string, version: 'internal' | 'owner', lang: ReportPdfLang = 'ar'): PdfSpec {
+  const W = reportPdfWords(lang);
   const f = report.figures;
   return {
     title: `${W.title} ${report.number}`,
     subtitle: `${projectName} · ${report.periodFrom} ← ${report.periodTo}`,
-    rtl: true,
+    rtl: lang === 'ar',
     footer: version === 'internal' ? W.internalFooter : undefined,
     rows: [
       { label: W.status, value: W.statuses[report.declaredStatus] ?? report.declaredStatus },
@@ -21,7 +23,7 @@ export function reportPdf(report: ReportDetailDto, projectName: string, version:
       ...f.late.map((d) => ({ label: W.late, value: W.lateValue(d.code, d.name, d.daysLate) })),
       { label: W.risks, value: f.risks.length ? f.risks.map((r) => r.title).join('، ') : W.noRisks },
       ...report.sections.on.map((s) => ({ label: W.sections[s] ?? s, value: '—' })),
-      ...comments(report),
+      ...comments(report, W),
       ...report.sections.extra.map((e) => ({ label: e.title, value: e.body })),
     ],
   };

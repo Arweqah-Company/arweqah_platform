@@ -36,6 +36,7 @@ export * from './projects/costs';
 export * from './projects/targets';
 export * from './projects/records';
 export * from './projects/reports';
+export * from './projects/report-builder';
 export * from './projects/chat';
 export * from './projects/change-email';
 export * from './projects/owner-link';

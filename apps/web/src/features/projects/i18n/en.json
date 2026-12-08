@@ -104,7 +104,7 @@
     },
     "project-reports": {
       "title": "Project reports",
-      "body": "In the «Reports» tab you make numbered periodic status reports: a draft whose summary you write and whose status you choose, then an issue that freezes its figures. Each report has two copies: an internal one, and one for the owner party built without costs and lessons, shown in its portal only when you share it. What you can do depends on your role in the project team."
+      "body": "In the «Reports» tab you make numbered periodic status reports: a draft whose summary you write and whose status you choose, then an issue that freezes its figures. Each report has two copies: an internal one, and one for the owner party built without costs and lessons, shown in its portal only when you share it. What you can do depends on your role in the project team. «Detailed reports» has a «Custom report» part: you pick a source, columns, filters, grouping and order, see the result at once, and save it by name."
     },
     "project-corrections": {
       "title": "Value corrections",
@@ -1240,8 +1240,20 @@
         "hours": "{{n}} hours ago",
         "yesterday": "Yesterday",
         "days": "{{n}} days ago"
-      }
-    }
+      },
+      "onBehalf": "Written on behalf of the owner party (what they told you)",
+      "recordedBy": "recorded by {{name}}"
+    },
+    "recordHint": "The request is with the owner party now. If you reached them (a call, a meeting), record their answer here: the request moves on, the log says you recorded it, and the owner party is told by e-mail.",
+    "via": "How the answer reached you",
+    "viaOf": {
+      "phone": "Phone call",
+      "meeting": "Meeting",
+      "message": "Message",
+      "other": "Other"
+    },
+    "recordNote": "Note (optional)",
+    "recordedBy": "Recorded by {{name}} for the owner party · via {{via}}"
   },
   "costs": {
     "stage": {
@@ -1677,6 +1689,7 @@
     "withdraw": "Withdraw sharing",
     "withdrawn": "Sharing withdrawn",
     "pdf": "PDF",
+    "pdfEnglish": "PDF (English)",
     "saveToFiles": "Save to documents",
     "savedToFiles": "The report was saved in the project files (Periodic reports)",
     "deleted": "Draft deleted",
@@ -1702,7 +1715,8 @@
     "parts": {
       "label": "Kind of reports",
       "status": "Status reports",
-      "detail": "Detailed reports"
+      "detail": "Detailed reports",
+      "custom": "Custom report"
     },
     "detail": {
       "title": "Detailed reports",
@@ -1777,7 +1791,213 @@
           "done": "Done"
         }
       }
-    }
+    },
+    "builder": {
+      "title": "Custom report",
+      "about": "Pick a source, its columns, filters, grouping and order. The result shows at once; save it to open again later.",
+      "count": "Count",
+      "source": "Source",
+      "columns": "Columns",
+      "up": "Move up",
+      "down": "Move down",
+      "removeColumn": "Remove the column",
+      "addColumn": "Add a column",
+      "filters": "Filters",
+      "filterField": "Field",
+      "filterOp": "Condition",
+      "removeFilter": "Remove the filter",
+      "addFilter": "Add a filter",
+      "groupBy": "Group by",
+      "groupHint": "A grouped report shows the count and the sums of its number, amount and percent columns per group.",
+      "noGroup": "No grouping",
+      "sortBy": "Sort by",
+      "noSort": "No sorting",
+      "sortDir": "Direction",
+      "asc": "Ascending",
+      "desc": "Descending",
+      "result": "Result",
+      "searchLabel": "Search the result",
+      "searchPlaceholder": "Search the rows…",
+      "empty": "No rows match.",
+      "truncated": "Showing the first {{n}} of {{total}} rows. Add a filter to narrow the report.",
+      "saveTitle": "Save the report",
+      "saveAs": "Save as…",
+      "name": "Report name",
+      "nameRequired": "Enter a name for the report",
+      "shareWithTeam": "Share with the project team",
+      "saved": "The report was saved",
+      "updated": "The report was updated",
+      "update": "Update “{{name}}”",
+      "mySaved": "Saved reports",
+      "noneSaved": "No saved reports yet.",
+      "byOn": "By {{name}} · {{date}}",
+      "sharedBadge": "Shared",
+      "privateBadge": "Private",
+      "locked": "You do not hold the key of this report’s source",
+      "open": "Open",
+      "deleteSaved": "Delete the report",
+      "deleted": "The report was deleted",
+      "confirmDelete": "“{{name}}” will be deleted for everyone who can see it.",
+      "openedSaved": "Opened “{{name}}”{{edited}}",
+      "edited": " (edited, not saved)",
+      "reset": "Start over",
+      "noSources": "Your role holds the key of no page that can feed a report.",
+      "loadFailed": "The sources could not be loaded.",
+      "sources": {
+        "plan": "Plan",
+        "risks": "Risks",
+        "decisions": "Decisions",
+        "lessons": "Lessons learned",
+        "payments": "Payments",
+        "costs": "Costs",
+        "requests": "Requests"
+      },
+      "op": {
+        "contains": "contains",
+        "eq": "is",
+        "neq": "is not",
+        "gte": "at least",
+        "lte": "at most",
+        "in": "is one of",
+        "empty": "is empty",
+        "notEmpty": "is not empty",
+        "date": {
+          "gte": "on or after",
+          "lte": "on or before"
+        },
+        "flag": {
+          "eq": "is"
+        }
+      },
+      "field": {
+        "plan": {
+          "wbs": "WBS",
+          "name": "Name",
+          "phase": "Phase",
+          "level": "Level",
+          "leaf": "Lowest-level task",
+          "assignee": "Assignee",
+          "start": "Start",
+          "end": "End",
+          "progress": "Progress",
+          "status": "Status",
+          "milestone": "Milestone",
+          "actualStart": "Actual start",
+          "actualEnd": "Actual end",
+          "bindingDate": "Binding date",
+          "baselineStart": "Baseline start",
+          "baselineEnd": "Baseline end",
+          "deviation": "Deviation (days)",
+          "conflict": "Date conflict",
+          "note": "Note"
+        },
+        "risks": {
+          "title": "Title",
+          "category": "Category",
+          "probability": "Probability",
+          "impact": "Impact",
+          "severity": "Severity",
+          "grade": "Grade",
+          "status": "Status",
+          "owner": "Owner",
+          "recordedOn": "Recorded on",
+          "shared": "Shared with the owner party"
+        },
+        "decisions": {
+          "title": "Title",
+          "status": "Status",
+          "owner": "Owner",
+          "recordedOn": "Recorded on",
+          "shared": "Shared with the owner party"
+        },
+        "lessons": {
+          "title": "Title",
+          "category": "Category",
+          "phase": "Phase",
+          "owner": "Owner",
+          "recordedOn": "Recorded on"
+        },
+        "payments": {
+          "payment": "Payment",
+          "percent": "Percent",
+          "amount": "Amount",
+          "dueOn": "Due on",
+          "step": "Step",
+          "late": "Late"
+        },
+        "costs": {
+          "code": "Code",
+          "deliverable": "Deliverable",
+          "item": "Item",
+          "description": "Description",
+          "planned": "Planned",
+          "spent": "Spent",
+          "remaining": "Remaining",
+          "expectedOn": "Expected on",
+          "beneficiary": "Beneficiary"
+        },
+        "requests": {
+          "code": "Code",
+          "title": "Title",
+          "type": "Type",
+          "origin": "Origin",
+          "priority": "Priority",
+          "holder": "With",
+          "assignee": "Assignee",
+          "createdBy": "Created by",
+          "dueAt": "Due",
+          "createdAt": "Created on",
+          "cancelled": "Cancelled",
+          "shared": "Shared with the owner party",
+          "rejected": "Rejected"
+        }
+      },
+      "value": {
+        "not_started": "Not started",
+        "in_progress": "In progress",
+        "done": "Done",
+        "late": "Late",
+        "open": "Open",
+        "closed": "Closed",
+        "decided": "Decided",
+        "schedule": "Schedule",
+        "budget": "Budget",
+        "quality": "Quality",
+        "resources": "Resources",
+        "cost": "Cost",
+        "communication": "Communication",
+        "procurement": "Procurement",
+        "setup": "Setup",
+        "planning": "Planning",
+        "execution": "Execution",
+        "archive": "Archive",
+        "closure": "Closure",
+        "high": "High",
+        "medium": "Medium",
+        "low": "Low",
+        "none": "None",
+        "deliv": "Deliverables completed",
+        "draft": "Invoice draft",
+        "inv": "Payment invoice",
+        "cert": "Certificate",
+        "col": "Collection",
+        "approval": "Approval",
+        "info": "Information",
+        "team": "Team",
+        "owner": "Owner party",
+        "yes": "Yes",
+        "no": "No"
+      }
+    },
+    "noAsks": "Nothing is needed from the owner party now.",
+    "dueOn": "due {{date}}",
+    "paymentsLine": "Contract {{value}} · collected {{collected}}",
+    "latePayment": "late",
+    "noRows": "Nothing to show.",
+    "days": "{{n}} days",
+    "costsLine": "Budget {{budget}} · spent {{spent}} · remaining {{remaining}}",
+    "fileLabel": "Add a file to the report",
+    "removeFile": "Remove {{name}}"
   },
   "records": {
     "description": "Risks, decisions, lessons learned and correspondence of the project in one list; what you see and do follows your role in the project team.",
@@ -2124,6 +2344,7 @@
     "attach": "Attach a file",
     "send": "Send",
     "visibleBox": "Visible to the client",
+    "fromOwner": "Owner party",
     "visibleToClient": "Visible to the client",
     "reply": "Reply",
     "replyingTo": "Replying to {{who}}: {{text}}",

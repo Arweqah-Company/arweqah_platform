@@ -1,7 +1,8 @@
 import { RECORD_TYPES, type RecordRowDto, type RecordType, type WritableRecordType } from '@arweqah-platform/shared';
 import { useQueryClient } from '@tanstack/react-query';
 import { Plus } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import type { ExportColumn } from '@/shared/data-exchange/types';
@@ -91,7 +92,13 @@ function ListActions({ projectId, can, types, rows, exportColumns, onAdd }: Acti
 export function RecordsTab({ projectId }: { projectId: string }) {
   const { t } = useTranslation('projects');
   const { can } = useProjectKeys(projectId);
-  const [open, setOpen] = useState<Window | null>(null);
+  const [params, setParams] = useSearchParams();
+  // A link «open the item» (from a conversation, or a notice) lands on the item's own window, once: the window starts open and the mark is taken off the address.
+  const [open, setOpen] = useState<Window | null>(() => (params.get('open') ? { kind: 'view', id: params.get('open') as string } : null));
+  const wanted = params.get('open');
+  useEffect(() => {
+    if (wanted) setParams((p) => { p.delete('open'); return p; }, { replace: true });
+  }, [wanted, setParams]);
   const list = useListPage('project-records');
   const data = useRecords(projectId, { search: list.term || undefined, ...list.filters.values });
   const types = data.data?.types ?? [];

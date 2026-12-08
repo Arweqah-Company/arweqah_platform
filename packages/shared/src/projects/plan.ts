@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
-const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+/** A real calendar day (2026-13-45 is refused, not left for the database to fail on). */
+const day = z.iso.date();
 
 /** How an activity depends on another: FS finish to start (the usual), SS start to start, FF finish to finish, SF start to finish. */
 export const DEPENDENCY_TYPES = ['FS', 'SS', 'FF', 'SF'] as const;

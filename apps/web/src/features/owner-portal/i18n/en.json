@@ -72,7 +72,15 @@
       "attached": "File attached"
     },
     "titleField": "Request title",
-    "new": "New"
+    "new": "New",
+    "recordedByTeam": "recorded by the project team on your behalf (via {{via}})",
+    "recordedMessage": "recorded by the project team on your behalf",
+    "via": {
+      "phone": "phone",
+      "meeting": "a meeting",
+      "message": "a message",
+      "other": "another way"
+    }
   },
   "plan": {
     "title": "Project plan",
@@ -237,6 +245,21 @@
       "upcoming": "Next period",
       "closing_note": "Note after the closing date",
       "attachments": "Attachments"
+    },
+    "asks": "Needed from you",
+    "noAsks": "Nothing is needed from you now.",
+    "dueOn": "due {{date}}",
+    "paymentsLine": "Contract {{value}} · collected {{collected}}",
+    "latePayment": "late",
+    "noRows": "Nothing to show.",
+    "days": "{{n}} days",
+    "costsLine": "Budget {{budget}} · spent {{spent}} · remaining {{remaining}}",
+    "changeStatus": {
+      "draft": "Draft",
+      "sent": "Sent for approval",
+      "approved": "Approved",
+      "rejected": "Rejected",
+      "cancelled": "Cancelled"
     }
   },
   "targets": {
@@ -271,6 +294,14 @@
     "empty": "No shared messages yet.",
     "project": "Project conversation",
     "items": "Items of the records",
-    "replyTo": "In reply to: {{text}}"
+    "replyTo": "In reply to: {{text}}",
+    "reply": "Reply",
+    "replyLabel": "Your reply",
+    "replyPlaceholder": "Write your reply…",
+    "send": "Send",
+    "sent": "Your reply was sent",
+    "fromTeamNote": "The team sees your reply at once, with your name.",
+    "you": "You",
+    "cancel": "Cancel"
   }
 }

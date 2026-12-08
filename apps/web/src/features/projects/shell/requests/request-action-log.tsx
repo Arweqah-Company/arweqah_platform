@@ -17,7 +17,7 @@ function Entries({ actions }: { actions: Action[] }) {
     <ul className="flex flex-col gap-1.5">
       {actions.map((a) => (
         <li key={a.id} className="flex flex-wrap items-center justify-between gap-2 text-sm">
-          <span className="flex flex-col"><b>{t(`requests.action.${a.action}`, { ...a.params, step: a.params.step ? t(`requests.step.${a.params.step}`) : '' })}</b><span className="text-xs text-muted">{person(a.actor, i18n.language) ?? a.params.by ?? '—'}{a.params.note ? ` · ${a.params.note}` : ''}{a.params.reason ? ` · ${a.params.reason}` : ''}</span></span>
+          <span className="flex flex-col"><b>{t(`requests.action.${a.action}`, { ...a.params, step: a.params.step ? t(`requests.step.${a.params.step}`) : '' })}</b><span className="text-xs text-muted">{a.side === 'owner' && a.actor ? t('requests.recordedBy', { name: person(a.actor, i18n.language), via: t(`requests.viaOf.${a.params.via ?? 'other'}`) }) : (person(a.actor, i18n.language) ?? a.params.by ?? '—')}{a.params.note ? ` · ${a.params.note}` : ''}{a.params.reason ? ` · ${a.params.reason}` : ''}</span></span>
           <span className="flex items-center gap-2"><Badge tone={a.side === 'owner' ? 'warning' : 'info'}>{t(`requests.holder.${a.side}`)}</Badge><span dir="ltr" className="text-xs">{formatDateTime(a.at)}</span></span>
         </li>
       ))}

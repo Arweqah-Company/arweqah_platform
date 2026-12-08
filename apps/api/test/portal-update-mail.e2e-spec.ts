@@ -47,4 +47,14 @@ describe('The owner party portal: the update e-mail (FR-272)', () => {
     await t.app.get(OwnerUpdateMailService).send({ projectId: on.project.id, requestId: shared, kind: 'created' });
     expect(t.mail.sent).toHaveLength(0);
   });
+
+  it('FR-267: when the team records the owner party\'s answer or message for it, a «recorded» update is queued and the e-mail says so', async () => {
+    const { queued, request, agent, base, project } = await setup(true);
+    const id = await request();
+    await agent.post(`${base}/requests/${id}/messages`).send({ body: 'قالوا هاتفيًا إنهم موافقون', onBehalf: true }).expect(201);
+    await agent.post(`${base}/requests/${id}/respond`).send({ decision: 'accept', via: 'phone' }).expect(204);
+    expect((await queued()).map((q) => q.payload.kind)).toEqual(['created', 'recorded', 'recorded']);
+    await t.app.get(OwnerUpdateMailService).send({ projectId: project.id, requestId: id, kind: 'recorded' });
+    expect(t.mail.sent[0]!.text).toContain('نيابةً عنكم');
+  });
 });

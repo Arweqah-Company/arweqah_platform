@@ -26,4 +26,11 @@ describe('pdf renderer', () => {
     expect(pdf.subarray(0, 5).toString()).toBe('%PDF-');
     expect(pdf.length).toBeGreaterThan(2000);
   });
+
+  it('draws a table that runs over several pages, in Arabic and English', async () => {
+    const rows = Array.from({ length: 120 }, (_, n) => [`بند ${n}`, 'Open', '2026-12-01', `${n * 1000}`]);
+    const pdf = await new PdfkitRenderer().render({ title: 'تقرير', rows: [], table: { headers: ['الاسم', 'Status', 'التاريخ', 'المبلغ'], rows, totals: ['الإجمالي', '', '', '1000'] }, rtl: true });
+    expect(pdf.subarray(0, 5).toString()).toBe('%PDF-');
+    expect((pdf.toString('latin1').match(/\/Type \/Page\b/g) ?? []).length).toBeGreaterThan(2);
+  });
 });

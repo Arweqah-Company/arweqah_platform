@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { errorMessage } from '@/shared/lib/error-message';
-import { Button, FileAttachments, Textarea } from '@/shared/ui';
+import { Button, FileAttachments, Switch, Textarea } from '@/shared/ui';
 import { useMessageCall } from '../../api';
 import { useProjectKeys } from '../project-access';
 import { PROJECT_KEYS } from '../project-keys';
@@ -17,17 +17,19 @@ function useComposer(projectId: string, requestId: string, replyTo: ProjectReque
   const [text, setText] = useState('');
   const [files, setFiles] = useState<FileDto[]>([]);
   const [uploading, setUploading] = useState(false);
+  const [onBehalf, setOnBehalf] = useState(false);
   const send = async () => {
     try {
-      await call.mutateAsync({ body: { body: text.trim(), parentId: replyTo?.id ?? null, fileIds: files.map((f) => f.id) } });
+      await call.mutateAsync({ body: { body: text.trim(), parentId: replyTo?.id ?? null, fileIds: files.map((f) => f.id), onBehalf } });
       setText('');
+      setOnBehalf(false);
       setFiles([]);
       done();
     } catch (error) {
       toast.error(errorMessage(tc, error));
     }
   };
-  return { text, setText, files, setFiles, setUploading, send, busy: call.isPending || uploading, empty: !text.trim() && files.length === 0 };
+  return { onBehalf, setOnBehalf, text, setText, files, setFiles, setUploading, send, busy: call.isPending || uploading, empty: !text.trim() && files.length === 0 };
 }
 
 /** The message a reply answers, with a button to drop the reply. */
@@ -47,6 +49,7 @@ export function MessageComposer({ projectId, requestId, replyTo, onCancelReply }
     <div className="grid gap-2">
       {replyTo && <ReplyChip replyTo={replyTo} onCancel={onCancelReply} />}
       <Textarea aria-label={t('requests.chat.composerLabel')} rows={2} maxLength={4000} placeholder={t('requests.chat.placeholder')} value={c.text} disabled={!allowed} onChange={(e) => c.setText(e.target.value)} />
+      {can(PROJECT_KEYS.reqRecordOwnerReply) && <label className="flex items-center justify-between gap-3 text-sm">{t('requests.chat.onBehalf')}<Switch label={t('requests.chat.onBehalf')} checked={c.onBehalf} onChange={c.setOnBehalf} /></label>}
       <div className="flex flex-wrap items-start justify-between gap-2">
         {can(PROJECT_KEYS.chatAttach) ? <FileAttachments files={c.files} onChange={c.setFiles} max={5} icon label={t('requests.chat.attach')} onBusyChange={c.setUploading} /> : <span />}
         <Button size="sm" disabled={!allowed || c.busy || c.empty} onClick={c.send}><Send className="size-4 rtl:-scale-x-100" aria-hidden />{t('requests.chat.send')}</Button>

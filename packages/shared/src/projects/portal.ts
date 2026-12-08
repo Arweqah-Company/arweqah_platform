@@ -77,7 +77,7 @@ export interface PortalRequestDto extends PortalRequestRowDto {
   description: string;
   step: number;
   files: { id: string; name: string; size: number | null; contentType: string | null }[];
-  actions: { id: string; action: string; side: 'owner' | 'team'; step: string | null; at: string }[];
+  actions: { id: string; action: string; side: 'owner' | 'team'; step: string | null; /** The team recorded this for the owner party; how the answer reached them. */ recordedVia: string | null; at: string }[];
 }
 
 export interface PortalChangeDto {
@@ -130,7 +130,7 @@ export interface PortalFilesDto {
 }
 
 /** What the owner party does, as it is recorded (who, when, from where) in the project's log and in the portal's own action table. */
-export const PORTAL_ACTIONS = ['request_created', 'request_step', 'request_rejected', 'change_accepted', 'change_rejected', 'change_commented', 'request_message', 'decision_accepted', 'decision_rejected', 'decision_commented'] as const;
+export const PORTAL_ACTIONS = ['request_created', 'request_step', 'request_rejected', 'change_accepted', 'change_rejected', 'change_commented', 'request_message', 'decision_accepted', 'decision_rejected', 'decision_commented', 'chat_reply'] as const;
 export type PortalAction = (typeof PORTAL_ACTIONS)[number];
 
 /** The reason for a rejection or a comment: required, so the team knows what to answer. */
@@ -153,6 +153,8 @@ export interface PortalMessageDto {
   authorNameAr: string;
   authorNameEn: string;
   side: 'team' | 'owner';
+  /** Written by the team for the owner party (a phone call, a meeting). */
+  recordedByTeam: boolean;
   body: string;
   deleted: boolean;
   createdAt: string;
@@ -168,8 +170,12 @@ export const portalMessageSchema = z.strictObject({
 });
 export type PortalMessageInput = z.infer<typeof portalMessageSchema>;
 
+/** The answer of the owner party to a shared message of the project's conversation: a text only. */
+export const portalChatReplySchema = z.strictObject({ body: z.string().trim().min(1).max(4000) });
+export type PortalChatReplyInput = z.infer<typeof portalChatReplySchema>;
+
 /** What the team did on a shared request that the owner party is told about by e-mail (when the project's link has «notify by e-mail» on). */
-export const OWNER_UPDATE_KINDS = ['created', 'shared', 'advanced', 'cancelled', 'attached', 'due_changed', 'message'] as const;
+export const OWNER_UPDATE_KINDS = ['created', 'shared', 'advanced', 'cancelled', 'attached', 'due_changed', 'message', 'recorded'] as const;
 export type OwnerUpdateKind = (typeof OWNER_UPDATE_KINDS)[number];
 /** The message the team's side puts on the bus for the owner party's update e-mail. */
 export const PROJECT_OWNER_UPDATE_TOPIC = 'projects.owner_update';
@@ -186,6 +192,10 @@ export interface PortalChatMessageDto {
   /** The project's own conversation (`project`) or one shared item of the records tab (`record`). */
   thread: { kind: 'project' | 'record'; title: string | null };
   author: string;
+  /** Who wrote it: the team, or a person of the owner party (an answer from the portal). */
+  side: 'team' | 'owner';
+  /** An answer written by the person looking. */
+  mine: boolean;
   /** Mentions are shown as the person's name. */
   body: string;
   createdAt: string;

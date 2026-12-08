@@ -18,6 +18,7 @@ import { ProjectPaymentsService } from './project-payments.service';
 import { ProjectPlanService } from './project-plan.service';
 import { ProjectRecordsService } from './project-records.service';
 import { ProjectChatService } from './project-chat.service';
+import { ProjectReportFilesService } from './project-report-files.service';
 import { ProjectReportsService } from './project-reports.service';
 import { ProjectTargetsService } from './project-targets.service';
 
@@ -40,6 +41,7 @@ export class PortalReadService {
     private readonly records: ProjectRecordsService,
     private readonly targets: ProjectTargetsService,
     private readonly reports: ProjectReportsService,
+    private readonly reportFiles: ProjectReportFilesService,
     private readonly chat: ProjectChatService,
   ) {}
 
@@ -98,9 +100,9 @@ export class PortalReadService {
     return { rows: (await this.targets.presentForOwner(projectId)).map((t) => ({ id: t.id, name: t.name, kind: t.kind, indicator: t.indicator, unit: t.unit, targetValue: t.targetValue, achieved: t.achieved, percent: t.percent })) };
   }
 
-  async chatsOf(projectId: string): Promise<PortalChatsDto> {
+  async chatsOf(projectId: string, viewer: string | null = null): Promise<PortalChatsDto> {
     await this.require(projectId, 'chats');
-    return this.chat.ownerChats(projectId);
+    return this.chat.ownerChats(projectId, viewer);
   }
 
   async reportsOf(projectId: string): Promise<PortalReportsDto> {
@@ -117,6 +119,11 @@ export class PortalReadService {
     await this.require(projectId, 'files');
     const { entries } = await this.files.present(projectId);
     return { entries: entries.map((e) => ({ id: e.id, docCode: e.docCode, kind: e.kind, name: e.name, size: e.size, contentType: e.contentType, url: e.url, addedAt: e.addedAt })) };
+  }
+
+  async reportFileOf(projectId: string, reportId: string, fileId: string): Promise<StoredFile> {
+    await this.require(projectId, 'reports');
+    return this.reportFiles.forOwner(projectId, reportId, fileId);
   }
 
   async fileOf(projectId: string, entryId: string): Promise<StoredFile> {

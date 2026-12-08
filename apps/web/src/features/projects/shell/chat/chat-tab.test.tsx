@@ -13,7 +13,7 @@ const ALL = ['view', 'write', 'reply', 'mention', 'attach', 'mark_read', 'delete
 
 const row = (over: Partial<ChatThreadRowDto> = {}): ChatThreadRowDto => ({ ref: 'project', kind: 'project', title: '', recordType: null, lastBody: 'مرحبًا بالفريق', lastAt: '2026-12-07T08:00:00.000Z', lastAuthor: 'منى', unread: 2, mentions: 0, ...over });
 const record = row({ ref: 'r1', kind: 'record', title: 'تأخر التوريد', recordType: 'risk', lastBody: null, lastAt: null, lastAuthor: null, unread: 0 });
-const message = (over: Partial<ChatMessageDto> = {}): ChatMessageDto => ({ id: 'm1', parentId: null, author: { userId: 'u2', nameAr: 'منى', nameEn: 'Mona' }, body: 'مرحبًا بالفريق', people: [], files: [], edited: false, deleted: false, createdAt: '2026-12-07T08:00:00.000Z', sharedWithOwner: false, mine: false, ...over });
+const message = (over: Partial<ChatMessageDto> = {}): ChatMessageDto => ({ id: 'm1', parentId: null, author: { userId: 'u2', nameAr: 'منى', nameEn: 'Mona' }, side: 'team', ownerName: null, body: 'مرحبًا بالفريق', people: [], files: [], edited: false, deleted: false, createdAt: '2026-12-07T08:00:00.000Z', sharedWithOwner: false, mine: false, ...over });
 const thread = (over: Partial<ChatThreadDto> = {}): ChatThreadDto => ({ thread: row(), messages: [message()], readAt: '2026-12-06T08:00:00.000Z', ...over });
 
 function show(keys: string[], ...extra: RequestHandler[]): void {
@@ -70,5 +70,18 @@ describe('The conversations tab (FR-277)', () => {
     expect(within(thread).queryByLabelText('اكتب رسالة')).not.toBeInTheDocument();
     expect(within(thread).queryByRole('button', { name: /إظهار للعميل/ })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'تعليم الكل كمقروء' })).not.toBeInTheDocument();
+  });
+
+  it('FR-277: an answer of the owner party shows its name with the «الجهة المالكة» mark', async () => {
+    show(ALL, http.get('*/api/projects/p1/chat/project', () => HttpResponse.json(thread({ messages: [message({ id: 'm9', author: null, side: 'owner', ownerName: 'مندوب العميل', body: 'وصلنا التحديث', sharedWithOwner: true })] }))));
+    expect(await screen.findByText('وصلنا التحديث')).toBeInTheDocument();
+    expect(screen.getByText('مندوب العميل')).toBeInTheDocument();
+    expect(screen.getAllByText('الجهة المالكة').length).toBeGreaterThan(0);
+  });
+
+  it('FR-277: «open the item» links to the records tab on that item, and a thread link in the address opens that thread', async () => {
+    show(ALL);
+    fireEvent.click(await screen.findByText('تأخر التوريد'));
+    expect(await screen.findByRole('link', { name: 'فتح البند' })).toHaveAttribute('href', '/projects/p1/records?open=r1');
   });
 });

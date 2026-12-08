@@ -52,7 +52,7 @@ function Header({ projectId, data, title, onBack }: { projectId: string; data: C
         </div>
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        {data.thread.kind === 'record' && <Link className="inline-flex items-center gap-1 text-sm font-medium text-link" to={`/projects/${projectId}/records`}><ExternalLink className="size-4" aria-hidden />{t('chat.openItem')}</Link>}
+        {data.thread.kind === 'record' && <Link className="inline-flex items-center gap-1 text-sm font-medium text-link" to={`/projects/${projectId}/records?open=${data.thread.ref}`}><ExternalLink className="size-4" aria-hidden />{t('chat.openItem')}</Link>}
         <ExchangeButtons can={can} permissions={{ export: PROJECT_KEYS.chatExport }} exporting={{ columns: exportColumns(t as never), filename: 'conversation', pageRows: messages, total: messages.length, loadAll: async () => messages }} />
       </div>
     </header>

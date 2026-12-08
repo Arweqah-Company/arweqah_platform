@@ -20,7 +20,7 @@ const key = (action: string) => projectKeyOf('requests', action);
 /** The team's actions on a request that the owner party is told about by e-mail (when it can see the request and the link says so). */
 const OWNER_TOLD: Record<string, OwnerUpdateKind | undefined> = { advanced: 'advanced', cancelled: 'cancelled', shared: 'shared', due_changed: 'due_changed' };
 
-const KEY = { view: key('view'), create: key('create'), edit: key('edit'), delete: key('delete'), advance: key('advance'), due: key('change_due'), respond: key('respond'), attach: key('attach'), share: key('share_client'), fromOwner: key('view_from_owner'), assign: key('assign_from_owner'), cancel: key('cancel') };
+const KEY = { view: key('view'), create: key('create'), edit: key('edit'), delete: key('delete'), advance: key('advance'), due: key('change_due'), recordReply: key('record_owner_reply'), attach: key('attach'), share: key('share_client'), fromOwner: key('view_from_owner'), assign: key('assign_from_owner'), cancel: key('cancel') };
 
 /** One change to a request: who, which action, the new values, and the log line. */
 interface Change {
@@ -80,13 +80,13 @@ export class ProjectRequestsService {
     await this.moveOn({ projectId, actorId, request, patch: {}, log: { action: 'advanced' } });
   }
 
-  /** The owner party's answer on a step it holds, recorded by a team member: accept moves forward; reject (approval only, with a reason) keeps the step and flags it. */
+  /** The owner party's answer on a step it holds, recorded by a team member for them (with how it reached the team) and told to the owner party by e-mail: accept moves forward; reject (approval only, with a reason) keeps the step and flags it. */
   async respond(projectId: string, id: string, input: ProjectRespondRequestInput, actorId: string): Promise<void> {
-    const request = await this.open(projectId, id, actorId, { key: KEY.respond });
+    const request = await this.open(projectId, id, actorId, { key: KEY.recordReply });
     if (holderOf(request) !== 'owner') throw new ProjectRequestTurnError(String(holderOf(request)));
-    if (input.decision === 'accept') return this.moveOn({ projectId, actorId, request, patch: {}, log: { action: 'responded', params: { note: input.note ?? '' }, side: 'owner' } });
+    if (input.decision === 'accept') return this.moveOn({ projectId, actorId, request, patch: {}, log: { action: 'responded', params: { note: input.note ?? '', via: input.via }, side: 'owner' } });
     if (!canReject(request)) throw new ProjectRequestRejectError();
-    await this.change({ projectId, actorId, request, patch: { rejectedByOwner: true }, log: { action: 'rejected', params: { note: input.note ?? '' }, side: 'owner' } });
+    await this.change({ projectId, actorId, request, patch: { rejectedByOwner: true }, log: { action: 'rejected', params: { note: input.note ?? '', via: input.via }, side: 'owner' } });
   }
 
   async changeDue(projectId: string, id: string, input: ProjectChangeDueInput, actorId: string): Promise<void> {
@@ -161,8 +161,8 @@ export class ProjectRequestsService {
       await this.repo.update(c.request.id, c.patch, tx);
       await this.repo.addAction(c.request.id, { action: c.log.action, params: c.log.params ?? {}, side: c.log.side ?? 'team', actorUserId: c.actorId }, tx);
       await this.log.record({ projectId: c.projectId, actorUserId: c.actorId, action: PROJECT_LOG.requestChanged, params: { title: c.request.title, what: c.log.action } }, tx);
-      const kind = OWNER_TOLD[c.log.action];
-      if (kind && c.log.side !== 'owner') await this.owner.queue({ projectId: c.projectId, requestId: c.request.id, kind, shared: c.patch.sharedWithOwner ?? c.request.sharedWithOwner }, tx);
+      const kind = c.log.side === 'owner' ? 'recorded' : OWNER_TOLD[c.log.action];
+      if (kind) await this.owner.queue({ projectId: c.projectId, requestId: c.request.id, kind, shared: c.patch.sharedWithOwner ?? c.request.sharedWithOwner }, tx);
     });
     this.auditor.emit(c.actorId, PROJECT_AUDIT.requestChanged, c.projectId, { requestId: c.request.id, action: c.log.action });
   }

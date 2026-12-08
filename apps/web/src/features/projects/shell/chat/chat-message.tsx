@@ -76,11 +76,18 @@ function Content({ projectId, threadRef, message, editing, done }: Pick<Props, '
   );
 }
 
+/** The writer: a person of the team by the language of the screen, or the person of the owner party by name. */
+function authorName(message: ChatMessageDto, language: string): string {
+  if (message.side === 'owner') return message.ownerName ?? '—';
+  return (language === 'ar' ? message.author?.nameAr : message.author?.nameEn) ?? '—';
+}
+
 /** One message laid out like a post: the author, the time, the text, its files and its actions; a deleted one keeps its place as a grey line. */
 export function ChatMessage({ projectId, threadRef, message, nested, onReply }: Props) {
   const { t, i18n } = useTranslation('projects');
   const [editing, setEditing] = useState(false);
-  const name = (i18n.language === 'ar' ? message.author?.nameAr : message.author?.nameEn) ?? '—';
+  const owner = message.side === 'owner';
+  const name = authorName(message, i18n.language);
   return (
     <CommentPost
       id={`chat-${message.id}`}
@@ -89,7 +96,7 @@ export function ChatMessage({ projectId, threadRef, message, nested, onReply }: 
       at={message.createdAt}
       edited={message.edited && t('chat.edited')}
       deletedText={message.deleted && t('chat.deleted')}
-      meta={message.sharedWithOwner && <Badge tone="info">{t('chat.visibleToClient')}</Badge>}
+      meta={owner ? <Badge tone="warning">{t('chat.fromOwner')}</Badge> : message.sharedWithOwner && <Badge tone="info">{t('chat.visibleToClient')}</Badge>}
       footer={message.deleted ? null : <Actions projectId={projectId} threadRef={threadRef} message={message} onReply={onReply} onEdit={() => setEditing(true)} />}
     >
       <Content projectId={projectId} threadRef={threadRef} message={message} editing={editing} done={() => setEditing(false)} />

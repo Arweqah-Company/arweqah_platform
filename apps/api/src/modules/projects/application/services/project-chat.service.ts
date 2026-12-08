@@ -3,6 +3,7 @@ import { CHAT_PROJECT_REF, chatMentions, projectKeyOf, type ChatMessageDto, type
 import { TransactionRunner } from '../../../../common/application/transaction-runner';
 import { NotFoundError } from '../../../../common/domain/domain-error';
 import { PeopleLookupService } from '../../../../core/access/application/people-lookup.service';
+import { NotificationsService } from '../../../../core/notifications/application/notifications.service';
 import { FilesService } from '../../../../core/files/application/files.service';
 import type { StoredFile } from '../../../../core/files/domain/stored-file.entity';
 import { ProjectMemberRepository } from '../../domain/contracts/project-member.repository';
@@ -39,6 +40,7 @@ export class ProjectChatService {
     private readonly access: ProjectAccessService,
     private readonly tx: TransactionRunner,
     private readonly auditor: ProjectAuditService,
+    private readonly notifications: NotificationsService,
   ) {}
 
   /** The inbox: the project's conversation first, then the readable items of the records tab, with their last message and what the caller has not read. */
@@ -76,6 +78,7 @@ export class ProjectChatService {
       return this.repo.insert({ threadId, parentId: input.parentId, authorUserId: actorId, body: input.body, sharedWithOwner: input.sharedWithOwner }, stored.map((f) => ({ fileId: f.id, name: f.originalName })), mentions, tx);
     });
     this.auditor.emit(actorId, PROJECT_AUDIT.chatMessage, projectId, { ref, messageId: id, action: 'written', shared: input.sharedWithOwner });
+    await this.tellMentioned({ projectId, ref, actorId }, mentions);
     return id;
   }
 
@@ -88,6 +91,7 @@ export class ProjectChatService {
     const mentions = await this.teamMentions(projectId, body);
     await this.tx.run((tx) => this.repo.edit(messageId, body, mentions, tx));
     this.auditor.emit(actorId, PROJECT_AUDIT.chatMessage, projectId, { ref, messageId, action: 'edited' });
+    await this.tellMentioned({ projectId, ref, actorId }, mentions.filter((id) => !message.mentions.includes(id)));
   }
 
   async remove(target: ChatTarget, actorId: string): Promise<void> {
@@ -122,6 +126,26 @@ export class ProjectChatService {
     await this.tx.run((tx) => this.repo.markAllRead(projectId, actorId, tx));
   }
 
+  /** Tells each person a message mentions (but not its writer) in the bell: who, and in which conversation; the link opens that thread. A mention that was already told (an edit that keeps it) is not repeated, because only the new ones are passed. */
+  private async tellMentioned(at: { projectId: string; ref: string; actorId: string }, mentioned: string[]): Promise<void> {
+    const userIds = mentioned.filter((id) => id !== at.actorId);
+    if (userIds.length === 0) return;
+    const [writer, where] = await Promise.all([this.people.describe([at.actorId]), this.conversationName(at)]);
+    const who = writer.get(at.actorId);
+    await this.notifications.notify({
+      userIds,
+      titleAr: 'إشارة إليك في محادثة المشروع', titleEn: 'You were mentioned in a project conversation',
+      bodyAr: `${who?.nameAr ?? ''}: ${where.ar}`, bodyEn: `${who?.nameEn ?? ''}: ${where.en}`,
+      link: `/projects/${at.projectId}/chat?thread=${at.ref}`,
+    });
+  }
+
+  private async conversationName(at: { projectId: string; ref: string; actorId: string }): Promise<{ ar: string; en: string }> {
+    if (at.ref === CHAT_PROJECT_REF) return { ar: 'محادثة المشروع', en: 'The project conversation' };
+    const title = (await this.records.get(at.projectId, at.ref, at.actorId)).title;
+    return { ar: title, en: title };
+  }
+
   /** The people of the team a message may mention, matching the search. */
   async peopleOf(projectId: string, search: string, actorId: string): Promise<ChatPersonDto[]> {
     await this.access.guard(projectId, actorId, KEY.view);
@@ -140,11 +164,11 @@ export class ProjectChatService {
   }
 
   /** What the owner party reads: the messages marked «visible to the client». The portal's guard decides who may ask, and its section switch whether. */
-  async ownerChats(projectId: string): Promise<PortalChatsDto> {
+  async ownerChats(projectId: string, viewer: string | null = null): Promise<PortalChatsDto> {
     const shared = await this.repo.shared(projectId);
-    const ids = shared.flatMap((m) => [m.authorUserId, ...chatMentions(m.body)]);
+    const ids = shared.flatMap((m) => [...(m.authorUserId ? [m.authorUserId] : []), ...chatMentions(m.body)]);
     const names = await this.people.describe(ids);
-    return { rows: toPortalChat(shared, (id) => names.get(id)?.nameAr) };
+    return { rows: toPortalChat(shared, (id) => names.get(id)?.nameAr, viewer) };
   }
 
   /** The record behind a thread (null for the project's own); a record that is not there, not a kind that has a thread, or not readable by the caller is a 404. */
@@ -183,7 +207,7 @@ export class ProjectChatService {
   }
 
   private async toDtos(rows: ChatMessageView[], actorId: string): Promise<ChatMessageDto[]> {
-    const names = await this.people.describe(rows.flatMap((m) => [m.authorUserId, ...m.mentions]));
+    const names = await this.people.describe(rows.flatMap((m) => [...(m.authorUserId ? [m.authorUserId] : []), ...m.mentions]));
     const stored = new Map(await Promise.all([...new Set(rows.flatMap((m) => m.files.map((f) => f.fileId)))].map(async (id) => [id, await this.files.getGranted(id)] as const)));
     const sizeOf = (fileId: string) => ({ size: stored.get(fileId)?.size ?? null, contentType: stored.get(fileId)?.contentType ?? null });
     return rows.map((m) => toChatMessage(m, names, { actorId, sizeOf }));

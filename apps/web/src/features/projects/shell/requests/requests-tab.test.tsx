@@ -69,7 +69,7 @@ describe('The requests tab (FR-267)', () => {
   });
 
   it('an owner-held approval offers record-accept and record-reject, and a rejection asks for a reason', async () => {
-    open([request({ step: 1, holder: 'owner' })], [key('view'), key('respond')]);
+    open([request({ step: 1, holder: 'owner' })], [key('view'), key('record_owner_reply')]);
     fireEvent.click(await screen.findByText('اعتماد التصميم'));
     const dialog = await screen.findByRole('dialog');
     expect(within(dialog).getByRole('button', { name: /تسجيل موافقة الجهة/ })).toBeInTheDocument();
@@ -80,7 +80,7 @@ describe('The requests tab (FR-267)', () => {
 });
 
 const infoRequest = (over: Partial<ProjectRequestDto> = {}) => sampleRequest({ type: 'info', title: 'سؤال للجهة', holder: 'owner', actions: [], createdBy: null, ...over });
-const message = (id: string, over: Partial<ProjectRequestMessageDto> = {}): ProjectRequestMessageDto => ({ id, parentId: null, author: { userId: 'u1', nameAr: 'نورة', nameEn: 'Noura' }, side: 'team', body: `نص ${id}`, edited: false, deleted: false, createdAt: new Date().toISOString(), files: [], likes: 0, liked: false, mine: true, ...over });
+const message = (id: string, over: Partial<ProjectRequestMessageDto> = {}): ProjectRequestMessageDto => ({ id, parentId: null, author: { userId: 'u1', nameAr: 'نورة', nameEn: 'Noura' }, side: 'team', recordedBy: null, body: `نص ${id}`, edited: false, deleted: false, createdAt: new Date().toISOString(), files: [], likes: 0, liked: false, mine: true, ...over });
 
 function openChat(rows: ProjectRequestDto[], messages: ProjectRequestMessageDto[], keys: string[]) {
   const calls: string[] = [];
@@ -118,11 +118,11 @@ describe('The conversation inside a request (FR-268)', () => {
     expect(send).toBeDisabled();
     fireEvent.change(within(box).getByLabelText('نص الرسالة'), { target: { value: 'مرحبًا' } });
     fireEvent.click(send);
-    await waitFor(() => expect(calls).toEqual(['POST {"body":"مرحبًا","parentId":null,"fileIds":[]}']));
+    await waitFor(() => expect(calls).toEqual(['POST {"body":"مرحبًا","parentId":null,"fileIds":[],"onBehalf":false}']));
     fireEvent.click(within(box).getByRole('button', { name: 'رد' }));
     fireEvent.change(within(box).getByLabelText('نص الرسالة'), { target: { value: 'جواب' } });
     fireEvent.click(within(box).getByRole('button', { name: 'إرسال' }));
-    await waitFor(() => expect(calls[1]).toBe('POST {"body":"جواب","parentId":"a","fileIds":[]}'));
+    await waitFor(() => expect(calls[1]).toBe('POST {"body":"جواب","parentId":"a","fileIds":[],"onBehalf":false}'));
   });
 
   it('delete shows only with the key of that message (own / any), and the box is missing without the write key', async () => {
@@ -143,3 +143,38 @@ describe('The conversation inside a request (FR-268)', () => {
     expect(screen.queryByRole('region', { name: 'المحادثة' })).not.toBeInTheDocument();
   });
 });
+
+describe('Recording the owner party\'s answer for it (FR-267)', () => {
+  it('the owner-held request shows the hint, and the record dialog needs how it arrived and sends it with the decision', async () => {
+    const calls: string[] = [];
+    showRequestsTab([infoRequest({ type: 'approval' })], [key('view'), key('record_owner_reply')], http.get('*/api/projects/p1/requests/r1/messages', () => HttpResponse.json([])), http.post('*/api/projects/p1/requests/r1/respond', async ({ request: r }) => { calls.push(`POST ${JSON.stringify(await r.json())}`); return new HttpResponse(null, { status: 204 }); }));
+    fireEvent.click(await screen.findByText('سؤال للجهة'));
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByText('الطلب عند الجهة المالكة الآن', { exact: false })).toBeInTheDocument();
+    fireEvent.click(within(dialog).getByRole('button', { name: /تسجيل موافقة الجهة/ }));
+    const ask = (await screen.findAllByRole('dialog')).at(-1)!;
+    expect(within(ask).getByText('كيف وصلكم الرد', { exact: false })).toBeInTheDocument();
+    fireEvent.click(within(ask).getAllByRole('button', { name: 'تسجيل موافقة الجهة' }).at(-1)!);
+    await waitFor(() => expect(calls).toEqual(['POST {"decision":"accept","via":"phone","note":""}']));
+  });
+
+  it('without the key there is neither the hint nor the on-behalf switch', async () => {
+    openChat([infoRequest()], [], [key('view'), chat('view'), chat('write')]);
+    fireEvent.click(await screen.findByText('سؤال للجهة'));
+    const dialog = await screen.findByRole('dialog');
+    await within(dialog).findByRole('region', { name: 'المحادثة' });
+    expect(within(dialog).queryByText('الطلب عند الجهة المالكة الآن', { exact: false })).not.toBeInTheDocument();
+    expect(within(dialog).queryByRole('switch', { name: /نقلًا عن الجهة المالكة/ })).not.toBeInTheDocument();
+  });
+
+  it('with the key the conversation can carry what the owner party said, marked as sent on its behalf', async () => {
+    const { calls } = openChat([infoRequest()], [], [key('view'), key('record_owner_reply'), chat('view'), chat('write')]);
+    fireEvent.click(await screen.findByText('سؤال للجهة'));
+    const box = await screen.findByRole('region', { name: 'المحادثة' });
+    fireEvent.click(within(box).getByRole('switch', { name: /نقلًا عن الجهة المالكة/ }));
+    fireEvent.change(within(box).getByLabelText('نص الرسالة'), { target: { value: 'وافقوا هاتفيًا' } });
+    fireEvent.click(within(box).getByRole('button', { name: 'إرسال' }));
+    await waitFor(() => expect(calls).toEqual(['POST {"body":"وافقوا هاتفيًا","parentId":null,"fileIds":[],"onBehalf":true}']));
+  });
+});
+

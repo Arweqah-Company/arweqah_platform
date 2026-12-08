@@ -518,3 +518,14 @@ export class ProjectReportCorrectionOpenError extends ConflictError {
     super('A correction of this report is already a draft');
   }
 }
+
+export class ProjectReportDefinitionError extends BusinessRuleError {
+  override readonly code = 'PROJECT_REPORT_DEFINITION';
+}
+
+export class ProjectSavedReportNameTakenError extends ConflictError {
+  override readonly code = 'PROJECT_SAVED_REPORT_NAME_TAKEN';
+  constructor() {
+    super('A saved report of this project already has this name');
+  }
+}

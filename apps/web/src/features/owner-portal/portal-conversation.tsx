@@ -22,7 +22,7 @@ function Message({ token, requestId, message, parent, onReply }: { token: string
     <li className="flex gap-3">
       <Avatar name={name} size="sm" className={message.side === 'owner' ? 'bg-orange-700' : undefined} />
       <div className="min-w-0 flex-1">
-        <div className="flex flex-wrap items-center gap-2 text-sm"><b>{name}</b><Badge tone={message.side === 'owner' ? 'warning' : 'info'}>{t(`requests.side.${message.side}`)}</Badge><span className="text-xs text-muted">{formatDateTime(message.createdAt)}</span></div>
+        <div className="flex flex-wrap items-center gap-2 text-sm"><b>{name || t('requests.side.owner')}</b><Badge tone={message.side === 'owner' ? 'warning' : 'info'}>{t(`requests.side.${message.side}`)}</Badge>{message.recordedByTeam && <span className="text-xs text-muted">· {t('requests.recordedMessage')}</span>}<span className="text-xs text-muted">{formatDateTime(message.createdAt)}</span></div>
         {parent && <p className="mt-1 border-s-2 border-neutral-200 ps-2 text-xs text-muted">{parent.deleted ? t('conversation.deleted') : parent.body.slice(0, 120)}</p>}
         {message.deleted ? <p className="mt-1 text-sm italic text-muted">{t('conversation.deleted')}</p> : <p className="mt-1 whitespace-pre-line text-sm">{message.body}</p>}
         {!message.deleted && <Files token={token} requestId={requestId} message={message} />}

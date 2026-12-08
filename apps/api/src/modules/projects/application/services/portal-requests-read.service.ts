@@ -59,7 +59,7 @@ export class PortalRequestsReadService {
       description: found.description,
       step: found.step,
       files: found.files.map((f) => ({ id: f.id, name: f.name, size: stored.get(f.fileId)?.size ?? null, contentType: stored.get(f.fileId)?.contentType ?? null })),
-      actions: found.actions.filter((a) => OWNER_VISIBLE_ACTIONS.has(a.action)).map((a) => ({ id: a.id, action: a.action, side: a.side, step: a.params.step ?? null, at: a.at.toISOString() })),
+      actions: found.actions.filter((a) => OWNER_VISIBLE_ACTIONS.has(a.action)).map((a) => ({ id: a.id, action: a.action, side: a.side, step: a.params.step ?? null, recordedVia: a.side === 'owner' && a.actorUserId ? (a.params.via ?? 'other') : null, at: a.at.toISOString() })),
     };
   }
 

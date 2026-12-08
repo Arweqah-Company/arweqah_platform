@@ -5,23 +5,23 @@ import type { TransactionContext } from '../../../../common/domain/transaction-c
 import { managerOf } from '../../../../common/infrastructure/typeorm-transaction-runner';
 import { ProjectThreadRepository } from '../../domain/contracts/project-thread.repository';
 import { ProjectThread, ProjectThreadMention, ProjectThreadMessage, ProjectThreadMessageFile, ProjectThreadRead } from '../../domain/entities/project-thread.entities';
-import type { ChatMessageView, ChatMessageWrite, SharedChatView, ThreadSummaryView, ThreadView } from '../../domain/types/project-thread.types';
+import type { ChatMessageView, ChatMessageWrite, SharedChatView, SharedParentView, ThreadSummaryView, ThreadView } from '../../domain/types/project-thread.types';
 
 const SUMMARIES = `
-  SELECT t.record_id AS "recordId", last.body AS "lastBody", last.created_at AS "lastAt", last.author_user_id AS "lastAuthor",
+  SELECT t.record_id AS "recordId", last.body AS "lastBody", last.created_at AS "lastAt", last.author_user_id AS "lastAuthor", last.author_name AS "lastOwnerName",
          COALESCE(u.unread, 0)::int AS unread, COALESCE(u.mentions, 0)::int AS mentions
     FROM project_threads t
-    LEFT JOIN LATERAL (SELECT m.body, m.created_at, m.author_user_id FROM project_thread_messages m WHERE m.thread_id = t.id AND m.deleted = false ORDER BY m.created_at DESC, m.id DESC LIMIT 1) last ON true
+    LEFT JOIN LATERAL (SELECT m.body, m.created_at, m.author_user_id, m.author_name FROM project_thread_messages m WHERE m.thread_id = t.id AND m.deleted = false ORDER BY m.created_at DESC, m.id DESC LIMIT 1) last ON true
     LEFT JOIN project_thread_reads r ON r.thread_id = t.id AND r.user_id = $2
     LEFT JOIN LATERAL (
       SELECT count(*) AS unread, count(*) FILTER (WHERE EXISTS (SELECT 1 FROM project_thread_mentions pm WHERE pm.message_id = m.id AND pm.user_id = $2)) AS mentions
         FROM project_thread_messages m
-       WHERE m.thread_id = t.id AND m.deleted = false AND m.author_user_id <> $2 AND (r.read_at IS NULL OR m.created_at > r.read_at)) u ON true
+       WHERE m.thread_id = t.id AND m.deleted = false AND m.author_user_id IS DISTINCT FROM $2 AND (r.read_at IS NULL OR m.created_at > r.read_at)) u ON true
    WHERE t.project_id = $1`;
 
 const SHARED = `
   SELECT m.id, m.parent_id AS "parentId", t.record_id AS "recordId", rec.title AS "recordTitle", COALESCE(rec.shared_with_owner, false) AS "recordShared",
-         m.author_user_id AS "authorUserId", m.body, m.created_at AS "createdAt"
+         m.author_user_id AS "authorUserId", m.side, m.author_name AS "authorName", m.author_stakeholder_id AS "authorStakeholderId", m.body, m.created_at AS "createdAt"
     FROM project_thread_messages m
     JOIN project_threads t ON t.id = m.thread_id
     LEFT JOIN project_records rec ON rec.id = t.record_id
@@ -54,8 +54,8 @@ export class TypeOrmProjectThreadRepository extends ProjectThreadRepository {
   }
 
   async summaries(projectId: string, userId: string): Promise<ThreadSummaryView[]> {
-    const rows = await this.threads.query<{ recordId: string | null; lastBody: string | null; lastAt: Date | null; lastAuthor: string | null; unread: number; mentions: number }[]>(SUMMARIES, [projectId, userId]);
-    return rows.map((r) => ({ recordId: r.recordId, lastBody: r.lastBody, lastAt: r.lastAt ? new Date(r.lastAt) : null, lastAuthorUserId: r.lastAuthor, unread: r.unread, mentions: r.mentions }));
+    const rows = await this.threads.query<{ recordId: string | null; lastBody: string | null; lastAt: Date | null; lastAuthor: string | null; lastOwnerName: string | null; unread: number; mentions: number }[]>(SUMMARIES, [projectId, userId]);
+    return rows.map((r) => ({ recordId: r.recordId, lastBody: r.lastBody, lastAt: r.lastAt ? new Date(r.lastAt) : null, lastAuthorUserId: r.lastAuthor, lastOwnerName: r.lastOwnerName, unread: r.unread, mentions: r.mentions }));
   }
 
   async readAt(threadId: string, userId: string): Promise<Date | null> {
@@ -73,7 +73,8 @@ export class TypeOrmProjectThreadRepository extends ProjectThreadRepository {
 
   async insert(data: ChatMessageWrite, files: { fileId: string; name: string }[], mentions: string[], tx: TransactionContext): Promise<string> {
     const manager = managerOf(tx, this.repo.manager);
-    const saved = await manager.getRepository(ProjectThreadMessage).save({ ...data });
+    const { owner, ...rest } = data;
+    const saved = await manager.getRepository(ProjectThreadMessage).save({ ...rest, ...(owner ? { side: 'owner', authorStakeholderId: owner.stakeholderId, authorName: owner.name } : {}) });
     for (const f of files) await manager.getRepository(ProjectThreadMessageFile).save({ messageId: saved.id, fileId: f.fileId, name: f.name });
     for (const userId of mentions) await manager.getRepository(ProjectThreadMention).save({ messageId: saved.id, userId });
     return saved.id;
@@ -111,7 +112,12 @@ export class TypeOrmProjectThreadRepository extends ProjectThreadRepository {
 
   async shared(projectId: string): Promise<SharedChatView[]> {
     const rows = await this.threads.query<(Omit<SharedChatView, 'createdAt'> & { createdAt: Date })[]>(SHARED, [projectId]);
-    return rows.map((r) => ({ ...r, createdAt: new Date(r.createdAt) }));
+    return rows.map((r) => ({ ...r, side: r.side === 'owner' ? 'owner' : 'team', createdAt: new Date(r.createdAt) }));
+  }
+
+  async sharedParent(projectId: string, messageId: string): Promise<SharedParentView | null> {
+    const rows = await this.threads.query<SharedParentView[]>('SELECT m.id, m.thread_id AS "threadId", m.author_user_id AS "authorUserId" FROM project_thread_messages m JOIN project_threads t ON t.id = m.thread_id WHERE t.project_id = $1 AND m.id = $2 AND m.shared_with_owner = true AND m.deleted = false', [projectId, messageId]);
+    return rows[0] ?? null;
   }
 
   /** The files and mentions of the messages, in two reads for all of them. */
@@ -120,7 +126,7 @@ export class TypeOrmProjectThreadRepository extends ProjectThreadRepository {
     const ids = rows.map((r) => r.id);
     const [files, mentions] = await Promise.all([this.files.find({ where: { messageId: In(ids) }, order: { createdAt: 'ASC' } }), this.mentions.find({ where: { messageId: In(ids) } })]);
     return rows.map((m) => ({
-      id: m.id, threadId: m.threadId, parentId: m.parentId, authorUserId: m.authorUserId, body: m.body, sharedWithOwner: m.sharedWithOwner, edited: m.edited, deleted: m.deleted, createdAt: m.createdAt,
+      id: m.id, threadId: m.threadId, parentId: m.parentId, authorUserId: m.authorUserId, side: m.side === 'owner' ? 'owner' : 'team', authorName: m.authorName, body: m.body, sharedWithOwner: m.sharedWithOwner, edited: m.edited, deleted: m.deleted, createdAt: m.createdAt,
       files: files.filter((f) => f.messageId === m.id).map((f) => ({ id: f.id, fileId: f.fileId, name: f.name })),
       mentions: mentions.filter((x) => x.messageId === m.id).map((x) => x.userId),
     }));

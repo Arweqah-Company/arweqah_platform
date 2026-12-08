@@ -34,7 +34,7 @@ export interface PortalActionWrite {
   name: string;
   email: string;
   action: string;
-  targetKind: 'request' | 'change' | 'decision';
+  targetKind: 'request' | 'change' | 'decision' | 'chat';
   targetId: string | null;
   payload: Record<string, string>;
   ip: string | null;

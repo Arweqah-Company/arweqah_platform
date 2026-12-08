@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
-const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+/** A real calendar day (2026-13-45 is refused, not left for the database to fail on). */
+const day = z.iso.date();
 
 /** Adding a member to a project's team: the person, the role (one of the project roles) and the day the role starts. */
 export const addMemberSchema = z.strictObject({

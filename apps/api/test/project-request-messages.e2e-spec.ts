@@ -27,6 +27,16 @@ describe('Project requests: the conversation inside a request, team side (FR-268
     expect(rows[0]!.author?.userId).toBe(manager.id);
   });
 
+  it('FR-267: the team writes what the owner party said: it shows as the owner party\'s with who recorded it, and a person without the key cannot', async () => {
+    const { agent, base, list, manager } = await setup();
+    await agent.post(base).send({ body: 'وافقوا هاتفيًا', onBehalf: true }).expect(201);
+    const row = (await list())[0]!;
+    expect(row).toMatchObject({ side: 'owner', author: null, mine: true });
+    expect(row.recordedBy?.userId).toBe(manager.id);
+    await agent.post(base).send({ body: 'رسالة عادية' }).expect(201);
+    expect((await list())[1]).toMatchObject({ side: 'team', recordedBy: null });
+  });
+
   it('FR-268: validates: a text or a file is needed, five files at most, strict fields, a reply to an unknown message is 404', async () => {
     const { agent, base } = await setup();
     await agent.post(base).send({}).expect(400);

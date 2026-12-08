@@ -64,6 +64,7 @@ import { ProjectBudgetLine } from '../modules/projects/domain/entities/project-b
 import { ProjectChangeItem, ProjectValueChange } from '../modules/projects/domain/entities/project-value-change.entities';
 import { ProjectRecord } from '../modules/projects/domain/entities/project-record.entity';
 import { ProjectReport, ProjectReportSettings } from '../modules/projects/domain/entities/project-report.entities';
+import { ProjectSavedReport } from '../modules/projects/domain/entities/project-saved-report.entity';
 import { ProjectThread, ProjectThreadMention, ProjectThreadMessage, ProjectThreadMessageFile, ProjectThreadRead } from '../modules/projects/domain/entities/project-thread.entities';
 import { ProjectTarget, ProjectTargetMeasurement, ProjectTargetWork, ProjectTargetWorkUpdate } from '../modules/projects/domain/entities/project-target.entities';
 import { ProjectRequest, ProjectRequestAction, ProjectRequestFile } from '../modules/projects/domain/entities/project-request.entities';
@@ -156,6 +157,7 @@ export const ENTITIES = [
   ProjectRecord,
   ProjectReport,
   ProjectReportSettings,
+  ProjectSavedReport,
   ProjectThread,
   ProjectThreadMessage,
   ProjectThreadMessageFile,

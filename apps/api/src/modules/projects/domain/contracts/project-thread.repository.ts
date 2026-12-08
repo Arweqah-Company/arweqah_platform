@@ -1,5 +1,5 @@
 import type { TransactionContext } from '../../../../common/domain/transaction-context';
-import type { ChatMessageView, ChatMessageWrite, SharedChatView, ThreadSummaryView, ThreadView } from '../types/project-thread.types';
+import type { ChatMessageView, ChatMessageWrite, SharedChatView, SharedParentView, ThreadSummaryView, ThreadView } from '../types/project-thread.types';
 
 export abstract class ProjectThreadRepository {
   /** The thread of the project (`recordId` null) or of one of its records; null before its first message. */
@@ -23,4 +23,6 @@ export abstract class ProjectThreadRepository {
   abstract fileOf(messageId: string, entryId: string): Promise<string | null>;
   /** The messages marked «visible to the client», oldest first, not deleted. */
   abstract shared(projectId: string): Promise<SharedChatView[]>;
+  /** A message of the project that is marked «visible to the client» and not deleted, or null. */
+  abstract sharedParent(projectId: string, messageId: string): Promise<SharedParentView | null>;
 }

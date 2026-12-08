@@ -2,7 +2,7 @@ import type { ProjectRequestMessageDto } from '@arweqah-platform/shared';
 import { describe, expect, it } from 'vitest';
 import { relativeAge, threadsOf } from './message-threads';
 
-const msg = (id: string, over: Partial<ProjectRequestMessageDto> = {}): ProjectRequestMessageDto => ({ id, parentId: null, author: null, side: 'team', body: id, edited: false, deleted: false, createdAt: '2026-12-01T08:00:00.000Z', files: [], likes: 0, liked: false, mine: true, ...over });
+const msg = (id: string, over: Partial<ProjectRequestMessageDto> = {}): ProjectRequestMessageDto => ({ id, parentId: null, author: null, side: 'team', recordedBy: null, body: id, edited: false, deleted: false, createdAt: '2026-12-01T08:00:00.000Z', files: [], likes: 0, liked: false, mine: true, ...over });
 
 describe('conversation threads (FR-268)', () => {
   it('groups every reply, however deep, flat under its first message, in order', () => {

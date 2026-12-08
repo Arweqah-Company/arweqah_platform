@@ -39,8 +39,19 @@ export class ProjectThreadMessage {
   @Column({ name: 'parent_id', type: 'uuid', nullable: true })
   parentId: string | null;
 
-  @Column({ name: 'author_user_id', type: 'uuid' })
-  authorUserId: string;
+  @Column({ name: 'author_user_id', type: 'uuid', nullable: true })
+  authorUserId: string | null;
+
+  /** `team`, or `owner` for an answer written by a person of the owner party in its portal. */
+  @Column({ type: 'varchar', length: 8, default: 'team' })
+  side: string;
+
+  @Column({ name: 'author_stakeholder_id', type: 'uuid', nullable: true })
+  authorStakeholderId: string | null;
+
+  /** For an owner message: the person's name as it was then. */
+  @Column({ name: 'author_name', type: 'varchar', length: 200, nullable: true })
+  authorName: string | null;
 
   @Column({ type: 'text', default: '' })
   body: string;
