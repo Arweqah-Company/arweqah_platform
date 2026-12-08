@@ -136,7 +136,7 @@ describe('Platform admin mode (FR-34)', () => {
 describe('Admin mode with a code from the e-mail, for a person with no authenticator app (FR-279)', () => {
   const t = useTestApp();
   const GRANT = [{ key: CorePermission.AdminModeUse, scope: 'all' as const }];
-  const lastCode = (): string => /\b(\d{6})\b/.exec(t.mail.sent.at(-1)?.text ?? '')?.[1] as string;
+  const lastCode = (): string => /\d{6}/.exec(t.mail.sent.at(-1)?.text ?? '')?.[0] as string;
 
   /** Signed in with the e-mailed code, as the person without a linked app must be. */
   async function unlinked(grants = GRANT) {
@@ -152,7 +152,7 @@ describe('Admin mode with a code from the e-mail, for a person with no authentic
     const { user, agent } = await unlinked();
     await agent.post('/api/admin-mode/email-code').expect(204);
     expect(t.mail.sent).toHaveLength(1);
-    expect(t.mail.sent[0].to).toBe(user.email);
+    expect(t.mail.sent[0]?.to).toBe(user.email);
     const code = lastCode();
     await agent.post('/api/admin-mode/activate').send({ code, method: 'email' }).expect(200);
     await agent.get('/api/test-admin-probe').expect(200);
