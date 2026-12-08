@@ -64,7 +64,7 @@ export class AdminModeService {
   async sendEmailCode(ctx: AccessContext): Promise<void> {
     if (!(await this.eligibility.isEligible(ctx))) throw new AdminModeNotAllowedError();
     await this.assertNoApp(ctx.userId);
-    await this.emailCodes.sendFor(ctx.userId);
+    await this.emailCodes.sendFor(ctx.userId, 'admin_mode');
   }
 
   private async assertNoApp(userId: string): Promise<void> {

@@ -3,6 +3,7 @@ import type { TemplateDefinition } from '../../templates/domain/types/template.t
 
 export const INVITATION_TEMPLATE = 'auth.invitation';
 export const LOGIN_CODE_TEMPLATE = 'auth.login_code';
+export const ADMIN_MODE_CODE_TEMPLATE = 'auth.admin_mode_code';
 export const NOTIFICATION_EMAIL_TEMPLATE = 'notification.email';
 
 const NAME = localizedVariable('name', ['اسم المستلم', 'The recipient’s name'], ['سارة أحمد', 'Sara Ahmed']);
@@ -22,6 +23,21 @@ export const EMAIL_TEMPLATES: TemplateDefinition[] = [
     defaults: {
       ar: { title: 'فعّل حسابك في منصة أروقة', preheader: 'رابط تفعيل حسابك صالح 72 ساعة', buttonText: 'ربط تطبيق المصادقة', body: '<p>مرحبًا {{name}}،</p><p>تم إنشاء حساب لك في منصة أروقة. اضغط الزر أدناه خلال 72 ساعة لربط تطبيق المصادقة (Microsoft أو Google Authenticator).</p><p>يمكنك أيضًا الدخول بحساب Microsoft الخاص بالعمل.</p>' },
       en: { title: 'Activate your Arweqah account', preheader: 'Your activation link is valid for 72 hours', buttonText: 'Link authenticator app', body: '<p>Hello {{name}},</p><p>An Arweqah Platform account was created for you. Press the button below within 72 hours to link your authenticator app (Microsoft or Google Authenticator).</p><p>You can also sign in with your Microsoft work account.</p>' },
+      colors: { band: 'petrol', button: 'petrol' },
+    },
+  },
+  {
+    key: ADMIN_MODE_CODE_TEMPLATE,
+    kind: 'email',
+    area: 'sign_in',
+    nameAr: 'رمز تفعيل وضع المدير بالبريد',
+    nameEn: 'E-mailed admin-mode code',
+    descriptionAr: 'يُرسل لمن لم يربط تطبيق المصادقة عندما يطلب تفعيل وضع مدير المنصة؛ صالح 10 دقائق ويُستعمل مرة واحدة',
+    descriptionEn: 'Sent to a person with no linked authenticator app who asks to turn on platform admin mode; valid for 10 minutes and used once',
+    variables: [NAME, { ...variable('code', ['رمز التفعيل (6 أرقام)', 'The activation code (6 digits)'], '482915', true) }],
+    defaults: {
+      ar: { title: 'رمز تفعيل وضع المدير', preheader: 'رمزك صالح 10 دقائق', buttonText: '', body: '<p>مرحبًا {{name}}،</p><p>طلبتَ تفعيل <strong>وضع مدير المنصة</strong>. رمز التفعيل:</p><p><strong>{{code}}</strong></p><p>صالح 10 دقائق ويُستعمل مرة واحدة. لا يسجّل هذا الرمز دخولك. إن لم تطلبه فتجاهل الرسالة ولا تشاركه مع أحد.</p>' },
+      en: { title: 'Your admin-mode code', preheader: 'Your code is valid for 10 minutes', buttonText: '', body: '<p>Hello {{name}},</p><p>You asked to turn on <strong>platform admin mode</strong>. Your activation code:</p><p><strong>{{code}}</strong></p><p>It is valid for 10 minutes and can be used once. It does not sign you in. If you did not ask for it, ignore this message and do not share it with anyone.</p>' },
       colors: { band: 'petrol', button: 'petrol' },
     },
   },

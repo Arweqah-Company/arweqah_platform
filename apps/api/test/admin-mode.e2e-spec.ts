@@ -153,6 +153,7 @@ describe('Admin mode with a code from the e-mail, for a person with no authentic
     await agent.post('/api/admin-mode/email-code').expect(204);
     expect(t.mail.sent).toHaveLength(1);
     expect(t.mail.sent[0]?.to).toBe(user.email);
+    expect(t.mail.sent[0]?.text).toContain('وضع مدير المنصة'); // its own wording, not the sign-in e-mail
     const code = lastCode();
     await agent.post('/api/admin-mode/activate').send({ code, method: 'email' }).expect(200);
     await agent.get('/api/test-admin-probe').expect(200);

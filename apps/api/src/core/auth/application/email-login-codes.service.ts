@@ -3,7 +3,7 @@ import { Injectable } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { AppConfig } from '../../../config/app-config.service';
 import { AUDIT_EVENT, type AuditEvent } from '../../audit/application/audit.events';
-import { LOGIN_CODE_TEMPLATE } from '../../notifications/application/email-templates';
+import { ADMIN_MODE_CODE_TEMPLATE, LOGIN_CODE_TEMPLATE } from '../../notifications/application/email-templates';
 import { MailSender } from '../../notifications/application/notification-channel';
 import { TemplateRenderer } from '../../templates/application/services/template-renderer';
 import { AuthenticatorRepository } from '../domain/authenticator.repository';
@@ -34,14 +34,15 @@ export class EmailLoginCodesService {
     if (user) await this.sendFor(user.id);
   }
 
-  async sendFor(userId: string): Promise<void> {
+  /** `purpose` picks the wording: the sign-in e-mail, or the one that turns admin mode on (FR-279). */
+  async sendFor(userId: string, purpose: 'sign_in' | 'admin_mode' = 'sign_in'): Promise<void> {
     const user = await this.users.userById(userId);
     if (!user?.isActive) return;
     const code = String(randomInt(0, 1_000_000)).padStart(6, '0');
     const now = new Date();
     const stored = await this.codes.issue({ userId, codeHash: this.hash(userId, code), expiresAt: new Date(now.getTime() + CODE_TTL_MS), now, cooldownMs: RESEND_AFTER_MS });
     if (!stored) return;
-    const mail = await this.templates.renderEmail(LOGIN_CODE_TEMPLATE, user.locale, { name: user.name, code });
+    const mail = await this.templates.renderEmail(purpose === 'admin_mode' ? ADMIN_MODE_CODE_TEMPLATE : LOGIN_CODE_TEMPLATE, user.locale, { name: user.name, code });
     await this.mail.send({ purpose: 'sign_in', to: user.email, subject: mail.subject, text: mail.text, html: mail.html });
     this.audit(userId, 'auth.email_code.sent');
   }
