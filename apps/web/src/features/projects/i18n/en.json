@@ -1253,7 +1253,17 @@
       "other": "Other"
     },
     "recordNote": "Note (optional)",
-    "recordedBy": "Recorded by {{name}} for the owner party · via {{via}}"
+    "recordedBy": "Recorded by {{name}} for the owner party · via {{via}}",
+    "field": {
+      "title": "Title",
+      "date": "Due date",
+      "time": "Due time"
+    },
+    "problem": {
+      "title": "enter at least 2 characters",
+      "date": "pick the due date",
+      "time": "write the time like 14:30"
+    }
   },
   "costs": {
     "stage": {
@@ -1471,6 +1481,13 @@
         "has": "The signed addendum is attached",
         "remove": "Remove the addendum",
         "label": "The signed addendum (optional)"
+      },
+      "problem": {
+        "title": "enter at least 3 characters",
+        "date": "pick the date",
+        "number": "enter a number",
+        "integer": "enter a whole number of days",
+        "items": "every item needs a title (2 characters at least) and at least one value, each with its new value"
       }
     },
     "path": {
@@ -1825,7 +1842,7 @@
       "name": "Report name",
       "nameRequired": "Enter a name for the report",
       "shareWithTeam": "Share with the project team",
-      "saved": "The report was saved",
+      "saved": "The report was saved. Find it above under «Saved reports» and press «Open» to view it any time.",
       "updated": "The report was updated",
       "update": "Update “{{name}}”",
       "mySaved": "Saved reports",
@@ -2313,7 +2330,7 @@
     "unknown": "—"
   },
   "chat": {
-    "description": "The project's conversation and one for each item of the records, in one place. What you write is seen by the team only, except what you mark «visible to the client».",
+    "description": "The project's conversation and every conversation in the project (the items of the records and the requests) in one place, each with its source and a «View» button; you can continue any of them here. What you write is seen by the team only, except what you mark «visible to the client».",
     "inbox": "Conversations",
     "searchLabel": "Search conversations",
     "searchPlaceholder": "Search conversations",
@@ -2360,6 +2377,22 @@
       "author": "Author",
       "body": "Message",
       "visible": "Visible to the client"
-    }
+    },
+    "view": "View",
+    "viewIn": "View «{{title}}» where it lives",
+    "sourceFilter": "Source",
+    "sources": {
+      "all": "All",
+      "project": "Project",
+      "record": "Records",
+      "request": "Requests"
+    },
+    "source": {
+      "project": "Project",
+      "record": "Records: {{type}}",
+      "request": "Request {{number}}"
+    },
+    "requestBadge": "Request",
+    "openRequest": "Open the request"
   }
 }

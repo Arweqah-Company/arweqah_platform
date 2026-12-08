@@ -1,7 +1,7 @@
 import type { ChatMessageDto, ChatThreadDto, ChatThreadsDto, ProjectTeamDto } from '@arweqah-platform/shared';
 import { DataSource } from 'typeorm';
 import { describe, expect, it } from 'vitest';
-import { UNKNOWN } from './helpers/project-request-fixtures';
+import { due, UNKNOWN } from './helpers/project-request-fixtures';
 import { projectWorld } from './helpers/project-world';
 import { useTestApp } from './setup/test-app';
 
@@ -122,5 +122,16 @@ describe('Project conversations: the project thread and one thread per record (F
     await agent.put(`${chat}/project/messages/${id}`).send({ body: `انتبه {{mention:${first.id}}} و {{mention:${second.id}}}` }).expect(204);
     expect(await links(first.id)).toHaveLength(1);
     expect(await links(second.id)).toHaveLength(1);
+  });
+  it('FR-281: a request shared with the owner party is a line of the inbox with its newest message; one kept internal is not', async () => {
+    const { agent, base, chat } = await setup();
+    const make = async (title: string, sharedWithOwner: boolean) => (await agent.post(`${base}/requests`).send({ type: 'info', title, description: 'وصف', dueAt: due(), sharedWithOwner }).expect(201)).body.id as string;
+    const shared = await make('طلب مشارك', true);
+    await make('طلب داخلي', false);
+    await agent.post(`${base}/requests/${shared}/messages`).send({ body: 'رسالة في الطلب', fileIds: [] }).expect(201);
+    const inbox = (await agent.get(`${chat}/threads`).expect(200)).body as ChatThreadsDto;
+    const rows = inbox.rows.filter((r) => r.kind === 'request');
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ ref: shared, title: 'طلب مشارك', seq: 1, lastBody: 'رسالة في الطلب', unread: 0 });
   });
 });

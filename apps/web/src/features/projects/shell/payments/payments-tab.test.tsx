@@ -49,11 +49,16 @@ describe('The payments and contract tab (FR-271)', () => {
     fireEvent.click(await screen.findByRole('button', { name: /طلب تغيير جديد/ }));
     const dialog = await screen.findByRole('dialog');
     const save = within(dialog).getByRole('button', { name: 'حفظ' });
-    expect(save).toBeDisabled();
+    expect(save).toBeEnabled(); // never switched off: pressing it says what is missing
+    fireEvent.click(save);
+    const missing = await within(dialog).findByRole('alert');
+    expect(missing).toHaveTextContent('أكمل ما يلي ثم احفظ');
+    expect(missing).toHaveTextContent('العنوان: اكتب 3 أحرف على الأقل');
+    expect(bodies).toHaveLength(0);
     fireEvent.change(within(dialog).getByLabelText(/العنوان/), { target: { value: 'Extra scope' } });
     fireEvent.change(within(dialog).getByLabelText(/التاريخ/), { target: { value: '2026-12-02' } });
     fireEvent.change(within(dialog).getByLabelText(/الأثر على القيمة/), { target: { value: '250' } });
-    expect(save).toBeEnabled();
+    await waitFor(() => expect(within(dialog).queryByRole('alert')).not.toBeInTheDocument());
     fireEvent.click(save);
     await waitFor(() => expect(bodies).toEqual([expect.objectContaining({ title: 'Extra scope', requestedOn: '2026-12-02', valueImpact: 250, send: false })]));
   });

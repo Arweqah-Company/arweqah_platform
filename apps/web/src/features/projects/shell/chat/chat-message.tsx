@@ -71,7 +71,7 @@ function Content({ projectId, threadRef, message, editing, done }: Pick<Props, '
   return (
     <>
       {message.body ? <MentionedText body={message.body} people={message.people} /> : <p className="text-sm text-muted">{t('chat.filesOnly')}</p>}
-      {message.files.length > 0 && <div className="mt-2 flex flex-wrap gap-2">{message.files.map((f) => <FileChip key={f.id} file={{ name: f.name, contentType: f.contentType ?? '', previewPath: `${base}/${f.id}/preview`, downloadUrl: `/api${base}/${f.id}/content` }} />)}</div>}
+      {message.files.length > 0 && <div className="mt-2 flex flex-wrap gap-2">{message.files.map((f) => <FileChip labelled key={f.id} file={{ name: f.name, contentType: f.contentType ?? '', previewPath: `${base}/${f.id}/preview`, downloadUrl: `/api${base}/${f.id}/content` }} />)}</div>}
     </>
   );
 }

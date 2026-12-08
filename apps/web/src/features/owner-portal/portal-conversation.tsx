@@ -12,7 +12,7 @@ const nameOf = (m: PortalMessageDto, lang: string): string => (lang.startsWith('
 function Files({ token, requestId, message }: { token: string; requestId: string; message: PortalMessageDto }) {
   if (message.files.length === 0) return null;
   const at = (id: string, tail: string) => `requests/${requestId}/messages/${message.id}/files/${id}/${tail}`;
-  return <div className="mt-2 flex flex-wrap gap-2">{message.files.map((f) => <FileChip key={f.id} file={{ name: f.name, contentType: f.contentType ?? '', previewPath: portalFilePath(token, at(f.id, 'preview')), downloadUrl: portalFileUrl(token, at(f.id, 'content')) }} />)}</div>;
+  return <div className="mt-2 flex flex-wrap gap-2">{message.files.map((f) => <FileChip labelled key={f.id} file={{ name: f.name, contentType: f.contentType ?? '', previewPath: portalFilePath(token, at(f.id, 'preview')), downloadUrl: portalFileUrl(token, at(f.id, 'content')) }} />)}</div>;
 }
 
 function Message({ token, requestId, message, parent, onReply }: { token: string; requestId: string; message: PortalMessageDto; parent?: PortalMessageDto; onReply: () => void }) {

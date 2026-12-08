@@ -27,9 +27,9 @@ function Builder({ projectId, sources }: { projectId: string; sources: NonNullab
         <p className="text-sm text-muted">{current ? t('reports.builder.openedSaved', { name: current.name, edited: edited ? t('reports.builder.edited') : '' }) : t('reports.builder.about')}</p>
         <Button variant="secondary" size="sm" onClick={() => { setCurrent(null); setDefinition(emptyDefinition(first.source, first.fields)); }}><RotateCcw className="size-4" aria-hidden />{t('reports.builder.reset')}</Button>
       </div>
+      <SavedReports projectId={projectId} definition={definition} current={current} onOpen={open} />
       <BuilderDesigner sources={sources} definition={definition} onChange={setDefinition} />
       <BuilderResult projectId={projectId} result={run.data} error={run.error} loading={run.isPending} />
-      <SavedReports projectId={projectId} definition={definition} current={current} onOpen={open} />
     </>
   );
 }

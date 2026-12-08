@@ -1,4 +1,5 @@
 export { Alert } from './alert';
+export { FormProblems } from './form-problems';
 export { Badge } from './badge';
 export { BrandLogo } from './brand-logo';
 export { Button } from './button';

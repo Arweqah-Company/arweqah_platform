@@ -85,7 +85,7 @@ function Header({ message }: { message: ProjectRequestMessageDto }) {
 
 function Files({ base, files }: { base: string; files: ProjectRequestMessageDto['files'] }) {
   if (files.length === 0) return null;
-  return <div className="flex flex-wrap gap-2">{files.map((f) => <FileChip key={f.id} file={{ name: f.name, contentType: f.contentType ?? '', previewPath: `${base}/${f.id}/preview`, downloadUrl: `/api${base}/${f.id}/content` }} />)}</div>;
+  return <div className="flex flex-wrap gap-2">{files.map((f) => <FileChip labelled key={f.id} file={{ name: f.name, contentType: f.contentType ?? '', previewPath: `${base}/${f.id}/preview`, downloadUrl: `/api${base}/${f.id}/content` }} />)}</div>;
 }
 
 /** One message: the author and the side, the text, its files and its actions; a deleted one is a grey line. */

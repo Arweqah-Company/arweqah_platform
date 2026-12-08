@@ -31,6 +31,14 @@ export class TypeOrmProjectRequestMessageRepository extends ProjectRequestMessag
     return new Map(rows.map((r) => [r.requestId, new Date(r.at)]));
   }
 
+  async lastOf(requestIds: string[]): Promise<Map<string, MessageView>> {
+    if (requestIds.length === 0) return new Map();
+    const rows = await this.repo.createQueryBuilder('m').where('m.request_id IN (:...requestIds) AND m.deleted = false', { requestIds }).orderBy('m.created_at', 'DESC').getMany();
+    const newest = new Map<string, ProjectRequestMessage>();
+    for (const m of rows) if (!newest.has(m.requestId)) newest.set(m.requestId, m);
+    return new Map([...newest].map(([id, m]) => [id, toView(m, [], [])]));
+  }
+
   async find(requestId: string, id: string): Promise<MessageView | null> {
     const found = await this.repo.findOneBy({ id, requestId });
     return found ? (await this.assemble([found]))[0] ?? null : null;

@@ -4,14 +4,14 @@ import { http, HttpResponse, type RequestHandler } from 'msw';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { me, server } from '../../../../../test/msw';
 import { renderRoute } from '../../../../../test/render';
-import { teamAccess } from '../requests/request-fixtures';
+import { sampleRequest, teamAccess } from '../requests/request-fixtures';
 import { ChatTab } from './chat-tab';
 
 beforeEach(() => window.localStorage.clear());
 const key = (action: string) => projectKeyOf('chat', action);
 const ALL = ['view', 'write', 'reply', 'mention', 'attach', 'mark_read', 'delete_own', 'delete_any', 'share_thread', 'export'].map(key);
 
-const row = (over: Partial<ChatThreadRowDto> = {}): ChatThreadRowDto => ({ ref: 'project', kind: 'project', title: '', recordType: null, lastBody: 'مرحبًا بالفريق', lastAt: '2026-12-07T08:00:00.000Z', lastAuthor: 'منى', unread: 2, mentions: 0, ...over });
+const row = (over: Partial<ChatThreadRowDto> = {}): ChatThreadRowDto => ({ ref: 'project', kind: 'project', title: '', recordType: null, seq: null, lastBody: 'مرحبًا بالفريق', lastAt: '2026-12-07T08:00:00.000Z', lastAuthor: 'منى', unread: 2, mentions: 0, ...over });
 const record = row({ ref: 'r1', kind: 'record', title: 'تأخر التوريد', recordType: 'risk', lastBody: null, lastAt: null, lastAuthor: null, unread: 0 });
 const message = (over: Partial<ChatMessageDto> = {}): ChatMessageDto => ({ id: 'm1', parentId: null, author: { userId: 'u2', nameAr: 'منى', nameEn: 'Mona' }, side: 'team', ownerName: null, body: 'مرحبًا بالفريق', people: [], files: [], edited: false, deleted: false, createdAt: '2026-12-07T08:00:00.000Z', sharedWithOwner: false, mine: false, ...over });
 const thread = (over: Partial<ChatThreadDto> = {}): ChatThreadDto => ({ thread: row(), messages: [message()], readAt: '2026-12-06T08:00:00.000Z', ...over });
@@ -83,5 +83,36 @@ describe('The conversations tab (FR-277)', () => {
     show(ALL);
     fireEvent.click(await screen.findByText('تأخر التوريد'));
     expect(await screen.findByRole('link', { name: 'فتح البند' })).toHaveAttribute('href', '/projects/p1/records?open=r1');
+  });
+});
+
+describe('Conversations from every place of the project (FR-281)', () => {
+  const asked = row({ ref: 'q1', kind: 'request', title: 'اعتماد التصميم', recordType: 'approval', seq: 7, lastBody: 'رسالة في الطلب', unread: 0 });
+  const showAll = (keys = ALL) => show(keys,
+    http.get('*/api/projects/p1/chat/threads', () => HttpResponse.json({ rows: [row(), record, asked], unreadTotal: 2, mentionsTotal: 0 })),
+    http.get('*/api/projects/p1/requests', () => HttpResponse.json([sampleRequest({ id: 'q1', seq: 7, title: 'اعتماد التصميم', sharedWithOwner: true })])),
+    http.get('*/api/projects/p1/requests/q1/messages', () => HttpResponse.json([])),
+  );
+
+  it('FR-281: every line says where it comes from and has a «view» button to its own place', async () => {
+    showAll();
+    const inbox = await screen.findByRole('complementary', { name: 'المحادثات' });
+    expect(await within(inbox).findByText('طلب ط-007')).toBeInTheDocument();
+    expect(within(inbox).getByText('السجلات: خطر')).toBeInTheDocument();
+    expect(within(inbox).getByRole('link', { name: /اعتماد التصميم/ })).toHaveAttribute('href', '/projects/p1/requests?open=q1');
+    expect(within(inbox).getByRole('link', { name: /تأخر التوريد/ })).toHaveAttribute('href', '/projects/p1/records?open=r1');
+    expect(within(inbox).getAllByRole('link')).toHaveLength(2); // the project's own conversation has no other place
+  });
+
+  it('FR-281: the source filter narrows the lines, and a request line opens its conversation here with the request box', async () => {
+    showAll();
+    const inbox = await screen.findByRole('complementary', { name: 'المحادثات' });
+    await within(inbox).findByText('طلب ط-007');
+    fireEvent.click(within(inbox).getByRole('button', { name: 'الطلبات' }));
+    await waitFor(() => expect(within(inbox).queryByText('تأخر التوريد')).not.toBeInTheDocument());
+    fireEvent.click(within(inbox).getByRole('button', { name: /اعتماد التصميم/ }));
+    const pane = await screen.findByTestId('chat-thread');
+    expect(await within(pane).findByText('اعتماد التصميم')).toBeInTheDocument();
+    expect(await within(pane).findByRole('link', { name: 'فتح الطلب' })).toHaveAttribute('href', '/projects/p1/requests?open=q1');
   });
 });

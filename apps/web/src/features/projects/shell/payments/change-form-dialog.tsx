@@ -3,7 +3,8 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { errorMessage } from '@/shared/lib/error-message';
-import { Button, DateInput, Dialog, DialogFooter, FormField, Input, MultiCombobox, Textarea } from '@/shared/ui';
+import { useSubmitGuard } from '@/shared/lib/use-submit-guard';
+import { Button, DateInput, Dialog, DialogFooter, FormField, FormProblems, Input, MultiCombobox, Textarea } from '@/shared/ui';
 import { useContractCall } from '../../api';
 import { useProjectKeys } from '../project-access';
 import { ChangeItemsEditor, itemsOf, itemsValid, toItemInputs, type ItemRow } from './change-items-editor';
@@ -23,7 +24,16 @@ interface Form {
 const blank = (): Form => ({ title: '', requestedOn: '', valueImpact: '', durationImpact: '0', assessment: '', description: '', deliverableIds: [], items: [] });
 const fromChange = (c: ChangeRequestDto): Form => ({ title: c.title, requestedOn: c.requestedOn, valueImpact: String(c.valueImpact ?? 0), durationImpact: String(c.durationImpact), assessment: c.assessment, description: c.description, deliverableIds: c.deliverables.map((d) => d.id), items: itemsOf(c.items) });
 const number = (v: string): number | null => (v.trim() !== '' && Number.isFinite(Number(v)) ? Number(v) : null);
-const valid = (f: Form) => f.title.trim().length >= 3 && /^\d{4}-\d{2}-\d{2}$/.test(f.requestedOn) && number(f.valueImpact) !== null && Number.isInteger(number(f.durationImpact)) && itemsValid(f.items);
+/** What is still wrong with the form, in words (each line names the field). */
+function problemsOf(f: Form, t: (key: string) => string): string[] {
+  const list: string[] = [];
+  if (f.title.trim().length < 3) list.push(`${t('payments.change.title')}: ${t('payments.change.problem.title')}`);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(f.requestedOn)) list.push(`${t('payments.change.date')}: ${t('payments.change.problem.date')}`);
+  if (number(f.valueImpact) === null) list.push(`${t('payments.change.value')}: ${t('payments.change.problem.number')}`);
+  if (!Number.isInteger(number(f.durationImpact))) list.push(`${t('payments.change.duration')}: ${t('payments.change.problem.integer')}`);
+  if (!itemsValid(f.items)) list.push(t('payments.change.problem.items'));
+  return list;
+}
 const body = (f: Form, send: boolean) => ({ title: f.title.trim(), requestedOn: f.requestedOn, valueImpact: number(f.valueImpact), durationImpact: number(f.durationImpact), assessment: f.assessment.trim(), description: f.description.trim(), deliverableIds: f.deliverableIds, items: toItemInputs(f.items), send });
 
 function Fields({ form, set, page }: { form: Form; set: (patch: Partial<Form>) => void; page: ProjectContractPageDto }) {
@@ -48,6 +58,7 @@ export function ChangeFormDialog({ projectId, page, change, onClose }: { project
   const call = useContractCall(projectId);
   const { can } = useProjectKeys(projectId);
   const [form, setForm] = useState<Form>(change ? fromChange(change) : blank());
+  const guard = useSubmitGuard(problemsOf(form, t as never));
   const save = async (send: boolean) => {
     try {
       await call.mutateAsync({ path: change ? `/changes/${change.id}` : '/changes', method: change ? 'put' : 'post', body: body(form, send) });
@@ -59,11 +70,11 @@ export function ChangeFormDialog({ projectId, page, change, onClose }: { project
   };
   return (
     <Dialog open wide onOpenChange={(o) => !o && onClose()} title={t(change ? 'payments.change.editTitle' : 'payments.change.newTitle')}>
-      <div data-tour="project-payments-change-form" className="grid gap-4"><Fields form={form} set={(p) => setForm({ ...form, ...p })} page={page} /><ChangeItemsEditor projectId={projectId} rows={form.items} onChange={(items) => setForm({ ...form, items })} /></div>
+      <div data-tour="project-payments-change-form" className="grid gap-4"><Fields form={form} set={(p) => setForm({ ...form, ...p })} page={page} /><ChangeItemsEditor projectId={projectId} rows={form.items} onChange={(items) => setForm({ ...form, items })} /><FormProblems problems={guard.shown} /></div>
       <DialogFooter>
         <Button variant="secondary" onClick={onClose}>{t('payments.change.close')}</Button>
-        <Button variant="secondary" disabled={!valid(form) || call.isPending} onClick={() => save(false)}>{tc('actions.save')}</Button>
-        {can(PROJECT_KEYS.chgSend) && <Button disabled={!valid(form) || call.isPending} onClick={() => save(true)}>{t('payments.change.send')}</Button>}
+        <Button variant="secondary" disabled={call.isPending} onClick={guard.run(() => save(false))}>{tc('actions.save')}</Button>
+        {can(PROJECT_KEYS.chgSend) && <Button disabled={call.isPending} onClick={guard.run(() => save(true))}>{t('payments.change.send')}</Button>}
       </DialogFooter>
     </Dialog>
   );
