@@ -59,6 +59,8 @@
   "contractNeedsValue": "The contract needs its number and its value together, or leave both empty and add it later.",
   "contractNeedsNumber": "The contract needs its number and its value together, or leave both empty and add it later.",
   "contractValueInvalid": "Enter a valid value, zero or more.",
+  "endBeforeStart": "The end cannot be before the start.",
+  "valueReasonNeeded": "Choose the reason for the change, or write the correction note.",
   "tour": {
     "projects": {
       "title": "Projects",
@@ -411,6 +413,7 @@
     "sectionsNote": "Whoever holds the “choose the visible sections” key decides. Hide a section and watch the tab bar."
   },
   "billing": {
+    "positiveNumber": "Enter a number of 1 or more.",
     "fixed": "5 stages · fixed number",
     "note": "Set once for this project here. The number of stages and their steps are fixed; only the order of the stages changes. Every payment walks all the stages with their steps in this order, and can be put in any stage from the payment window.",
     "auto": "Calculated straight from the plan.",
@@ -520,6 +523,7 @@
       "bodyHint": "Variables you can use: {{variables}}",
       "separate": "Send the password in a separate message",
       "passwordMissing": "The message has no password variable. Add it, or send the password in a separate message.",
+      "problem": { "to": "Pick at least one person to send to.", "body": "Add the password variable to the message, or turn on «send the password in a separate message»." },
       "newPassword": "The password is never shown here or saved in the log; it goes only to the person.",
       "preview": "Preview",
       "sentOk": "The invitation was sent to {{count}} person(s).",
@@ -1254,11 +1258,6 @@
     },
     "recordNote": "Note (optional)",
     "recordedBy": "Recorded by {{name}} for the owner party · via {{via}}",
-    "field": {
-      "title": "Title",
-      "date": "Due date",
-      "time": "Due time"
-    },
     "problem": {
       "title": "enter at least 2 characters",
       "date": "pick the due date",
@@ -1371,6 +1370,7 @@
       "stage": "Stage",
       "spent": "Amount actually spent (SAR)",
       "spentHint": "It counts in «Spent» and in the deliverable's budget.",
+      "problem": { "planned": "Enter the planned amount, above zero.", "spent": "Enter the spent amount, above zero." },
       "another": "+ Another line",
       "removeLine": "Remove line {{n}}",
       "total": "{{n}} lines · total {{sum}} SAR (tax included)",
@@ -1400,6 +1400,7 @@
     "noContract": "No contract has been added to this project yet.",
     "addContract": "Add the contract",
     "editContract": "Edit the contract",
+    "contractEmpty": "Write the contract number and its value, or close the window.",
     "contractSaved": "Contract saved.",
     "duration": "Duration",
     "months": "{{n}} months",
@@ -1487,7 +1488,7 @@
         "date": "pick the date",
         "number": "enter a number",
         "integer": "enter a whole number of days",
-        "items": "every item needs a title (2 characters at least) and at least one value, each with its new value"
+        "noValue": "Add at least one value"
       }
     },
     "path": {
@@ -1574,6 +1575,12 @@
       "editTitle": "Edit the payments",
       "formHint": "Add every payment once in one form. After saving, «Edit the payments» deletes one or adds more if the plan changes.",
       "sum": "{{n}} payments · sum of the shares",
+      "problem": {
+        "name": "Write the payment name.",
+        "percent": "Write a share above 0 and up to 100.",
+        "date": "Pick a valid date.",
+        "rows": "Add at least one payment."
+      },
       "need100": "100% required",
       "save": "Save the payments",
       "saved": "Payments saved.",
@@ -1610,6 +1617,9 @@
       "send": "Send",
       "retry": "Send again",
       "none": "This request was not sent to the client yet.",
+      "problem": {
+        "to": "Choose at least one recipient."
+      },
       "noRecipients": "The project's client and stakeholders have no e-mail: add one first.",
       "loadFailed": "Could not load the sending data.",
       "sentOk": "The request was sent",
@@ -2193,6 +2203,7 @@
       "manual": "Achieved is the latest measurement by date, and its works are indirect."
     },
     "valueInvalid": "The target value is a whole number above zero",
+    "reasonRequired": "Say why the target value changes: pick an approved change item, or write a correction note.",
     "currentHint": "The current progress is {{n}} and does not change",
     "newTitle": "Add a project target",
     "editTitle": "Edit the target",
@@ -2304,7 +2315,8 @@
     "note": "What was the mistake?",
     "noteHint": "Operations management sees this note (read only).",
     "document": "A document that explains the correction (optional)",
-    "documentAttached": "The document is attached."
+    "documentAttached": "The document is attached.",
+    "problem": "Choose the reason for the change; for an entry correction, write what the mistake was."
   },
   "valueKind": {
     "contract_value": "Contract value",

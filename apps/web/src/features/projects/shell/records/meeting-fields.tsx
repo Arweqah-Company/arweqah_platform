@@ -21,11 +21,11 @@ function Attendees({ projectId, values, onChange }: { projectId: string; values:
   return <MultiCombobox label={t('records.attendees')} values={values} onChange={onChange} options={options} />;
 }
 
-function ActionLine({ projectId, row, set, remove }: { projectId: string; row: ActionRow; set: (p: Partial<ActionRow>) => void; remove: () => void }) {
+function ActionLine({ projectId, row, set, remove, error }: { projectId: string; row: ActionRow; set: (p: Partial<ActionRow>) => void; remove: () => void; error?: string }) {
   const { t } = useTranslation('projects');
   return (
     <div className="grid gap-2 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-end" data-testid="meeting-action">
-      <FormField label={`${t('records.actionTitle')} *`}>{(p) => <Input {...p} maxLength={300} value={row.title} onChange={(e) => set({ title: e.target.value })} />}</FormField>
+      <FormField label={`${t('records.actionTitle')} *`} error={error}>{(p) => <Input {...p} maxLength={300} value={row.title} onChange={(e) => set({ title: e.target.value })} />}</FormField>
       <FormField label={t('records.owner')}>{(p) => <TeamSelect {...p} projectId={projectId} optional value={row.ownerUserId} onChange={(v) => set({ ownerUserId: v })} />}</FormField>
       <FormField label={t('records.dueOn')}>{(p) => <DateInput {...p} value={row.dueOn} onChange={(e) => set({ dueOn: e.target.value })} />}</FormField>
       <RowAction label={t('records.removeAction')} icon={TrashBin} danger onClick={remove} />
@@ -34,7 +34,7 @@ function ActionLine({ projectId, row, set, remove }: { projectId: string; row: A
 }
 
 /** The fields of a meeting: kind, attendees, decisions (one per line) and actions (what, who, by when). */
-export function MeetingFields({ projectId, form, set }: { projectId: string; form: RecordForm; set: SetForm }) {
+export function MeetingFields({ projectId, form, set, error }: { projectId: string; form: RecordForm; set: SetForm; error?: (field: string) => string | undefined }) {
   const { t } = useTranslation('projects');
   const patch = (i: number, next: Partial<ActionRow>) => set({ actions: form.actions.map((a, at) => (at === i ? { ...a, ...next } : a)) });
   return (
@@ -44,7 +44,7 @@ export function MeetingFields({ projectId, form, set }: { projectId: string; for
       <div className="sm:col-span-2"><FormField label={t('records.decisions')} hint={t('records.decisionsHint')}>{(p) => <Textarea {...p} rows={3} value={form.decisions} onChange={(e) => set({ decisions: e.target.value })} />}</FormField></div>
       <section className="grid gap-3 sm:col-span-2">
         <h3 className="font-bold">{t('records.actionsTitle')}</h3>
-        {form.actions.map((a, i) => <ActionLine key={i} projectId={projectId} row={a} set={(p) => patch(i, p)} remove={() => set({ actions: form.actions.filter((_, at) => at !== i) })} />)}
+        {form.actions.map((a, i) => <ActionLine key={i} projectId={projectId} row={a} set={(p) => patch(i, p)} remove={() => set({ actions: form.actions.filter((_, at) => at !== i) })} error={error?.(`action:${i}`)} />)}
         <div><Button variant="secondary" onClick={() => set({ actions: [...form.actions, blankAction()] })}><Plus className="size-4" aria-hidden />{t('records.addAction')}</Button></div>
       </section>
     </>

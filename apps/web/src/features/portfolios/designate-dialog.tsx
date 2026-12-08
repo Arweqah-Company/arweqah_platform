@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { errorMessage } from '@/shared/lib/error-message';
+import { useSubmitGuard } from '@/shared/lib/use-submit-guard';
 import { Alert, Button, Combobox, Dialog, FormField } from '@/shared/ui';
 import { useDesignatePortfolio, useUnitChoices } from './api';
 
@@ -12,6 +13,7 @@ export function DesignateDialog({ onClose }: { onClose: () => void }) {
   const [unit, setUnit] = useState<string | null>(null);
   const choices = useUnitChoices(true);
   const designate = useDesignatePortfolio();
+  const guard = useSubmitGuard({ unit: unit ? undefined : tc('validation.pick') });
   const submit = async () => {
     try {
       await designate.mutateAsync({ orgNodeId: unit as string });
@@ -27,10 +29,10 @@ export function DesignateDialog({ onClose }: { onClose: () => void }) {
       <div className="flex flex-col gap-4">
         {designate.isError && <Alert>{errorMessage(tc, designate.error)}</Alert>}
         <Alert tone="info">{t('designateHint')}</Alert>
-        <FormField label={`${t('unit')} *`}>{(p) => <Combobox {...p} label={t('unit')} value={unit ?? ''} onChange={setUnit} options={options} placeholder={t('unitPlaceholder')} />}</FormField>
+        <FormField label={`${t('unit')} *`} error={guard.error('unit')}>{(p) => <Combobox {...p} label={t('unit')} value={unit ?? ''} onChange={setUnit} options={options} placeholder={t('unitPlaceholder')} />}</FormField>
         <div className="flex justify-end gap-2">
           <Button variant="secondary" onClick={onClose}>{tc('actions.cancel')}</Button>
-          <Button disabled={!unit || designate.isPending} onClick={() => void submit()}>{t('designate')}</Button>
+          <Button disabled={designate.isPending} onClick={guard.run(submit)}>{t('designate')}</Button>
         </div>
       </div>
     </Dialog>

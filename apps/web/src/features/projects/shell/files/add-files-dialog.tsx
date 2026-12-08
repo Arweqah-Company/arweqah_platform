@@ -4,7 +4,8 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { errorMessage } from '@/shared/lib/error-message';
 import { useMaxUploadBytes } from '@/shared/lib/use-max-upload';
-import { Alert, Button, Dialog, DialogFooter, FileDropzone, FormField, Input } from '@/shared/ui';
+import { useSubmitGuard } from '@/shared/lib/use-submit-guard';
+import { Button, Dialog, DialogFooter, FileDropzone, FormField, Input } from '@/shared/ui';
 import { useAddFiles } from '../../api';
 import { useProjectKeys } from '../project-access';
 import { PROJECT_KEYS } from '../project-keys';
@@ -23,7 +24,10 @@ export function AddFilesDialog({ projectId, document, onClose }: { projectId: st
   const maxBytes = useMaxUploadBytes();
   const urlBad = url.trim() !== '' && !HTTPS.test(url.trim());
   const empty = !file && url.trim() === '';
-  const submit = async () => {
+  const canUpload = can(PROJECT_KEYS.filesUpload);
+  const missing = empty ? t('files.chooseOne') : undefined;
+  const guard = useSubmitGuard({ file: canUpload ? missing : undefined, url: urlBad ? t('files.linkInvalid') : canUpload ? undefined : missing });
+  const submit = guard.run(async () => {
     try {
       const count = await add.mutateAsync({ code: document.code, file, url });
       toast.success(t('files.added', { count, name: document.name }));
@@ -31,23 +35,22 @@ export function AddFilesDialog({ projectId, document, onClose }: { projectId: st
     } catch (error) {
       toast.error(errorMessage(tc, error));
     }
-  };
+  });
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()} title={t('files.addTitle', { name: document.name })}>
       <div className="grid gap-4">
-        {can(PROJECT_KEYS.filesUpload) && (
-          <FormField label={t('files.fileLabel')} hint={file ? file.name : undefined}>
+        {canUpload && (
+          <FormField label={t('files.fileLabel')} error={guard.error('file')} hint={file ? file.name : undefined}>
             {() => <FileDropzone label={t('files.fileLabel')} accept={ACCEPT} maxBytes={maxBytes} busy={add.isPending} onFiles={(files) => setFile(files[0] ?? null)} />}
           </FormField>
         )}
         {can(PROJECT_KEYS.filesAddLink) && (
-          <FormField label={t('files.orLink')} error={urlBad ? t('files.linkInvalid') : undefined}>{(p) => <Input {...p} dir="ltr" placeholder="https://" value={url} onChange={(e) => setUrl(e.target.value)} />}</FormField>
+          <FormField label={t('files.orLink')} error={guard.error('url')}>{(p) => <Input {...p} dir="ltr" placeholder="https://" value={url} onChange={(e) => setUrl(e.target.value)} />}</FormField>
         )}
-        {empty && <Alert tone="info">{t('files.chooseOne')}</Alert>}
       </div>
       <DialogFooter>
         <Button variant="secondary" onClick={onClose}>{tc('actions.cancel')}</Button>
-        <Button disabled={empty || urlBad || add.isPending} onClick={submit}>{t('files.addAction')}</Button>
+        <Button disabled={add.isPending} onClick={submit}>{t('files.addAction')}</Button>
       </DialogFooter>
     </Dialog>
   );

@@ -14,6 +14,7 @@ interface MultiComboboxProps {
   options: ComboboxOption[];
   placeholder?: string;
   disabled?: boolean;
+  invalid?: boolean;
   className?: string;
   'aria-describedby'?: string;
 }
@@ -22,7 +23,7 @@ interface MultiComboboxProps {
  * A select with search where several options are ticked one after the other: the popup stays open, a ticked option shows a check mark and a second click unticks it.
  * The field shows how many are chosen; the popup is as wide as `Combobox`'s.
  */
-export function MultiCombobox({ label, id, values, onChange, options, placeholder, disabled, className, ...aria }: MultiComboboxProps) {
+export function MultiCombobox({ label, id, values, onChange, options, placeholder, disabled, invalid, className, ...aria }: MultiComboboxProps) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const toggle = (value: string) => onChange(values.includes(value) ? values.filter((v) => v !== value) : [...values, value]);
@@ -30,7 +31,7 @@ export function MultiCombobox({ label, id, values, onChange, options, placeholde
   return (
     <Popover.Root open={open} onOpenChange={setOpen}>
       <div className={cn('relative h-12', className)}>
-        <ComboTrigger id={id} label={label} open={open} disabled={disabled} text={text} placeholderShown={values.length === 0} {...aria} />
+        <ComboTrigger id={id} label={label} open={open} disabled={disabled} invalid={invalid} text={text} placeholderShown={values.length === 0} {...aria} />
       </div>
       <Popover.Portal>
         <Popover.Content align="start" sideOffset={4} className="animate-fade-in z-50 w-max min-w-[var(--radix-popover-trigger-width)] max-w-[min(32rem,calc(100vw-2rem))] rounded-[var(--radius-control)] border border-neutral-200 bg-white shadow-lg shadow-ink/10">

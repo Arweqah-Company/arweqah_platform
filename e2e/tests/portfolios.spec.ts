@@ -16,7 +16,10 @@ test.describe('Portfolios: units designated as portfolios (FR-263)', () => {
     if (testInfo.project.name === 'mobile') return;
     await page.getByRole('button', { name: 'تعيين محفظة' }).click();
     const dialog = page.getByRole('dialog', { name: 'تعيين وحدة كمحفظة' });
-    await expect(dialog.getByRole('button', { name: 'تعيين' })).toBeDisabled();
+    // the save button is never switched off for what is missing: pressing it marks the wrong field under it
+    await expect(dialog.getByRole('button', { name: 'تعيين' })).toBeEnabled();
+    await dialog.getByRole('button', { name: 'تعيين' }).click();
+    await expect(dialog.getByText('اختر قيمة.')).toBeVisible();
     await dialog.getByRole('button', { name: 'إلغاء' }).click();
     await expect(dialog).toBeHidden();
   });

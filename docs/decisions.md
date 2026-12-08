@@ -2,6 +2,10 @@
 
 Short records of choices that are not obvious from the code. Newest first.
 
+## 2026-12-08 — Each problem under its own field; the required star is red (FR-281)
+
+Decision 739: replaces the combined list of decision 736. A save button is never disabled for missing fields; pressing it shows each message under its own field (`useSubmitGuard({ field: message })`, `guard.error`), focuses the first wrong one and sends nothing; messages follow the value as it is fixed. `FormProblems` and `validation.fixBefore` are gone. A label ending in « *» is drawn by `FormField` with a red star (accessible name unchanged), so every screen of the platform gets it. Applied to all project forms (project, client quick add, requests, change requests, contract, payments, records, stages, team, budget, stakeholders, targets, owner invitation, reports, and the portfolio, document, role, stage-list, expense-item and client dialogs).
+
 ## 2026-12-08 — Conversations page gathers every conversation; save buttons say what is missing (FR-281)
 
 Decision 735: the conversations inbox lists every conversation of the project (project, records items, requests shared with the owner party) with its source and a «View» button; request conversations are continued through the request's own messages (no data migration, no read marks for requests). Decision 736: a save button is never disabled for missing fields; pressing it lists what is missing (`useSubmitGuard` + `FormProblems`, `shared`), applied first to the change-request and request forms; the other forms follow.

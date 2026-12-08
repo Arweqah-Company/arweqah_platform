@@ -15,6 +15,7 @@
   "documentLabel": "Document type",
   "conditionLabel": "Condition",
   "linkPlaceholder": "Choose",
+  "linkRequired": "Choose what the item is linked to",
   "kindOption": {
     "none": "No link",
     "document": "Uploaded file under a document type",

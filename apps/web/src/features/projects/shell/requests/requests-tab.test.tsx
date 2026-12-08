@@ -69,13 +69,21 @@ describe('The requests tab (FR-267)', () => {
   });
 
   it('an owner-held approval offers record-accept and record-reject, and a rejection asks for a reason', async () => {
-    open([request({ step: 1, holder: 'owner' })], [key('view'), key('record_owner_reply')]);
+    const sent: unknown[] = [];
+    showRequestsTab([request({ step: 1, holder: 'owner' })], [key('view'), key('record_owner_reply')], http.post('*/api/projects/p1/requests/r1/respond', async ({ request: r }) => { sent.push(await r.json()); return new HttpResponse(null, { status: 204 }); }));
     fireEvent.click(await screen.findByText('اعتماد التصميم'));
     const dialog = await screen.findByRole('dialog');
     expect(within(dialog).getByRole('button', { name: /تسجيل موافقة الجهة/ })).toBeInTheDocument();
     fireEvent.click(within(dialog).getByRole('button', { name: /تسجيل رفض الجهة/ }));
     const ask = (await screen.findAllByRole('dialog')).at(-1)!;
-    expect(within(ask).getAllByRole('button', { name: 'تسجيل رفض الجهة' }).at(-1)).toBeDisabled();
+    const confirm = within(ask).getAllByRole('button', { name: 'تسجيل رفض الجهة' }).at(-1)!;
+    expect(confirm).toBeEnabled(); // never switched off: pressing it says what is missing
+    fireEvent.click(confirm);
+    expect(await within(ask).findByLabelText(/^سبب الرفض/)).toHaveAccessibleDescription('هذا الحقل مطلوب.');
+    expect(sent).toHaveLength(0);
+    fireEvent.change(within(ask).getByLabelText(/^سبب الرفض/), { target: { value: 'لا يناسبنا' } });
+    fireEvent.click(confirm);
+    await waitFor(() => expect(sent).toEqual([expect.objectContaining({ decision: 'reject', note: 'لا يناسبنا' })]));
   });
 });
 

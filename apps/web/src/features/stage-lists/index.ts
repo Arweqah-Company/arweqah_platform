@@ -5,7 +5,7 @@ import ar from './i18n/ar.json';
 import en from './i18n/en.json';
 
 /** The item form fields, shared with the exceptional items of a project (they link to the same documents and conditions). */
-export { StageFields, isStageFormValid, type StageForm } from './stage-dialog';
+export { StageFields, isStageFormValid, useStageErrors, type StageForm } from './stage-dialog';
 export { useStageName } from './stage-list';
 
 export const stageListsFeature: FeatureModule = {

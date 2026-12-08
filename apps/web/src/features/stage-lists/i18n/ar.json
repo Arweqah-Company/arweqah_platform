@@ -15,6 +15,7 @@
   "documentLabel": "المسند",
   "conditionLabel": "الشرط",
   "linkPlaceholder": "اختر",
+  "linkRequired": "اختر ما يرتبط به البند",
   "kindOption": {
     "none": "بلا ربط",
     "document": "ملف مرفوع تحت مسند",

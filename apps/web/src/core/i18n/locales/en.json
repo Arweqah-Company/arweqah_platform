@@ -439,7 +439,10 @@
     "required": "This field is required.",
     "minLength": "Enter at least {{min}} characters.",
     "email": "Enter a valid e-mail address.",
-    "fixBefore": "Complete the following, then save:"
+    "date": "Pick a date.",
+    "number": "Enter a number.",
+    "integer": "Enter a whole number.",
+    "pick": "Pick a value."
   },
   "impersonation": {
     "bar": "You are working as {{name}} — signed in by {{by}}.",

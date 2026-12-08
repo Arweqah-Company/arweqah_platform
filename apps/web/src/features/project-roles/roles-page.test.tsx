@@ -64,11 +64,10 @@ describe('The project roles page (FR-262)', () => {
     fireEvent.click(await screen.findByRole('button', { name: /دور جديد/ }));
     const dialog = await screen.findByRole('dialog');
     expect(within(dialog).getByText(/تُحدَّد المفاتيح بعد الحفظ/)).toBeInTheDocument();
-    const field = within(dialog).getByLabelText('اسم الدور *');
-    fireEvent.blur(field);
+    fireEvent.click(within(dialog).getByRole('button', { name: 'حفظ' }));
     expect(await within(dialog).findByText('اسم الدور مطلوب')).toBeInTheDocument();
-    expect(within(dialog).getByRole('button', { name: 'حفظ' })).toBeDisabled();
-    fireEvent.change(field, { target: { value: 'مشرف الجودة' } });
+    expect(within(dialog).getByLabelText('اسم الدور *')).toHaveAccessibleDescription('اسم الدور مطلوب');
+    fireEvent.change(within(dialog).getByLabelText('اسم الدور *'), { target: { value: 'مشرف الجودة' } });
     fireEvent.click(within(dialog).getByRole('button', { name: 'حفظ' }));
     await waitFor(() => expect(sent.some((s) => s.method === 'POST' && (s.body as { name: string }).name === 'مشرف الجودة')).toBe(true));
   });

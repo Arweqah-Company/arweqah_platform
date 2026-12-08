@@ -73,9 +73,11 @@ describe('The records tab (FR-273)', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'إضافة سجل' }));
     const dialog = await screen.findByRole('dialog');
     const save = within(dialog).getByRole('button', { name: 'حفظ' });
-    expect(save).toBeDisabled();
+    expect(save).toBeEnabled(); // never switched off: pressing it says what is missing
+    fireEvent.click(save);
+    expect(await within(dialog).findByLabelText(/^العنوان/)).toHaveAccessibleDescription('هذا الحقل مطلوب.');
+    expect(sent).toHaveLength(0);
     fireEvent.change(within(dialog).getByLabelText(/^العنوان/), { target: { value: 'خطر جديد' } });
-    await waitFor(() => expect(save).toBeEnabled());
     fireEvent.click(save);
     await waitFor(() => expect(sent).toHaveLength(1));
     expect(sent[0]).toMatchObject({ type: 'risk', title: 'خطر جديد', probability: 3, impact: 3 });
@@ -88,9 +90,11 @@ describe('The records tab (FR-273)', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'إغلاق الخطر' }));
     const dialog = await screen.findByRole('dialog');
     const confirm = within(dialog).getByRole('button', { name: 'إغلاق الخطر' });
-    expect(confirm).toBeDisabled();
+    expect(confirm).toBeEnabled();
+    fireEvent.click(confirm);
+    expect(await within(dialog).findByLabelText(/^ما تم/)).toHaveAccessibleDescription('هذا الحقل مطلوب.');
+    expect(sent).toHaveLength(0);
     fireEvent.change(within(dialog).getByLabelText(/^ما تم/), { target: { value: 'وصلت الأجهزة' } });
-    await waitFor(() => expect(confirm).toBeEnabled());
     fireEvent.click(confirm);
     await waitFor(() => expect(sent).toEqual([{ outcome: 'وصلت الأجهزة' }]));
   });
@@ -122,10 +126,28 @@ describe('The records tab (FR-273)', () => {
     await chooseOption(within(dialog).getByLabelText(/^النوع/), 'stake');
     fireEvent.change(within(dialog).getByLabelText(/^العنوان/), { target: { value: 'سلطان' } });
     const save = within(dialog).getByRole('button', { name: 'حفظ' });
-    expect(save).toBeDisabled();
+    expect(save).toBeEnabled();
+    fireEvent.click(save);
+    expect(await within(dialog).findByLabelText(/^البريد الإلكتروني/)).toHaveAccessibleDescription('هذا الحقل مطلوب.');
+    expect(sent).toHaveLength(0);
     fireEvent.change(within(dialog).getByLabelText(/^البريد الإلكتروني/), { target: { value: 's@mot.example' } });
-    await waitFor(() => expect(save).toBeEnabled());
     fireEvent.click(save);
     await waitFor(() => expect(sent).toEqual([{ type: 'stake', title: 'سلطان', email: 's@mot.example', phone: null }]));
+  });
+
+  it('a meeting action without a title shows under its own box and sends nothing (FR-273)', async () => {
+    const sent: unknown[] = [];
+    show([...ALL, key('meet_create')], [], http.get('*/api/projects/p1/records', () => HttpResponse.json({ rows: [], openActions: [], types: ['risk', 'meet'] })), http.post('*/api/projects/p1/records', async ({ request }) => { sent.push(await request.json()); return HttpResponse.json(detail({ type: 'meet', title: 'اجتماع' }), { status: 201 }); }));
+    fireEvent.click(await screen.findByRole('button', { name: 'إضافة سجل' }));
+    const dialog = await screen.findByRole('dialog');
+    await chooseOption(within(dialog).getByLabelText(/^النوع/), 'meet');
+    fireEvent.change(within(dialog).getByLabelText(/^العنوان/), { target: { value: 'اجتماع' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: /إضافة إجراء/ }));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'حفظ' }));
+    expect(await within(dialog).findByLabelText(/^الإجراء/)).toHaveAccessibleDescription('هذا الحقل مطلوب.');
+    expect(sent).toHaveLength(0);
+    fireEvent.change(within(dialog).getByLabelText(/^الإجراء/), { target: { value: 'إرسال المحضر' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'حفظ' }));
+    await waitFor(() => expect(sent).toHaveLength(1));
   });
 });

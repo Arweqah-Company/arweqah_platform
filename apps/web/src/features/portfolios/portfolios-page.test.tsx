@@ -4,6 +4,7 @@ import { http, HttpResponse } from 'msw';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { me, server } from '../../../test/msw';
 import { renderPage } from '../../../test/render';
+import { chooseOption } from '../../../test/select';
 import { PortfoliosPage } from './portfolios-page';
 
 beforeEach(() => window.localStorage.clear());
@@ -56,6 +57,24 @@ describe('The portfolios page (FR-263)', () => {
     expect(screen.queryByRole('button', { name: 'تعيين محفظة' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'حذف' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'فتح المحفظة' })).not.toBeInTheDocument();
+  });
+
+  it('the designate window keeps its button enabled; pressing it without a unit shows the problem under the unit field, then it designates the chosen unit', async () => {
+    const posted: unknown[] = [];
+    server.use(
+      http.get('*/api/portfolios/unit-choices', () => HttpResponse.json([{ id: 'n7', nameAr: 'إدارة الابتكار', nameEn: 'Innovation', pathAr: 'قطاع › إدارة الابتكار', pathEn: 'Sector › Innovation' }])),
+      http.post('*/api/portfolios', async ({ request }) => { posted.push(await request.json()); return HttpResponse.json(portfolio({ id: 'p2' }), { status: 201 }); }),
+    );
+    openPage([CorePermission.PortfoliosView, CorePermission.PortfoliosDesignate]);
+    fireEvent.click(await screen.findByRole('button', { name: 'تعيين محفظة' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByRole('button', { name: 'تعيين' })).toBeEnabled();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'تعيين' }));
+    expect(await within(dialog).findByText('اختر قيمة.')).toBeInTheDocument();
+    expect(posted).toHaveLength(0);
+    await chooseOption(within(dialog).getByLabelText(/^الوحدة/), 'n7');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'تعيين' }));
+    await waitFor(() => expect(posted).toEqual([{ orgNodeId: 'n7' }]));
   });
 
   it('ends a designation after the confirmation', async () => {

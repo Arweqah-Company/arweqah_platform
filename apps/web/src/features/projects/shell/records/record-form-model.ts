@@ -84,13 +84,21 @@ export function formFromRecord(r: RecordDetailDto): RecordForm {
 }
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const kindValid = (f: RecordForm): boolean => {
-  if (f.type === 'lesson') return f.whatHappened.trim() !== '' && f.recommendation.trim() !== '';
-  if (f.type === 'stake') return f.title.trim().length >= 2 && EMAIL.test(f.email.trim());
-  if (f.type === 'meet') return f.actions.every((a) => a.title.trim() !== '');
-  return true;
-};
-export const formValid = (f: RecordForm): boolean => f.title.trim() !== '' && kindValid(f);
+type Translate = (key: string, options?: Record<string, unknown>) => string;
+type Errors = Record<string, string | undefined>;
+const blank = (v: string): boolean => v.trim() === '';
+
+const emailError = (v: string, t: Translate): string | undefined => (blank(v) ? t('validation.required') : EMAIL.test(v.trim()) ? undefined : t('validation.email'));
+
+/** What is wrong with each field of the chosen kind (`action:<index>` for the lines of a meeting), in words; nothing when it is fine. */
+export function recordErrors(f: RecordForm, t: Translate): Errors {
+  const required = t('validation.required');
+  const title = f.type === 'stake' && f.title.trim().length === 1 ? t('validation.minLength', { min: 2 }) : blank(f.title) ? required : undefined;
+  if (f.type === 'lesson') return { title, whatHappened: blank(f.whatHappened) ? required : undefined, recommendation: blank(f.recommendation) ? required : undefined };
+  if (f.type === 'stake') return { title, email: emailError(f.email, t) };
+  if (f.type === 'meet') return Object.fromEntries([['title', title], ...f.actions.map((a, i) => [`action:${i}`, blank(a.title) ? required : undefined])]);
+  return { title };
+}
 
 const commonOf = (f: RecordForm) => ({ title: f.title.trim(), ownerUserId: f.ownerUserId || null, recordedOn: f.recordedOn || null });
 

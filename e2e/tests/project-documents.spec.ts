@@ -20,7 +20,10 @@ test.describe('Document types: the catalog of project documents (FR-259)', () =>
 
     await page.getByRole('button', { name: 'إضافة مسند' }).click();
     const dialog = page.getByRole('dialog', { name: 'مسند جديد' });
-    await expect(dialog.getByRole('button', { name: 'حفظ' })).toBeDisabled();
+    // the save button is never switched off for what is missing: pressing it marks the wrong field under it
+    await expect(dialog.getByRole('button', { name: 'حفظ' })).toBeEnabled();
+    await dialog.getByRole('button', { name: 'حفظ' }).click();
+    await expect(dialog.locator('[aria-invalid="true"]').first()).toBeVisible();
     await dialog.getByRole('combobox', { name: 'القسم الرئيسي' }).click();
     await page.getByRole('option', { name: 'الإدارة المالية' }).click();
     await dialog.getByLabel('القسم الفرعي (اسم الوثيقة) *').fill(name);

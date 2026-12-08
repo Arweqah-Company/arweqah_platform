@@ -44,6 +44,27 @@ describe('Emailing a change request to the client (FR-271)', () => {
     await waitFor(() => expect(bodies).toEqual([{ to: ['a@client.example', 's@client.example'], subject: 'طلب تغيير {{رقم_الطلب}}', body: 'مرفق {{عنوان_الطلب}}', attachPdf: true }]));
   });
 
+  it('an empty subject shows under its box on send and sends nothing; fixing it sends', async () => {
+    const bodies: unknown[] = [];
+    showPaymentsTab(
+      samplePage([sent()]),
+      [...BASE, key('chg_email')],
+      http.get('*/api/projects/p1/changes/c2/email-preview', () => HttpResponse.json(PREVIEW)),
+      http.post('*/api/projects/p1/changes/c2/emails', async ({ request }) => { bodies.push(await request.json()); return HttpResponse.json({ id: 'e1', changeId: 'c2', to: [], subject: '', attachPdf: true, status: 'sent', error: null, sentBy: null, sentAt: '2026-12-05T10:00:00Z' }, { status: 201 }); }),
+    );
+    await screen.findByText('Second');
+    fireEvent.click(screen.getByRole('button', { name: 'إرسال للعميل' }));
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.change(await within(dialog).findByDisplayValue('طلب تغيير {{رقم_الطلب}}'), { target: { value: '' } });
+    expect(within(dialog).getByRole('button', { name: 'إرسال' })).toBeEnabled();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'إرسال' }));
+    await waitFor(() => expect(within(dialog).getByLabelText(/^الموضوع/)).toHaveAccessibleDescription('هذا الحقل مطلوب.'));
+    expect(bodies).toHaveLength(0);
+    fireEvent.change(within(dialog).getByLabelText(/^الموضوع/), { target: { value: 'موضوع' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'إرسال' }));
+    await waitFor(() => expect(bodies).toEqual([expect.objectContaining({ subject: 'موضوع' })]));
+  });
+
   it('the details show the sent e-mails and a failed one can be sent again', async () => {
     const calls: string[] = [];
     const failed = { id: 'e9', changeId: 'c2', to: ['a@client.example'], subject: 'طلب تغيير ت-002', attachPdf: true, status: 'failed', error: 'a@client.example: mailbox full', sentBy: null, sentAt: '2026-12-05T10:00:00Z' };

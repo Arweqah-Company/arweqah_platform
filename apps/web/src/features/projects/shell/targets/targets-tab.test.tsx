@@ -65,14 +65,18 @@ describe('The targets tab (FR-274)', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'إضافة مستهدف' }));
     const dialog = await screen.findByRole('dialog');
     const save = within(dialog).getByRole('button', { name: 'حفظ' });
-    expect(save).toBeDisabled();
+    expect(save).toBeEnabled();
+    fireEvent.click(save);
+    expect(await within(dialog).findByLabelText(/^المستهدف \*/)).toHaveAccessibleDescription('هذا الحقل مطلوب.');
+    expect(within(dialog).getByLabelText(/^المؤشر/)).toHaveAccessibleDescription('هذا الحقل مطلوب.');
+    expect(within(dialog).getByLabelText(/^الوحدة/)).toHaveAccessibleDescription('هذا الحقل مطلوب.');
+    expect(within(dialog).getByLabelText(/^القيمة المستهدفة/)).toHaveAccessibleDescription('القيمة المستهدفة رقم صحيح أكبر من صفر');
+    expect(sent).toHaveLength(0);
     fireEvent.change(within(dialog).getByLabelText(/^المستهدف \*/), { target: { value: 'تنفيذ الورش' } });
     fireEvent.change(within(dialog).getByLabelText(/^المؤشر/), { target: { value: 'ورش' } });
     fireEvent.change(within(dialog).getByLabelText(/^الوحدة/), { target: { value: 'ورشة' } });
     fireEvent.change(within(dialog).getByLabelText(/^القيمة المستهدفة/), { target: { value: '0' } });
-    expect(save).toBeDisabled();
     fireEvent.change(within(dialog).getByLabelText(/^القيمة المستهدفة/), { target: { value: '12' } });
-    await waitFor(() => expect(save).toBeEnabled());
     fireEvent.click(save);
     await waitFor(() => expect(sent).toHaveLength(1));
     expect(sent[0]).toMatchObject({ name: 'تنفيذ الورش', indicator: 'ورش', unit: 'ورشة', targetValue: 12, source: 'works', kind: 'support' });
@@ -87,8 +91,11 @@ describe('The targets tab (FR-274)', () => {
     const dialog = (await screen.findAllByRole('dialog')).at(-1)!;
     const input = within(dialog).getByLabelText(/^المحقق الجديد/);
     fireEvent.change(input, { target: { value: '2' } });
+    expect(within(dialog).getByRole('button', { name: 'حفظ' })).toBeEnabled();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'حفظ' }));
     expect(await within(dialog).findByText('المحقق لم يتغير')).toBeInTheDocument();
-    expect(within(dialog).getByRole('button', { name: 'حفظ' })).toBeDisabled();
+    expect(input).toHaveAccessibleDescription('المحقق لم يتغير');
+    expect(sent).toHaveLength(0);
     fireEvent.change(input, { target: { value: '5' } });
     fireEvent.click(within(dialog).getByRole('button', { name: 'حفظ' }));
     await waitFor(() => expect(sent).toEqual([{ achieved: 5, note: '' }]));
@@ -99,5 +106,38 @@ describe('The targets tab (FR-274)', () => {
     fireEvent.click(await screen.findByText('اعتماد 24 مخرجًا'));
     expect(await screen.findByText('الأحدث')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'تسجيل قياس' })).toBeInTheDocument();
+  });
+
+  it('the add-work window shows what is missing under its own field when saved empty, and sends nothing until it is fixed', async () => {
+    const sent: unknown[] = [];
+    show(ALL, [row()], http.post('*/api/projects/p1/targets/t1/works', async ({ request }) => { sent.push(await request.json()); return new HttpResponse(null, { status: 204 }); }));
+    fireEvent.click(await screen.findByText('اعتماد 24 مخرجًا'));
+    fireEvent.click(await screen.findByRole('button', { name: 'إضافة عمل' }));
+    const dialog = (await screen.findAllByRole('dialog')).at(-1)!;
+    const save = within(dialog).getByRole('button', { name: 'حفظ' });
+    expect(save).toBeEnabled();
+    fireEvent.click(save);
+    expect(await within(dialog).findByLabelText(/^العمل/)).toHaveAccessibleDescription('هذا الحقل مطلوب.');
+    expect(within(dialog).getByLabelText(/^المسؤول/)).toHaveAccessibleDescription('اختر المسؤول');
+    expect(within(dialog).getByLabelText(/^الكمية المخططة/)).toHaveAccessibleDescription('اكتب الكمية المخططة رقما صحيحا أكبر من صفر');
+    expect(sent).toHaveLength(0);
+    fireEvent.change(within(dialog).getByLabelText(/^العمل/), { target: { value: 'عمل جديد' } });
+    expect(within(dialog).getByLabelText(/^العمل/)).not.toHaveAttribute('aria-invalid', 'true');
+  });
+
+  it('the measurement window asks for the date and the value under their fields, and sends nothing while they are missing', async () => {
+    const sent: unknown[] = [];
+    show(ALL, [row({ source: 'manual' })], http.get('*/api/projects/p1/targets/t1', () => HttpResponse.json(detail({ source: 'manual', works: [], measurements: [] }))), http.post('*/api/projects/p1/targets/t1/measurements', async ({ request }) => { sent.push(await request.json()); return new HttpResponse(null, { status: 204 }); }));
+    fireEvent.click(await screen.findByText('اعتماد 24 مخرجًا'));
+    fireEvent.click(await screen.findByRole('button', { name: 'تسجيل قياس' }));
+    const dialog = (await screen.findAllByRole('dialog')).at(-1)!;
+    const save = within(dialog).getByRole('button', { name: 'حفظ' });
+    expect(save).toBeEnabled();
+    fireEvent.click(save);
+    expect(await within(dialog).findByLabelText(/^القيمة/)).toHaveAccessibleDescription('اكتب عددًا صحيحًا.');
+    expect(within(dialog).getByLabelText(/^تاريخ القياس/)).toHaveAccessibleDescription('اختر تاريخًا.');
+    expect(sent).toHaveLength(0);
+    fireEvent.change(within(dialog).getByLabelText(/^القيمة/), { target: { value: '7' } });
+    expect(within(dialog).getByLabelText(/^القيمة/)).not.toHaveAttribute('aria-invalid', 'true');
   });
 });
