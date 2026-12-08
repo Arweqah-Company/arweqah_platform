@@ -1,6 +1,7 @@
 import { CorePermission } from '@arweqah-platform/shared';
 import { FileCheck, FolderKanban } from 'lucide-react';
 import { PAGE_MAIN_TARGET, type FeatureModule } from '@/core/feature';
+import { projectTabRoute } from './shell/project-tour-route';
 import ar from './i18n/ar.json';
 import en from './i18n/en.json';
 
@@ -19,17 +20,17 @@ export const projectsFeature: FeatureModule = {
   ],
   tour: [
     { key: 'projects', target: PAGE_MAIN_TARGET, route: '/projects', placement: 'auto', can: [{ id: 'create', permission: CorePermission.ProjectsCreate }, { id: 'update', permission: CorePermission.ProjectsUpdate }, { id: 'delete', permission: CorePermission.ProjectsDelete }, { id: 'export', permission: CorePermission.ProjectsExport }] },
-    { key: 'project-page', target: PAGE_MAIN_TARGET, route: '/projects', placement: 'auto' },
-    { key: 'project-plan', target: PAGE_MAIN_TARGET, route: '/projects', placement: 'auto' },
-    { key: 'project-requests', target: PAGE_MAIN_TARGET, route: '/projects', placement: 'auto' },
-    { key: 'project-owner', target: PAGE_MAIN_TARGET, route: '/projects', placement: 'auto' },
-    { key: 'project-payments', target: PAGE_MAIN_TARGET, route: '/projects', placement: 'auto' },
-    { key: 'project-records', target: PAGE_MAIN_TARGET, route: '/projects', placement: 'auto' },
-    { key: 'project-reports', target: PAGE_MAIN_TARGET, route: '/projects', placement: 'auto' },
-    { key: 'project-chat', target: PAGE_MAIN_TARGET, route: '/projects', placement: 'auto' },
-    { key: 'project-targets', target: PAGE_MAIN_TARGET, route: '/projects', placement: 'auto' },
+    { key: 'project-page', target: '[data-tour="project-hero"]', resolveRoute: projectTabRoute(''), placement: 'auto' },
+    { key: 'project-plan', target: '[data-tour="project-plan"]', resolveRoute: projectTabRoute('plan'), placement: 'auto' },
+    { key: 'project-requests', target: '[data-tour="project-requests"]', resolveRoute: projectTabRoute('requests'), placement: 'auto' },
+    { key: 'project-owner', target: '[data-tour="owner-tab"]', resolveRoute: projectTabRoute('settings?tab=owner'), placement: 'auto' },
+    { key: 'project-payments', target: '[data-tour="project-payments"]', resolveRoute: projectTabRoute('payments'), placement: 'auto' },
+    { key: 'project-records', target: '[data-tour="project-records"]', resolveRoute: projectTabRoute('records'), placement: 'auto' },
+    { key: 'project-reports', target: '[data-tour="project-reports"]', resolveRoute: projectTabRoute('reports'), placement: 'auto' },
+    { key: 'project-chat', target: '[data-tour="project-chat"]', resolveRoute: projectTabRoute('chat'), placement: 'auto' },
+    { key: 'project-targets', target: '[data-tour="project-targets"]', resolveRoute: projectTabRoute('targets'), placement: 'auto' },
     { key: 'project-corrections', target: PAGE_MAIN_TARGET, route: '/projects/corrections', placement: 'auto', can: [{ id: 'export', permission: CorePermission.ProjectsCorrectionsExport }] },
-    { key: 'project-costs', target: PAGE_MAIN_TARGET, route: '/projects', placement: 'auto' },
+    { key: 'project-costs', target: '[data-tour="project-costs"]', resolveRoute: projectTabRoute('costs'), placement: 'auto' },
   ],
   i18n: { ar, en },
 };

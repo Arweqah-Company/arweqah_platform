@@ -38,6 +38,8 @@ export interface TourStepUi {
   target: string;
   /** Opened first when the person is on another page. */
   route?: string;
+  /** Works out the page when the tour starts, for a page whose address the tour cannot know (a project's tab): `null` = there is none for this person, and the step is left out. Used instead of `route`. */
+  resolveRoute?: () => Promise<string | null>;
   /** `start` and `end` follow the reading direction; `center` needs no element. */
   placement?: 'top' | 'bottom' | 'start' | 'end' | 'center' | 'auto';
   /** The step points into the account menu or the phone's side drawer, which the tour opens for it. */

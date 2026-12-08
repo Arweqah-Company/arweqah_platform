@@ -1,6 +1,6 @@
 ## The welcome tour
 
-A guided tour that appears **once at your first sign-in**: it dims the screen and highlights the real elements one by one, explaining each in a bubble with a title, a text and the buttons «Next», «Back» and «Skip». It starts with your account, then Home, then the pages you hold. A manager has a separate tour for the administration pages, and a page in Settings to edit the tour's wording.
+A guided tour that appears **once at your first sign-in**: it dims the screen and highlights the real elements one by one, explaining each in a bubble with a title, a text and the buttons «Next», «Back» and «Skip». It starts with your account, then Home, then **one step for each module** you hold (Tickets, Tasks, Notices, Projects, Employees, the Organization…) that says what it is without going inside. For the detail (each page's buttons and views, and a project's tabs one by one, shown from inside a real project) choose «Detailed tour». A manager has a separate tour for the administration pages, and a page in Settings to edit the tour's wording.
 
 ### Who sees it
 
@@ -18,7 +18,8 @@ A guided tour that appears **once at your first sign-in**: it dims the screen an
 | «Next» / «Back» (or the arrow keys) | You move between steps, even between pages | Not needed |
 | «Skip» (or Esc) | The tour ends and is recorded as skipped | Not needed |
 | «Done» on the last step | The tour is recorded as finished | Not needed |
-| «Restart the tour» from your account menu or from «Profile» | The general tour starts again from the beginning | Not needed |
+| «Restart the tour» from your account menu or from «Profile» | The short tour starts again: one step for each module | Not needed |
+| «Detailed tour» from your account menu or from «Profile» | The tour plays with all its steps; the steps of a project's tabs show from inside the first project you can see (and are left out if you have none) | Not needed |
 | «Show me» on the «There is something new» card | Shows only the new steps | Not needed |
 | «Later» on that card | Postpones; the steps count as seen | Not needed |
 
@@ -41,7 +42,7 @@ A guided tour that appears **once at your first sign-in**: it dims the screen an
 
 
 1. Press your name in the top bar to open your account menu.
-2. Press «Restart the tour». (Or from «Profile», the «Welcome tour» section, then «Restart the tour».)
+2. Press «Restart the tour» for the short one, or «Detailed tour» for the detail. (Or from «Profile», the «Welcome tour» section.)
 
 **Reword a step (for managers)**
 
@@ -65,4 +66,5 @@ A guided tour that appears **once at your first sign-in**: it dims the screen an
 ### Tips
 
 - Keyboard: arrows to move, Esc to skip.
+- The tour that starts by itself at your first sign-in is the short one: it does not list «what you can do here» nor the steps about a page's buttons; those are in the «Detailed tour».
 - If you lost the tour, restart it at any time.

@@ -8,7 +8,11 @@ import { ensureTeamSample } from '../support/org-data';
 class Screen extends BasePage {}
 test.use({ storageState: ADMIN_STATE });
 
-const GENERAL = ['أهلًا بك في منصة أروقة', 'حسابك', 'ملفي الشخصي', 'الأمان', 'صلاحياتي', 'دليل المستخدم', 'تسجيل الخروج', 'اللغة والمظهر', 'الإشعارات', 'القائمة الجانبية', 'مساعد المنصة', 'الصفحة الرئيسية', 'التذاكر', 'تذكرة جديدة', 'طرق عرض التذاكر', 'المهام', 'مهمة جديدة', 'جدول أم لوحة Kanban', 'افتح المهمة وعدّلها', 'التعاميم في الرئيسية', 'تعاميمي', 'إدارة التعاميم', 'بانتظار اعتمادي', 'قنوات النشر', 'المشاريع', 'صفحة المشروع', 'خطة المشروع', 'الدفعات والعقد', 'التكاليف والصرف', 'سجلات المشروع', 'تقارير المشروع', 'محادثات المشروع', 'مستهدفات المشروع', 'طلبات المشروع', 'بوابة الجهة المالكة', 'الموظفون', 'سجل الموظف', 'الصورة الشخصية', 'فريقي', 'الهيكل التنظيمي', 'طرق عرض الهيكل', 'انتهت الجولة'];
+/** Everything the detailed tour plays (the administrator holds the keys of all of it). */
+const DETAILED = ['أهلًا بك في منصة أروقة', 'حسابك', 'ملفي الشخصي', 'الأمان', 'صلاحياتي', 'دليل المستخدم', 'تسجيل الخروج', 'اللغة والمظهر', 'الإشعارات', 'القائمة الجانبية', 'مساعد المنصة', 'الصفحة الرئيسية', 'التذاكر', 'تذكرة جديدة', 'طرق عرض التذاكر', 'المهام', 'مهمة جديدة', 'جدول أم لوحة Kanban', 'افتح المهمة وعدّلها', 'التعاميم في الرئيسية', 'تعاميمي', 'إدارة التعاميم', 'بانتظار اعتمادي', 'قنوات النشر', 'المشاريع', 'صفحة المشروع', 'خطة المشروع', 'الدفعات والعقد', 'التكاليف والصرف', 'سجلات المشروع', 'تقارير المشروع', 'محادثات المشروع', 'مستهدفات المشروع', 'طلبات المشروع', 'بوابة الجهة المالكة', 'الموظفون', 'سجل الموظف', 'الصورة الشخصية', 'فريقي', 'الهيكل التنظيمي', 'طرق عرض الهيكل', 'انتهت الجولة'];
+/** The short tour (what a new person gets by itself): the shell, then one step for each module, none from inside a module. */
+const DETAIL_ONLY = ['تذكرة جديدة', 'طرق عرض التذاكر', 'مهمة جديدة', 'جدول أم لوحة Kanban', 'افتح المهمة وعدّلها', 'التعاميم في الرئيسية', 'إدارة التعاميم', 'بانتظار اعتمادي', 'قنوات النشر', 'صفحة المشروع', 'خطة المشروع', 'الدفعات والعقد', 'التكاليف والصرف', 'سجلات المشروع', 'تقارير المشروع', 'محادثات المشروع', 'مستهدفات المشروع', 'طلبات المشروع', 'بوابة الجهة المالكة', 'سجل الموظف', 'الصورة الشخصية', 'فريقي', 'طرق عرض الهيكل'];
+const GENERAL = DETAILED.filter((name) => !DETAIL_ONLY.includes(name));
 /** Each page has one step, on its feature (never a second one for its sidebar link, never on its title): the administration tour in order. */
 const ADMIN = ['وضع المدير', 'الشركات', 'تقسيمات الهيكل', 'إضافة وحدة', 'ميثاق الوحدة', 'الأدوار', 'الاستثناءات', 'صفحة الصلاحيات', 'سجل التدقيق', 'سجل البريد', 'الإعدادات', 'الحماية من الروبوتات', 'مواقع العناوين', 'الربط مع GitHub', 'خدمة الذكاء الاصطناعي', 'الحل التلقائي', 'إعدادات جولة الترحيب', 'إعدادات بلاغات المشاكل'];
 const bubble = (page: Page) => page.getByRole('alertdialog');
@@ -27,7 +31,7 @@ test.afterEach(async ({ page }) => {
 });
 
 test.describe('Welcome tour (FR-67)', () => {
-  test('starts by itself on the first sign-in, walks every page, and never comes back once finished', async ({ page }) => {
+  test('starts by itself on the first sign-in with one step for each module (none from inside a module), and never comes back once finished', async ({ page }) => {
     test.setTimeout(120_000);
     // The "open the task" step points at the first row of the list: the list must have one.
     const made = await page.request.post('/api/tasks', { data: { title: 'Tour sample task' }, headers: { origin: 'http://localhost:4173' } });
@@ -55,7 +59,7 @@ test.describe('Welcome tour (FR-67)', () => {
       await expect(title(page)).toHaveText(name);
       // the total shrinks as steps whose element is not on this screen are found out; the position is of the steps really shown
       await expect(bubble(page).getByText(new RegExp(`^${i + 1} من \\d+$`))).toBeVisible();
-      if (name === 'الصفحة الرئيسية') await expect(bubble(page).getByText('ما يمكنك فعله هنا')).toBeVisible();
+      expect(await bubble(page).getByText('ما يمكنك فعله هنا').count(), 'the short tour does not list what a module offers').toBe(0);
       if (i < steps.length - 1) await bubble(page).getByRole('button', { name: 'التالي' }).click();
     }
     const saved = page.waitForResponse((r) => r.url().includes('/api/me/tour/general/complete'));
@@ -88,13 +92,14 @@ test.describe('Welcome tour (FR-67)', () => {
     await adminModeOffViaApi(page);
   });
 
-  test('the page step of tickets and tasks plays also when the list is shown as a board (it went straight to the add button)', async ({ page }) => {
+  test('the detailed tour: the page step of tickets and tasks plays also when the list is shown as a board (it went straight to the add button)', async ({ page }) => {
     test.setTimeout(120_000);
     await page.addInitScript(() => { for (const key of ['tickets-mode', 'my-tasks-mode', 'tasks-mode']) localStorage.setItem(`view:${key}`, 'board'); });
     await page.request.post('/api/tasks', { data: { title: 'Tour sample task' }, headers: { origin: 'http://localhost:4173' } });
     await adminModeOffViaApi(page);
-    await setTour(page, 'general', 'restart');
     await page.goto('/');
+    await page.getByRole('button', { name: 'حسابي' }).click();
+    await page.getByRole('menuitem', { name: 'الجولة التفصيلية' }).click();
     const seen: string[] = [];
     for (let i = 0; i < 40; i++) {
       const name = await title(page).innerText();
@@ -108,6 +113,31 @@ test.describe('Welcome tour (FR-67)', () => {
     expect(seen.indexOf('تذكرة جديدة')).toBe(seen.indexOf('التذاكر') + 1);
     expect(seen.indexOf('المهام')).toBeGreaterThan(-1);
     expect(seen.indexOf('مهمة جديدة')).toBe(seen.indexOf('المهام') + 1);
+    await page.keyboard.press('Escape');
+  });
+
+  test('the detailed tour shows each tab of a project from inside a real project, not from the projects list', async ({ page }) => {
+    test.setTimeout(120_000);
+    await adminModeOnViaApi(page);
+    const me = (await (await page.request.get('/api/me')).json()) as { id: string };
+    const made = await page.request.post('/api/projects', { data: { name: `Tour tabs ${Date.now()}`, managerUserId: me.id, startDate: '2026-11-24', endDate: '2027-11-23' }, headers: { origin: 'http://localhost:4173' } });
+    expect(made.status(), await made.text()).toBe(201);
+    await page.goto('/');
+    await page.getByRole('button', { name: 'حسابي' }).click();
+    await page.getByRole('menuitem', { name: 'الجولة التفصيلية' }).click();
+    const inside: Record<string, RegExp> = { 'خطة المشروع': /\/projects\/[^/]+\/plan$/, 'طلبات المشروع': /\/projects\/[^/]+\/requests$/, 'الدفعات والعقد': /\/projects\/[^/]+\/payments$/ };
+    const reached = new Set<string>();
+    for (let i = 0; i < 60 && reached.size < Object.keys(inside).length; i++) {
+      const name = await title(page).innerText();
+      const where = inside[name];
+      if (where) {
+        await expect(page).toHaveURL(where);
+        reached.add(name);
+      }
+      await bubble(page).getByRole('button', { name: 'التالي' }).click();
+      await expect(title(page)).not.toHaveText(name, { timeout: 20_000 });
+    }
+    expect([...reached].sort()).toEqual(Object.keys(inside).sort());
     await page.keyboard.press('Escape');
   });
 
