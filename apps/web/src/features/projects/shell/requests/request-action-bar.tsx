@@ -8,7 +8,7 @@ import { useRequestCall } from '../../api';
 import { useProjectKeys } from '../project-access';
 import { PROJECT_KEYS } from '../project-keys';
 
-export type RequestWindow = { kind: 'edit' | 'due' | 'reject' | 'cancel' | 'delete'; request: ProjectRequestDto } | null;
+export type RequestWindow = { kind: 'edit' | 'due' | 'accept' | 'reject' | 'cancel' | 'delete'; request: ProjectRequestDto } | null;
 
 interface Choice {
   id: string;
@@ -22,7 +22,7 @@ interface Choice {
 /** Which buttons the step of the request and the team role allow. */
 function shows(r: ProjectRequestDto, can: (key: string) => boolean) {
   const open = r.holder !== null;
-  const respond = open && r.holder === 'owner' && can(PROJECT_KEYS.reqRespond);
+  const respond = open && r.holder === 'owner' && can(PROJECT_KEYS.reqRecordOwnerReply);
   return {
     advance: open && r.holder === 'team' && can(PROJECT_KEYS.reqAdvance),
     accept: respond,
@@ -53,7 +53,7 @@ export function RequestActionBar({ projectId, request, onWindow, onClose }: { pr
   const show = shows(request, can);
   const choices: Choice[] = [
     { id: 'advance', show: show.advance, label: t('requests.moveTo', { step: t(`requests.step.${next?.key}`) }), icon: ArrowRightLeft, run: () => void run('/advance') },
-    { id: 'accept', show: show.accept, label: t('requests.recordAccept'), icon: Check, run: () => void run('/respond', { decision: 'accept' }) },
+    { id: 'accept', show: show.accept, label: t('requests.recordAccept'), icon: Check, run: ask('accept') },
     { id: 'reject', show: show.reject, label: t('requests.recordReject'), icon: X, variant: 'secondary', run: ask('reject') },
     { id: 'due', show: show.due, label: t('requests.changeDue'), icon: CalendarClock, variant: 'secondary', run: ask('due') },
     { id: 'edit', show: show.edit, label: tc('actions.edit'), icon: PenLine, variant: 'secondary', run: ask('edit') },

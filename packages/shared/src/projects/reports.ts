@@ -39,11 +39,17 @@ const day = z.iso.date();
 const comment = z.string().trim().max(1000);
 const extraSection = z.strictObject({ title: z.string().trim().min(1).max(120), body: z.string().trim().max(4000).default('') });
 
+export const MAX_REPORT_FILES = 5;
+const reportFileSchema = z.strictObject({ fileId: z.uuid(), name: z.string().trim().min(1).max(250) });
+export type ReportFileDto = z.infer<typeof reportFileSchema>;
+
 /** The part of a report the team writes: what is on, a comment under each section, and the extra «detailed views». */
 export const reportSectionsSchema = z.strictObject({
   on: z.array(z.enum(REPORT_OPTIONAL_SECTIONS)).max(REPORT_OPTIONAL_SECTIONS.length).default([]),
   comments: z.record(z.string().max(30), comment).default({}),
   extra: z.array(extraSection).max(10).default([]),
+  /** Files uploaded in the report (the «attachments» section): at most five, fixed once the report is issued. */
+  files: z.array(reportFileSchema).max(MAX_REPORT_FILES).default([]),
 });
 export type ReportSections = z.infer<typeof reportSectionsSchema>;
 
@@ -67,7 +73,21 @@ export const MIN_REPORT_SUMMARY = 3;
 /** The figures of a report: live for a draft, frozen at issue. */
 export interface ReportDeliverableDto { code: string; name: string; progress: number; end: string | null; daysLate: number }
 export interface ReportRiskDto { id: string; title: string; grade: 'high' | 'medium' | 'low'; severity: number }
+/** A request the owner party holds now (open and not cancelled): what the report «asks» of it. */
+export interface ReportAskDto { code: string; title: string; dueAt: string; shared: boolean }
+
+/** The data of the optional sections, kept with the figures (frozen at issue). A section a reader may not see is left out for them. */
+export interface ReportExtrasDto {
+  payments?: { contractValue: number | null; collected: number | null; rows: { name: string; percent: number; amount: number | null; dueOn: string | null; late: boolean }[] };
+  costs?: { budget: number; spent: number; remaining: number; due: number };
+  changes?: { rows: { seq: number; title: string; status: string; valueImpact: number; durationImpact: number }[] };
+  lessons?: { rows: { title: string; category: string }[] };
+}
+
 export interface ReportFiguresDto {
+  /** What the owner party is asked for (older issued reports have none). */
+  asks?: ReportAskDto[];
+  extras?: ReportExtrasDto;
   computedStatus: ReportStatus;
   /** Why the computed status is what it is (the gap and the share of late deliverables). */
   gap: number;
@@ -128,3 +148,17 @@ export interface DetailedReportDto {
   rows: Record<string, DetailCell>[];
   totals: Record<string, DetailCell> | null;
 }
+
+/** The most columns, rows and characters of a cell the print route takes. */
+export const MAX_PRINT_COLUMNS = 30;
+export const MAX_PRINT_ROWS = 5000;
+const cell = z.string().max(500);
+/** A table as the screen shows it (named columns, formatted cells) to be drawn as a PDF or filed under «Periodic reports». */
+export const reportPrintSchema = z.strictObject({
+  title: z.string().trim().min(1).max(200),
+  lang: z.enum(['ar', 'en']).default('ar'),
+  headers: z.array(cell).min(1).max(MAX_PRINT_COLUMNS),
+  rows: z.array(z.array(cell).max(MAX_PRINT_COLUMNS)).max(MAX_PRINT_ROWS),
+  totals: z.array(cell).max(MAX_PRINT_COLUMNS).nullable().default(null),
+});
+export type ReportPrintInput = z.infer<typeof reportPrintSchema>;

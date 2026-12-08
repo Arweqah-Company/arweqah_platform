@@ -72,7 +72,15 @@
       "attached": "أُرفق ملف"
     },
     "titleField": "عنوان الطلب",
-    "new": "جديد"
+    "new": "جديد",
+    "recordedByTeam": "سجّله فريق المشروع نيابةً عنكم (عبر {{via}})",
+    "recordedMessage": "سجّله فريق المشروع نيابةً عنكم",
+    "via": {
+      "phone": "الهاتف",
+      "meeting": "اجتماع",
+      "message": "رسالة",
+      "other": "وسيلة أخرى"
+    }
   },
   "plan": {
     "title": "خطة المشروع",
@@ -237,6 +245,21 @@
       "upcoming": "الفترة القادمة",
       "closing_note": "ملاحظة بعد تاريخ الإقفال",
       "attachments": "المرفقات"
+    },
+    "asks": "المطلوب منكم",
+    "noAsks": "لا مطلوب منكم الآن.",
+    "dueOn": "الاستحقاق {{date}}",
+    "paymentsLine": "قيمة العقد {{value}} · المحصّل {{collected}}",
+    "latePayment": "متأخرة",
+    "noRows": "لا شيء للعرض.",
+    "days": "{{n}} يوم",
+    "costsLine": "الميزانية {{budget}} · المصروف {{spent}} · المتبقي {{remaining}}",
+    "changeStatus": {
+      "draft": "مسودة",
+      "sent": "أُرسل للاعتماد",
+      "approved": "معتمد",
+      "rejected": "مرفوض",
+      "cancelled": "ملغى"
     }
   },
   "targets": {
@@ -271,6 +294,14 @@
     "empty": "لا رسائل مشتركة بعد.",
     "project": "محادثة المشروع",
     "items": "بنود من السجلات",
-    "replyTo": "رد على: {{text}}"
+    "replyTo": "رد على: {{text}}",
+    "reply": "رد",
+    "replyLabel": "ردّكم",
+    "replyPlaceholder": "اكتبوا ردّكم…",
+    "send": "إرسال",
+    "sent": "أُرسل ردّكم",
+    "fromTeamNote": "يراه الفريق فورًا باسمكم.",
+    "you": "أنتم",
+    "cancel": "إلغاء"
   }
 }

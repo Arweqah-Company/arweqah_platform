@@ -62,6 +62,9 @@ export interface ChatMessageDto {
   id: string;
   parentId: string | null;
   author: { userId: string; nameAr: string; nameEn: string } | null;
+  /** `owner` for an answer a person of the owner party wrote in its portal; then `ownerName` is who. */
+  side: 'team' | 'owner';
+  ownerName: string | null;
   /** The text as stored: a mention is `{{mention:<id>}}`, shown with the names in `people`. */
   body: string;
   people: ChatPersonDto[];

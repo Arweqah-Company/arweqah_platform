@@ -80,7 +80,7 @@ function Actions({ projectId, requestId, message, onReply, onEdit }: Omit<Props,
 /** The author, the side and the «edited» mark above a message. */
 function Header({ message }: { message: ProjectRequestMessageDto }) {
   const { t, i18n } = useTranslation('projects');
-  return <div className="flex flex-wrap items-center gap-2 text-sm"><b>{personName(message.author, i18n.language) || '—'}</b><Badge tone={message.side === 'owner' ? 'warning' : 'info'}>{t(`requests.holder.${message.side}`)}</Badge>{message.edited && <span className="text-xs text-muted">· {t('requests.chat.edited')}</span>}</div>;
+  return <div className="flex flex-wrap items-center gap-2 text-sm"><b>{personName(message.author, i18n.language) || (message.recordedBy ? t('requests.holder.owner') : '—')}</b><Badge tone={message.side === 'owner' ? 'warning' : 'info'}>{t(`requests.holder.${message.side}`)}</Badge>{message.recordedBy && <span className="text-xs text-muted">· {t('requests.chat.recordedBy', { name: personName(message.recordedBy, i18n.language) })}</span>}{message.edited && <span className="text-xs text-muted">· {t('requests.chat.edited')}</span>}</div>;
 }
 
 function Files({ base, files }: { base: string; files: ProjectRequestMessageDto['files'] }) {

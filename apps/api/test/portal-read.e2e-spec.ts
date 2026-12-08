@@ -158,7 +158,7 @@ describe('The owner party portal: what it reads (FR-272)', () => {
     const page = (await get('chats', cookie).expect(200)).body as PortalChatsDto;
     expect(page.rows.map((r) => [r.thread.kind, r.body, r.parentId])).toEqual([['project', 'تحديث للعميل', null], ['project', 'رد على الداخلية', null], ['record', 'عن الدرس', null]]);
     expect(page.rows[2]!.thread.title).toBeNull();
-    expect(Object.keys(page.rows[0]!).sort()).toEqual(['author', 'body', 'createdAt', 'id', 'parentId', 'thread']);
+    expect(Object.keys(page.rows[0]!).sort()).toEqual(['author', 'body', 'createdAt', 'id', 'mine', 'parentId', 'side', 'thread']);
     expect(JSON.stringify(page)).not.toContain('سرية');
     expect(JSON.stringify(page)).not.toContain('درس داخلي');
   });

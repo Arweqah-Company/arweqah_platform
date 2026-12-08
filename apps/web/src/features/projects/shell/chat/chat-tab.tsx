@@ -1,6 +1,7 @@
 import { CHAT_PROJECT_REF } from '@arweqah-platform/shared';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useSearchParams } from 'react-router';
 import { cn } from '@/shared/lib/cn';
 import { useChatThreads } from '../../chat-api';
 import { ChatInbox } from './chat-inbox';
@@ -11,8 +12,10 @@ import { ChatThread } from './chat-thread';
 export function ChatTab({ projectId }: { projectId: string }) {
   const { t } = useTranslation('projects');
   const threads = useChatThreads(projectId);
-  const [selected, setSelected] = useState<string>(CHAT_PROJECT_REF);
-  const [open, setOpen] = useState(false);
+  // A link to a conversation (a mention notice) opens that thread.
+  const wanted = useSearchParams()[0].get('thread');
+  const [selected, setSelected] = useState<string>(wanted ?? CHAT_PROJECT_REF);
+  const [open, setOpen] = useState(wanted !== null);
   const [term, setTerm] = useState('');
   const [filter, setFilter] = useState<InboxFilter>('all');
   return (

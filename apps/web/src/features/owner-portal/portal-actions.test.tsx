@@ -94,6 +94,15 @@ describe('The owner party portal: actions (FR-272)', () => {
     await waitFor(() => expect(wrote.bodies).toEqual([{ body: 'تم الإرسال', parentId: MSG.id }]));
   });
 
+  it('marks a message the team recorded for this party, and a history line the team recorded, as recorded on its behalf (FR-267)', async () => {
+    const MSG = { id: '55555555-5555-4555-8555-555555555555', parentId: null, authorNameAr: '', authorNameEn: '', side: 'owner', recordedByTeam: true, body: 'قلنا هاتفيًا إننا موافقون', deleted: false, files: [], createdAt: '2026-12-06T09:00:00.000Z', mine: false };
+    const detail = { ...DETAIL, actions: [{ id: 'a1', action: 'responded', side: 'owner', step: null, recordedVia: 'phone', at: '2026-12-06T09:00:00.000Z' }] };
+    show(get('summary', SUMMARY), get('requests', [ROW]), get(`requests/${ID}`, detail), get(`requests/${ID}/messages`, [MSG]));
+    fireEvent.click(await screen.findByText('اعتماد الهوية'));
+    expect(await screen.findByText('قلنا هاتفيًا إننا موافقون')).toBeInTheDocument();
+    expect(screen.getAllByText('سجّله فريق المشروع نيابةً عنكم', { exact: false }).length).toBeGreaterThanOrEqual(2);
+  });
+
   it('attaches files to a message: they go with the text in one call, and a chosen file can be taken off', async () => {
     const seen: string[][] = [];
     const real = globalThis.fetch;

@@ -13,7 +13,7 @@ const ALL = [key('view'), key('view_internal'), key('view_owner'), key('create')
 
 const row = (over: Partial<ReportRowDto> = {}): ReportRowDto => ({ id: 'q1', number: 1, periodFrom: '2026-12-01', periodTo: '2026-12-07', declaredStatus: 'at_risk', state: 'draft', sharedWithOwner: false, issuedAt: null, correctsNumber: null, summary: 'أنجزنا التحليل', ...over });
 const figures = { computedStatus: 'at_risk' as const, gap: 9, lateShare: 0, progress: 40, planned: 49, deliverables: 3, done: 1, inProgress: 1, late: [], lateCount: 0, risks: [], sharedRisks: [] };
-const detail = (over: Partial<ReportDetailDto> = {}): ReportDetailDto => ({ ...row(), sections: { on: [], comments: {}, extra: [] }, figures, ...over });
+const detail = (over: Partial<ReportDetailDto> = {}): ReportDetailDto => ({ ...row(), sections: { on: [], comments: {}, extra: [], files: [] }, figures, ...over });
 
 function show(keys: string[], rows: ReportRowDto[], ...extra: RequestHandler[]): void {
   server.use(
@@ -81,5 +81,61 @@ describe('The reports tab (FR-276)', () => {
     expect(await screen.findByText('أجهزة')).toBeInTheDocument();
     expect(screen.getByLabelText('الإجمالي')).toHaveTextContent('100');
     expect(screen.queryByRole('button', { name: /تصدير/ })).not.toBeInTheDocument();
+  });
+});
+
+describe('PDF and filing of the tables on screen (FR-276, FR-278)', () => {
+  const printed: unknown[] = [];
+  const detailTable = { type: 'risks' as const, columns: ['title'], rows: [{ title: 'خطر التوريد' }], totals: null };
+
+  function showDetail(keys: string[]): void {
+    printed.length = 0;
+    show(keys, [], http.get('*/api/projects/p1/report-detail', () => HttpResponse.json(detailTable)), http.post('*/api/projects/p1/report-print/save-to-files', async ({ request }) => { printed.push(await request.json()); return new HttpResponse(null, { status: 204 }); }));
+    fireEvent.click(screen.getByRole('button', { name: 'تقارير تفصيلية' }));
+  }
+
+  it('FR-276: a detailed report offers «PDF» and «حفظ في الوثائق» to a role that holds their keys, and filing sends the table as shown', async () => {
+    showDetail(ALL.concat(key('pdf'), key('save_to_docs')));
+    expect(await screen.findByText('خطر التوريد')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'PDF' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'حفظ في الوثائق' }));
+    await waitFor(() => expect(printed).toHaveLength(1));
+    expect(printed[0]).toMatchObject({ lang: 'ar', rows: [['خطر التوريد']] });
+  });
+
+  it('FR-276: the two buttons are hidden from a role without their keys', async () => {
+    showDetail([key('view')]);
+    await screen.findByText('خطر التوريد');
+    expect(screen.queryByRole('button', { name: 'PDF' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'حفظ في الوثائق' })).not.toBeInTheDocument();
+  });
+
+  it('shows what the owner party is asked for, the data of the sections that are on and the files of the report', async () => {
+    const full = detail({
+      sections: { on: ['payments', 'attachments'], comments: {}, extra: [], files: [{ fileId: 'f1', name: 'contract.pdf' }] },
+      figures: { ...figures, asks: [{ code: 'ط-001', title: 'أرسلوا الشعار', dueAt: '2026-12-10', shared: true }], extras: { payments: { contractValue: 1000, collected: 250, rows: [{ name: 'الدفعة الأولى', percent: 25, amount: 250, dueOn: '2026-12-15', late: false }] } } },
+    });
+    show(ALL, [row()], http.get('*/api/projects/p1/reports/q1', () => HttpResponse.json(full)));
+    fireEvent.click(await screen.findByText('تقرير الحالة 1'));
+    const dialog = await screen.findByRole('dialog');
+    expect(await within(dialog).findByText('أرسلوا الشعار', { exact: false })).toBeInTheDocument();
+    expect(within(dialog).getByText('الدفعة الأولى', { exact: false })).toBeInTheDocument();
+    expect(within(dialog).getByRole('button', { name: /contract\.pdf/ })).toBeInTheDocument();
+  });
+
+  it('an empty ask list says nothing is needed', async () => {
+    show(ALL, [row()]);
+    fireEvent.click(await screen.findByText('تقرير الحالة 1'));
+    expect(await within(await screen.findByRole('dialog')).findByText('لا مطلوب من الجهة المالكة الآن.')).toBeInTheDocument();
+  });
+
+  it('the editor offers the file box only when the attachments section is on, and lists the files already there', async () => {
+    const withFiles = detail({ sections: { on: ['attachments'], comments: {}, extra: [], files: [{ fileId: 'f1', name: 'plan.pdf' }] } });
+    show(ALL, [row()], http.get('*/api/projects/p1/reports/q1', () => HttpResponse.json(withFiles)));
+    fireEvent.click(await screen.findByText('تقرير الحالة 1'));
+    fireEvent.click(await within(await screen.findByRole('dialog')).findByRole('button', { name: 'تعديل' }));
+    const editor = (await screen.findAllByRole('dialog')).at(-1)!;
+    expect(await within(editor).findByLabelText('أضف ملفًا إلى التقرير')).toBeInTheDocument();
+    expect(within(editor).getByRole('button', { name: 'إزالة plan.pdf' })).toBeInTheDocument();
   });
 });

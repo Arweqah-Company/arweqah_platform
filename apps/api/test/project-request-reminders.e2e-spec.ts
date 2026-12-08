@@ -37,7 +37,7 @@ describe('Project requests: the due-date notices (FR-269)', () => {
     await make(10);
     const done = await make(1, { type: 'approval' });
     await agent.post(`${base}/${done}/advance`).expect(204);
-    await agent.post(`${base}/${done}/respond`).send({ decision: 'accept' }).expect(204);
+    await agent.post(`${base}/${done}/respond`).send({ via: 'phone', decision: 'accept' }).expect(204);
     const cancelled = await make(1);
     await agent.post(`${base}/${cancelled}/cancel`).send({}).expect(204);
     const deleted = await make(1);

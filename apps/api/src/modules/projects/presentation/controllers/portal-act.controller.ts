@@ -5,7 +5,7 @@ import { ApiTags } from '@nestjs/swagger';
 import type { Request } from 'express';
 import { PortalActionsService, type PortalActor } from '../../application/services/portal-actions.service';
 import { PortalUser, type PortalCaller } from '../../application/policies/portal.guard';
-import { PortalChangeParams, PortalCreateRequestBody, PortalDecisionReplyBody, PortalMessageBody, PortalReasonBody, PortalRequestParams } from '../dtos/portal.dtos';
+import { PortalChangeParams, PortalChatReplyBody, PortalCreateRequestBody, PortalDecisionReplyBody, PortalMessageBody, PortalReasonBody, PortalRequestParams } from '../dtos/portal.dtos';
 import { PortalPost } from './portal-route';
 
 const MAX_PORTAL_FILES = 5;
@@ -49,6 +49,11 @@ export class PortalActController {
   @HttpCode(204)
   async replyDecision(@Param() { id }: PortalChangeParams, @Body() body: PortalDecisionReplyBody, @PortalUser() who: PortalCaller, @Req() req: Request): Promise<void> {
     await this.actions.replyDecision(actorOf(who, req), id, body);
+  }
+
+  @PortalPost('chats/:id/reply')
+  async replyChat(@Param() { id }: PortalChangeParams, @Body() body: PortalChatReplyBody, @PortalUser() who: PortalCaller, @Req() req: Request): Promise<{ id: string }> {
+    return { id: await this.actions.replyChat(actorOf(who, req), id, body) };
   }
 
   @PortalPost('changes/:id/accept')

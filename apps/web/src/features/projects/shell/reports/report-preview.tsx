@@ -1,6 +1,7 @@
 import type { ReportDetailDto } from '@arweqah-platform/shared';
 import { useTranslation } from 'react-i18next';
-import { Badge } from '@/shared/ui';
+import { Badge, ReportAsks, ReportExtra, ReportFiles } from '@/shared/ui';
+import { reportWords } from './report-words';
 import { formatDate } from '@/shared/lib/format-date';
 import { STATUS_TONE, commentSections } from './reports-model';
 
@@ -15,8 +16,10 @@ function Section({ id, title, comment, children }: { id: string; title: string; 
 }
 
 /** The report as one copy shows it: the internal copy adds the gap against plan; the owner party's copy is built by the API without costs, lessons and the gap. */
-export function ReportPreview({ report, version }: { report: ReportDetailDto; version: 'internal' | 'owner' }) {
+export function ReportPreview({ report, version, projectId }: { report: ReportDetailDto; version: 'internal' | 'owner'; projectId: string }) {
   const { t } = useTranslation('projects');
+  const words = reportWords(t);
+  const file = (id: string, tail: string) => `/projects/${projectId}/reports/${report.id}/files/${id}/${tail}`;
   const f = report.figures;
   const comments = report.sections.comments;
   return (
@@ -41,7 +44,8 @@ export function ReportPreview({ report, version }: { report: ReportDetailDto; ve
       <Section id="risks" title={t('reports.section.risks')} comment={comments.risks}>
         {f.risks.length === 0 ? <p className="text-sm text-muted">{t('reports.noRisks')}</p> : <ul className="text-sm">{f.risks.map((r) => <li key={r.id}>{r.title} <Badge tone={r.grade === 'high' ? 'danger' : r.grade === 'medium' ? 'warning' : 'neutral'}>{t(`records.grade.${r.grade}`)}</Badge></li>)}</ul>}
       </Section>
-      {commentSections(report.sections.on).filter((s) => !['status', 'progress', 'deliverables', 'asks', 'risks'].includes(s)).map((s) => <Section key={s} id={s} title={t(`reports.section.${s}`)} comment={comments[s]} />)}
+      <Section id="asks" title={t('reports.section.asks')} comment={comments.asks}><ReportAsks asks={f.asks ?? []} words={words} /></Section>
+      {commentSections(report.sections.on).filter((s) => !['status', 'progress', 'deliverables', 'asks', 'risks'].includes(s)).map((s) => <Section key={s} id={s} title={t(`reports.section.${s}`)} comment={comments[s]}>{s === 'attachments' ? <ReportFiles files={report.sections.files} preview={(id) => file(id, 'preview')} download={(id) => `/api${file(id, 'content')}`} /> : <ReportExtra id={s} extras={f.extras} words={words} />}</Section>)}
       {report.sections.extra.map((e) => <Section key={e.title} id="extra" title={e.title}><p className="whitespace-pre-line text-sm">{e.body}</p></Section>)}
     </article>
   );

@@ -34,6 +34,7 @@ export { CORNER_BUTTON } from './corner-button';
 export { DialogToolsProvider, useDialogTools } from './dialog-tools';
 export { SaveBar } from './save-bar';
 export { FileChip } from './file-chip';
+export { ReportAsks, ReportExtra, ReportFiles, type ReportExtrasWords } from './report-extras';
 export { FilePreviewDialog, type PreviewableFile } from './file-preview-dialog';
 export { FileDropzone, checkFiles } from './file-dropzone';
 export { ProgressSplit, type SplitPart } from './progress-split';

@@ -9,6 +9,8 @@ import { RequestAttach } from './request-attach';
 import { RequestConversation } from './request-conversation';
 import { RequestStepper } from './request-stepper';
 import { RequestSync } from './request-sync';
+import { useProjectKeys } from '../project-access';
+import { PROJECT_KEYS } from '../project-keys';
 
 const person = (p: ProjectRequestDto['assignee'], lang: string) => (p ? (lang === 'ar' ? p.nameAr : p.nameEn) || p.nameAr : null);
 
@@ -16,6 +18,7 @@ const person = (p: ProjectRequestDto['assignee'], lang: string) => (p ? (lang ==
 export function RequestDetails({ projectId, request, onClose, onWindow }: { projectId: string; request: ProjectRequestDto; onClose: () => void; onWindow: (w: RequestWindow) => void }) {
   const { t, i18n } = useTranslation('projects');
   const base = `/projects/${projectId}/requests/${request.id}/files`;
+  const { can } = useProjectKeys(projectId);
   return (
     <DetailsDialog
       title={`${projectRequestCode(request.seq)} · ${request.title}`}
@@ -35,6 +38,7 @@ export function RequestDetails({ projectId, request, onClose, onWindow }: { proj
       <div className="mt-4 grid gap-3">
         <RequestStepper request={request} />
         {request.dueReason && <Alert tone="info">{t('requests.dueReason', { reason: request.dueReason })}</Alert>}
+        {request.holder === 'owner' && can(PROJECT_KEYS.reqRecordOwnerReply) && <Alert tone="info">{t('requests.recordHint')}</Alert>}
         {request.rejectedByOwner && <Alert tone="warning">{t('requests.rejectedNote')}</Alert>}
         {request.files.length > 0 && <div className="flex flex-wrap gap-2">{request.files.map((f) => <FileChip key={f.id} file={{ name: f.name, contentType: f.contentType ?? '', previewPath: `${base}/${f.id}/preview`, downloadUrl: `/api${base}/${f.id}/content` }} />)}</div>}
         <RequestSync projectId={projectId} request={request} />

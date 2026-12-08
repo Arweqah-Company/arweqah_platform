@@ -9,13 +9,14 @@ import { ProjectReportRepository } from '../../domain/contracts/project-report.r
 import { ProjectReportCorrectionOpenError, ProjectReportIssuedError, ProjectReportNotIssuedError, ProjectReportSummaryError } from '../../domain/errors/project.errors';
 import type { ReportView } from '../../domain/types/project-report.types';
 import { PROJECT_AUDIT, PROJECT_LOG } from '../messages/project.messages';
-import { REPORT_PDF_WORDS } from '../messages/report-pdf.messages';
+import { reportPdfWords, type ReportPdfLang } from '../messages/report-pdf.messages';
 import { reportPdf } from '../transformers/report-pdf.transformer';
 import { toOwnerDetail, toReportDetail, toReportRow } from '../transformers/project-report.transformer';
 import { ProjectAccessService } from './project-access.service';
 import { ProjectActivityService } from './project-activity.service';
 import { ProjectAuditService } from './project-audit.service';
 import { ProjectFilesService } from './project-files.service';
+import { ProjectReportFilesService } from './project-report-files.service';
 import { ProjectReportFiguresService } from './project-report-figures.service';
 
 const key = (action: string) => projectKeyOf('reports', action);
@@ -36,6 +37,7 @@ export class ProjectReportsService {
     private readonly projects: ProjectRepository,
     private readonly pdf: PdfRenderer,
     private readonly files: ProjectFilesService,
+    private readonly reportFiles: ProjectReportFilesService,
   ) {}
 
   async list(projectId: string, actorId: string): Promise<ReportsDto> {
@@ -56,7 +58,7 @@ export class ProjectReportsService {
   async create(projectId: string, input: ReportCreateInput, actorId: string): Promise<ReportDetailDto> {
     await this.access.guard(projectId, actorId, key('create'));
     const figures = await this.figures.of(projectId, (await this.repo.settings(projectId)).thresholds);
-    const id = await this.make(projectId, { ...input, declaredStatus: figures.computedStatus, summary: '', sharedWithOwner: false, sections: { on: [], comments: {}, extra: [] } }, actorId);
+    const id = await this.make(projectId, { ...input, declaredStatus: figures.computedStatus, summary: '', sharedWithOwner: false, sections: { on: [], comments: {}, extra: [], files: [] } }, actorId);
     return this.detail(projectId, await this.require(projectId, id), 'internal');
   }
 
@@ -65,8 +67,9 @@ export class ProjectReportsService {
     const report = await this.requireDraft(projectId, id);
     if (input.declaredStatus !== report.declaredStatus) await this.access.assertKey(actorId, projectId, key('set_status'));
     if (input.sharedWithOwner !== report.sharedWithOwner) await this.access.assertKey(actorId, projectId, key('share'));
+    const sections = await this.reportFiles.checked(input.sections, report.sections, actorId);
     await this.tx.run(async (tx) => {
-      await this.repo.update(id, input, tx);
+      await this.repo.update(id, { ...input, sections }, tx);
       await this.log.record({ projectId, actorUserId: actorId, action: PROJECT_LOG.reportChanged, params: { number: String(report.number) } }, tx);
     });
     this.auditor.emit(actorId, PROJECT_AUDIT.reportChanged, projectId, { reportId: id });
@@ -122,10 +125,10 @@ export class ProjectReportsService {
   }
 
   /** The report as a PDF in the copy asked for (the copy's own view key, and `pdf`). */
-  async pdfOf(projectId: string, id: string, version: 'internal' | 'owner', actorId: string): Promise<{ name: string; content: Buffer }> {
+  async pdfOf(projectId: string, id: string, copy: { version: 'internal' | 'owner'; lang: ReportPdfLang }, actorId: string): Promise<{ name: string; content: Buffer }> {
     await this.access.guard(projectId, actorId, key('pdf'));
-    await this.access.assertKey(actorId, projectId, key(version === 'owner' ? 'view_owner' : 'view_internal'));
-    return this.render(projectId, await this.require(projectId, id), version);
+    await this.access.assertKey(actorId, projectId, key(copy.version === 'owner' ? 'view_owner' : 'view_internal'));
+    return this.render(projectId, await this.require(projectId, id), copy.version, copy.lang);
   }
 
   /** Puts the report's PDF in the project's files under «Periodic reports» (document type 9.3). */
@@ -138,10 +141,10 @@ export class ProjectReportsService {
     this.auditor.emit(actorId, PROJECT_AUDIT.reportSavedToFiles, projectId, { reportId: id, version });
   }
 
-  private async render(projectId: string, report: ReportView, version: 'internal' | 'owner'): Promise<{ name: string; content: Buffer }> {
+  private async render(projectId: string, report: ReportView, version: 'internal' | 'owner', lang: ReportPdfLang = 'ar'): Promise<{ name: string; content: Buffer }> {
     const detail = await this.detail(projectId, report, version);
     const project = await this.projects.find(projectId);
-    return { name: REPORT_PDF_WORDS.fileName(detail.number, version), content: await this.pdf.render(reportPdf(detail, project?.name ?? '', version)) };
+    return { name: reportPdfWords(lang).fileName(detail.number, version), content: await this.pdf.render(reportPdf(detail, project?.name ?? '', version, lang)) };
   }
 
   /** The issued reports shared with the owner party, newest first, as its copy. Built from the frozen figures; the portal's guard decides who may ask, and its section switch whether. */

@@ -18,6 +18,7 @@ import { RequestDetails } from './request-details';
 import { RequestFormDialog } from './request-form-dialog';
 import { filterRequests } from './request-model';
 import { RequestPromptDialog } from './request-prompt-dialog';
+import { RecordReplyDialog } from './request-record-dialog';
 
 type Mode = 'board' | 'table' | 'cards';
 type Open = { kind: 'view'; id: string } | { kind: 'new' } | NonNullable<RequestWindow> | null;
@@ -38,7 +39,7 @@ function Windows({ projectId, open, rows, setOpen }: { projectId: string; open: 
   const request = open.request;
   const send = (path: string, method: 'post' | 'put', build: (v: { reason: string; dueAt?: string }) => unknown) => async (v: { reason: string; dueAt?: string }) => void (await call.mutateAsync({ id: request.id, path, method, body: build(v) }));
   if (open.kind === 'due') return <RequestPromptDialog title={t('requests.changeDue')} reasonLabel={t('requests.dueReasonLabel')} minReason={3} due={request.dueAt} confirmLabel={tg('actions.save')} onClose={close} onSend={send('/due', 'put', (v) => ({ dueAt: v.dueAt, reason: v.reason }))} />;
-  if (open.kind === 'reject') return <RequestPromptDialog title={t('requests.recordReject')} reasonLabel={t('requests.rejectReason')} minReason={3} confirmLabel={t('requests.recordReject')} onClose={close} onSend={send('/respond', 'post', (v) => ({ decision: 'reject', note: v.reason }))} />;
+  if (open.kind === 'accept' || open.kind === 'reject') return <RecordReplyDialog projectId={projectId} request={request} decision={open.kind} onClose={close} />;
   if (open.kind === 'cancel') return <RequestPromptDialog title={t('requests.cancel')} reasonLabel={t('requests.cancelReason')} minReason={0} confirmLabel={t('requests.cancel')} onClose={close} onSend={send('/cancel', 'post', (v) => ({ reason: v.reason }))} />;
   return <DeleteWindow projectId={projectId} request={request} onClose={close} />;
 }

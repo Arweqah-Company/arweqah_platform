@@ -119,6 +119,14 @@ describe('The owner party portal: summary and tabs (FR-272)', () => {
     expect(screen.getByText('ورشتان')).toBeInTheDocument();
     expect(screen.queryByText(/التكاليف|الدروس/)).not.toBeInTheDocument();
   });
+  it('draws what this party is asked for, the data of the sections and the files of a shared report (FR-276)', async () => {
+    const figures = { computedStatus: 'on_track', gap: 0, lateShare: 0, progress: 50, planned: 50, deliverables: 2, done: 1, inProgress: 1, late: [], lateCount: 0, risks: [], sharedRisks: [], asks: [{ code: 'ط-004', title: 'أرسلوا الشعار', dueAt: '2026-12-12', shared: true }], extras: { payments: { contractValue: 1000, collected: 100, rows: [{ name: 'الدفعة الأولى', percent: 10, amount: 100, dueOn: null, late: false }] } } };
+    const report = { id: 'q9', number: 3, periodFrom: '2026-12-01', periodTo: '2026-12-07', declaredStatus: 'on_track', state: 'issued', sharedWithOwner: true, issuedAt: '2026-12-08T08:00:00.000Z', correctsNumber: null, summary: 'تقدم جيد', sections: { on: ['payments', 'attachments'], comments: {}, extra: [], files: [{ fileId: 'f1', name: 'minutes.pdf' }] }, figures };
+    show(get('summary', { ...SUMMARY, tabs: ['reports'], waiting: [], upcoming: [], updates: [] }), get('reports', { rows: [report] }));
+    expect(await screen.findByText('أرسلوا الشعار', { exact: false })).toBeInTheDocument();
+    expect(screen.getByText('الدفعة الأولى', { exact: false })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /minutes\.pdf/ })).toBeInTheDocument();
+  });
   it('draws the messages the team marked visible, the project conversation and the shared items apart, with a reply pointing at its message (FR-277)', async () => {
     const rows = [
       { id: 'c1', parentId: null, thread: { kind: 'project', title: null }, author: 'منى', body: 'اكتمل التحليل', createdAt: '2026-12-07T08:00:00.000Z' },

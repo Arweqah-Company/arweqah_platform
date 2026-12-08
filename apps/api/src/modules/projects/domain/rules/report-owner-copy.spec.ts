@@ -4,7 +4,7 @@ import { ownerFigures, ownerSectionsOf } from './report-owner-copy';
 
 describe('FR-276 owner party copy', () => {
   it('never shows costs or lessons, even when the settings allow them', () => {
-    const sections = { on: ['costs', 'lessons', 'changes', 'upcoming', 'payments'] as const, comments: {}, extra: [] };
+    const sections = { on: ['costs', 'lessons', 'changes', 'upcoming', 'payments'] as const, comments: {}, extra: [], files: [] };
     expect(ownerSectionsOf({ ...sections, on: [...sections.on] }, { ownerSections: ['costs', 'lessons', 'changes', 'payments'] })).toEqual(['changes', 'payments']);
   });
 

@@ -17,6 +17,10 @@ const row = (over: Partial<RecordRowDto> = {}): RecordRowDto => ({ id: 'r1', typ
 const detail = (over: Partial<RecordDetailDto> = {}): RecordDetailDto => ({ ...row(), data: { probability: 4, impact: 4, category: 'schedule', mitigation: 'طلب بديل' }, ...over });
 
 function show(keys: string[], rows: RecordRowDto[], ...extra: RequestHandler[]): void {
+  showAt('/projects/p1/records', keys, rows, ...extra);
+}
+
+function showAt(url: string, keys: string[], rows: RecordRowDto[], ...extra: RequestHandler[]): void {
   server.use(
     ...extra,
     http.get('*/api/me', () => HttpResponse.json(me([{ key: CorePermission.ProjectsRecordsView, scope: 'all' as const }]))),
@@ -25,7 +29,7 @@ function show(keys: string[], rows: RecordRowDto[], ...extra: RequestHandler[]):
     http.get('*/api/projects/p1/records', () => HttpResponse.json({ rows, types: ['risk', 'dec'] })),
     http.get('*/api/projects/p1/records/r1', () => HttpResponse.json(detail())),
   );
-  renderRoute([{ path: '/projects/:id/:tab', element: <RecordsTab projectId="p1" /> }], '/projects/p1/records');
+  renderRoute([{ path: '/projects/:id/:tab', element: <RecordsTab projectId="p1" /> }], url);
 }
 
 describe('The records tab (FR-273)', () => {
@@ -47,6 +51,12 @@ describe('The records tab (FR-273)', () => {
   it('shows an empty list with its message', async () => {
     show(ALL, []);
     expect(await screen.findByText('لا توجد سجلات بعد.')).toBeInTheDocument();
+  });
+
+  it('FR-277: a link with ?open=<id> lands on that record\'s own window', async () => {
+    showAt('/projects/p1/records?open=r1', ALL, [row()]);
+    const dialog = await screen.findByRole('dialog');
+    expect(await within(dialog).findByText('طلب بديل')).toBeInTheDocument();
   });
 
   it('a click on the row opens the record with the fields of its kind and the close button of a risk', async () => {

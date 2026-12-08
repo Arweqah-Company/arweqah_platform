@@ -1,11 +1,12 @@
-import { REPORT_OPTIONAL_SECTIONS, REPORT_STATUSES, type ReportDetailDto, type ReportDraftInput } from '@arweqah-platform/shared';
+import { MAX_REPORT_FILES, REPORT_OPTIONAL_SECTIONS, REPORT_STATUSES, type ReportDetailDto, type ReportDraftInput } from '@arweqah-platform/shared';
 import { Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { errorMessage } from '@/shared/lib/error-message';
 import { useLiveError } from '@/shared/lib/live-validation';
-import { Button, DateInput, Dialog, DialogFooter, FormField, Input, RowAction, Select, Switch, Textarea } from '@/shared/ui';
+import { useUploader } from '@/shared/lib/use-uploader';
+import { Alert, Button, DateInput, Dialog, DialogFooter, FileDropzone, FormField, Input, ReportFiles, RowAction, Select, Switch, Textarea } from '@/shared/ui';
 import { useSaveReport } from '../../reports-api';
 import { commentSections, draftOf, summaryReady } from './reports-model';
 
@@ -33,6 +34,25 @@ function SectionSwitches({ draft, set }: { draft: ReportDraftInput; set: SetDraf
       <legend className="mb-1 text-sm font-medium">{t('reports.optionalSections')}</legend>
       {REPORT_OPTIONAL_SECTIONS.map((s) => <label key={s} className="flex items-center justify-between gap-3 text-sm">{t(`reports.section.${s}`)}<Switch label={t(`reports.section.${s}`)} checked={draft.sections.on.includes(s)} onChange={(on) => toggle(s, on)} /></label>)}
     </fieldset>
+  );
+}
+
+const MAX_BYTES = 10 * 1024 * 1024;
+
+/** The «attachments» section: files uploaded in the report (up to five), shown as chips with a remove icon. */
+function Attachments({ projectId, report, draft, set }: { projectId: string; report: ReportDetailDto; draft: ReportDraftInput; set: SetDraft }) {
+  const { t } = useTranslation('projects');
+  const files = draft.sections.files;
+  const put = (next: typeof files) => set({ sections: { ...draft.sections, files: next } });
+  const uploader = useUploader({ files: [], max: MAX_REPORT_FILES - files.length, onChange: (stored) => put([...files, ...stored.map((f) => ({ fileId: f.id, name: f.originalName }))]) });
+  const at = (id: string, tail: string) => `/projects/${projectId}/reports/${report.id}/files/${id}/${tail}`;
+  return (
+    <div className="flex flex-col gap-2">
+      <p className="text-sm font-medium">{t('reports.section.attachments')}</p>
+      {files.length > 0 && <div className="flex flex-wrap items-center gap-2"><ReportFiles files={files} preview={(id) => at(id, 'preview')} download={(id) => `/api${at(id, 'content')}`} />{files.map((f) => <RowAction key={f.fileId} danger label={t('reports.removeFile', { name: f.name })} icon={Trash2} onClick={() => put(files.filter((x) => x.fileId !== f.fileId))} />)}</div>}
+      {files.length < MAX_REPORT_FILES && <FileDropzone compact maxBytes={MAX_BYTES} busy={uploader.busy} onFiles={(f) => void uploader.pick(f)} label={t('reports.fileLabel')} />}
+      {uploader.error && <Alert tone="danger">{uploader.error}</Alert>}
+    </div>
   );
 }
 
@@ -92,6 +112,7 @@ export function ReportEditorDialog({ projectId, report, canStatus, canShare, onC
         <FormField label={`${t('reports.summary')} *`} error={summary.error}>{(p) => <Textarea {...p} rows={4} maxLength={4000} placeholder={t('reports.summaryPlaceholder')} onBlur={summary.onBlur} value={draft.summary} onChange={(e) => set({ summary: e.target.value })} />}</FormField>
         <SectionSwitches draft={draft} set={set} />
         <Comments draft={draft} set={set} />
+        {draft.sections.on.includes('attachments') && <Attachments projectId={projectId} report={report} draft={draft} set={set} />}
         <ExtraSections draft={draft} set={set} />
         {canShare && <label className="flex items-center justify-between gap-3 text-sm">{t('reports.shareOnIssue')}<Switch label={t('reports.shareOnIssue')} checked={draft.sharedWithOwner} onChange={(v) => set({ sharedWithOwner: v })} /></label>}
       </div>

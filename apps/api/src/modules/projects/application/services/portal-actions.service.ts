@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { ALLOWED_UPLOAD_TYPES, PROJECT_PORTAL_ACTION_TOPIC, type PortalAction, type PortalCreateRequestInput, type PortalDecisionReplyInput, type PortalMessageInput, type PortalReasonInput } from '@arweqah-platform/shared';
+import { ALLOWED_UPLOAD_TYPES, PROJECT_PORTAL_ACTION_TOPIC, type PortalAction, type PortalChatReplyInput, type PortalCreateRequestInput, type PortalDecisionReplyInput, type PortalMessageInput, type PortalReasonInput } from '@arweqah-platform/shared';
 import { TransactionRunner } from '../../../../common/application/transaction-runner';
 import { NotFoundError } from '../../../../common/domain/domain-error';
 import type { TransactionContext } from '../../../../common/domain/transaction-context';
@@ -9,6 +9,7 @@ import { Outbox } from '../../../../core/messaging/application/outbox';
 import { ProjectChangeRepository } from '../../domain/contracts/project-change.repository';
 import { ProjectOwnerLinkRepository } from '../../domain/contracts/project-owner-link.repository';
 import { ProjectPortalRepository } from '../../domain/contracts/project-portal.repository';
+import { ProjectThreadRepository } from '../../domain/contracts/project-thread.repository';
 import { ProjectRecordRepository } from '../../domain/contracts/project-record.repository';
 import { ProjectRequestMessageRepository } from '../../domain/contracts/project-request-message.repository';
 import { ProjectRequestRepository } from '../../domain/contracts/project-request.repository';
@@ -36,7 +37,9 @@ export interface PortalActor {
 interface Footprint {
   action: PortalAction;
   log: string;
-  target: { kind: 'request' | 'change' | 'decision'; id: string; title: string };
+  target: { kind: 'request' | 'change' | 'decision' | 'chat'; id: string; title: string };
+  /** Team members to tell besides the project manager. */
+  also?: string[];
   reason?: string;
 }
 
@@ -56,6 +59,7 @@ export class PortalActionsService {
     private readonly files: FilesService,
     private readonly settings: SecuritySettingsService,
     private readonly records: ProjectRecordRepository,
+    private readonly threads: ProjectThreadRepository,
   ) {}
 
   /** A new request from the owner party, only while the manager allows it; the team sees it at once. */
@@ -105,6 +109,18 @@ export class PortalActionsService {
     });
   }
 
+  /** The owner party answers a message of the project's conversation that the team marked «visible to the client», while the portal shows that section: the answer is visible to both, a text only, in the thread of the message. Anything else is not found. */
+  async replyChat(actor: PortalActor, messageId: string, input: PortalChatReplyInput): Promise<string> {
+    if (!(await this.links.sharedSections(actor.projectId)).includes('chats')) throw new NotFoundError('PortalSection', 'chats');
+    const parent = await this.threads.sharedParent(actor.projectId, messageId);
+    if (!parent) throw new NotFoundError('ProjectChatMessage', messageId);
+    return this.tx.run(async (tx) => {
+      const id = await this.threads.insert({ threadId: parent.threadId, parentId: parent.id, authorUserId: null, owner: { stakeholderId: actor.stakeholderId, name: actor.name }, body: input.body, sharedWithOwner: true }, [], [], tx);
+      await this.leave(actor, { action: 'chat_reply', log: PROJECT_LOG.portalChatReply, target: { kind: 'chat', id, title: input.body.slice(0, 120) }, also: parent.authorUserId ? [parent.authorUserId] : [] }, tx);
+      return id;
+    });
+  }
+
   /** A change request the team sent: accept it, reject it (a reason is needed) or comment on it (a reason is needed, the request stays open). */
   async decideChange(actor: PortalActor, id: string, decision: 'accept' | 'reject' | 'comment', input?: PortalReasonInput): Promise<void> {
     const change = await this.changes.find(actor.projectId, id);
@@ -147,6 +163,6 @@ export class PortalActionsService {
     const payload = { title: f.target.title, ...(f.reason ? { reason: f.reason } : {}) };
     await this.portal.addAction({ projectId: actor.projectId, stakeholderId: actor.stakeholderId, name: actor.name, email: actor.email, action: f.action, targetKind: f.target.kind, targetId: f.target.id, payload, ip: actor.ip, userAgent: actor.userAgent }, tx);
     await this.log.record({ projectId: actor.projectId, actorUserId: null, action: f.log, params: { name: actor.name, ...payload } }, tx);
-    await this.outbox.enqueue(PROJECT_PORTAL_ACTION_TOPIC, { projectId: actor.projectId, action: f.action, targetKind: f.target.kind, targetId: f.target.id, title: f.target.title, name: actor.name }, tx);
+    await this.outbox.enqueue(PROJECT_PORTAL_ACTION_TOPIC, { projectId: actor.projectId, action: f.action, targetKind: f.target.kind, targetId: f.target.id, title: f.target.title, name: actor.name, alsoUserIds: f.also ?? [] }, tx);
   }
 }

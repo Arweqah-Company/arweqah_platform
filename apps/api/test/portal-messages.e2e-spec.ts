@@ -34,6 +34,16 @@ describe('The owner party portal: the conversation of a request (FR-272)', () =>
     expect(done[0]).toMatchObject({ targetKind: 'request', targetId: id, name: 'مندوب العميل' });
   });
 
+  it('FR-267: what the team recorded for the owner party reaches the portal marked as recorded by the team, and the owner party\'s own message is not', async () => {
+    const { post, request, get, cookie, agent, base } = await setup();
+    const id = await request({ type: 'info' });
+    await agent.post(`${base}/requests/${id}/messages`).send({ body: 'قالوا هاتفيًا: تم', onBehalf: true }).expect(201);
+    await post(`requests/${id}/messages`, { body: 'بنفسنا' }).expect(201);
+    const read = (await get(`requests/${id}/messages`, cookie).expect(200)).body as { body: string; side: string; recordedByTeam: boolean; mine: boolean; authorNameAr: string }[];
+    expect(read.map((m) => [m.side, m.recordedByTeam, m.mine])).toEqual([['owner', true, false], ['owner', false, true]]);
+    expect(read[0]!.authorNameAr).not.toBe('مندوب العميل');
+  });
+
   it('FR-272: validation: an empty or too long text, an unknown field and a reply to a message of nowhere are refused', async () => {
     const { post, request } = await setup();
     const id = await request();

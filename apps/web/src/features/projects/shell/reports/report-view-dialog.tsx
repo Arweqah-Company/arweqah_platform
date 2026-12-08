@@ -27,7 +27,7 @@ export function ReportViewDialog({ projectId, id, onEdit, onClose }: Props) {
   return (
     <Dialog open xl onOpenChange={(o) => !o && onClose()} title={r ? t('reports.title', { n: r.number }) : t('reports.tab')}>
       {choices.length > 1 && <div className="mb-3"><SegmentedControl value={version} onChange={setVersion} choices={choices} label={t('reports.copy')} /></div>}
-      {r && <ReportPreview report={r} version={version} />}
+      {r && <ReportPreview report={r} version={version} projectId={projectId} />}
       {r && <ReportActions projectId={projectId} report={r} version={version} can={can} onEdit={onEdit} />}
     </Dialog>
   );

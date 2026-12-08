@@ -17,6 +17,7 @@ import { ProjectRequestsService } from './project-requests.service';
 
 const key = (action: string) => projectKeyOf('chat', action);
 const REQUESTS_VIEW = projectKeyOf('requests', 'view');
+const RECORD = projectKeyOf('requests', 'record_owner_reply');
 const KEY = { view: key('view'), write: key('write'), reply: key('reply'), attach: key('attach'), deleteOwn: key('delete_own'), deleteAny: key('delete_any') };
 
 /** One message of one request of one project. */
@@ -47,12 +48,13 @@ export class ProjectRequestMessagesService {
 
   async create(projectId: string, requestId: string, input: ProjectCreateRequestMessageInput, actorId: string): Promise<string> {
     const request = await this.request(projectId, requestId, actorId, input.parentId ? KEY.reply : KEY.write);
+    if (input.onBehalf) await this.access.assertKey(actorId, projectId, RECORD);
     if (input.fileIds.length > 0) await this.access.assertKey(actorId, projectId, KEY.attach);
     if (input.parentId && !(await this.repo.find(requestId, input.parentId))) throw new NotFoundError('ProjectRequestMessage', input.parentId);
     const stored = await Promise.all(input.fileIds.map((id) => this.files.getOwned(id, actorId)));
     const id = await this.tx.run(async (tx) => {
-      const made = await this.repo.insert({ requestId, parentId: input.parentId, authorUserId: actorId, side: 'team', body: input.body }, stored.map((f) => ({ fileId: f.id, name: f.originalName })), tx);
-      await this.owner.queue({ projectId, requestId, kind: 'message', shared: request.sharedWithOwner }, tx);
+      const made = await this.repo.insert({ requestId, parentId: input.parentId, authorUserId: actorId, side: input.onBehalf ? 'owner' : 'team', body: input.body }, stored.map((f) => ({ fileId: f.id, name: f.originalName })), tx);
+      await this.owner.queue({ projectId, requestId, kind: input.onBehalf ? 'recorded' : 'message', shared: request.sharedWithOwner }, tx);
       return made;
     });
     this.auditor.emit(actorId, PROJECT_AUDIT.requestMessage, projectId, { requestId, messageId: id, action: 'written' });
@@ -116,7 +118,7 @@ export class ProjectRequestMessagesService {
       return id && n ? { userId: id, nameAr: n.nameAr, nameEn: n.nameEn } : null;
     };
     return rows.map((m) => ({
-      id: m.id, parentId: m.parentId, author: m.side === 'owner' && m.authorName ? { userId: m.authorStakeholderId ?? '', nameAr: m.authorName, nameEn: m.authorName } : person(m.authorUserId), side: m.side, body: m.body, edited: m.edited, deleted: m.deleted, createdAt: m.createdAt.toISOString(),
+      id: m.id, parentId: m.parentId, recordedBy: m.side === 'owner' && !m.authorName ? person(m.authorUserId) : null, author: m.side === 'owner' && m.authorName ? { userId: m.authorStakeholderId ?? '', nameAr: m.authorName, nameEn: m.authorName } : (m.side === 'owner' ? null : person(m.authorUserId)), side: m.side, body: m.body, edited: m.edited, deleted: m.deleted, createdAt: m.createdAt.toISOString(),
       files: m.files.map((f) => ({ id: f.id, name: f.name, size: stored.get(f.fileId)?.size ?? null, contentType: stored.get(f.fileId)?.contentType ?? null })),
       likes: m.likedBy.length, liked: m.likedBy.includes(actorId), mine: m.authorUserId === actorId,
     }));

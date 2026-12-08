@@ -1,4 +1,5 @@
 import type { ChatMessageDto, ChatThreadDto, ChatThreadsDto, ProjectTeamDto } from '@arweqah-platform/shared';
+import { DataSource } from 'typeorm';
 import { describe, expect, it } from 'vitest';
 import { UNKNOWN } from './helpers/project-request-fixtures';
 import { projectWorld } from './helpers/project-world';
@@ -106,5 +107,20 @@ describe('Project conversations: the project thread and one thread per record (F
     await seen.delete(`${chat}/project/messages/${id}`).expect(403);
     const outside = await t.factories.signIn(await t.factories.user({ grants: [] }));
     await outside.get(`${chat}/threads`).expect(403);
+  });
+
+  it('FR-277: a mention tells the mentioned person in the bell with a link to the thread, never the writer, and an edit tells only a new mention', async () => {
+    const { agent, chat, send, project, base, manager } = await setup();
+    const roles = ((await agent.get(`${base}/members`).expect(200)).body as ProjectTeamDto).roles;
+    const [first, second] = [await t.factories.user({ grants: [] }), await t.factories.user({ grants: [] })];
+    for (const user of [first, second]) await agent.post(`/api/projects/${project.id}/members`).send({ userId: user.id, roleId: roles[0]!.id, startsOn: '2026-12-01' }).expect(201);
+    const db = t.app.get(DataSource);
+    const links = async (id: string) => ((await db.query('SELECT link FROM notifications WHERE user_id = $1 AND link LIKE $2', [id, '%/chat?thread=%'])) as { link: string }[]).map((r) => r.link);
+    const id = await send('project', `انتبه {{mention:${first.id}}} و {{mention:${manager.id}}}`);
+    expect(await links(first.id)).toEqual([`/projects/${project.id}/chat?thread=project`]);
+    expect(await links(manager.id)).toEqual([]);
+    await agent.put(`${chat}/project/messages/${id}`).send({ body: `انتبه {{mention:${first.id}}} و {{mention:${second.id}}}` }).expect(204);
+    expect(await links(first.id)).toHaveLength(1);
+    expect(await links(second.id)).toHaveLength(1);
   });
 });

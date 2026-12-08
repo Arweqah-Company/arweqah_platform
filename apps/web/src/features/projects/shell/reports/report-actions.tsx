@@ -37,7 +37,13 @@ function DraftActions({ projectId, report, can, onEdit }: Props) {
 /** The PDF of the copy on screen (any state), by the key `pdf`. */
 function PdfButton({ projectId, report, version, can }: Props) {
   const { t } = useTranslation('projects');
-  return can(reportKey('pdf')) ? <Button asChild variant="secondary"><a href={reportPdfUrl(projectId, report.id, version)} download>{t('reports.pdf')}</a></Button> : null;
+  if (!can(reportKey('pdf'))) return null;
+  return (
+    <>
+      <Button asChild variant="secondary"><a href={reportPdfUrl(projectId, report.id, version)} download>{t('reports.pdf')}</a></Button>
+      <Button asChild variant="secondary"><a href={reportPdfUrl(projectId, report.id, version, 'en')} download>{t('reports.pdfEnglish')}</a></Button>
+    </>
+  );
 }
 
 function IssuedActions({ projectId, report, version, can }: Props) {

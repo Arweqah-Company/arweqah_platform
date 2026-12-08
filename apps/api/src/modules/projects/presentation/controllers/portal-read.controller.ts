@@ -8,7 +8,7 @@ import { PortalUser, type PortalCaller } from '../../application/policies/portal
 import { PortalReadService } from '../../application/services/portal-read.service';
 import { PortalMessagesService } from '../../application/services/portal-messages.service';
 import { PortalRequestsReadService } from '../../application/services/portal-requests-read.service';
-import { PortalEntryParams, PortalMessageFileParams, PortalRequestFileParams, PortalRequestParams } from '../dtos/portal.dtos';
+import { PortalEntryParams, PortalReportFileParams, PortalMessageFileParams, PortalRequestFileParams, PortalRequestParams } from '../dtos/portal.dtos';
 import { PortalGet } from './portal-route';
 
 /** What the owner party reads (summary, plan, requests, payments, files): only what the manager shared, each route behind `PortalGuard` through `PortalGet`.
@@ -51,7 +51,7 @@ export class PortalReadController {
 
   @PortalGet('chats')
   chats(@PortalUser() who: PortalCaller): Promise<PortalChatsDto> {
-    return this.read.chatsOf(who.projectId);
+    return this.read.chatsOf(who.projectId, who.stakeholderId);
   }
 
   @PortalGet('reports')
@@ -62,6 +62,18 @@ export class PortalReadController {
   @PortalGet('targets')
   targets(@PortalUser() who: PortalCaller): Promise<PortalTargetsDto> {
     return this.read.targetsOf(who.projectId);
+  }
+
+  @PortalGet('reports/:rid/files/:fileId/preview')
+  async reportFilePreview(@Param() { rid, fileId }: PortalReportFileParams, @PortalUser() who: PortalCaller, @Res() res: Response): Promise<void> {
+    const file = await this.read.reportFileOf(who.projectId, rid, fileId);
+    sendPreviewStream(res, file, await this.files.preview(file));
+  }
+
+  @PortalGet('reports/:rid/files/:fileId/content')
+  async reportFile(@Param() { rid, fileId }: PortalReportFileParams, @PortalUser() who: PortalCaller, @Res() res: Response): Promise<void> {
+    const file = await this.read.reportFileOf(who.projectId, rid, fileId);
+    sendOpenedFile(res, file, await this.files.open(file));
   }
 
   @PortalGet('files')

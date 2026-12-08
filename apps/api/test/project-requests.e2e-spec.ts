@@ -53,29 +53,42 @@ describe('Project requests: team side (FR-267)', () => {
     await agent.post(`${base}/${id}/advance`).expect(204);
     expect((await list())[0]).toMatchObject({ step: 1, holder: 'owner' });
     expect((await agent.post(`${base}/${id}/advance`).expect(422)).body.code).toBe('PROJECT_REQUEST_TURN');
-    await agent.post(`${base}/${id}/respond`).send({ decision: 'accept', note: 'تم' }).expect(204);
+    await agent.post(`${base}/${id}/respond`).send({ via: 'phone', decision: 'accept', note: 'تم' }).expect(204);
     const done = (await list())[0]!;
     expect(done).toMatchObject({ step: 2, holder: null });
     expect(done.actions.map((a) => [a.action, a.side])).toEqual([['created', 'team'], ['advanced', 'team'], ['responded', 'owner']]);
     expect((await agent.post(`${base}/${id}/advance`).expect(422)).body.code).toBe('PROJECT_REQUEST_CLOSED');
   });
 
+  it('FR-267: recording the owner party\'s answer needs how it arrived; the action keeps who recorded it and how', async () => {
+    const { agent, base, make, list, manager } = await setup();
+    const id = await make();
+    await agent.post(`${base}/${id}/advance`).expect(204);
+    await agent.post(`${base}/${id}/respond`).send({ decision: 'accept' }).expect(400);
+    await agent.post(`${base}/${id}/respond`).send({ decision: 'accept', via: 'fax' }).expect(400);
+    await agent.post(`${base}/${id}/respond`).send({ decision: 'accept', via: 'meeting', note: 'وافقوا في الاجتماع' }).expect(204);
+    const done = (await list())[0]!;
+    const recorded = done.actions.at(-1)!;
+    expect(recorded).toMatchObject({ action: 'responded', side: 'owner', params: { via: 'meeting', note: 'وافقوا في الاجتماع' } });
+    expect(recorded.actor?.userId).toBe(manager.id);
+  });
+
   it('FR-267: an owner rejection needs a reason, keeps the step and is flagged until the team moves on; it only exists for an approval', async () => {
     const { agent, base, make, list } = await setup();
     const id = await make();
     await agent.post(`${base}/${id}/advance`).expect(204);
-    await agent.post(`${base}/${id}/respond`).send({ decision: 'reject' }).expect(400);
-    await agent.post(`${base}/${id}/respond`).send({ decision: 'reject', note: 'يلزم تعديل' }).expect(204);
+    await agent.post(`${base}/${id}/respond`).send({ via: 'phone', decision: 'reject' }).expect(400);
+    await agent.post(`${base}/${id}/respond`).send({ via: 'phone', decision: 'reject', note: 'يلزم تعديل' }).expect(204);
     expect((await list())[0]).toMatchObject({ step: 1, rejectedByOwner: true });
     const info = await make({ type: 'info' });
-    await agent.post(`${base}/${info}/respond`).send({ decision: 'reject', note: 'لا أوافق' }).expect(422);
+    await agent.post(`${base}/${info}/respond`).send({ via: 'phone', decision: 'reject', note: 'لا أوافق' }).expect(422);
   });
 
   it('FR-267: an information request goes owner party → owner party → team confirms → done', async () => {
     const { agent, base, make, list } = await setup();
     const id = await make({ type: 'info' });
-    await agent.post(`${base}/${id}/respond`).send({ decision: 'accept' }).expect(204);
-    await agent.post(`${base}/${id}/respond`).send({ decision: 'accept' }).expect(204);
+    await agent.post(`${base}/${id}/respond`).send({ via: 'phone', decision: 'accept' }).expect(204);
+    await agent.post(`${base}/${id}/respond`).send({ via: 'phone', decision: 'accept' }).expect(204);
     expect((await list())[0]).toMatchObject({ step: 2, holder: 'team' });
     await agent.post(`${base}/${id}/advance`).expect(204);
     expect((await list())[0]).toMatchObject({ step: 3, holder: null });

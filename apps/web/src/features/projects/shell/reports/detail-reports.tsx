@@ -10,6 +10,8 @@ import { useDetailReport } from '../../reports-api';
 import { useProjectKeys } from '../project-access';
 import { PROJECT_KEYS } from '../project-keys';
 import { DETAIL_FILTER_COLUMNS, detailText, narrowDetail } from './detail-model';
+import { PrintButtons } from './print-buttons';
+import { printTable } from './reports-model';
 
 type Row = DetailedReportDto['rows'][number];
 
@@ -36,26 +38,44 @@ function DetailCard({ row, report, text }: { row: Row; report: DetailedReportDto
   );
 }
 
+/** The columns of a detailed report for the table and for the file: the same heads and the same text of each cell. */
+function useDetailColumns(report: DetailedReportDto | undefined) {
+  const { t } = useTranslation('projects');
+  const word = useDetailWords();
+  const text = (column: string, row: Row) => detailText(column, row[column] ?? null, word);
+  const columns: Column<Row>[] = (report?.columns ?? []).map((c) => ({ id: c, header: t(`reports.detail.col.${c}`), cell: (row) => text(c, row) }));
+  const exportColumns: ExportColumn<Row>[] = (report?.columns ?? []).map((c) => ({ id: c, header: t(`reports.detail.col.${c}`), value: (row) => text(c, row) }));
+  return { text, columns, exportColumns };
+}
+
+/** The table on screen as the print route takes it: its totals line holds the sums, in the columns that have one. */
+function detailSheet({ title, totalsLabel, report, columns, rows }: { title: string; totalsLabel: string; report: DetailedReportDto; columns: ExportColumn<Row>[]; rows: Row[] }) {
+  const sums = report.totals;
+  const cell = (i: number) => {
+    const value = sums?.[report.columns[i] as string];
+    return typeof value === 'number' ? formatNumber(value) : '';
+  };
+  return printTable(title, columns, rows, sums ? { label: totalsLabel, cell } : null);
+}
+
 /** One detailed report as a live table with search, filters, table or cards, its totals and a file by its key. */
 function DetailTable({ projectId, type }: { projectId: string; type: DetailReportType }) {
   const { t } = useTranslation('projects');
   const { can } = useProjectKeys(projectId);
-  const word = useDetailWords();
   const list = useListPage(`project-report-detail-${type}`);
   const data = useDetailReport(projectId, type);
   const filters = useDetailFilters(data.data);
   const report = data.data;
   const rows = report ? narrowDetail(report, list.term, list.filters.values as Record<string, string>) : [];
-  const text = (column: string, row: Row) => detailText(column, row[column] ?? null, word);
-  const columns: Column<Row>[] = (report?.columns ?? []).map((c) => ({ id: c, header: t(`reports.detail.col.${c}`), cell: (row) => text(c, row) }));
-  const exportColumns: ExportColumn<Row>[] = (report?.columns ?? []).map((c) => ({ id: c, header: t(`reports.detail.col.${c}`), value: (row) => text(c, row) }));
+  const { text, columns, exportColumns } = useDetailColumns(report);
   const totals = report?.totals;
+  const sheet = report ? detailSheet({ title: t(`reports.detail.types.${type}`), totalsLabel: t('reports.detail.totals'), report, columns: exportColumns, rows }) : null;
   return (
     <>
       <DataTable<Row>
         caption={t(`reports.detail.types.${type}`)}
         view={list.view}
-        toolbar={<ListToolbar {...list.toolbar({ label: t('reports.detail.searchLabel'), placeholder: t('reports.detail.searchPlaceholder') }, filters)} actions={<ExchangeButtons can={can} permissions={{ export: PROJECT_KEYS.reportExcel }} exporting={{ columns: exportColumns, filename: `report-${type}`, pageRows: rows, total: rows.length, loadAll: async () => rows }} />} />}
+        toolbar={<ListToolbar {...list.toolbar({ label: t('reports.detail.searchLabel'), placeholder: t('reports.detail.searchPlaceholder') }, filters)} actions={<><PrintButtons projectId={projectId} table={sheet} /><ExchangeButtons can={can} permissions={{ export: PROJECT_KEYS.reportExcel }} exporting={{ columns: exportColumns, filename: `report-${type}`, pageRows: rows, total: rows.length, loadAll: async () => rows }} /></>} />}
         rows={data.isPending ? undefined : rows}
         empty={list.narrowed ? t('reports.detail.emptySearch') : t('reports.detail.empty')}
         isLoading={data.isPending}

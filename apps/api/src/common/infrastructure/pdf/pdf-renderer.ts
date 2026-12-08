@@ -92,6 +92,37 @@ function paragraph(doc: PDFKit.PDFDocument, text: string, opts: { rtl: boolean; 
   }
 }
 
+const CELL_PAD = 4;
+const TABLE_FONT = 9;
+
+/** One grid line: the cells side by side (the first cell at the start edge), each wrapped to its column; the line is as tall as its tallest cell. A new page is started first when it does not fit, and `again` redraws the header there. */
+function tableLine(doc: PDFKit.PDFDocument, cells: string[], opts: { rtl: boolean; bold: boolean; again?: () => void }): void {
+  const width = (doc.page.width - MARGIN * 2) / Math.max(cells.length, 1);
+  doc.font(opts.bold ? 'bold' : 'regular').fontSize(TABLE_FONT);
+  const wrapped = cells.map((c) => wrapLines(c || '—', (x) => doc.widthOfString(x) <= width - CELL_PAD * 2));
+  const step = doc.currentLineHeight() * LINE;
+  const height = Math.max(...wrapped.map((w) => w.length)) * step + CELL_PAD;
+  if (doc.y + height > doc.page.height - MARGIN) {
+    doc.addPage();
+    opts.again?.();
+    doc.font(opts.bold ? 'bold' : 'regular').fontSize(TABLE_FONT);
+  }
+  const top = doc.y;
+  wrapped.forEach((lines, i) => {
+    const x = MARGIN + (opts.rtl ? cells.length - 1 - i : i) * width + CELL_PAD;
+    lines.forEach((line, n) => drawLine(doc, line, { x, width: width - CELL_PAD * 2, y: top + n * step, rtl: opts.rtl }));
+  });
+  doc.y = top + height;
+  doc.moveTo(MARGIN, doc.y - 2).lineTo(doc.page.width - MARGIN, doc.y - 2).strokeColor('#E4E7EB').lineWidth(0.5).stroke();
+}
+
+function drawTable(doc: PDFKit.PDFDocument, table: NonNullable<PdfSpec['table']>, rtl: boolean): void {
+  const head = () => tableLine(doc, table.headers, { rtl, bold: true });
+  head();
+  for (const row of table.rows) tableLine(doc, row, { rtl, bold: false, again: head });
+  if (table.totals) tableLine(doc, table.totals, { rtl, bold: true, again: head });
+}
+
 /** Draws the document in Tajawal and returns the PDF bytes. Arabic is shaped by the font and ordered by the Unicode bidi rules, so numbers and Latin words keep their direction inside Arabic lines. */
 function renderPdf(spec: PdfSpec): Promise<Buffer> {
   return new Promise((resolve, reject) => {
@@ -117,6 +148,7 @@ function renderPdf(spec: PdfSpec): Promise<Buffer> {
       paragraph(doc, row.value || '—', { rtl });
       doc.y += 6;
     }
+    if (spec.table) drawTable(doc, spec.table, rtl);
     if (spec.footer) {
       doc.font('regular').fontSize(9).fillColor('#5B6671');
       paragraph(doc, spec.footer, { rtl });

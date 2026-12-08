@@ -16,7 +16,7 @@ function RequestExtras({ token, request: r, onDone }: { token: string; request: 
   return (
     <>
       {r.files.length > 0 && <ul className="mt-4 grid gap-2">{r.files.map((f) => <li key={f.id}><a className="text-link underline" href={portalFileUrl(token, `requests/${r.id}/files/${f.id}/content`)}>{f.name}</a></li>)}</ul>}
-      {r.actions.length > 0 && <ol className="mt-4 grid gap-1 text-sm text-muted" aria-label={t('requests.history')}>{r.actions.map((a) => <li key={a.id}>{formatDateTime(a.at)} · {t(`requests.actions.${a.action}`, { defaultValue: a.action })} · {t(`requests.side.${a.side}`)}</li>)}</ol>}
+      {r.actions.length > 0 && <ol className="mt-4 grid gap-1 text-sm text-muted" aria-label={t('requests.history')}>{r.actions.map((a) => <li key={a.id}>{formatDateTime(a.at)} · {t(`requests.actions.${a.action}`, { defaultValue: a.action })} · {t(`requests.side.${a.side}`)}{a.recordedVia ? ` · ${t('requests.recordedByTeam', { via: t(`requests.via.${a.recordedVia}`, { defaultValue: a.recordedVia }) })}` : ''}</li>)}</ol>}
       <RequestActions token={token} request={r} onDone={onDone} />
       <PortalConversation token={token} requestId={r.id} />
     </>
