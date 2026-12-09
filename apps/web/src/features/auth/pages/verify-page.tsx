@@ -94,17 +94,17 @@ function CodeForm({ trusting, emailCode, code, setCode }: { trusting: boolean; e
 }
 
 /** The code step: the code form, or, for someone with no app linked yet, the choice between linking it and the e-mailed code. */
-function VerifyForm({ trusting, enrolled, autoSend }: { trusting: boolean; enrolled: boolean; autoSend: boolean }) {
+function VerifyForm({ trusting, firstTime, autoSend }: { trusting: boolean; firstTime: boolean; autoSend: boolean }) {
   const [code, setCode] = useState('');
   const emailCode = useEmailCode(sendEmailCodeToMe, () => setCode(''));
   const sent = useRef(false);
   // The code goes to the mailbox by itself, once, as soon as a trusted browser has had its chance to skip the step; the app is the second choice.
   useEffect(() => {
-    if (!enrolled || !autoSend || sent.current) return;
+    if (firstTime || !autoSend || sent.current) return;
     sent.current = true;
     void emailCode.request();
-  }, [enrolled, autoSend, emailCode]);
-  if (!enrolled && emailCode.method === 'app') return <FirstTimeChoice emailCode={emailCode} disabled={false} />;
+  }, [firstTime, autoSend, emailCode]);
+  if (firstTime && emailCode.method === 'app') return <FirstTimeChoice emailCode={emailCode} disabled={false} />;
   return <CodeForm trusting={trusting} emailCode={emailCode} code={code} setCode={setCode} />;
 }
 
@@ -148,7 +148,7 @@ export function VerifyPage() {
   if (!me.data) return null;
   return (
     <AuthShell title={t('verify.title')} subtitle={t('verify.subtitle')}>
-      <VerifyForm trusting={trusting} enrolled={me.data.authenticatorEnabled} autoSend={autoSend} />
+      <VerifyForm trusting={trusting} firstTime={!me.data.authenticatorEnabled && !me.data.verifiedBefore} autoSend={autoSend} />
     </AuthShell>
   );
 }

@@ -1,0 +1,57 @@
+{
+  "title": "Stage lists",
+  "description": "A checklist under each of the project's five stages. It appears inside every project, in its settings.",
+  "add": "New item",
+  "new": "New item in a stage list",
+  "edit": "Edit item",
+  "stage": "Stage",
+  "stagePlaceholder": "Choose the stage",
+  "name": "Item",
+  "itemName": "Item name",
+  "namePlaceholder": "Example: Contract uploaded",
+  "linkKind": "Link to something inside the project",
+  "link": "Link",
+  "linkHint": "A linked item cannot be marked complete before what it is linked to exists.",
+  "documentLabel": "Document type",
+  "conditionLabel": "Condition",
+  "linkPlaceholder": "Choose",
+  "linkRequired": "Choose what the item is linked to",
+  "kindOption": {
+    "none": "No link",
+    "document": "Uploaded file under a document type",
+    "condition": "Platform condition"
+  },
+  "kind": {
+    "none": "No link",
+    "document": "Uploaded file",
+    "condition": "Platform condition"
+  },
+  "saved": "Item saved.",
+  "added": "Item added.",
+  "deleted": "Item deleted.",
+  "deleteTitle": "Confirm deletion",
+  "deleteBody": "“{{name}}” will be deleted. This cannot be undone.",
+  "searchLabel": "Search stage lists",
+  "searchPlaceholder": "Search by item name or link",
+  "tour": {
+    "stage-lists": {
+      "title": "Stage lists",
+      "body": "The items of the five stage lists (setup, planning, execution, archiving, closing), each free or linked to a document type or a condition.",
+      "can": {
+        "create": "Add an item to a stage",
+        "update": "Edit an item or its link",
+        "delete": "Delete an item",
+        "import": "Import items from a file",
+        "export": "Export the list of items"
+      }
+    }
+  },
+  "itemsCount": "{{count}} items",
+  "stageEmpty": "No items in this stage.",
+  "showLess": "Show less",
+  "showMore": "Show more ({{count}})",
+  "line": {
+    "document": "Uploaded file: {{name}}",
+    "condition": "{{name}}"
+  }
+}

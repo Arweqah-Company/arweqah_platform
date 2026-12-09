@@ -16,6 +16,9 @@
     "failed": "Failed"
   },
   "purposes": {
+    "change_request": "Change requests",
+    "owner_invitation": "Owner party invitations",
+    "owner_update": "Owner party updates",
     "activation": "Account activation invitations",
     "sign_in": "Sign-in codes",
     "tickets": "Tickets",

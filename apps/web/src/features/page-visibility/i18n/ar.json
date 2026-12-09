@@ -9,6 +9,31 @@
   "pagesIntro": "علّم الصفحات التي تظهر لهذا الدور وأزل العلامة عن التي تريد إخفاءها.",
   "locked": "هذا الدور يدير ظهور الصفحات، لذلك يرى كل الصفحات دائمًا.",
   "saved": "حُفظ ظهور الصفحات.",
+  "modulesTitle": "الموديولات",
+  "modulesIntro": "أوقف موديولًا كاملًا عن كل المستخدمين بضغطة واحدة. الموديول الموقوف يختفي من القائمة عن الجميع، حتى المدير، ويفتح رابطه صفحة 403.",
+  "modulesCount": "{{count}} صفحات",
+  "moduleRunning": "يعمل",
+  "moduleStopped": "موقوف عن كل المستخدمين",
+  "moduleSwitchLabel": "تشغيل موديول {{name}}",
+  "modulesStopped": "{{count}} موقوف",
+  "modulesAllOn": "كلها تعمل",
+  "stoppedAlert": "الموديولات الموقوفة: {{names}}. لن يراها أحد ولن يفتح رابطها حتى تعيدها من هنا.",
+  "confirmTitle": "إيقاف موديول {{name}}؟",
+  "confirmBody": "ستختفي صفحاته ({{count}}) عن كل المستخدمين، حتى المدير، وسيرون صفحة 403 عند فتح روابطه. تستطيع إعادته من هنا في أي وقت.",
+  "confirmStop": "إيقاف الموديول",
+  "moduleOffBadge": "الموديول موقوف",
+  "moduleSaved": "حُفظ ظهور الموديول.",
+  "adminNote": "إدارة النظام (الأدوار والصلاحيات والإعدادات وسجل التدقيق) تبقى دائمًا ولا تُوقف.",
+  "module": {
+    "people": "الموظفون والهيكل",
+    "career": "المسار الوظيفي",
+    "performance": "تقييم الأداء",
+    "tasks": "المهام",
+    "tickets": "التذاكر",
+    "notices": "التعاميم",
+    "projects": "إدارة المشاريع"
+  },
+  "separator": "، ",
   "page": {
     "employees": "الموظفون",
     "directory": "فريقي",
@@ -48,6 +73,14 @@
     "performance-calibration": "المعايرة والاعتماد",
     "geoip-settings": "مواقع العناوين",
     "github-settings": "ربط GitHub (الحل التلقائي)",
-    "problem-report-settings": "بلاغات المشاكل (الإعدادات)"
+    "problem-report-settings": "بلاغات المشاكل (الإعدادات)",
+    "clients": "العملاء",
+    "projects": "المشاريع",
+    "portfolios": "المحافظ",
+    "project-documents": "المسندات",
+    "stage-lists": "قوائم المراحل",
+    "expense-items": "بنود المصروفات",
+    "project-roles": "أدوار المشاريع",
+    "project-corrections": "تصحيحات القيم"
   }
 }

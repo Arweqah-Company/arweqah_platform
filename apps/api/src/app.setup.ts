@@ -5,6 +5,7 @@ import cookieParser from 'cookie-parser';
 import type { NextFunction, Request, Response } from 'express';
 import helmet from 'helmet';
 import { cleanupOpenApiDoc, ZodValidationPipe } from 'nestjs-zod';
+import { NoNulCharactersPipe } from './common/presentation/no-nul.pipe';
 import { requestOrigin } from './core/audit/application/request-origin';
 import { AppConfig } from './config/app-config.service';
 
@@ -26,7 +27,7 @@ export function configureApp(app: INestApplication): void {
   app.use(cookieParser());
   app.use((req: Request, _res: Response, next: NextFunction) => requestOrigin.run({ ip: req.ip ?? null }, next));
   app.enableCors({ origin: config.get('CORS_ORIGINS'), credentials: true });
-  app.useGlobalPipes(new ZodValidationPipe());
+  app.useGlobalPipes(new NoNulCharactersPipe(), new ZodValidationPipe());
   if (!config.isProduction || config.get('SWAGGER_ENABLED')) setupSwagger(app);
 }
 

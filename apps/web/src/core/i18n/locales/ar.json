@@ -22,7 +22,8 @@
       "account": "حسابي",
       "tickets": "التذاكر",
       "tasks": "المهام",
-      "career": "الملف المهني"
+      "career": "الملف المهني",
+      "projects": "إدارة المشاريع"
     },
     "profile": "الملف الشخصي",
     "directory": "فريقي",
@@ -53,7 +54,15 @@
     "lockedHint": "اقرأ مسارك الوظيفي وأقرّ به أولًا",
     "performanceCycle": "دورة التقييم",
     "performanceTeam": "تقييم فريقي",
-    "performanceCalibration": "المعايرة والاعتماد"
+    "performanceCalibration": "المعايرة والاعتماد",
+    "projects": "المشاريع",
+    "portfolios": "المحافظ",
+    "projectDocuments": "المسندات",
+    "stageLists": "قوائم المراحل",
+    "expenseItems": "بنود المصروفات",
+    "projectRoles": "الأدوار والصلاحيات",
+    "clients": "العملاء",
+    "projectCorrections": "تصحيحات القيم"
   },
   "actions": {
     "save": "حفظ",
@@ -221,7 +230,37 @@
     "TASK_COMMENT_EDIT_EXPIRED": "انتهت مهلة تعديل التعليق أو حذفه.",
     "TASK_COMMENT_CLOSED": "محادثة هذه المهمة مغلقة.",
     "TASK_COMMENT_ALREADY_DELETED": "حُذف هذا التعليق من قبل.",
-    "TASK_COMMENT_FILE_INVALID": "تعذّر إرفاق أحد الملفات: ارفعه أولًا بنفسك ولا تكرره."
+    "TASK_COMMENT_FILE_INVALID": "تعذّر إرفاق أحد الملفات: ارفعه أولًا بنفسك ولا تكرره.",
+    "CLIENT_NAME_TAKEN": "يوجد عميل بهذا الاسم.",
+    "CLIENT_IN_USE": "لا يُحذف عميل له مشاريع: انقل مشاريعه إلى عميل آخر أولًا.",
+    "PROJECT_DOCUMENT_NAME_TAKEN": "يوجد مسند بهذا الاسم في القسم نفسه.",
+    "PROJECT_DOCUMENT_IN_USE": "لا يُحذف مسند تستعمله المشاريع.",
+    "STAGE_ITEM_NAME_TAKEN": "يوجد بند بهذا الاسم في المرحلة نفسها.",
+    "STAGE_ITEM_DOCUMENT_UNKNOWN": "المسند المختار غير موجود في أنواع المسندات.",
+    "PROJECT_ROLE_NAME_TAKEN": "يوجد دور بهذا الاسم.",
+    "PROJECT_ROLE_SYSTEM": "الدور المزروع يمكن تغيير اسمه لكن لا يُحذف.",
+    "PROJECT_ROLE_IN_USE": "لا يُحذف دور يحمله أعضاء في المشاريع.",
+    "EXPENSE_NAME_TAKEN": "الاسم موجود في المستوى نفسه.",
+    "EXPENSE_NODE_HAS_CHILDREN": "لا يُحذف: تحته {{count}} عنصر. احذفها أو انقلها أولًا.",
+    "EXPENSE_NODE_IN_USE": "لا يُحذف: مستخدم في {{projects}} مشروع (ميزانية {{budget}} ومصروف {{spent}}).",
+    "EXPENSE_PARENT_NOT_ALLOWED": "لا يُضاف شيء تحت بند: المجموعة تحت طابع والبند تحت مجموعة.",
+    "PROJECT_CODE_TAKEN": "يوجد مشروع بهذا الرمز.",
+    "PROJECT_CLIENT_UNKNOWN": "العميل المختار غير موجود.",
+    "PROJECT_PORTFOLIO_UNKNOWN": "المحفظة المختارة غير موجودة.",
+    "PROJECT_MANAGER_UNKNOWN": "مدير المشروع المختار غير موجود.",
+    "PORTFOLIO_ALREADY_DESIGNATED": "هذه الوحدة محفظة بالفعل.",
+    "PORTFOLIO_UNIT_UNKNOWN": "الوحدة المختارة غير موجودة.",
+    "PORTFOLIO_IN_USE": "لا يُنهى تعيين محفظة فيها مشاريع.",
+    "PORTFOLIO_MANAGER_EXISTS": "هذا الشخص مدير في المحفظة بالفعل.",
+    "PORTFOLIO_PERSON_UNKNOWN": "الشخص المختار غير موجود.",
+    "PROJECT_MEMBER_EXISTS": "هذا الشخص عضو في فريق المشروع بالفعل.",
+    "PROJECT_MEMBER_PERSON_UNKNOWN": "الشخص المختار غير موجود.",
+    "PROJECT_MEMBER_ROLE_UNKNOWN": "الدور المختار غير موجود.",
+    "PROJECT_KEY_MISSING": "دورك في هذا المشروع لا يسمح بهذا الإجراء.",
+    "PROJECT_STAGE_ITEMS_LEFT": "بقي {{left}} في قائمة المرحلة الحالية. أنجزه أو تخطّاه.",
+    "PROJECT_STAGE_LAST": "المشروع في مرحلته الأخيرة.",
+    "PROJECT_STAGE_ITEM_LOCKED": "البند مقفل حتى يوجد ما ربط به.",
+    "PROJECT_STAGE_EXTRA_LINK_UNKNOWN": "نوع الوثيقة المختار غير موجود."
   },
   "scope": {
     "own": "سجله فقط",
@@ -254,6 +293,7 @@
     "apply": "تطبيق"
   },
   "combobox": {
+    "suggestions": "اقتراحات",
     "choose": "اختر…",
     "clear": "مسح الاختيار",
     "search": "ابحث…",
@@ -398,7 +438,11 @@
   "validation": {
     "required": "هذا الحقل مطلوب.",
     "minLength": "يجب ألا يقل عن {{min}} أحرف.",
-    "email": "أدخل بريدًا إلكترونيًا صحيحًا."
+    "email": "أدخل بريدًا إلكترونيًا صحيحًا.",
+    "date": "اختر تاريخًا.",
+    "number": "اكتب رقمًا.",
+    "integer": "اكتب عددًا صحيحًا.",
+    "pick": "اختر قيمة."
   },
   "impersonation": {
     "bar": "أنت تعمل الآن بحساب {{name}} — دخول بواسطة {{by}}.",
@@ -422,7 +466,13 @@
     "used": "هذا الرمز استُخدم من قبل. انتظر الرمز التالي في تطبيقك ثم أدخله.",
     "locked": "محاولات كثيرة خاطئة. حاول بعد دقائق.",
     "turnedOn": "تم تفعيل وضع مدير المنصة.",
-    "expired": "توقف وضع مدير المنصة لعدم النشاط. فعّله من جديد عند الحاجة."
+    "expired": "توقف وضع مدير المنصة لعدم النشاط. فعّله من جديد عند الحاجة.",
+    "noAppHint": "لم تربط تطبيق المصادقة بعد. يمكننا إرسال الرمز إلى بريدك بدلًا منه.",
+    "sendEmail": "أرسل رمزًا إلى بريدي",
+    "resendEmail": "أرسل رمزًا جديدًا",
+    "emailSent": "أُرسل رمز إلى {{email}}. صالح لمدة 10 دقائق.",
+    "emailCodeLabel": "الرمز الذي وصلك على البريد",
+    "emailFailed": "تعذّر إرسال الرمز. حاول بعد دقيقة."
   },
   "reactions": {
     "add": "تفاعل",
@@ -468,7 +518,8 @@
     "moreImages": "في الشريحة صور أخرى لا تظهر هنا. نزّل الملف لرؤيتها.",
     "emptySlide": "لا نص ولا صور في هذه الشريحة.",
     "emptyDeck": "لا شرائح في هذا الملف.",
-    "deckTruncated": "تظهر أول {{count}} شريحة فقط. نزّل الملف لرؤية الباقي."
+    "deckTruncated": "تظهر أول {{count}} شريحة فقط. نزّل الملف لرؤية الباقي.",
+    "view": "عرض"
   },
   "attachments": {
     "remove": "إزالة {{name}}",

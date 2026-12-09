@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { errorMessage } from '@/shared/lib/error-message';
 import { useLiveError, useRules } from '@/shared/lib/live-validation';
-import { Alert, Button, Dialog, FormField, Input } from '@/shared/ui';
+import { Alert, Dialog, FormField, Input, SaveBar } from '@/shared/ui';
 import { useSaveCompany } from './api';
 import { useAutoEnglish } from '@/shared/lib/use-auto-english';
 
@@ -65,10 +65,7 @@ export function CompanyDialog({ company, open, onOpenChange }: Props) {
         {save.isError && <Alert>{errorMessage(tc, save.error)}</Alert>}
         <CompanyFields form={form} setForm={setForm} />
         <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="size-4 accent-petrol-800" checked={form.isActive} onChange={(e) => setForm({ ...form, isActive: e.target.checked })} />{t('active')}</label>
-        <div className="flex justify-end gap-2">
-          <Button variant="secondary" onClick={() => onOpenChange(false)}>{tc('actions.cancel')}</Button>
-          <Button disabled={!valid || save.isPending} onClick={() => void submit()}>{tc('actions.save')}</Button>
-        </div>
+        <SaveBar onCancel={() => onOpenChange(false)} onSave={() => void submit()} disabled={!valid || save.isPending} />
       </div>
     </Dialog>
   );

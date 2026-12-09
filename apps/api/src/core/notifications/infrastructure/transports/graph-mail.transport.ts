@@ -29,6 +29,7 @@ export class GraphMailTransport extends MailTransport {
             subject: mail.subject,
             body: mail.html ? { contentType: 'HTML', content: mail.html } : { contentType: 'Text', content: mail.text },
             toRecipients: [{ emailAddress: { address: mail.to } }],
+            ...(mail.attachments?.length ? { attachments: mail.attachments.map((a) => ({ '@odata.type': '#microsoft.graph.fileAttachment', name: a.filename, contentType: a.contentType, contentBytes: a.content.toString('base64') })) } : {}),
           },
           saveToSentItems: false,
         }),

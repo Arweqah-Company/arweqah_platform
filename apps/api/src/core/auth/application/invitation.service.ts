@@ -45,13 +45,13 @@ export class InvitationService {
 
   /**
    * Called when an e-mail is typed on the sign-in page. For an active account with no authenticator yet it e-mails the
-   * activation link (QR code) and answers `firstTime`. Unknown, inactive and enrolled addresses all answer the same
+   * activation link (QR code) and answers `firstTime`. Unknown, inactive, enrolled and already-verified addresses all answer the same
    * `false`, so only "this is a new, active account" is revealed, and only the mailbox owner receives anything.
    */
   async identify(email: string): Promise<{ firstTime: boolean }> {
     const key = email.trim().toLowerCase();
     const user = await this.repo.userByEmail(key);
-    if (!user?.isActive || (await this.repo.find(user.id))?.enabledAt) return { firstTime: false };
+    if (!user?.isActive || user.firstVerifiedAt || (await this.repo.find(user.id))?.enabledAt) return { firstTime: false }; // a person who completed the code step once is no longer «new»
     const last = this.lastRequest.get(key) ?? 0;
     if (Date.now() - last >= REQUEST_COOLDOWN_MS) {
       this.lastRequest.set(key, Date.now());

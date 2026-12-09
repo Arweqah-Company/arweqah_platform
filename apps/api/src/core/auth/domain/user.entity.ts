@@ -26,6 +26,10 @@ export class User {
   @Column({ type: 'varchar', length: 20, nullable: true })
   phone: string | null;
 
+  /** When the person first completed the code step; null until then (the «first time» screen shows only while it is null). */
+  @Column({ name: 'first_verified_at', type: 'timestamptz', nullable: true })
+  firstVerifiedAt: Date | null;
+
   @Column({ name: 'is_active', type: 'boolean', default: true })
   isActive: boolean;
 

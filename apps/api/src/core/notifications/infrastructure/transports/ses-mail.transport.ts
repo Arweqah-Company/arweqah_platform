@@ -26,7 +26,13 @@ export class SesMailTransport extends MailTransport {
         new SendEmailCommand({
           FromEmailAddress: this.settings.from,
           Destination: { ToAddresses: [mail.to] },
-          Content: { Simple: { Subject: { Data: mail.subject, Charset: 'UTF-8' }, Body: body } },
+          Content: {
+            Simple: {
+              Subject: { Data: mail.subject, Charset: 'UTF-8' },
+              Body: body,
+              ...(mail.attachments?.length ? { Attachments: mail.attachments.map((a) => ({ FileName: a.filename, ContentType: a.contentType, RawContent: a.content, ContentDisposition: 'ATTACHMENT' as const })) } : {}),
+            },
+          },
         }),
       );
       return { messageId: out.MessageId ?? null, response: 'Accepted by Amazon SES' };

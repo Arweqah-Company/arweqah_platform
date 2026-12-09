@@ -602,6 +602,106 @@
         "status": "الحالة",
         "active": "قيد الاستخدام"
       }
+    },
+    "clients": {
+      "name": "العملاء",
+      "columns": {
+        "name": "اسم العميل",
+        "email": "الإيميل",
+        "phone": "رقم الهاتف",
+        "projects": "المشاريع"
+      },
+      "filters": {
+        "hasProjects": "له مشاريع"
+      }
+    },
+    "projects": {
+      "name": "المشاريع",
+      "columns": {
+        "name": "المشروع",
+        "code": "الرمز",
+        "client": "العميل",
+        "portfolio": "المحفظة",
+        "manager": "مدير المشروع",
+        "stage": "المرحلة",
+        "progress": "الإنجاز",
+        "health": "الحالة"
+      },
+      "filters": {
+        "portfolioId": "المحفظة",
+        "stage": "المرحلة",
+        "health": "الحالة",
+        "managerId": "مدير المشروع",
+        "clientId": "العميل",
+        "startFrom": "بداية من",
+        "startTo": "بداية إلى"
+      }
+    },
+    "portfolios": {
+      "name": "المحافظ",
+      "columns": {
+        "name": "المحفظة",
+        "head": "مدير المحفظة",
+        "operations": "مدير التشغيل",
+        "projects": "المشاريع",
+        "progress": "الإنجاز",
+        "contracts": "قيمة العقود",
+        "spent": "المصروف"
+      },
+      "filters": {
+        "headId": "مدير المحفظة"
+      }
+    },
+    "project-documents": {
+      "name": "المسندات",
+      "columns": {
+        "name": "الوثيقة",
+        "section": "القسم الرئيسي",
+        "description": "الوصف",
+        "required": "إلزامي"
+      },
+      "filters": {
+        "section": "القسم الرئيسي",
+        "required": "إلزامي"
+      }
+    },
+    "stage-lists": {
+      "name": "قوائم المراحل",
+      "columns": {
+        "name": "البند",
+        "stage": "المرحلة",
+        "link": "الربط"
+      },
+      "filters": {
+        "stage": "المرحلة",
+        "link": "الربط"
+      }
+    },
+    "expense-items": {
+      "name": "بنود المصروفات",
+      "columns": {
+        "name": "الاسم",
+        "level": "المستوى",
+        "projects": "المشاريع",
+        "budget": "الميزانية",
+        "share": "حصته من الميزانية",
+        "spent": "المصروف",
+        "spending": "الصرف",
+        "stages": "حسب المرحلة"
+      },
+      "filters": {
+        "level": "المستوى",
+        "usage": "الاستخدام"
+      }
+    },
+    "project-roles": {
+      "name": "أدوار المشاريع",
+      "columns": {
+        "name": "الدور",
+        "members": "الأعضاء",
+        "keys": "المفاتيح"
+      },
+      "filters": {}
     }
   },
   "listHint": "العمود الأول (الاسم) يبقى دائمًا.",
@@ -610,5 +710,22 @@
   "filtersTitle": "الفلاتر",
   "filtersHint": "علّم الفلاتر التي تظهر في لوحة التصفية.",
   "saved": "حُفظت إعدادات القائمة.",
-  "listLabel": "القائمة"
+  "listLabel": "القائمة",
+  "project-corrections": {
+    "name": "تصحيحات القيم",
+    "columns": {
+      "project": "المشروع",
+      "kind": "القيمة",
+      "record": "السجل",
+      "before": "قبل",
+      "after": "بعد",
+      "reason": "السبب",
+      "by": "من عدّل",
+      "at": "متى"
+    },
+    "filters": {
+      "projectId": "المشروع",
+      "kind": "القيمة"
+    }
+  }
 }

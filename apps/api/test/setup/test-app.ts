@@ -102,7 +102,14 @@ export function useTestApp(): TestContext {
   return ctx;
 }
 
+/** The suites empty every table: they may only run on a database made for tests, whatever the shell exports (a sourced `.env` once pointed them at the development database). */
+export function assertTestDatabase(db: DataSource): void {
+  const name = String((db.options as { database?: string }).database ?? '');
+  if (!/_(test|e2e)$/.test(name)) throw new Error(`Refusing to empty "${name}": the API e2e suite runs only on a database whose name ends with _test or _e2e.`);
+}
+
 async function truncateAll(db: DataSource): Promise<void> {
+  assertTestDatabase(db);
   const tables: { tablename: string }[] = await db.query(`SELECT tablename FROM pg_tables WHERE schemaname = 'public'`);
   const names = tables.map((t) => t.tablename).filter((name) => !REFERENCE_TABLES.has(name));
   await db.query(`TRUNCATE ${names.map((n) => `"${n}"`).join(', ')} RESTART IDENTITY CASCADE`);

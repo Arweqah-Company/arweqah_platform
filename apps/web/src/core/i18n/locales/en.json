@@ -22,7 +22,8 @@
       "account": "My account",
       "tickets": "Tickets",
       "tasks": "Tasks",
-      "career": "Career file"
+      "career": "Career file",
+      "projects": "Project management"
     },
     "profile": "Profile",
     "directory": "My team",
@@ -53,7 +54,15 @@
     "lockedHint": "Read and acknowledge your career path first",
     "performanceCycle": "Evaluation cycle",
     "performanceTeam": "Team evaluation",
-    "performanceCalibration": "Calibration and approval"
+    "performanceCalibration": "Calibration and approval",
+    "projects": "Projects",
+    "portfolios": "Portfolios",
+    "projectDocuments": "Document types",
+    "stageLists": "Stage lists",
+    "expenseItems": "Expense items",
+    "projectRoles": "Roles and permissions",
+    "clients": "Clients",
+    "projectCorrections": "Value corrections"
   },
   "actions": {
     "save": "Save",
@@ -221,7 +230,37 @@
     "TASK_COMMENT_EDIT_EXPIRED": "The time to edit or delete the comment has passed.",
     "TASK_COMMENT_CLOSED": "The conversation of this task is closed.",
     "TASK_COMMENT_ALREADY_DELETED": "This comment was already deleted.",
-    "TASK_COMMENT_FILE_INVALID": "A file could not be attached: upload it yourself first and do not repeat it."
+    "TASK_COMMENT_FILE_INVALID": "A file could not be attached: upload it yourself first and do not repeat it.",
+    "CLIENT_NAME_TAKEN": "A client with this name already exists.",
+    "CLIENT_IN_USE": "A client with projects cannot be deleted: move its projects to another client first.",
+    "PROJECT_DOCUMENT_NAME_TAKEN": "A document type with this name already exists in this section.",
+    "PROJECT_DOCUMENT_IN_USE": "A document type that projects use cannot be deleted.",
+    "STAGE_ITEM_NAME_TAKEN": "An item with this name already exists in the same stage.",
+    "STAGE_ITEM_DOCUMENT_UNKNOWN": "The chosen document type does not exist.",
+    "PROJECT_ROLE_NAME_TAKEN": "A role with this name already exists.",
+    "PROJECT_ROLE_SYSTEM": "A seeded role can be renamed but not deleted.",
+    "PROJECT_ROLE_IN_USE": "A role held by members in projects cannot be deleted.",
+    "EXPENSE_NAME_TAKEN": "This name already exists in the same level.",
+    "EXPENSE_NODE_HAS_CHILDREN": "Cannot be deleted: it has {{count}} item(s) under it. Delete or move them first.",
+    "EXPENSE_NODE_IN_USE": "Cannot be deleted: used in {{projects}} project(s) (budget {{budget}} and spent {{spent}}).",
+    "EXPENSE_PARENT_NOT_ALLOWED": "Nothing can be added under an item: a group goes under a stamp and an item under a group.",
+    "PROJECT_CODE_TAKEN": "A project with this code already exists.",
+    "PROJECT_CLIENT_UNKNOWN": "The chosen client does not exist.",
+    "PROJECT_PORTFOLIO_UNKNOWN": "The chosen portfolio does not exist.",
+    "PROJECT_MANAGER_UNKNOWN": "The chosen project manager does not exist.",
+    "PORTFOLIO_ALREADY_DESIGNATED": "This unit is already a portfolio.",
+    "PORTFOLIO_UNIT_UNKNOWN": "The chosen unit does not exist.",
+    "PORTFOLIO_IN_USE": "A portfolio with projects cannot stop being a portfolio.",
+    "PORTFOLIO_MANAGER_EXISTS": "This person is already a manager of the portfolio.",
+    "PORTFOLIO_PERSON_UNKNOWN": "The chosen person does not exist.",
+    "PROJECT_MEMBER_EXISTS": "This person is already on the project team.",
+    "PROJECT_MEMBER_PERSON_UNKNOWN": "The chosen person does not exist.",
+    "PROJECT_MEMBER_ROLE_UNKNOWN": "The chosen role does not exist.",
+    "PROJECT_KEY_MISSING": "Your role in this project does not allow this.",
+    "PROJECT_STAGE_ITEMS_LEFT": "{{left}} left in the current stage list. Finish or skip them.",
+    "PROJECT_STAGE_LAST": "The project is already in its last stage.",
+    "PROJECT_STAGE_ITEM_LOCKED": "The item is locked until what it links to exists.",
+    "PROJECT_STAGE_EXTRA_LINK_UNKNOWN": "The chosen document type does not exist."
   },
   "scope": {
     "own": "Own record only",
@@ -254,6 +293,7 @@
     "apply": "Apply"
   },
   "combobox": {
+    "suggestions": "Suggestions",
     "choose": "Choose…",
     "clear": "Clear selection",
     "search": "Search…",
@@ -398,7 +438,11 @@
   "validation": {
     "required": "This field is required.",
     "minLength": "Enter at least {{min}} characters.",
-    "email": "Enter a valid e-mail address."
+    "email": "Enter a valid e-mail address.",
+    "date": "Pick a date.",
+    "number": "Enter a number.",
+    "integer": "Enter a whole number.",
+    "pick": "Pick a value."
   },
   "impersonation": {
     "bar": "You are working as {{name}} — signed in by {{by}}.",
@@ -422,7 +466,13 @@
     "used": "This code was already used. Wait for the next code in your app and enter it.",
     "locked": "Too many wrong attempts. Try again in a few minutes.",
     "turnedOn": "Platform admin mode is on.",
-    "expired": "Platform admin mode stopped because of inactivity. Turn it on again when you need it."
+    "expired": "Platform admin mode stopped because of inactivity. Turn it on again when you need it.",
+    "noAppHint": "You have not linked an authenticator app yet. We can send the code to your e-mail instead.",
+    "sendEmail": "Send a code to my e-mail",
+    "resendEmail": "Send a new code",
+    "emailSent": "A code was sent to {{email}}. It is valid for 10 minutes.",
+    "emailCodeLabel": "Code from your e-mail",
+    "emailFailed": "The code could not be sent. Try again in a minute."
   },
   "reactions": {
     "add": "React",
@@ -468,7 +518,8 @@
     "moreImages": "This slide has more pictures than are shown here. Download the file to see them.",
     "emptySlide": "This slide has no text and no pictures.",
     "emptyDeck": "This file has no slides.",
-    "deckTruncated": "Only the first {{count}} slides are shown. Download the file to see the rest."
+    "deckTruncated": "Only the first {{count}} slides are shown. Download the file to see the rest.",
+    "view": "View"
   },
   "attachments": {
     "remove": "Remove {{name}}",

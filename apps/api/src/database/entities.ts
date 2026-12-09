@@ -8,6 +8,7 @@ import { UserGroupMember } from '../core/access/domain/user-group-member.entity'
 import { UserGroupPermission } from '../core/access/domain/user-group-permission.entity';
 import { UserPermission } from '../core/access/domain/user-permission.entity';
 import { UserRoleGroup } from '../core/access/domain/user-role-group.entity';
+import { DisabledModule } from '../core/access/domain/disabled-module.entity';
 import { PageVisibilityRule } from '../core/access/domain/page-visibility-rule.entity';
 import { UserRole } from '../core/access/domain/user-role.entity';
 import { AuditLog } from '../core/audit/domain/audit-log.entity';
@@ -48,6 +49,35 @@ import { PERFORMANCE_TEMPLATE_ENTITIES } from '../modules/performance/domain/ent
 import { CAREER_REQUEST_ENTITIES } from '../modules/career-profile/domain/entities/career-requests.entities';
 import { CAREER_CONTENT_ENTITIES } from '../modules/career-profile/domain/entities/career-profile.entities';
 import { NOTICE_ENTITIES } from '../modules/notices/domain/entities/notice.entities';
+import { CLIENT_ENTITIES } from '../modules/clients/domain/entities/client.entity';
+import { STAGE_LIST_ENTITIES } from '../modules/stage-lists/domain/entities/stage-template.entity';
+import { PORTFOLIO_ENTITIES } from '../modules/portfolios/domain/entities/portfolio.entity';
+import { PROJECT_ROLE_ENTITIES } from '../modules/project-roles/domain/entities/project-role.entity';
+import { ProjectActivity } from '../modules/projects/domain/entities/project-activity.entity';
+import { ProjectContract } from '../modules/projects/domain/entities/project-contract.entity';
+import { ProjectStageCheck, ProjectStageExtraItem, ProjectStageSkip } from '../modules/projects/domain/entities/project-stage.entities';
+import { ProjectStakeholder, ProjectStakeholderAccess } from '../modules/projects/domain/entities/project-stakeholder.entities';
+import { ProjectRequestMessage, ProjectRequestMessageFile, ProjectRequestMessageLike } from '../modules/projects/domain/entities/project-request-message.entities';
+import { ProjectPayment, ProjectPaymentDeliverable, ProjectPaymentDraftRevision, ProjectPaymentStep } from '../modules/projects/domain/entities/project-payment.entities';
+import { ProjectOwnerInvitation, ProjectOwnerLink, ProjectOwnerShare, ProjectPortalAction, ProjectPortalRead, ProjectPortalSession } from '../modules/projects/domain/entities/project-owner-link.entities';
+import { ProjectChangeEmail, ProjectChangeRequest, ProjectChangeRequestDeliverable } from '../modules/projects/domain/entities/project-change-request.entities';
+import { ProjectBudgetLine } from '../modules/projects/domain/entities/project-budget-line.entity';
+import { ProjectChangeItem, ProjectValueChange } from '../modules/projects/domain/entities/project-value-change.entities';
+import { ProjectRecord } from '../modules/projects/domain/entities/project-record.entity';
+import { ProjectReport, ProjectReportSettings } from '../modules/projects/domain/entities/project-report.entities';
+import { ProjectSavedReport } from '../modules/projects/domain/entities/project-saved-report.entity';
+import { ProjectThread, ProjectThreadMention, ProjectThreadMessage, ProjectThreadMessageFile, ProjectThreadRead } from '../modules/projects/domain/entities/project-thread.entities';
+import { ProjectTarget, ProjectTargetMeasurement, ProjectTargetWork, ProjectTargetWorkUpdate } from '../modules/projects/domain/entities/project-target.entities';
+import { ProjectRequest, ProjectRequestAction, ProjectRequestFile } from '../modules/projects/domain/entities/project-request.entities';
+import { ProjectDocumentRequired, ProjectFileEntry } from '../modules/projects/domain/entities/project-file-entry.entity';
+import { ProjectInvoiceSettings } from '../modules/projects/domain/entities/project-invoice-settings.entity';
+import { ProjectPlanDraft } from '../modules/projects/domain/entities/project-plan-draft.entity';
+import { ProjectPlanDependency } from '../modules/projects/domain/entities/project-plan-dependency.entity';
+import { ProjectPlanItem } from '../modules/projects/domain/entities/project-plan-item.entity';
+import { ProjectMember } from '../modules/projects/domain/entities/project-member.entity';
+import { PROJECT_ENTITIES } from '../modules/projects/domain/entities/project.entity';
+import { PROJECT_DOCUMENT_ENTITIES } from '../modules/project-documents/domain/entities/project-document-type.entity';
+import { EXPENSE_ENTITIES } from '../modules/expense-items/domain/entities/expense-category.entity';
 import { TicketRating } from '../modules/tickets/domain/entities/ticket-rating.entity';
 import { TicketArchive, TicketSettings } from '../modules/tickets/domain/entities/ticket-archive.entities';
 import { ProblemFixRun } from '../modules/tickets/domain/entities/problem-fix-run.entity';
@@ -76,6 +106,7 @@ export const ENTITIES = [
   RolePermission,
   UserRole,
   PageVisibilityRule,
+  DisabledModule,
   RoleGroup,
   RoleGroupRole,
   RoleGroupPermission,
@@ -109,6 +140,62 @@ export const ENTITIES = [
   ProblemFixTicketType,
   ProblemFixRun,
   ...NOTICE_ENTITIES,
+  ...CLIENT_ENTITIES,
+  ...PROJECT_DOCUMENT_ENTITIES,
+  ...STAGE_LIST_ENTITIES,
+  ...PORTFOLIO_ENTITIES,
+  ...PROJECT_ROLE_ENTITIES,
+  ...PROJECT_ENTITIES,
+  ProjectContract,
+  ProjectMember,
+  ProjectActivity,
+  ProjectStageCheck,
+  ProjectStageSkip,
+  ProjectStageExtraItem,
+  ProjectStakeholder,
+  ProjectStakeholderAccess,
+  ProjectFileEntry,
+  ProjectBudgetLine,
+  ProjectRecord,
+  ProjectReport,
+  ProjectReportSettings,
+  ProjectSavedReport,
+  ProjectThread,
+  ProjectThreadMessage,
+  ProjectThreadMessageFile,
+  ProjectThreadMention,
+  ProjectThreadRead,
+  ProjectTarget,
+  ProjectTargetWork,
+  ProjectTargetWorkUpdate,
+  ProjectTargetMeasurement,
+  ProjectChangeRequest,
+  ProjectChangeRequestDeliverable,
+  ProjectChangeEmail,
+  ProjectChangeItem,
+  ProjectValueChange,
+  ProjectOwnerLink,
+  ProjectOwnerShare,
+  ProjectPortalSession,
+  ProjectPortalAction,
+  ProjectPortalRead,
+  ProjectOwnerInvitation,
+  ProjectPayment,
+  ProjectPaymentDeliverable,
+  ProjectPaymentStep,
+  ProjectPaymentDraftRevision,
+  ProjectRequest,
+  ProjectRequestAction,
+  ProjectRequestFile,
+  ProjectRequestMessage,
+  ProjectRequestMessageFile,
+  ProjectRequestMessageLike,
+  ProjectDocumentRequired,
+  ProjectInvoiceSettings,
+  ProjectPlanItem,
+  ProjectPlanDependency,
+  ProjectPlanDraft,
+  ...EXPENSE_ENTITIES,
   ...TASK_ENTITIES,
   ...TASK_COMMENT_ENTITIES,
   ...TOUR_ENTITIES,

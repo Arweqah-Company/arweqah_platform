@@ -34,6 +34,7 @@ export const ACCESS_PERMISSIONS: PermissionDefinition[] = [
   def(CorePermission.AdminModeUse, 'استخدام وضع مدير المنصة', 'Use platform admin mode'),
   def(CorePermission.PagesView, 'عرض صفحة ظهور الصفحات', 'View the page visibility page'),
   def(CorePermission.PagesManage, 'إخفاء الصفحات وإظهارها لكل دور', 'Hide and show pages for each role'),
+  def(CorePermission.PagesManageModules, 'تشغيل الموديولات وإيقافها لكل المستخدمين', 'Switch modules on and off for everyone'),
   def(CorePermission.ProfileView, 'عرض الملف الشخصي', 'View my profile'),
   def(CorePermission.ProfileUpdate, 'تعديل بياناتي الشخصية والتفضيلات', 'Edit my contact details and preferences'),
   def(CorePermission.ProfileUpdateBasic, 'طلب تعديل بياناتي الأساسية (بموافقة الموارد البشرية)', 'Request a change of my basic data (HR approves)'),

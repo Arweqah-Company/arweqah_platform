@@ -12,6 +12,8 @@ export interface TourStepDef {
   permission?: string;
   /** … and whose roles do not hide this page. */
   page?: HideablePage;
+  /** A step about the inside of a module (a button, a view, a tab). The short tour every new person gets leaves these out; the detailed tour plays them. */
+  detail?: true;
 }
 
 /**
@@ -35,35 +37,53 @@ export const TOUR_STEPS = [
   { key: 'agent-chat', tour: 'general', permission: CorePermission.AgentView },
   { key: 'home', tour: 'general' },
   { key: 'tickets', tour: 'general', permission: CorePermission.TicketsView, page: 'tickets' },
-  { key: 'ticket-new', tour: 'general', permission: CorePermission.TicketsCreate, page: 'tickets' },
-  { key: 'ticket-views', tour: 'general', permission: CorePermission.TicketsView, page: 'tickets' },
+  { key: 'ticket-new', tour: 'general', permission: CorePermission.TicketsCreate, page: 'tickets' , detail: true },
+  { key: 'ticket-views', tour: 'general', permission: CorePermission.TicketsView, page: 'tickets' , detail: true },
   { key: 'tasks', tour: 'general', permission: CorePermission.TasksView, page: 'tasks' },
-  { key: 'task-new', tour: 'general', permission: CorePermission.TasksCreate, page: 'tasks' },
-  { key: 'task-views', tour: 'general', permission: CorePermission.TasksView, page: 'tasks' },
-  { key: 'task-open', tour: 'general', permission: CorePermission.TasksView, page: 'tasks' },
-  { key: 'notices-home', tour: 'general', permission: CorePermission.NoticesView, page: 'notices' },
+  { key: 'task-new', tour: 'general', permission: CorePermission.TasksCreate, page: 'tasks' , detail: true },
+  { key: 'task-views', tour: 'general', permission: CorePermission.TasksView, page: 'tasks' , detail: true },
+  { key: 'task-open', tour: 'general', permission: CorePermission.TasksView, page: 'tasks' , detail: true },
+  { key: 'notices-home', tour: 'general', permission: CorePermission.NoticesView, page: 'notices' , detail: true },
   { key: 'notices-my', tour: 'general', permission: CorePermission.NoticesView, page: 'notices' },
-  { key: 'notices-manage', tour: 'general', permission: CorePermission.NoticesManageView, page: 'notices-manage' },
-  { key: 'notices-approvals', tour: 'general', permission: CorePermission.NoticesApproveView, page: 'notices-approvals' },
-  { key: 'notices-channels', tour: 'general', permission: CorePermission.NoticesChannelsView, page: 'notices-channels' },
+  { key: 'notices-manage', tour: 'general', permission: CorePermission.NoticesManageView, page: 'notices-manage' , detail: true },
+  { key: 'notices-approvals', tour: 'general', permission: CorePermission.NoticesApproveView, page: 'notices-approvals' , detail: true },
+  { key: 'notices-channels', tour: 'general', permission: CorePermission.NoticesChannelsView, page: 'notices-channels' , detail: true },
+  { key: 'clients', tour: 'general', permission: CorePermission.ClientsView, page: 'clients' },
+  { key: 'projects', tour: 'general', permission: CorePermission.ProjectsView, page: 'projects' },
+  { key: 'project-page', tour: 'general', permission: CorePermission.ProjectsOverviewView, page: 'projects' , detail: true },
+  { key: 'project-plan', tour: 'general', permission: CorePermission.ProjectsPlanView, page: 'projects' , detail: true },
+  { key: 'project-payments', tour: 'general', permission: CorePermission.ProjectsPaymentsView, page: 'projects' , detail: true },
+  { key: 'project-costs', tour: 'general', permission: CorePermission.ProjectsCostsView, page: 'projects' , detail: true },
+  { key: 'project-records', tour: 'general', permission: CorePermission.ProjectsRecordsView, page: 'projects' , detail: true },
+  { key: 'project-reports', tour: 'general', permission: CorePermission.ProjectsReportsView, page: 'projects' , detail: true },
+  { key: 'project-chat', tour: 'general', permission: CorePermission.ProjectsChatView, page: 'projects' , detail: true },
+  { key: 'project-targets', tour: 'general', permission: CorePermission.ProjectsTargetsView, page: 'projects' , detail: true },
+  { key: 'project-requests', tour: 'general', permission: CorePermission.ProjectsRequestsView, page: 'projects' , detail: true },
+  { key: 'project-owner', tour: 'general', permission: CorePermission.ProjectsOverviewView, page: 'projects' , detail: true },
+  { key: 'portfolios', tour: 'general', permission: CorePermission.PortfoliosView, page: 'portfolios' , detail: true },
+  { key: 'project-documents', tour: 'general', permission: CorePermission.ProjectDocumentsView, page: 'project-documents' , detail: true },
+  { key: 'stage-lists', tour: 'general', permission: CorePermission.StageListsView, page: 'stage-lists' , detail: true },
+  { key: 'expense-items', tour: 'general', permission: CorePermission.ExpenseItemsView, page: 'expense-items' , detail: true },
+  { key: 'project-roles', tour: 'general', permission: CorePermission.ProjectRolesView, page: 'project-roles' , detail: true },
+  { key: 'project-corrections', tour: 'general', permission: CorePermission.ProjectsCorrectionsView, page: 'project-corrections' , detail: true },
   { key: 'employees', tour: 'general', permission: CorePermission.EmployeesView, page: 'employees' },
-  { key: 'employee-history', tour: 'general', permission: CorePermission.EmployeesHistoryView, page: 'employees' },
-  { key: 'bulk-update', tour: 'general', permission: CorePermission.EmployeesBulkUpdate, page: 'employees' },
-  { key: 'employee-photo', tour: 'general', permission: CorePermission.EmployeesPhotoUpdate, page: 'employees' },
-  { key: 'directory', tour: 'general', permission: CorePermission.DirectoryView, page: 'directory' },
+  { key: 'employee-history', tour: 'general', permission: CorePermission.EmployeesHistoryView, page: 'employees' , detail: true },
+  { key: 'bulk-update', tour: 'general', permission: CorePermission.EmployeesBulkUpdate, page: 'employees' , detail: true },
+  { key: 'employee-photo', tour: 'general', permission: CorePermission.EmployeesPhotoUpdate, page: 'employees' , detail: true },
+  { key: 'directory', tour: 'general', permission: CorePermission.DirectoryView, page: 'directory' , detail: true },
   { key: 'org', tour: 'general', permission: CorePermission.OrgView, page: 'org' },
-  { key: 'org-views', tour: 'general', permission: CorePermission.OrgView, page: 'org' },
-  { key: 'org-full-view', tour: 'general', permission: CorePermission.OrgViewFull, page: 'org' },
-  { key: 'job-titles', tour: 'general', permission: CorePermission.JobTitlesView, page: 'job-titles' },
-  { key: 'title-card', tour: 'general', permission: CorePermission.JobTitlesView, page: 'job-titles' },
+  { key: 'org-views', tour: 'general', permission: CorePermission.OrgView, page: 'org' , detail: true },
+  { key: 'org-full-view', tour: 'general', permission: CorePermission.OrgViewFull, page: 'org' , detail: true },
+  { key: 'job-titles', tour: 'general', permission: CorePermission.JobTitlesView, page: 'job-titles' , detail: true },
+  { key: 'title-card', tour: 'general', permission: CorePermission.JobTitlesView, page: 'job-titles' , detail: true },
   { key: 'career-profile', tour: 'general', permission: CorePermission.CareerProfileView, page: 'career-profile' },
-  { key: 'career-content', tour: 'general', permission: CorePermission.CareerContentView, page: 'career-content' },
-  { key: 'career-certificates', tour: 'general', permission: CorePermission.CareerCertificatesReview, page: 'career-certificates' },
-  { key: 'career-requests', tour: 'general', permission: CorePermission.CareerRequestsView, page: 'career-requests' },
+  { key: 'career-content', tour: 'general', permission: CorePermission.CareerContentView, page: 'career-content' , detail: true },
+  { key: 'career-certificates', tour: 'general', permission: CorePermission.CareerCertificatesReview, page: 'career-certificates' , detail: true },
+  { key: 'career-requests', tour: 'general', permission: CorePermission.CareerRequestsView, page: 'career-requests' , detail: true },
   { key: 'performance-team', tour: 'general', permission: CorePermission.PerformanceTeamView, page: 'performance-team' },
-  { key: 'performance-calibration', tour: 'general', permission: CorePermission.PerformanceCalibrationView, page: 'performance-calibration' },
-  { key: 'performance-cycle', tour: 'general', permission: CorePermission.PerformanceCycleView, page: 'performance-cycle' },
-  { key: 'career-team', tour: 'general', permission: CorePermission.CareerTeamView, page: 'career-team' },
+  { key: 'performance-calibration', tour: 'general', permission: CorePermission.PerformanceCalibrationView, page: 'performance-calibration' , detail: true },
+  { key: 'performance-cycle', tour: 'general', permission: CorePermission.PerformanceCycleView, page: 'performance-cycle' , detail: true },
+  { key: 'career-team', tour: 'general', permission: CorePermission.CareerTeamView, page: 'career-team' , detail: true },
   { key: 'finish', tour: 'general' },
   { key: 'admin-mode', tour: 'admin', permission: CorePermission.AdminModeUse },
   { key: 'companies', tour: 'admin', permission: CorePermission.CompaniesView, page: 'companies' },
@@ -90,6 +110,11 @@ export const TOUR_STEP_KEYS = TOUR_STEPS.map((s) => s.key) as [TourStepKey, ...T
 
 export function stepsOf(tour: TourId): readonly TourStepDef[] {
   return TOUR_STEPS.filter((s) => s.tour === tour);
+}
+
+/** The steps of the short tour: everything not marked as detail. */
+export function isOverviewStep(key: string): boolean {
+  return !tourStepDef(key)?.detail;
 }
 
 export function tourStepDef(key: string): TourStepDef | undefined {

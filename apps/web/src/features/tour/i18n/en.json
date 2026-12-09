@@ -6,6 +6,7 @@
   "close": "Close the tour",
   "progress": "{{current}} of {{total}}",
   "restart": "Restart the tour",
+  "restartDetailed": "Detailed tour",
   "whatsNew": {
     "title": "There is something new",
     "start": "Show me",

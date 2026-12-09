@@ -134,6 +134,12 @@ export class AuthenticatorService {
     this.audit(actorId, 'auth.authenticator.reset', userId);
   }
 
+  /** A sign-in that made its own session (typed e-mail and code) counts as the first completed code step too. */
+  async recordSignIn(userId: string | null): Promise<string | null> {
+    if (userId) await this.repo.markFirstVerified(userId);
+    return userId;
+  }
+
   async markSessionVerified(sessionId: string, userId: string): Promise<void> {
     await this.repo.markSessionVerified(sessionId, userId);
     this.audit(userId, 'auth.mfa.verified');

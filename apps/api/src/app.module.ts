@@ -31,6 +31,7 @@ import { OrgLevelsSeeder } from './database/seeds/org-levels.seeder';
 import { OrgStructureSeeder } from './database/seeds/org-structure.seeder';
 import { RolesCatalogSeeder } from './database/seeds/roles-catalog.seeder';
 import { TicketsDemoSeeder } from './database/seeds/tickets-demo.seeder';
+import { ProjectsDemoSeeder } from './database/seeds/projects-demo.seeder';
 import { CompaniesSeeder } from './database/seeds/companies.seeder';
 import { FoundationSeeder } from './database/seeds/foundation.seeder';
 import { LookupsSeeder } from './database/seeds/lookups.seeder';
@@ -44,6 +45,13 @@ import { PerformanceModule } from './modules/performance/performance.module';
 import { TourModule } from './modules/tour/tour.module';
 import { TicketsModule } from './modules/tickets/tickets.module';
 import { NoticesModule } from './modules/notices/notices.module';
+import { ClientsModule } from './modules/clients/clients.module';
+import { ProjectDocumentsModule } from './modules/project-documents/project-documents.module';
+import { StageListsModule } from './modules/stage-lists/stage-lists.module';
+import { PortfoliosModule } from './modules/portfolios/portfolios.module';
+import { ProjectRolesModule } from './modules/project-roles/project-roles.module';
+import { ProjectsModule } from './modules/projects/projects.module';
+import { ExpenseItemsModule } from './modules/expense-items/expense-items.module';
 
 const JSON_LIMIT = '1mb';
 
@@ -86,6 +94,13 @@ const JSON_LIMIT = '1mb';
     TicketsModule,
     TasksModule,
     NoticesModule,
+    ClientsModule,
+    ProjectDocumentsModule,
+    StageListsModule,
+    PortfoliosModule,
+    ProjectRolesModule,
+    ProjectsModule,
+    ExpenseItemsModule,
     TourModule,
     CareerProfileModule,
     PerformanceModule,
@@ -104,6 +119,7 @@ const JSON_LIMIT = '1mb';
     OrgLevelsSeeder,
     OrgStructureSeeder,
     TicketsDemoSeeder,
+    ProjectsDemoSeeder,
     RolesCatalogSeeder,
   ],
 })

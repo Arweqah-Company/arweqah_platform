@@ -23,6 +23,7 @@ The «Organization structure» page shows one tree for the whole group and all i
 | Structure divisions | Edits the unit types and the «who may be created under whom» table | `org.levels_manage` (Edit and copy the levels of the structure) |
 | Add unit / Add a unit under it | Creates a new unit with a suggested code | `org.unit_create` (Add a unit to the structure) |
 | Edit (pencil) | Changes the name, start date, manager and «The unit is working», with an effective date and a reason | `org.unit_update` (Edit a unit) |
+| Edit: «This unit is a project portfolio» box | Marks the unit as a portfolio of project management (it shows a «Portfolio» badge in the table and in the unit details) or removes the mark; the box is shown only to who holds the key | `portfolios.designate` / `portfolios.undesignate` |
 | Set code | Sets once the code of a unit made before codes existed | `org.unit_update` |
 | Change management type | Turns the unit between shared and per company, with a reason | `org.unit_share` (Change how a unit is managed) |
 | Move | Moves the unit under another parent | `org.unit_move` (Move a unit) |

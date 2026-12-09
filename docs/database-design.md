@@ -24,6 +24,7 @@ erDiagram
     timestamp_with_time_zone created_at
     timestamp_with_time_zone updated_at
     character_varying theme
+    timestamp_with_time_zone first_verified_at
   }
   auth_accounts {
     uuid id PK
@@ -248,6 +249,11 @@ erDiagram
     uuid role_id PK,FK
     character_varying page_key PK
   }
+  disabled_modules {
+    character_varying module_key PK
+    uuid disabled_by FK
+    timestamp_with_time_zone disabled_at
+  }
   list_settings {
     character_varying list_key PK
     jsonb hidden_columns
@@ -261,6 +267,7 @@ erDiagram
   roles ||--o{ user_roles : "role_id"
   users ||--o{ user_roles : "user_id"
   roles ||--o{ page_visibility_rules : "role_id"
+  users ||--o{ disabled_modules : "disabled_by"
   role_groups ||--o{ role_group_roles : "group_id"
   roles ||--o{ role_group_roles : "role_id"
   users ||--o{ user_permissions : "granted_by"
@@ -1090,7 +1097,7 @@ erDiagram
     uuid id PK
     timestamp_with_time_zone created_at
     timestamp_with_time_zone updated_at
-    uuid owner_id FK
+    uuid owner_id FK "nullable: a file written by an owner-party person has no platform owner"
     character_varying storage_key UK
     character_varying original_name
     character_varying content_type
@@ -1584,13 +1591,621 @@ erDiagram
   users ||--o{ notice_settings : "updated_by"
 ```
 
+### 12. Project management (phase 1)
+
+```mermaid
+erDiagram
+  clients {
+    uuid id PK
+    varchar name UK "unique among the live rows"
+    varchar email
+    varchar phone
+    timestamptz deleted_at
+  }
+  project_document_types {
+    uuid id PK
+    smallint main_section "0..10, fixed sections"
+    int seq "number inside the section, never reused"
+    varchar name UK "unique per main section among live rows"
+    varchar description
+    boolean required
+    timestamptz deleted_at
+  }
+  project_stage_templates {
+    uuid id PK
+    smallint stage UK "0..4, the five stages; unique with name among live rows"
+    varchar name UK
+    varchar link_kind "none, document or condition"
+    varchar link_ref "document code (no FK) or condition key"
+    int seq "order inside the stage"
+    timestamptz deleted_at
+  }
+  portfolios {
+    uuid id PK
+    uuid org_node_id FK,UK "the unit designated as a portfolio; unique among live rows"
+    timestamptz deleted_at
+  }
+  portfolio_extra_managers {
+    uuid id PK
+    uuid portfolio_id FK,UK
+    uuid user_id FK,UK "one row per person per portfolio"
+    varchar role "manager or operations"
+  }
+  projects {
+    uuid id PK
+    varchar name
+    varchar zoho_code UK "unique among live rows when set"
+    uuid manager_user_id FK
+    uuid portfolio_id FK
+    uuid client_id FK
+    date start_date
+    date end_date
+    smallint stage "0..4"
+    smallint plan_last_level "3 or 2"
+    varchar plan_date_mode "manual or auto"
+    varchar plan_baseline_state "none, proposed, submitted, approved, open"
+    date plan_baseline_at "day the baseline was approved"
+    varchar plan_baseline_reason "why it was opened again"
+    date plan_data_date
+    smallint_array plan_work_days "weekdays worked, 0 = Sunday"
+    jsonb plan_holidays "day + name"
+    jsonb plan_tone_names "names given to the row colours"
+    timestamptz deleted_at
+  }
+  project_contracts {
+    uuid id PK
+    uuid project_id FK,UK "one contract per project"
+    varchar contract_no
+    date signed_on
+    numeric value "before tax, locked once it exists"
+    numeric vat_percent "default 15"
+    varchar party
+    varchar our_role "solo, lead_partner or partner"
+  }
+  projects ||--o| project_contracts : "has"
+  project_members {
+    uuid id PK
+    uuid project_id FK "UK with user_id"
+    uuid user_id FK
+    uuid role_id FK "project_roles"
+    date starts_on
+  }
+  project_activity {
+    uuid id PK
+    uuid project_id FK
+    uuid actor_user_id FK "set null"
+    varchar action "a code the screens translate"
+    jsonb params
+    timestamptz created_at
+  }
+  project_stage_checks {
+    uuid project_id PK,FK
+    uuid item_id PK "a stage list item or an extra"
+    uuid checked_by
+    timestamptz checked_at
+  }
+  project_stage_skips {
+    uuid project_id PK,FK
+    uuid item_id PK
+    varchar reason
+    uuid skipped_by
+    timestamptz skipped_at
+  }
+  project_stage_extra_items {
+    uuid id PK
+    uuid project_id FK
+    smallint stage
+    varchar name
+    varchar link_kind "none, document or condition"
+    varchar link_ref
+  }
+  project_stakeholders {
+    uuid id PK
+    uuid project_id FK "UK with email while live"
+    varchar name
+    varchar email
+    varchar phone
+    timestamptz deleted_at
+  }
+  project_stakeholder_access {
+    uuid stakeholder_id PK,FK
+    varchar status "on or off"
+    varchar password_hash "scrypt, never logged"
+    timestamptz last_login_at
+    int failed_count "wrong passwords since the last good one"
+    timestamptz locked_until "no sign-in before this"
+  }
+  project_file_entries {
+    uuid id PK
+    uuid project_id FK
+    varchar doc_code "a document type code"
+    varchar kind "file or link"
+    uuid file_id FK "files"
+    varchar url
+    varchar name
+    timestamptz deleted_at
+  }
+  project_invoice_settings {
+    uuid project_id PK,FK
+    jsonb stage_order "the five stages, each once"
+    date effective_from
+    int issue_days
+    int cert_alert_days
+  }
+  project_document_required {
+    uuid project_id PK,FK
+    varchar doc_code PK
+    boolean required "for this project only"
+  }
+  project_plan_items {
+    uuid id PK
+    uuid project_id FK
+    uuid parent_id FK "self"
+    int seq "order in the plan"
+    smallint level "0 stage, 1 deliverable, 2 general, 3 detailed"
+    varchar name
+    date planned_start "leaf only"
+    date planned_end "leaf only"
+    smallint progress
+    uuid assignee_user_id FK
+    boolean milestone
+    date actual_start
+    date actual_end
+    date no_earlier_than
+    date binding_date
+    varchar note "free note, 300"
+    varchar tone "row colour c1…ctl"
+    date baseline_start
+    date baseline_end
+  }
+  project_plan_dependencies {
+    uuid id PK
+    uuid project_id FK
+    uuid item_id FK "the dependent item"
+    uuid predecessor_id FK
+    varchar type "FS SS FF SF"
+    smallint lag "days, negative = lead"
+  }
+  project_plan_drafts {
+    uuid project_id PK,FK
+    jsonb items
+    uuid saved_by FK
+    timestamptz saved_at
+  }
+  projects ||--o{ project_plan_items : "plan"
+  project_plan_items ||--o{ project_plan_items : "children"
+  project_plan_items ||--o{ project_plan_dependencies : "depends on"
+  project_budget_lines {
+    uuid id PK
+    uuid project_id FK
+    uuid deliverable_id FK
+    uuid expense_item_id FK
+    varchar description
+    numeric planned
+    date expected_on
+    varchar beneficiary
+    varchar stage
+    numeric spent
+    uuid created_by
+  }
+  projects ||--o{ project_budget_lines : "budget"
+  project_plan_items ||--o{ project_budget_lines : "deliverable"
+  expense_categories ||--o{ project_budget_lines : "catalog item"
+  project_records {
+    uuid id PK
+    uuid project_id FK
+    varchar type "risk | dec | stake | meet | lesson | corr"
+    varchar title
+    uuid owner_user_id FK
+    date recorded_on
+    varchar status "risk: open | closed; decision: open | decided"
+    int severity "risk: probability x impact"
+    boolean shared_with_owner
+    jsonb data "the fields of the kind"
+    uuid created_by
+  }
+  projects ||--o{ project_records : "records"
+  project_reports {
+    uuid id PK
+    uuid project_id FK
+    int number "UK with project_id"
+    date period_from
+    date period_to
+    varchar declared_status "on_track | at_risk | off_track"
+    text summary
+    varchar state "draft | issued"
+    boolean shared_with_owner
+    jsonb sections "optional sections on, comments, extra views"
+    jsonb snapshot "figures frozen at issue"
+    timestamptz issued_at
+    uuid issued_by
+    uuid corrects_report_id "the issued report this corrects"
+    uuid created_by
+  }
+  projects ||--o{ project_reports : "status reports"
+  project_report_settings {
+    uuid id PK
+    uuid project_id FK "UK"
+    varchar frequency "weekly | biweekly | monthly"
+    varchar owner_detail "summary | detailed"
+    jsonb owner_sections
+    jsonb thresholds "computed status limits"
+  }
+  projects ||--o| project_report_settings : "report settings"
+  project_saved_reports {
+    uuid id PK
+    uuid project_id FK
+    varchar name "UK with project_id, case and space insensitive"
+    jsonb definition "source, columns, filters, groupBy, sort"
+    boolean shared "visible to the whole team, else private"
+    uuid created_by FK
+  }
+  projects ||--o{ project_saved_reports : "custom reports"
+  users ||--o{ project_saved_reports : "created by"
+  project_threads {
+    uuid id PK
+    uuid project_id FK
+    uuid record_id FK "null = the project's own conversation; UK with project_id"
+  }
+  project_thread_messages {
+    uuid id PK
+    uuid thread_id FK
+    uuid parent_id FK "the message it answers"
+    uuid author_user_id FK "null for an owner-party reply"
+    varchar side "team or owner"
+    uuid author_stakeholder_id "the owner-party person who replied"
+    varchar author_name "name of that person"
+    text body "mentions as {{mention:id}}"
+    boolean shared_with_owner "visible to the client, off by default"
+    boolean edited
+    boolean deleted
+  }
+  project_thread_message_files {
+    uuid id PK
+    uuid message_id FK
+    uuid file_id FK
+    varchar name
+  }
+  project_thread_mentions {
+    uuid message_id PK
+    uuid user_id PK
+  }
+  project_thread_reads {
+    uuid thread_id PK
+    uuid user_id PK
+    timestamptz read_at
+  }
+  projects ||--o{ project_threads : "conversations"
+  project_records ||--o| project_threads : "one per record"
+  project_threads ||--o{ project_thread_messages : "messages"
+  project_thread_messages ||--o{ project_thread_messages : "replies"
+  project_thread_messages ||--o{ project_thread_message_files : "attachments"
+  project_thread_messages ||--o{ project_thread_mentions : "mentions"
+  project_threads ||--o{ project_thread_reads : "read marks"
+  project_targets {
+    uuid id PK
+    uuid project_id FK
+    varchar name
+    varchar kind "main | support"
+    varchar indicator
+    varchar unit
+    int target_value
+    varchar source "works | manual"
+    uuid owner_user_id FK
+    date period_from
+    date period_to
+    text note
+    boolean shared_with_owner "shown in the owner portal"
+    uuid created_by
+  }
+  project_target_works {
+    uuid id PK
+    uuid target_id FK
+    varchar name
+    varchar kind
+    uuid owner_user_id FK
+    date due_on
+    varchar status "not_started | in_progress | stalled | done"
+    varchar contribution "direct | indirect"
+    int planned
+    int achieved
+    text notes
+  }
+  project_target_work_updates {
+    uuid id PK
+    uuid work_id FK
+    uuid updated_by FK
+    int from_value
+    int to_value
+    varchar note
+  }
+  project_target_measurements {
+    uuid id PK
+    uuid target_id FK
+    date measured_on
+    int value
+    varchar note
+    uuid recorded_by FK
+  }
+  projects ||--o{ project_targets : "targets"
+  project_targets ||--o{ project_target_works : "works"
+  project_target_works ||--o{ project_target_work_updates : "quantity log"
+  project_targets ||--o{ project_target_measurements : "manual measurements"
+  project_change_requests {
+    uuid id PK
+    uuid project_id FK
+    int seq "number in the project, never reused (UK with project_id)"
+    varchar title
+    date requested_on
+    numeric value_impact "before tax, plus or minus"
+    int duration_impact "days"
+    text assessment
+    text description
+    varchar status "draft | sent | approved | rejected | cancelled"
+    uuid created_by
+    uuid decided_by
+    timestamptz decided_at
+    uuid addendum_file_id FK "the signed addendum, once attached"
+  }
+  project_change_items {
+    uuid id PK
+    uuid change_id FK
+    int position
+    varchar title "what the request asks to change"
+    jsonb values "one entry per value: kind, record, new value, executedAt / By, appliedValue"
+  }
+  project_value_changes {
+    uuid id PK
+    uuid project_id FK
+    varchar kind "contract_value | contract_end | payment_percent | target_value"
+    uuid record_id "the payment or the target"
+    varchar record_name
+    varchar before
+    varchar after
+    varchar reason "change_item | correction"
+    uuid item_id FK "the item of an approved request, when reason is change_item"
+    text note
+    uuid file_id "optional file of a correction"
+    uuid changed_by
+  }
+  project_change_requests ||--o{ project_change_items : "items"
+  projects ||--o{ project_value_changes : "log of changed agreed values"
+  project_change_emails {
+    uuid id PK
+    uuid change_id FK
+    jsonb to_emails "addresses it was sent to"
+    jsonb failed_emails "addresses still to retry"
+    varchar subject
+    text body
+    boolean attach_pdf
+    varchar status "sent | failed"
+    text error
+    uuid sent_by
+  }
+  project_change_requests ||--o{ project_change_emails : "emailed to the client"
+  project_owner_links {
+    uuid id PK
+    uuid project_id FK, UK "one link per project"
+    varchar token_hash UK "sha256 of the secret token"
+    text token_cipher "token encrypted (FieldCipher)"
+    varchar status "active | disabled"
+    timestamptz expires_at
+    timestamptz issued_at
+    boolean allow_requests
+    boolean notify_email
+    uuid created_by
+    uuid disabled_by
+    timestamptz disabled_at
+  }
+  project_owner_shares {
+    uuid project_id PK, FK
+    varchar section PK "plan | files | payments | costs ..."
+    uuid shared_by
+    timestamptz shared_at
+  }
+  project_portal_sessions {
+    varchar id PK "sha256 of the cookie secret"
+    uuid project_id FK
+    uuid stakeholder_id FK
+    timestamptz created_at
+    timestamptz last_seen_at "idle limit 30 minutes"
+    timestamptz expires_at "12 hours from sign-in"
+    varchar ip
+    varchar user_agent
+  }
+  project_portal_actions {
+    uuid id PK
+    uuid project_id FK
+    uuid stakeholder_id FK
+    varchar name "snapshot"
+    varchar email "snapshot"
+    varchar action "request_created | request_step | request_rejected | change_accepted | change_rejected | change_commented | request_message"
+    varchar target_kind "request | change"
+    uuid target_id
+    jsonb payload "title and reason, never a file or a password"
+    varchar ip
+    varchar user_agent
+    timestamptz created_at
+  }
+  project_portal_reads {
+    uuid stakeholder_id PK "no FK"
+    uuid request_id PK "no FK"
+    timestamptz read_at "when the person last opened the request"
+  }
+  project_owner_invitations {
+    uuid id PK
+    uuid project_id FK
+    varchar subject
+    text body "the message as written, never a password"
+    boolean separate_password
+    jsonb recipients "stakeholder, name, e-mail, sent"
+    varchar status "sent | partial | failed"
+    uuid sent_by
+    timestamptz created_at
+  }
+  projects ||--o| project_owner_links : "owner link"
+  projects ||--o{ project_portal_actions : "what the owner party did"
+  project_stakeholders ||--o{ project_portal_actions : "done by"
+  projects ||--o{ project_owner_invitations : "invitation e-mails"
+  project_stakeholders ||--o{ project_portal_sessions : "signed in as"
+  projects ||--o{ project_portal_sessions : "owner link sessions"
+  projects ||--o{ project_owner_shares : "sections shared with the owner party"
+  project_change_request_deliverables {
+    uuid change_request_id PK, FK
+    uuid deliverable_id PK, FK
+  }
+  projects ||--o{ project_change_requests : "change requests"
+  project_change_requests ||--o{ project_change_request_deliverables : "touches"
+  project_plan_items ||--o{ project_change_request_deliverables : "deliverable"
+  project_payments {
+    uuid id PK
+    uuid project_id FK
+    int position "order in the list"
+    varchar name
+    numeric percent "share of the contract value"
+    date due_on
+  }
+  project_payment_deliverables {
+    uuid payment_id PK, FK
+    uuid deliverable_id PK, FK
+  }
+  project_payment_steps {
+    uuid payment_id PK, FK
+    varchar step_key PK "d1…d5, i1…i4, c1, t1, t2 or deliv"
+    uuid done_by "who did it"
+    timestamptz done_at
+    uuid file_id "file of an attaching step"
+    varchar file_name
+    bool manual "moved by hand"
+    bool skipped "the optional step skipped"
+  }
+  project_payment_draft_revisions {
+    uuid id PK
+    uuid payment_id FK
+    text reason
+    uuid requested_by
+  }
+  project_payments ||--o{ project_payment_steps : "path steps done"
+  project_payments ||--o{ project_payment_draft_revisions : "draft changes asked"
+  projects ||--o{ project_payments : "payments"
+  project_payments ||--o{ project_payment_deliverables : "tied to"
+  project_plan_items ||--o{ project_payment_deliverables : "deliverable"
+  project_requests {
+    uuid id PK
+    uuid project_id FK
+    int seq "number in the project, never reused (UK with project_id)"
+    varchar type "approval | info"
+    varchar origin "team | owner"
+    varchar priority "high medium low none"
+    varchar title
+    text description
+    timestamptz due_at
+    varchar due_reason
+    smallint step "index in the flow of origin and type"
+    boolean cancelled
+    boolean shared_with_owner
+    boolean rejected_by_owner
+    uuid assignee_user_id FK
+    uuid created_by FK
+    timestamptz reminded_at "due-tomorrow notice sent"
+    timestamptz due_day_notified_at "due-today notice sent"
+    timestamptz overdue_notified_at "overdue notice sent"
+    timestamptz deleted_at
+  }
+  project_request_actions {
+    uuid id PK
+    uuid request_id FK
+    uuid actor_user_id FK
+    varchar action "created advanced responded rejected due_changed edited cancelled shared unshared assigned attached"
+    jsonb params
+    varchar side "team | owner"
+    timestamptz created_at
+  }
+  project_request_files {
+    uuid id PK
+    uuid request_id FK
+    uuid file_id FK "core files"
+    varchar name
+    uuid added_by FK
+  }
+  projects ||--o{ project_requests : "requests"
+  project_requests ||--o{ project_request_actions : "action log"
+  project_requests ||--o{ project_request_files : "attachments"
+  project_request_messages {
+    uuid id PK
+    uuid request_id FK
+    uuid parent_id FK "self, the message it answers"
+    uuid author_user_id FK
+    uuid author_stakeholder_id "owner-party writer (no FK: the person may be removed)"
+    varchar author_name "owner-party writer's name when written"
+    varchar side "team | owner"
+    text body
+    boolean edited
+    boolean deleted "text and files removed, row kept"
+  }
+  project_request_message_files {
+    uuid id PK
+    uuid message_id FK
+    uuid file_id FK "core files"
+    varchar name
+  }
+  project_request_message_likes {
+    uuid message_id PK,FK
+    uuid user_id PK,FK
+  }
+  project_requests ||--o{ project_request_messages : "conversation"
+  project_request_messages ||--o{ project_request_messages : "replies"
+  project_request_messages ||--o{ project_request_message_files : "attachments"
+  project_request_messages ||--o{ project_request_message_likes : "likes"
+  projects ||--o| project_plan_drafts : "one draft"
+  projects ||--o| project_invoice_settings : "billing path"
+  projects ||--o{ project_document_required : "required override"
+  projects ||--o{ project_members : "team"
+  project_roles ||--o{ project_members : "role"
+  users ||--o{ project_members : "is on"
+  projects ||--o{ project_activity : "log"
+  projects ||--o{ project_stage_checks : "ticks"
+  projects ||--o{ project_stage_skips : "skips"
+  projects ||--o{ project_stage_extra_items : "extras"
+  projects ||--o{ project_stakeholders : "owner people"
+  project_stakeholders ||--o| project_stakeholder_access : "link access"
+  projects ||--o{ project_file_entries : "files"
+  portfolios ||--o{ projects : "gathers"
+  clients ||--o{ projects : "owns"
+  users ||--o{ projects : "manages"
+  org_nodes ||--o| portfolios : "designated as"
+  portfolios ||--o{ portfolio_extra_managers : "extra managers"
+  users ||--o{ portfolio_extra_managers : "manages"
+  project_roles {
+    uuid id PK
+    varchar name UK "unique among the live rows"
+    boolean is_system "the eight seeded roles: renamed, never deleted"
+    timestamptz deleted_at
+  }
+  project_role_keys {
+    uuid role_id PK,FK
+    varchar permission_key PK "team key of the role (phase 2)"
+  }
+  project_roles ||--o{ project_role_keys : "has"
+  expense_categories {
+    uuid id PK
+    uuid parent_id FK "self: stamp -> group -> item"
+    smallint level "1 stamp, 2 group, 3 item; never changes"
+    varchar name UK "unique per parent among live rows"
+    int seq "position among the siblings, never reused"
+    varchar code UK "1, 1.3, 1.3.2"
+    timestamptz deleted_at
+  }
+  expense_categories ||--o{ expense_categories : "parent_id"
+```
+
 ## Part 2 — What each table does
 
 ### 1. Identity and sign-in
 
 | Table | What it does |
 |---|---|
-| `users` | One row per person who can sign in: name, e-mail, language, theme, active flag. The root of almost every relation. |
+| `users` | One row per person who can sign in: name, e-mail, language, theme, active flag, and when they first completed the code step (`first_verified_at`: until then the sign-in shows the «first time» screen). The root of almost every relation. |
 | `auth_accounts` | Better Auth link between a user and a sign-in provider (Microsoft Entra or work e-mail). |
 | `auth_sessions` | Active login sessions: token, expiry, when the authenticator code was verified, platform-admin-mode timestamps, and (for «sign in as») the administrator working as the user, the administrator's own session to go back to, and the last activity. |
 | `auth_verifications` | Short-lived Better Auth tokens (e-mail verification, sign-in links). |
@@ -1621,6 +2236,7 @@ erDiagram
 | `user_role_groups` | Role groups assigned to a person. |
 | `user_permissions` | Exceptions: a single permission key given to one person, with scope, expiry, who granted it and (for «edit employees») its `fields`. |
 | `page_visibility_rules` | Which pages (`page_key`) a role may see in the menu. |
+| `disabled_modules` | Modules switched off for everyone from «Page visibility» (`module_key`, who and when); no row = the module is on (FR-282). |
 | `list_settings` | Per list: hidden columns and hidden filters (list management). |
 
 ### 3. Organization
@@ -1765,3 +2381,59 @@ erDiagram
 | `notice_recipients` | A person the notice reached (`notice_id` + `user_id` unique): when, whether and when they read it, the version they acknowledged, whether they joined the audience after the publication, and the version they were notified about. |
 | `notice_attachments` | The files of one version (links to `files`). |
 | `notice_settings` | One row (id 1): how many people each delivery batch reaches and the minutes between batches. |
+
+### 12. Project management (phase 1)
+
+| Table | What it does |
+|---|---|
+| `clients` | The owner parties of projects (FR-258): `name` (unique among the live rows, compared without case or edge spaces), an optional e-mail and phone, soft-deleted. A client with projects is not deleted. Its people are the stakeholders of each project (phase 2), not contacts here. |
+| `project_document_types` | The catalog of the document types uploaded inside every project (FR-259): `main_section` (0…10, the eleven fixed sections), `seq` (the number inside the section; with `main_section` it is the code `3.4` and is unique even across deleted rows, so a code is never reused), `name` (unique inside its section among the live rows, compared without case or edge spaces), an optional `description`, and `required`. Seeded once with the owner's 54 types. |
+| `project_stage_templates` | The items of the five stage lists of a project (FR-260): `stage` (0 setup … 4 closing), `name` (unique inside its stage among the live rows), `link_kind` (`none`, `document` or `condition`) with `link_ref` (the document type code such as `0.1`, stored as text, not a foreign key, so a catalog row is not tied to it; or a condition key such as `plan`) and `seq` (order inside the stage; a new item goes last). Seeded once with the owner's 21 items. |
+| `portfolios` | The organization units designated as portfolios (FR-263): `org_node_id` (unique among the live rows). The portfolio's name, path and head come from the unit itself, so nothing is copied here. Ending a designation soft-deletes the row. |
+| `portfolio_extra_managers` | People added as manager or operations manager of one portfolio (FR-263): `portfolio_id`, `user_id` (unique together) and `role`. They take that role's permissions on the portfolio and its projects; their title in the organization does not change. |
+| `projects` | The projects (FR-264; FR-265 adds `plan_last_level` (3 detailed activity, 2 general) and `hidden_sections`): `name`, an optional unique `zoho_code`, the manager (a user), the `portfolio_id` and `client_id` (restricted: a portfolio or client with projects is not removed), the planned `start_date` and `end_date` and the `stage` (0 setup … 4 closing). The plan keeps its settings here (FR-266): `plan_date_mode`, `plan_baseline_state` with `plan_baseline_at` (approval day) and `plan_baseline_reason` (why it was reopened), `plan_data_date`, and the calendar: `plan_work_days` (default Sunday–Thursday) and `plan_holidays` (`{day, name}` list). Phase 1 holds only this; the interior of a project (contract, plan, budget…) comes with phase 2. |
+| `project_contracts` | The contract of a project (FR-264), written from the optional «Contract details» box of the project form and edited later in the phase-2 tab «Payments and contract»: one row per project (`project_id` unique, removed with the project), `contract_no`, `signed_on`, `value` before tax (numeric 14,2; once the row exists the API refuses to change it, `PROJECT_CONTRACT_VALUE_LOCKED`: it moves only by an approved change request), `vat_percent` (default 15), `party` and `our_role` (`solo`, `lead_partner`, `partner`). The number and the value are given together or not at all. |
+| `project_members` | The team of a project (FR-265): `project_id`, `user_id` (unique together), the `role_id` of the project role and the day it starts (`starts_on`). The manager joins with the first seeded role when a project is made or the manager changes (and by the migration for projects that existed). |
+| `project_activity` | The project log (FR-265): one row per event on a project: who (`actor_user_id`), a code the screens translate (`action`, e.g. `member_added`) with its `params`, and when. Rows are only added. |
+| `project_stage_checks`, `project_stage_skips`, `project_stage_extra_items` | The stage lists inside one project (FR-265): items marked complete, items skipped (with an optional reason), and exceptional items made for that project alone (a stage, a name and an optional link to a document type or a condition). An item is a stage-list item or an extra; a deleted extra takes its ticks and skips with it. |
+| `project_stakeholders`, `project_stakeholder_access` | The people of the owner party in a project and their access to the owner link (FR-265): name, e-mail (unique among the live ones of the project) and phone; the access row says `on` or `off`, keeps only a scrypt hash of the one-time password and the last sign-in. |
+| `project_invoice_settings` | The billing path of one project (FR-265): the order of the five fixed stages (`stage_order`, each once), the day it is effective from and the two durations; no row = the defaults. |
+| `project_plan_items` | The published plan of a project (FR-266): one row per stage, deliverable, general activity or detailed activity (`level` 0–3) in plan order (`seq`) with its `parent_id`. Only an item with nothing under it keeps `planned_start` / `planned_end`, `progress`, one `assignee_user_id`, the `milestone` mark, the actual dates, `no_earlier_than`, `binding_date` and the `baseline_*` dates (every row, parent or not, keeps its `note` and its `tone`, one of eight row colours; the names the project gave the colours are `projects.plan_tone_names`); the others are totalled from their leaves when shown. |
+| `project_plan_dependencies` | The links between plan items (FR-266): `item_id` depends on `predecessor_id` by `type` (FS, SS, FF, SF) with a `lag` in days (negative = lead); unique per pair, removed with either row. Only items with nothing under them take part. |
+| `project_plan_drafts` | The one saved working copy of a project's plan (FR-266): the rows as the screen sent them (`items`, jsonb), who saved it and when; publishing the plan deletes it. |
+| `project_document_required` | «Required» of a document type changed for one project only (FR-265); no row = the default of the document types page. |
+| `project_budget_lines` | A budget line of a project (FR-270): one catalog item (`expense_item_id`) on one deliverable of the plan (`deliverable_id`, unique together), with the planned amount (tax included), the expected date, the beneficiary and the stage (`planned`, `due`, `spent`, `unsettled`, `cancelled`); `spent` is the amount actually spent for the last two. It is also the spending item. A deliverable or catalog item with lines cannot be deleted (RESTRICT). |
+| `project_records` | A record of a project (FR-273) of one `type` (risk, decision, lesson, correspondence now; meeting and stakeholder later): title, owner from the team, `recorded_on`, `status`, the risk's `severity` (probability × impact), the flag that shares a risk with the owner party, and the fields that belong to the kind in the `data` jsonb (a risk's probability, impact, category, mitigation and closing outcome; a lesson's category, phase, what happened and recommendation; a correspondence's kind and linked deliverable). Deleting the project deletes its records. |
+| `project_reports` | A periodic status report of a project (FR-276), numbered per project (`UNIQUE (project_id, number)`): period, declared status, summary, `state` draft or issued, `shared_with_owner` (shown in the owner portal only), optional sections, their comments and up to five uploaded files (`files`) in `sections`, and the figures (with what the owner party is asked for and the data of the optional sections) frozen at issue in `snapshot`; a correction is a new draft pointing at the issued one (`corrects_report_id`). |
+| `project_report_settings` | One row per project (made on first save): how often reports are made, what the owner party's copy holds and the thresholds of the computed status (FR-276). |
+| `project_saved_reports` | A custom report a person designed and saved by name (FR-278): the definition (source, columns, filters, grouping, sort) in `definition`, private to its creator or shared with the project team (`shared`); the name is unique per project ignoring case and spaces. |
+| `project_targets` | A target of a project (FR-274) (with the flag `shared_with_owner`, off by default, that shows it in the owner portal): name, `kind` (`main` or `support`), indicator and unit (free text), the whole `target_value` to reach, the `source` of its progress chosen when it is added (`works`: the sum of the achieved quantity of its direct works; `manual`: the latest measurement by date), an owner from the team, a period and a note. The achieved value and the percent are never stored. There is no baseline column. Deleting the project or the target deletes everything under it. |
+| `project_target_works` | A work under a target (FR-274): name, free-text kind, owner, due date, `status` (`not_started`, `in_progress`, `stalled`, `done`), `contribution` (`direct` adds its `achieved` quantity to the target, `indirect` only supports it), the `planned` and `achieved` quantities and notes. |
+| `project_target_work_updates` | The update log of a direct work (FR-274): who moved the achieved quantity, from what to what, a note and when. |
+| `project_target_measurements` | The dated readings of a manually measured target (FR-274): `measured_on`, `value`, a note and who recorded it; the latest by date is the target's achieved value. |
+| `project_change_items` | An item of a change request (FR-275): its title and, in `values`, the agreed values it covers (contract value, contract end, a payment's percent, a target's value) each with its new value and, once the manager executes it, when, by whom and the value applied (a differing value makes the item «partly executed»). Deleting the request deletes its items. |
+| `project_value_changes` | The log of every change of an agreed value (FR-275): which value, its record, before and after, why (an item of an approved change request, or an entry correction with a note and an optional file), who and when. Read by the corrections page of operations management. Deleting the project deletes its log. |
+| `project_change_requests` | A change request on the project's contract (FR-271): its number in the project (`seq`, unique with `project_id`, never reused), title, date, effect on the contract value before tax and on the days, assessment, description and status (`draft`, `sent`, `approved`, `rejected`); approved ones add to the contract's current value (since FR-275 the values are edited by the manager with a reason, nothing is applied by itself); `cancelled` and the signed addendum file were added by FR-275. |
+| `project_change_emails` | One «send to the client» of a change request (FR-271 b-4): the addresses it went to (the client's and the project's stakeholders), the subject and message (variables already filled), whether the PDF was attached, `sent` or `failed`, the failure reason and the addresses still failing (a retry sends only to them). |
+| `project_owner_links` | The secret link of a project's owner party (FR-272 j-1): one row per project, the token kept only as a sha256 hash (for the lookup) and encrypted (so the team can copy the link again), `active` or `disabled`, the day it expires, and its two switches (the client may create requests, e-mail the client on updates). A new link replaces the row's token. |
+| `project_portal_sessions` | A signed-in person of the owner party (FR-272 j-2): the id is the sha256 of the cookie's secret (the secret itself is never stored), with the project, the stakeholder, the last time it was used (a 30-minute idle limit), its end time (12 hours) and the address and browser. Deleted whenever the person's password changes or their access is withdrawn; ignored when the link is disabled or expired. `project_stakeholder_access` gained `failed_count` and `locked_until` (five wrong passwords lock the person for 15 minutes). |
+| `project_portal_reads` | When each person of the owner party last opened each shared request (FR-272 j-8): what the team did after that time is «new» for them. One row per person and request, rewritten on every opening; the team's preview never writes it. |
+| `project_portal_actions` | What a person of the owner party did in the portal (FR-272 j-4): the person (a snapshot of their name and e-mail), the action (answered a request step, asked for changes, started a request, accepted / rejected / commented on a change request), the record it was done on, the title and the reason, the address and the browser, and when. Rows are only added; an action is final. |
+| `project_owner_invitations` | An invitation e-mail sent to people of the owner party (FR-272 j-5): the subject and the message as the manager wrote it (never a password), whether the password went in a separate message, the recipients with whether each mail went, the result, who sent it and when. Every recipient got a new password at that moment (kept only as a hash on the stakeholder). |
+| `project_owner_shares` | The sections of a project shared as a whole with the owner party (FR-272 j-1): a row per shared section (`plan`, `files`, `payments`, `costs`…); no row means closed, the default. Requests keep their own per-request flag. |
+| `project_change_request_deliverables` | The plan deliverables (level-1 items) a change request touches: one row per pair, deleted with the request or with the plan item. |
+| `project_payments` | A payment of the project's contract (FR-271): its place in the list (`position`), name, share of the contract value (`percent`) and due date; its amount is calculated, not stored. |
+| `project_payment_steps` | The steps of a payment's billing path that were done (FR-271): one row per payment and step (`d1…d5` draft, `i1…i4` invoice, `c1` certificate, `t1` client confirmation, `t2` treasury, or `deliv` when the first stage was moved by hand): who, when, the file of an attaching step, `manual` (moved by hand) and `skipped`. The stage and the next step are worked out from these rows; a step taken back is deleted. |
+| `project_payment_draft_revisions` | The requests to change an issued invoice draft (FR-271): the reason, who asked and when; kept for good (a step taken back never deletes them). |
+| `project_payment_deliverables` | The plan deliverables (level-1 items) a payment is tied to: one row per pair, deleted with the payment or with the plan item. |
+| `project_requests` | A request of a project (FR-267): approval or information, from the team (or, later, the owner party); its `seq` is the number shown as «ط-001» and never repeats, the `step` is an index in the flow of its `origin` and `type` (who holds it comes from the flow), and the due moment, the priority, the share flag, the owner party's rejection flag and the person in charge are kept on it; soft-deleted; three `*_at` marks record which due-date notices were sent (cleared when the due date changes). Its `project_request_actions` are the action log (what, by whom, on which side, when) and its `project_request_files` the attachments (core `files`). |
+| `project_threads` | A conversation of a project (FR-277): the project's own (`record_id` null) or the one of an item of the records tab (`UNIQUE (project_id, record_id)`), made with its first message (two writers at once get the same row, under a lock on the project row). |
+| `project_thread_messages` | A message of a thread: author, text (a mention is `{{mention:<user id>}}`), optionally a reply (`parent_id`), `side` (`team`, or `owner` for a reply the owner party wrote in its portal, with `author_stakeholder_id` and `author_name` and no `author_user_id`), `shared_with_owner` (the team's «visible to the client» mark, off by default; only these reach the owner portal; an owner reply is always shared), `edited` and `deleted` (a deleted message keeps its row, with no text, files or mention). |
+| `project_thread_message_files` | A file attached to a message (the stored file of the core files module, with the name it was sent under). |
+| `project_thread_mentions` | The team people a message mentions with `@` (`PK (message_id, user_id)`): the «mentions of me» chip and counts. |
+| `project_thread_reads` | When a person last read a thread (`PK (thread_id, user_id)`): what came after, from others, is unread for them. |
+| `project_request_messages` | The conversation inside a request (FR-268): a message with its author and side, optionally a reply to another message (`parent_id`); a message of the owner party has `side = 'owner'`, its writer's `author_stakeholder_id` and `author_name` and no `author_user_id` (FR-272); a deleted message keeps its row with no text so its replies stay. Its `project_request_message_files` are the files on it (core `files`) and `project_request_message_likes` one row per person who liked it. |
+| `project_file_entries` | A file or an https link added under a document type of one project (FR-265): the document type's `doc_code`, the `kind`, the stored file (the core `files` table) or the link, the name, who added it; soft-deleted so it can be restored. |
+| `project_roles` | The team roles granted per project to members (FR-262): `name` (unique among the live rows, compared without case or edge spaces) and `is_system` (the eight roles seeded once: they can be renamed but never deleted). A role held by a project member cannot be deleted (checked through a port until the project team exists). |
+| `project_role_keys` | The team keys of a role (FR-262): one row per (`role_id`, `permission_key`). The keys come from the catalog of team keys of a project (`projects.<section>.<action>`, in `packages/shared`); the seeder gives each seeded role its defaults once, and `project_roles.set_keys` replaces the set. Deleted with its role. |
+| `expense_categories` | The expense catalog shared by every project (FR-261), one table for the three levels: `parent_id` (self FK; null for a stamp), `level` (1 stamp, 2 group, 3 item; fixed when created), `name` (unique among the live siblings: per parent, and among the stamps), `seq` (position among the siblings, never reused after a delete) and `code` (`1`, `1.3`, `1.3.2`, unique, built from the parent's code and `seq`; shown in the export only). Seeded once with the owner's 3 stamps, 31 groups and 70 items. A group with no items is itself selectable. |

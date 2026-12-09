@@ -65,6 +65,14 @@ export const LIST_CATALOG = {
     filters: ['channelCode', 'kind', 'authorId', 'submittedFrom', 'submittedUntil'],
   },
   'notices-channels': { columns: ['name', 'unit', 'status', 'writers', 'updatedAt'], filters: ['unitId', 'active'] },
+  clients: { columns: ['name', 'email', 'phone', 'projects'], filters: ['hasProjects'] },
+  projects: { columns: ['name', 'code', 'client', 'portfolio', 'manager', 'stage', 'progress', 'health'], filters: ['portfolioId', 'stage', 'health', 'managerId', 'clientId', 'startFrom', 'startTo'] },
+  portfolios: { columns: ['name', 'head', 'operations', 'projects', 'progress', 'contracts', 'spent'], filters: ['headId'] },
+  'project-documents': { columns: ['name', 'section', 'description', 'required'], filters: ['section', 'required'] },
+  'stage-lists': { columns: ['name', 'stage', 'link'], filters: ['stage', 'link'] },
+  'expense-items': { columns: ['name', 'level', 'projects', 'budget', 'share', 'spent', 'spending', 'stages'], filters: ['level', 'usage'] },
+  'project-roles': { columns: ['name', 'members', 'keys'], filters: [] },
+  'project-corrections': { columns: ['project', 'kind', 'record', 'before', 'after', 'reason', 'by', 'at'], filters: ['projectId', 'kind'] },
   notifications: { columns: [], filters: ['state', 'from', 'until'] },
 } as const satisfies Record<string, { columns: readonly string[]; filters: readonly string[] }>;
 

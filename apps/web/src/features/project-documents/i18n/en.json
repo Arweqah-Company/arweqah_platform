@@ -1,0 +1,43 @@
+{
+  "title": "Document types",
+  "subtitle": "The types of documents uploaded inside every project",
+  "add": "Add document type",
+  "new": "New document type",
+  "edit": "Edit document type",
+  "codeHint": "The code is made automatically: the section number and the next number in the chosen section.",
+  "code": "Code",
+  "section": "Main section",
+  "sectionPlaceholder": "Choose the section",
+  "name": "Sub-section (document name)",
+  "docName": "Document name",
+  "exportName": "Sub-section",
+  "namePlaceholder": "Example: Project charter",
+  "description": "Description",
+  "required": "Required",
+  "requiredLabel": "Required",
+  "requiredYes": "Required",
+  "requiredNo": "Optional",
+  "saved": "Document type saved.",
+  "added": "Document type added with code {{code}}.",
+  "deleted": "Document type deleted.",
+  "deleteTitle": "Confirm deletion",
+  "deleteBody": "“{{name}}” will be deleted. This cannot be undone.",
+  "allSections": "All",
+  "showMore": "Show more",
+  "shownOf": "Showing {{shown}} of {{total}}",
+  "searchLabel": "Search document types",
+  "searchPlaceholder": "Search by name or description",
+  "tour": {
+    "project-documents": {
+      "title": "Document types",
+      "body": "The types of documents uploaded inside every project, in eleven main sections, with the required ones marked.",
+      "can": {
+        "create": "Add a new document type",
+        "update": "Edit a document type",
+        "delete": "Delete a type no project uses",
+        "import": "Import the document types from a file",
+        "export": "Export the list of document types"
+      }
+    }
+  }
+}

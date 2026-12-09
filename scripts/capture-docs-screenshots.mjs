@@ -47,6 +47,7 @@ const PAGES = [
   ['24-performance-calibration', '/performance-calibration'], ['25-performance-team', '/performance-team'],
   ['26-task-tags', '/tasks/tags'], ['27-task-policies', '/tasks/policies'], ['28-ticket-setup', '/tickets/setup'],
   ['29-ticket-figures', '/tickets/figures'], ['30-email-log', '/email-log'], ['31-settings', '/service-settings'],
+  ['36-projects', '/projects'], ['37-portfolios', '/projects/portfolios'], ['38-clients', '/projects/clients'], ['39-project-documents', '/projects/documents'], ['40-stage-lists', '/projects/stage-lists'], ['41-expense-items', '/projects/expense-items'], ['42-project-roles', '/projects/roles'],
   ['32-my-notices', '/notices'], ['33-notices-manage', '/notices/manage'], ['34-notices-approvals', '/notices/approvals'], ['35-notices-channels', '/notices/channels'],
 ];
 
@@ -75,7 +76,27 @@ async function apiSession() {
   const on = await post('/admin-mode/activate', { code: await freshCode() }, cookie);
   if (!on.ok) throw new Error(`admin mode failed: ${on.status}`);
   for (const tour of ['general', 'admin']) await post(`/me/tour/${tour}/skip`, {}, cookie);
+  await seedProjectsDemo(post, cookie);
   return cookies;
+}
+
+/** Invented sample data (never real people or clients) so the project pages are not empty in the manual. */
+async function seedProjectsDemo(post, cookie) {
+  const get = async (path) => (await fetch(`${API}${path}`, { headers: { cookie, origin: WEB } })).json();
+  const send = async (path, body) => {
+    const res = await post(path, body, cookie);
+    if (!res.ok) throw new Error(`demo data ${path}: ${res.status}`);
+    return res.json();
+  };
+  const units = await get('/portfolios/unit-choices');
+  const portfolios = [];
+  for (const unit of units.slice(0, 2)) portfolios.push(await send('/portfolios', { orgNodeId: unit.id }));
+  const clients = [];
+  for (const [name, email] of [['Sample Client A', 'client-a@example.com'], ['Sample Client B', 'client-b@example.com']]) clients.push(await send('/clients', { name, email }));
+  const rows = [['Sample project 1', 'P-001', '2026-01-10', '2026-12-30'], ['Sample project 2', 'P-002', '2026-03-01', '2026-09-30'], ['Sample project 3', 'P-003', '2026-06-15', '2027-02-28']];
+  for (const [i, [name, zohoCode, startDate, endDate]] of rows.entries()) {
+    await send('/projects', { name, zohoCode, startDate, endDate, clientId: clients[i % clients.length].id, portfolioId: portfolios[i % Math.max(portfolios.length, 1)]?.id });
+  }
 }
 
 async function captureLang(browser, lang, cookies) {

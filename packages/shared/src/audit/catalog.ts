@@ -3,7 +3,7 @@
  * screens show the text below and the category it belongs to, never the name. One list drives the API (filter by category,
  * search by text) and the web (labels, filter options).
  */
-export const AUDIT_CATEGORIES = ['sign_in', 'employees', 'organization', 'access', 'tickets', 'tasks', 'notices', 'settings', 'other'] as const;
+export const AUDIT_CATEGORIES = ['sign_in', 'employees', 'organization', 'access', 'tickets', 'tasks', 'notices', 'projects', 'settings', 'other'] as const;
 export type AuditCategory = (typeof AUDIT_CATEGORIES)[number];
 
 export const AUDIT_CATEGORY_LABELS: Record<AuditCategory, { ar: string; en: string }> = {
@@ -14,6 +14,7 @@ export const AUDIT_CATEGORY_LABELS: Record<AuditCategory, { ar: string; en: stri
   tickets: { ar: 'التذاكر', en: 'Tickets' },
   tasks: { ar: 'المهام', en: 'Tasks' },
   notices: { ar: 'التعاميم والسياسات', en: 'Notices and policies' },
+  projects: { ar: 'إدارة المشاريع', en: 'Project management' },
   settings: { ar: 'إعدادات النظام', en: 'System settings' },
   other: { ar: 'أخرى', en: 'Other' },
 };
@@ -35,6 +36,7 @@ export const AUDIT_ACTIONS: Record<string, AuditAction> = {
   'auth.authenticator.enabled': a('sign_in', 'ربط تطبيق المصادقة', 'Linked the authenticator app'),
   'auth.authenticator.reset': a('sign_in', 'أعاد ضبط تطبيق المصادقة لموظف', 'Reset an employee’s authenticator app'),
   'auth.admin_mode.enabled': a('sign_in', 'شغّل وضع الإدارة', 'Turned admin mode on'),
+  'auth.admin_mode.enabled_by_email': a('sign_in', 'شغّل وضع الإدارة برمز البريد', 'Turned admin mode on with an e-mailed code'),
   'auth.admin_mode.disabled': a('sign_in', 'أوقف وضع الإدارة', 'Turned admin mode off'),
   'auth.admin_mode.expired': a('sign_in', 'انتهى وضع الإدارة تلقائيًا', 'Admin mode ended by itself'),
 
@@ -226,10 +228,32 @@ export const AUDIT_ACTIONS: Record<string, AuditAction> = {
   'tour.step_edited': a('settings', 'عدّل خطوة في جولة الترحيب', 'Edited a welcome-tour step'),
   'tour.step_reset': a('settings', 'أعاد خطوة في جولة الترحيب إلى نصّها الأصلي', 'Reset a welcome-tour step to its default wording'),
   'tour.reordered': a('settings', 'غيّر ترتيب خطوات جولة الترحيب', 'Reordered the welcome-tour steps'),
+  'client.created': a('projects', 'أضاف عميلًا', 'Added a client'),
+  'client.updated': a('projects', 'عدّل عميلًا', 'Edited a client'),
+  'client.deleted': a('projects', 'حذف عميلًا', 'Deleted a client'),
+  'project.created': a('projects', 'أضاف مشروعًا', 'Added a project'),
+  'project.updated': a('projects', 'عدّل مشروعًا', 'Edited a project'),
+  'project.deleted': a('projects', 'حذف مشروعًا', 'Deleted a project'),
+  'portfolio.designated': a('projects', 'عيّن وحدة محفظة', 'Designated a unit as a portfolio'),
+  'portfolio.undesignated': a('projects', 'أنهى تعيين وحدة محفظة', 'Ended a unit\'s designation as a portfolio'),
+  'portfolio.manager_added': a('projects', 'أضاف مديرًا إلى محفظة', 'Added a manager to a portfolio'),
+  'portfolio.manager_removed': a('projects', 'أزال مديرًا من محفظة', 'Removed a manager from a portfolio'),
+  'project_document.created': a('projects', 'أضاف نوع وثيقة (مسند)', 'Added a document type'),
+  'project_document.updated': a('projects', 'عدّل نوع وثيقة (مسند)', 'Edited a document type'),
+  'project_document.deleted': a('projects', 'حذف نوع وثيقة (مسند)', 'Deleted a document type'),
+  'stage_list.created': a('projects', 'أضاف بندًا إلى قائمة مرحلة', 'Added an item to a stage list'),
+  'stage_list.updated': a('projects', 'عدّل بندًا في قائمة مرحلة', 'Edited a stage-list item'),
+  'stage_list.deleted': a('projects', 'حذف بندًا من قائمة مرحلة', 'Deleted a stage-list item'),
+  'expense_item.created': a('projects', 'أضاف طابعًا أو مجموعة أو بند مصروفات', 'Added an expense stamp, group or item'),
+  'expense_item.updated': a('projects', 'عدّل طابعًا أو مجموعة أو بند مصروفات', 'Edited an expense stamp, group or item'),
+  'expense_item.deleted': a('projects', 'حذف طابعًا أو مجموعة أو بند مصروفات', 'Deleted an expense stamp, group or item'),
+  'project_role.created': a('projects', 'أضاف دور مشروع', 'Added a project role'),
+  'project_role.renamed': a('projects', 'غيّر اسم دور مشروع', 'Renamed a project role'),
+  'project_role.deleted': a('projects', 'حذف دور مشروع', 'Deleted a project role'),
   'list.settings_updated': a('settings', 'عدّل أعمدة قائمة وفلاترها', 'Edited a list’s columns and filters'),
 };
 
-const PREFIX_CATEGORY: Record<string, AuditCategory> = { auth: 'sign_in', employee: 'employees', profile: 'employees', company: 'organization', org: 'organization', role: 'access', role_group: 'access', user_group: 'access', permissions: 'access', ticket: 'tickets', task: 'tasks', tasks: 'tasks', notice: 'notices', integration: 'settings', list: 'settings', template: 'settings', tour: 'settings' };
+const PREFIX_CATEGORY: Record<string, AuditCategory> = { auth: 'sign_in', employee: 'employees', profile: 'employees', company: 'organization', org: 'organization', role: 'access', role_group: 'access', user_group: 'access', permissions: 'access', ticket: 'tickets', task: 'tasks', tasks: 'tasks', notice: 'notices', client: 'projects', project: 'projects', portfolio: 'projects', project_document: 'projects', stage_list: 'projects', expense_item: 'projects', project_role: 'projects', integration: 'settings', list: 'settings', template: 'settings', tour: 'settings' };
 
 /** The category of an action; one the list does not know yet falls back to its first word, then to "other". */
 export function categoryOfAction(action: string): AuditCategory {

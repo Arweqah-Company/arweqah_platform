@@ -29,7 +29,7 @@ export class FilesService {
     private readonly repo: FileRepository,
   ) {}
 
-  async upload(ownerId: string, file: IncomingFile, rules: UploadRules = { maxBytes: MAX_UPLOAD_BYTES, types: ALLOWED_UPLOAD_TYPES }): Promise<FileDto> {
+  async upload(ownerId: string | null, file: IncomingFile, rules: UploadRules = { maxBytes: MAX_UPLOAD_BYTES, types: ALLOWED_UPLOAD_TYPES }): Promise<FileDto> {
     if (file.size > rules.maxBytes) throw new FileTooLargeError();
     const type = (await this.inspector.detectType(file.buffer)) ?? (isCsvText(file.originalName, file.buffer) ? CSV_TYPE : null);
     if (!type || !rules.types.includes(type)) throw new FileTypeNotAllowedError();
@@ -40,7 +40,7 @@ export class FilesService {
       Object.assign(new StoredFile(), {
         ownerId,
         storageKey,
-        originalName: safeName(file.originalName),
+        originalName: safeName(decodeUploadName(file.originalName)),
         contentType: type,
         size: file.size,
       }),
@@ -82,6 +82,14 @@ export class FilesService {
 }
 
 /** Keeps a display name only: strips paths and control characters. */
+/** The multipart parser reads a file name's bytes as latin1, so an Arabic name arrives as mojibake; read those bytes as UTF-8 again. A name with a character above U+00FF was not decoded that way, and a result that is not valid UTF-8 is left alone. */
+export function decodeUploadName(name: string): string {
+  const codes = Array.from(name, (c) => c.charCodeAt(0));
+  if (codes.some((c) => c > 0xff) || !codes.some((c) => c >= 0x80)) return name;
+  const decoded = Buffer.from(name, 'latin1').toString('utf8');
+  return decoded.includes('\ufffd') ? name : decoded;
+}
+
 export function safeName(name: string): string {
   const base = name.split(/[\\/]/).pop() ?? 'file';
   // eslint-disable-next-line no-control-regex

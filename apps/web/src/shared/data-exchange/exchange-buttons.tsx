@@ -16,21 +16,25 @@ interface Props<T> {
   updating?: ImportProps;
   /** The permission keys of the buttons: a button shows only for people who hold its key (`update` is the key of the update-from-a-file button; without it, `import` guards both). */
   permissions: { export: string; import?: string; update?: string };
+  /** Decides a key instead of the platform's grants: for a list inside a project, whose keys come from the person's team role there. */
+  can?: (key: string) => boolean;
 }
 
 const BUTTON = 'gap-2 border-neutral-200 text-fg';
 
 /** Which of the two ways to bring data in the person may use: each has its own key (the update button falls back to the import key). */
-function useBringInAllowed(permissions: Props<unknown>['permissions']): Record<'import' | 'update', boolean> {
-  const { can } = usePermissions();
+function useBringInAllowed(permissions: Props<unknown>['permissions'], decide?: (key: string) => boolean): Record<'import' | 'update', boolean> {
+  const platform = usePermissions().can;
+  const can = decide ?? platform;
   const holds = (key: string | undefined) => !key || can(key);
   return { import: holds(permissions.import), update: holds(permissions.update ?? permissions.import) };
 }
 
-export function ExchangeButtons<T>({ exporting, importing, updating, permissions }: Props<T>) {
+export function ExchangeButtons<T>({ exporting, importing, updating, permissions, can: decide }: Props<T>) {
   const { t } = useTranslation();
-  const { can } = usePermissions();
-  const allowedBy = useBringInAllowed(permissions);
+  const platform = usePermissions().can;
+  const can = decide ?? platform;
+  const allowedBy = useBringInAllowed(permissions, decide);
   const [open, setOpen] = useState<'export' | 'import' | 'update' | null>(null);
   const close = (o: boolean) => !o && setOpen(null);
   const dialogs = { import: importing, update: updating };

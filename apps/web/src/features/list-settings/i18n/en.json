@@ -602,6 +602,106 @@
         "status": "Status",
         "active": "In use"
       }
+    },
+    "clients": {
+      "name": "Clients",
+      "columns": {
+        "name": "Client",
+        "email": "E-mail",
+        "phone": "Phone",
+        "projects": "Projects"
+      },
+      "filters": {
+        "hasProjects": "Has projects"
+      }
+    },
+    "projects": {
+      "name": "Projects",
+      "columns": {
+        "name": "Project",
+        "code": "Code",
+        "client": "Client",
+        "portfolio": "Portfolio",
+        "manager": "Project manager",
+        "stage": "Stage",
+        "progress": "Progress",
+        "health": "Status"
+      },
+      "filters": {
+        "portfolioId": "Portfolio",
+        "stage": "Stage",
+        "health": "Status",
+        "managerId": "Project manager",
+        "clientId": "Client",
+        "startFrom": "Start from",
+        "startTo": "Start until"
+      }
+    },
+    "portfolios": {
+      "name": "Portfolios",
+      "columns": {
+        "name": "Portfolio",
+        "head": "Portfolio head",
+        "operations": "Operations manager",
+        "projects": "Projects",
+        "progress": "Progress",
+        "contracts": "Contracts value",
+        "spent": "Spent"
+      },
+      "filters": {
+        "headId": "Portfolio head"
+      }
+    },
+    "project-documents": {
+      "name": "Document types",
+      "columns": {
+        "name": "Document",
+        "section": "Main section",
+        "description": "Description",
+        "required": "Required"
+      },
+      "filters": {
+        "section": "Main section",
+        "required": "Required"
+      }
+    },
+    "stage-lists": {
+      "name": "Stage lists",
+      "columns": {
+        "name": "Item",
+        "stage": "Stage",
+        "link": "Link"
+      },
+      "filters": {
+        "stage": "Stage",
+        "link": "Link"
+      }
+    },
+    "expense-items": {
+      "name": "Expense items",
+      "columns": {
+        "name": "Name",
+        "level": "Level",
+        "projects": "Projects",
+        "budget": "Budget",
+        "share": "Share of the budget",
+        "spent": "Spent",
+        "spending": "Spending",
+        "stages": "By stage"
+      },
+      "filters": {
+        "level": "Level",
+        "usage": "Usage"
+      }
+    },
+    "project-roles": {
+      "name": "Project roles",
+      "columns": {
+        "name": "Role",
+        "members": "Members",
+        "keys": "Keys"
+      },
+      "filters": {}
     }
   },
   "listHint": "The first column (the name) always stays.",
@@ -610,5 +710,22 @@
   "filtersTitle": "Filters",
   "filtersHint": "Tick the filters offered in the filter panel.",
   "saved": "List settings saved.",
-  "listLabel": "List"
+  "listLabel": "List",
+  "project-corrections": {
+    "name": "Value corrections",
+    "columns": {
+      "project": "Project",
+      "kind": "Value",
+      "record": "Record",
+      "before": "Before",
+      "after": "After",
+      "reason": "Reason",
+      "by": "Changed by",
+      "at": "When"
+    },
+    "filters": {
+      "projectId": "Project",
+      "kind": "Value"
+    }
+  }
 }

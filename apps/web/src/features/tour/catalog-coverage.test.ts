@@ -1,4 +1,4 @@
-import { TOUR_STEPS } from '@arweqah-platform/shared';
+import { TOUR_STEPS, isOverviewStep } from '@arweqah-platform/shared';
 import { describe, expect, it } from 'vitest';
 import { FEATURES } from '../../app/features';
 
@@ -22,5 +22,20 @@ describe('Welcome tour coverage (FR-67)', () => {
 
   it('points every step at an element a feature or the shell marks with data-tour, or at a page title', () => {
     for (const { ui } of owned) expect(ui.target === 'body' || ui.target.startsWith('[data-tour=')).toBe(true);
+  });
+
+  it('the short tour has one step for each module and none for what is inside it', () => {
+    const short = TOUR_STEPS.filter((x) => x.tour === 'general' && isOverviewStep(x.key)).map((x) => x.key as string);
+    for (const module of ['tickets', 'tasks', 'notices-my', 'clients', 'projects', 'employees', 'org', 'career-profile', 'performance-team']) expect(short).toContain(module);
+    for (const inside of ['ticket-new', 'ticket-views', 'task-new', 'task-views', 'task-open', 'org-views', 'bulk-update', 'project-page', 'project-plan', 'project-requests', 'project-payments', 'project-costs', 'project-records', 'project-reports', 'project-chat', 'project-targets', 'project-owner']) expect(short).not.toContain(inside);
+  });
+
+  it('a step of a project’s tab works out its page when the tour starts, and points inside the project', () => {
+    for (const key of ['project-page', 'project-plan', 'project-requests', 'project-payments', 'project-costs', 'project-records', 'project-reports', 'project-chat', 'project-targets', 'project-owner']) {
+      const ui = owned.find((o) => o.ui.key === key)!.ui;
+      expect(ui.resolveRoute, key).toBeTypeOf('function');
+      expect(ui.route, key).toBeUndefined();
+      expect(ui.target, key).not.toBe('[data-tour="main-list"]');
+    }
   });
 });

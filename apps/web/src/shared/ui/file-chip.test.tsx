@@ -170,3 +170,14 @@ describe('A PowerPoint file opens inside the system (FR-191)', () => {
     expect(screen.getByRole('link', { name: /تنزيل/ })).toBeInTheDocument();
   });
 });
+
+describe('FileChip in conversations: «View» and «Download» with words (FR-281)', () => {
+  it('shows the name as plain text with a «عرض» and a «تنزيل» button beside it', () => {
+    render(<FileChip labelled file={file()} />);
+    expect(screen.getByText('screen.png')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'عرض screen.png' })).toHaveTextContent('عرض');
+    const download = screen.getByRole('link', { name: 'تنزيل screen.png' });
+    expect(download).toHaveTextContent('تنزيل');
+    expect(download).toHaveAttribute('href', '/api/tickets/t1/attachments/f1');
+  });
+});

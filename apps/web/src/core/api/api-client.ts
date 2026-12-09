@@ -56,8 +56,17 @@ class ApiClient {
   }
 
   /** A file's bytes (the preview window shows them from an object URL, so the API's own security headers stay as strict as they are). */
-  async blob(path: string): Promise<Blob> {
-    const res = await fetch(this.url(path), { credentials: 'include' });
+  blob(path: string): Promise<Blob> {
+    return this.fileOf(path, { credentials: 'include' });
+  }
+
+  /** A POST whose answer is a file (a PDF made from the body): the bytes, to be saved by the browser. */
+  postBlob(path: string, body: unknown): Promise<Blob> {
+    return this.fileOf(path, { method: 'POST', credentials: 'include', ...withHeaders(encodeBody(body)) });
+  }
+
+  private async fileOf(path: string, init: RequestInit): Promise<Blob> {
+    const res = await fetch(this.url(path), init);
     if (!res.ok) {
       const data: unknown = res.headers.get('content-type')?.includes('json') ? await res.json() : null;
       throw this.fail(res.status, data as Partial<ApiErrorBody> | null);

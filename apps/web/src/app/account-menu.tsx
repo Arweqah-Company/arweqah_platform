@@ -1,5 +1,5 @@
 import * as Menu from '@radix-ui/react-dropdown-menu';
-import { ChevronDown, Compass, Globe, LogOut, Moon, Sun } from 'lucide-react';
+import { ChevronDown, Compass, Globe, ListTree, LogOut, Moon, Sun } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useState } from 'react';
 import { Link } from 'react-router';
@@ -74,6 +74,10 @@ export function AccountMenu({ me, items, onSignOut }: Props) {
           <Menu.Item className={ITEM} onSelect={() => void tour.restart('general')}>
             <Compass className="size-4 text-muted" aria-hidden />
             {t('restart', { ns: 'tour' })}
+          </Menu.Item>
+          <Menu.Item className={ITEM} onSelect={() => void tour.restart('general', 'all')}>
+            <ListTree className="size-4 text-muted" aria-hidden />
+            {t('restartDetailed', { ns: 'tour' })}
           </Menu.Item>
           <Menu.Item data-tour="sign-out" className={ITEM} onSelect={onSignOut}>
             <LogOut className="size-4 text-muted rtl:-scale-x-100" aria-hidden />

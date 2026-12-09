@@ -4,7 +4,7 @@ import { usePermissions } from '@/core/permissions/can';
 import { Button, Tabs, ToneBadge } from '@/shared/ui';
 import { DETAILS_TABS, type DetailsContext } from './details-tabs';
 import { nodeName, pathOf, toneOfLevel } from './org-model';
-import { ModeBadge, StatusBadges, UnitCode } from './unit-badges';
+import { ModeBadge, PortfolioBadge, StatusBadges, UnitCode } from './unit-badges';
 
 /** The path from the group down to the unit: every part above it is a button that selects that unit. */
 function Breadcrumb({ ctx }: { ctx: DetailsContext }) {
@@ -44,6 +44,7 @@ export function UnitDetails({ ctx }: { ctx: DetailsContext }) {
         <div className="flex flex-wrap items-center gap-2">
           <ToneBadge tone={toneOfLevel(level)}>{ar ? level?.nameAr : level?.nameEn}</ToneBadge>
           <ModeBadge node={node} />
+          <PortfolioBadge node={node} />
           {node.code && <UnitCode code={node.code} />}
           <StatusBadges node={node} />
         </div>
