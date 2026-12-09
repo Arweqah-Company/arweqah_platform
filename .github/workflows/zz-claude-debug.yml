@@ -1,7 +1,6 @@
 name: zz Claude debug
 on:
-  push:
-    branches: [debug/claude-action-output]
+  pull_request:
 permissions:
   contents: read
 jobs:
