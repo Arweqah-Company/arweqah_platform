@@ -53,9 +53,4 @@ test.describe('Project records: risks, decisions, lessons and correspondence (FR
     await expect(page.getByRole('heading', { name: 'الإجراءات المفتوحة' })).toHaveCount(0);
     await expect(page.getByText('مكتمل').first()).toBeVisible();
   });
-
-  test('the welcome tour has a step for the value corrections page for someone who holds its key', async ({ page }) => {
-    const steps = ((await (await page.request.get('/api/me/tour/general')).json()) as { steps: { key: string }[] }).steps.map((x) => x.key);
-    expect(steps).toContain('project-corrections');
-  });
 });

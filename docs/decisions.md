@@ -2,6 +2,14 @@
 
 Short records of choices that are not obvious from the code. Newest first.
 
+## 2026-12-09 — The entry corrections of agreed values live inside each project's settings (FR-283)
+
+Decision 743: the platform page «Value corrections» (key `projects.corrections.view`) is removed. Each project's settings has a tab **«Agreed-values changes log»** that lists that project's entry corrections only (before, after, who, when, note), read only, with its own team keys `projects.psettings.tab_corrections` and `corrections_export` (project manager by default; the migration gives both to every project role that holds `log_export`). The API route is `GET /projects/:id/value-corrections` (guarded by the team key, 403 outside the team, 404 for an unknown project); `GET /project-value-corrections` is gone, and the platform keys, the page in «Page visibility» and the general tour step are deleted by migration `ProjectCorrectionsInsideSettings`.
+
+| # | Decision | Why | Revisit when |
+|---|---|---|---|
+| 743 | Owner's order: the log belongs to one project and its people, with a name that says what it holds; entry corrections only (change-request items stay in the change requests tab); the general page is deleted, so operations management enters a project to read it. | The page's purpose was not clear and operations management had to read all projects at once; a team key per project follows the rest of the settings tabs. | Operations management needs one list across all projects again |
+
 ## 2026-12-09 — A rule's own sentence is shown in the screen's language; an acting leader is checked before sending (FR-100)
 
 Decision 742: a report from the org chart showed «An acting leader needs a leader in force for the whole window» in English on an Arabic screen. The API refusal is a real rule (an acting leader needs a leader of the company in force from the first to the last day of the window; the unit had none), but `errorMessage` only knew codes listed in `errors.*` of the web locales, so the ten `ORG_LEADER_*` / `ORG_ACTING_*` codes fell back to the English `message`. `errorMessage` now uses the sentence the error itself carries in `details.messageAr` / `messageEn` (the API's `bilingual` helper) in the language of the screen before the English message, so every module that sends both sentences is covered at once. The leader dialog also checks the rule before sending (`actingLacksLeader`): a warning explains that a leader must be appointed first and the save button stays off.

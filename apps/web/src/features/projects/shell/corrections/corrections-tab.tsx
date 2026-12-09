@@ -1,9 +1,11 @@
-import { CorePermission, type ValueChangeDto } from '@arweqah-platform/shared';
+import type { ValueChangeDto } from '@arweqah-platform/shared';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ExchangeButtons } from '@/shared/data-exchange/exchange-buttons';
 import { useListPage } from '@/shared/lib/use-list-page';
-import { DataTable, DetailsDialog, ListToolbar, PageHeader } from '@/shared/ui';
+import { DataTable, DetailsDialog, ListToolbar } from '@/shared/ui';
+import { useProjectKeys } from '../project-access';
+import { PROJECT_KEYS } from '../project-keys';
 import { useCorrections } from './corrections-api';
 import { Figure, narrowCorrections, useCorrectionColumns, useCorrectionFields, useCorrectionName } from './corrections-model';
 
@@ -11,33 +13,35 @@ function CorrectionCard({ row, by }: { row: ValueChangeDto; by: string }) {
   const { t } = useTranslation('projects');
   return (
     <div className="grid gap-1 text-sm">
-      <b>{row.projectName}</b>
-      <span className="text-muted">{t(`valueKind.${row.kind}`)}{row.recordName ? ` · ${row.recordName}` : ''}</span>
+      <b>{t(`valueKind.${row.kind}`)}</b>
+      {row.recordName && <span className="text-muted">{row.recordName}</span>}
       <span><Figure value={row.before} /> → <Figure value={row.after} /></span>
       <span className="text-xs text-muted">{by}</span>
     </div>
   );
 }
 
-/** The entry corrections of agreed values, for operations management: read only (FR-275). A click on a row opens its details. */
-export function CorrectionsPage() {
+/** Settings → «Agreed-values changes log»: this project's entry corrections of agreed values, read only (FR-275, FR-283). A click on a row opens its details. */
+export function CorrectionsTab({ projectId }: { projectId: string }) {
   const { t } = useTranslation('projects');
-  const corrections = useCorrections();
+  const { can } = useProjectKeys(projectId);
+  const corrections = useCorrections(projectId);
   const list = useListPage('project-corrections', undefined, 'table');
   const by = useCorrectionName();
-  const fields = useCorrectionFields(corrections.data);
+  const fields = useCorrectionFields();
   const { columns, exportColumns } = useCorrectionColumns();
   const [open, setOpen] = useState<ValueChangeDto | null>(null);
-  const rows = narrowCorrections(corrections.data, list.term, { projectId: list.filters.values.projectId, kind: list.filters.values.kind }, by);
+  const rows = narrowCorrections(corrections.data, list.term, { kind: list.filters.values.kind }, by);
   return (
-    <>
-      <PageHeader title={t('corrections.title')} description={t('corrections.description')} />
+    <section aria-label={t('corrections.title')} className="flex flex-col gap-4 rounded-3xl border border-neutral-200 bg-white p-5 shadow-sm shadow-ink/5">
+      <h2 className="text-lg font-bold">{t('corrections.title')}</h2>
+      <p className="text-sm text-muted">{t('corrections.description')}</p>
       <DataTable<ValueChangeDto>
         listKey="project-corrections"
         caption={t('corrections.title')}
         view={list.view}
         renderCard={(r) => <CorrectionCard row={r} by={by(r)} />}
-        toolbar={<ListToolbar listKey="project-corrections" {...list.toolbar({ label: t('corrections.searchLabel'), placeholder: t('corrections.searchPlaceholder') }, fields)} actions={<ExchangeButtons permissions={{ export: CorePermission.ProjectsCorrectionsExport }} exporting={{ columns: exportColumns, filename: 'project-corrections', pageRows: rows ?? [], total: rows?.length ?? 0, loadAll: async () => rows ?? [] }} />} />}
+        toolbar={<ListToolbar listKey="project-corrections" {...list.toolbar({ label: t('corrections.searchLabel'), placeholder: t('corrections.searchPlaceholder') }, fields)} actions={<ExchangeButtons can={can} permissions={{ export: PROJECT_KEYS.correctionsExport }} exporting={{ columns: exportColumns, filename: 'project-corrections', pageRows: rows ?? [], total: rows?.length ?? 0, loadAll: async () => rows ?? [] }} />} />}
         rows={rows}
         isLoading={corrections.isPending}
         error={corrections.error}
@@ -45,8 +49,8 @@ export function CorrectionsPage() {
         onRowClick={setOpen}
         columns={columns}
       />
-      {open && <DetailsDialog title={`${open.projectName} · ${t(`valueKind.${open.kind}`)}`} onClose={() => setOpen(null)} rows={detailRows(open, t, by(open))} />}
-    </>
+      {open && <DetailsDialog title={t(`valueKind.${open.kind}`)} onClose={() => setOpen(null)} rows={detailRows(open, t, by(open))} />}
+    </section>
   );
 }
 

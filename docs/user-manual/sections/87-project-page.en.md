@@ -304,7 +304,7 @@ Four agreed values change **only by the project manager's edit, and each save as
 - **What a change request carries:** items (a title and one or more values: which value, the payment or target it concerns, the new value). The request is a record of what was agreed with the owner party.
 - **The reason when you save:** either an **item of an approved change request** (shown as executed with who and when; one item may cover several values; if you enter a value different from the item's, it is marked «partly executed» and the difference is shown), or **«Entry correction»** with a note and an optional file.
 - **Cancel** (`chg_cancel`) is allowed while no item of the request was executed. **The signed addendum** (`chg_addendum`) is optional; an executed request without one shows «No signed addendum».
-- **The log:** every change keeps the value, before, after, the reason, who and when. Operations management reads the entry corrections in the page **«Value corrections»** (`projects.corrections.view`, export `projects.corrections.export`; read only, a table with search and filters).
+- **The log:** every change keeps the value, before, after, the reason, who and when. The entry corrections are read in **Project settings → «Agreed-values changes log»** (team key `tab_corrections`, export `corrections_export`; project manager by default): before, after, who corrected and when, with the note, for this project only, read only (FR-283).
 
 ### The owner party's portal
 What the owner party's people see and do, with the address the project manager gave them (`/portal/<secret>`): a page of its own, outside the employees' menu, in Arabic or English, light or dark.

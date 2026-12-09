@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router';
 import { Alert } from '@/shared/ui';
 import { BillingTab } from './billing/billing-tab';
+import { CorrectionsTab } from './corrections/corrections-tab';
 import { DeletedTab } from './deleted/deleted-tab';
 import { PlanLevelCard } from './details/plan-level-card';
 import { SectionsCard } from './details/sections-card';
@@ -22,6 +23,7 @@ export const SETTINGS_TABS = [
   { id: 'invoice', labelKey: 'settings.tab.invoice', built: true, key: PROJECT_KEYS.invoicePath },
   { id: 'owner', labelKey: 'settings.tab.owner', built: true, key: PROJECT_KEYS.tabClient },
   { id: 'log', labelKey: 'settings.tab.log', built: true, key: PROJECT_KEYS.tabLog },
+  { id: 'corrections', labelKey: 'settings.tab.corrections', built: true, key: PROJECT_KEYS.tabCorrections },
   { id: 'deleted', labelKey: 'settings.tab.deleted', built: true, key: PROJECT_KEYS.tabDeleted },
   { id: 'details', labelKey: 'settings.tab.details', built: true, key: PROJECT_KEYS.tabDetails },
 ] as const;
@@ -57,6 +59,7 @@ function SettingsPart({ id, project }: { id: (typeof SETTINGS_TABS)[number]['id'
     invoice: <BillingTab projectId={project.id} />,
     owner: <OwnerTab projectId={project.id} />,
     log: <LogTab projectId={project.id} />,
+    corrections: <CorrectionsTab projectId={project.id} />,
     deleted: <DeletedTab projectId={project.id} />,
     details: <div className="flex flex-col gap-4"><ProjectDetailsCard project={project} /><PlanLevelCard project={project} /><SectionsCard project={project} /></div>,
   };

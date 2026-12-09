@@ -65,7 +65,6 @@ export const TOUR_STEPS = [
   { key: 'stage-lists', tour: 'general', permission: CorePermission.StageListsView, page: 'stage-lists' , detail: true },
   { key: 'expense-items', tour: 'general', permission: CorePermission.ExpenseItemsView, page: 'expense-items' , detail: true },
   { key: 'project-roles', tour: 'general', permission: CorePermission.ProjectRolesView, page: 'project-roles' , detail: true },
-  { key: 'project-corrections', tour: 'general', permission: CorePermission.ProjectsCorrectionsView, page: 'project-corrections' , detail: true },
   { key: 'employees', tour: 'general', permission: CorePermission.EmployeesView, page: 'employees' },
   { key: 'employee-history', tour: 'general', permission: CorePermission.EmployeesHistoryView, page: 'employees' , detail: true },
   { key: 'bulk-update', tour: 'general', permission: CorePermission.EmployeesBulkUpdate, page: 'employees' , detail: true },

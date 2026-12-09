@@ -291,6 +291,8 @@ export const PROJECT_KEY_SECTIONS: ProjectKeySection[] = [
       k("log_export", "button", "تصدير سجل المشروع", "Export the project log"),
       k("tab_deleted", "tab", "تبويب المحذوفات", "Deleted items tab"),
       k("restore", "button", "استعادة محذوف", "Restore a deleted item"),
+      k("tab_corrections", "tab", "تبويب سجل تعديلات القيم المتفق عليها", "Agreed-values changes log tab"),
+      k("corrections_export", "button", "تصدير سجل تعديلات القيم المتفق عليها", "Export the agreed-values changes log"),
       k("tab_stages", "tab", "تبويب المراحل والقوائم", "Stages and checklists tab"),
       k("tick_item", "button", "تحديد بند في قائمة المرحلة مكتملًا", "Mark a stage checklist item as complete"),
       k("stage_extra", "button", "إضافة بند استثنائي لمرحلة في هذا المشروع", "Add an exceptional item to a stage in this project"),

@@ -189,6 +189,8 @@ const MATRIX: [key: string, roles: string][] = [
   ['projects.psettings.log_export', '10000000'],
   ['projects.psettings.tab_deleted', '11111111'],
   ['projects.psettings.restore', '00000000'],
+  ['projects.psettings.tab_corrections', '10000000'],
+  ['projects.psettings.corrections_export', '10000000'],
   ['projects.psettings.tab_stages', '11111111'],
   ['projects.psettings.tick_item', '10000000'],
   ['projects.psettings.stage_extra', '10000000'],

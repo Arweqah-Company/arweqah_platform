@@ -12,6 +12,8 @@ export const PROJECT_KEYS = {
   logExport: s('log_export'),
   tabDeleted: s('tab_deleted'),
   restore: s('restore'),
+  tabCorrections: s('tab_corrections'),
+  correctionsExport: s('corrections_export'),
   tabStages: s('tab_stages'),
   tickItem: s('tick_item'),
   stageExtra: s('stage_extra'),

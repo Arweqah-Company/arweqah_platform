@@ -108,13 +108,6 @@
       "title": "Project reports",
       "body": "In the «Reports» tab you make numbered periodic status reports: a draft whose summary you write and whose status you choose, then an issue that freezes its figures. Each report has two copies: an internal one, and one for the owner party built without costs and lessons, shown in its portal only when you share it. What you can do depends on your role in the project team. «Detailed reports» has a «Custom report» part: you pick a source, columns, filters, grouping and order, see the result at once, and save it by name."
     },
-    "project-corrections": {
-      "title": "Value corrections",
-      "body": "The entry corrections project managers recorded on the agreed values: read only.",
-      "can": {
-        "export": "Export the list"
-      }
-    },
     "project-chat": {
       "title": "Project conversations",
       "body": "The Conversations tab has the project's conversation and one for each item of the records. Write a message or a reply, mention a colleague with @, and attach a file. Every message is closed to the team, and reaches the owner party in its portal only if you mark it «visible to the client». What you can do depends on your role in the project team."
@@ -160,6 +153,7 @@
       "invoice": "Billing path",
       "owner": "Owner",
       "log": "Project log",
+      "corrections": "Agreed-values changes log",
       "deleted": "Deleted items",
       "details": "Project details"
     }
@@ -2325,10 +2319,10 @@
     "target_value": "Target value"
   },
   "corrections": {
-    "title": "Value corrections",
-    "description": "Entry corrections of the values agreed with the owner party (contract value, end date, payment share, target value): read only.",
+    "title": "Agreed-values changes log",
+    "description": "Entry corrections recorded on the values agreed with the owner party in this project (contract value, end date, payment share, target value): read only.",
     "searchLabel": "Search the corrections",
-    "searchPlaceholder": "Search by project, record, note or person",
+    "searchPlaceholder": "Search by record, note or person",
     "project": "Project",
     "kind": "Value",
     "record": "Record",

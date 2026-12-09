@@ -13,19 +13,17 @@ export function useCorrectionName(): (c: ValueChangeDto) => string {
   return (c) => (c.changedBy ? (i18n.language === 'ar' ? c.changedBy.nameAr : c.changedBy.nameEn || c.changedBy.nameAr) : t('corrections.unknown'));
 }
 
-/** The filters: the project and the kind of value. */
-export function useCorrectionFields(rows: ValueChangeDto[] | undefined): FilterField[] {
+/** The filter: the kind of value. */
+export function useCorrectionFields(): FilterField[] {
   const { t } = useTranslation('projects');
-  const projects = new Map((rows ?? []).map((r) => [r.projectId, r.projectName] as const));
   return [
-    { id: 'projectId', label: t('corrections.project'), type: 'select', options: [...projects].map(([value, label]) => ({ value, label })) },
     { id: 'kind', label: t('corrections.kind'), type: 'select', options: VALUE_KINDS.map((k) => ({ value: k, label: t(`valueKind.${k}`) })) },
   ];
 }
 
-/** The search looks in the project, the record, the note and the person; the filters narrow by project and kind. */
-export function narrowCorrections(rows: ValueChangeDto[] | undefined, term: string, filters: { projectId?: string; kind?: string }, by: (c: ValueChangeDto) => string): ValueChangeDto[] | undefined {
-  return rows?.filter((r) => matchesText([r.projectName, r.recordName ?? '', r.note ?? '', r.itemTitle ?? '', by(r)], term) && (!filters.projectId || r.projectId === filters.projectId) && (!filters.kind || r.kind === filters.kind));
+/** The search looks in the record, the note and the person; the filter narrows by kind. */
+export function narrowCorrections(rows: ValueChangeDto[] | undefined, term: string, filters: { kind?: string }, by: (c: ValueChangeDto) => string): ValueChangeDto[] | undefined {
+  return rows?.filter((r) => matchesText([r.recordName ?? '', r.note ?? '', r.itemTitle ?? '', by(r)], term) && (!filters.kind || r.kind === filters.kind));
 }
 
 export function useCorrectionColumns(): { columns: Column<ValueChangeDto>[]; exportColumns: ExportColumn<ValueChangeDto>[] } {
@@ -34,7 +32,6 @@ export function useCorrectionColumns(): { columns: Column<ValueChangeDto>[]; exp
   const reason = (c: ValueChangeDto) => (c.reason === 'entry_correction' ? c.note ?? '' : t('corrections.changeItem', { seq: c.changeSeq ?? '', title: c.itemTitle ?? '' }));
   return {
     columns: [
-      { id: 'project', header: t('corrections.project'), cell: (r) => <span className="font-medium">{r.projectName}</span> },
       { id: 'kind', header: t('corrections.kind'), cell: (r) => t(`valueKind.${r.kind}`) },
       { id: 'record', header: t('corrections.record'), cell: (r) => r.recordName ?? '—' },
       { id: 'before', header: t('corrections.before'), cell: (r) => <Figure value={r.before} /> },
@@ -44,7 +41,6 @@ export function useCorrectionColumns(): { columns: Column<ValueChangeDto>[]; exp
       { id: 'at', header: t('corrections.at'), cell: (r) => <span dir="ltr">{formatDateTime(r.changedAt)}</span> },
     ],
     exportColumns: [
-      { id: 'project', header: t('corrections.project'), value: (r) => r.projectName },
       { id: 'kind', header: t('corrections.kind'), value: (r) => t(`valueKind.${r.kind}`) },
       { id: 'record', header: t('corrections.record'), value: (r) => r.recordName ?? '' },
       { id: 'before', header: t('corrections.before'), value: (r) => r.before },
