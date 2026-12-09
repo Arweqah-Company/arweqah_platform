@@ -13,4 +13,10 @@ describe('errorMessage (FR-261)', () => {
   it('ignores the list of issues of a validation error', () => {
     expect(errorMessage(i18n.getFixedT('ar'), new ApiError(400, 'VALIDATION', 'x', [{ path: ['name'] }]))).toContain('بعض الحقول');
   });
+
+  it("says a rule's own sentence in the language of the screen when the code has no translation", () => {
+    const error = new ApiError(422, 'ORG_ACTING_NEEDS_LEADER', 'An acting leader needs a leader', { path: 'kind', messageAr: 'القائم بالأعمال يحتاج قائدًا قائمًا طوال المدة', messageEn: 'An acting leader needs a leader' });
+    expect(errorMessage(i18n.getFixedT('ar'), error)).toBe('القائم بالأعمال يحتاج قائدًا قائمًا طوال المدة');
+    expect(errorMessage(i18n.getFixedT('en'), error)).toBe('An acting leader needs a leader');
+  });
 });

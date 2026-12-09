@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { leaderCompanies, leaderFormValid, toSetLeaderInput, windowProblem, type LeaderForm } from './leader-rules';
+import { actingLacksLeader, leaderCompanies, leaderFormValid, toSetLeaderInput, windowProblem, type LeaderForm } from './leader-rules';
 
 const TODAY = '2026-11-05';
 const form = (over: Partial<LeaderForm> = {}): LeaderForm => ({ companyId: 'c1', employeeId: 'e1', kind: 'leader', jobTitleId: 't1', validFrom: TODAY, validTo: '', reason: 'تعيين جديد', ...over });
@@ -56,5 +56,24 @@ describe('The leader form (FR-100)', () => {
 
   it('writes an empty end as null, trims the reason and leaves it out when empty', () => {
     expect(toSetLeaderInput(form({ reason: '  سبب  ' }))).toEqual({ companyId: 'c1', employeeId: 'e1', kind: 'leader', jobTitleId: 't1', validFrom: TODAY, validTo: null, reason: 'سبب' });
+  });
+});
+
+describe('An acting leader needs a leader in force for the whole window (FR-100)', () => {
+  const lead = (over = {}) => ({ companyId: 'c1', kind: 'leader' as const, validFrom: '2026-01-01', validTo: null, ...over });
+  const acting = form({ kind: 'acting', validFrom: '2026-12-07', validTo: '2027-01-31' });
+
+  it('is refused when the unit has no leader', () => {
+    expect(actingLacksLeader(acting, [])).toBe(true);
+  });
+
+  it('is refused when the leader is of another company or ends inside the window', () => {
+    expect(actingLacksLeader(acting, [lead({ companyId: 'c2' })])).toBe(true);
+    expect(actingLacksLeader(acting, [lead({ validTo: '2027-01-15' })])).toBe(true);
+  });
+
+  it('is accepted when a leader covers the whole window, and a leader form is never checked', () => {
+    expect(actingLacksLeader(acting, [lead()])).toBe(false);
+    expect(actingLacksLeader(form(), [])).toBe(false);
   });
 });
