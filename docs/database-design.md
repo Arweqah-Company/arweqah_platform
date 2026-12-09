@@ -249,6 +249,11 @@ erDiagram
     uuid role_id PK,FK
     character_varying page_key PK
   }
+  disabled_modules {
+    character_varying module_key PK
+    uuid disabled_by FK
+    timestamp_with_time_zone disabled_at
+  }
   list_settings {
     character_varying list_key PK
     jsonb hidden_columns
@@ -262,6 +267,7 @@ erDiagram
   roles ||--o{ user_roles : "role_id"
   users ||--o{ user_roles : "user_id"
   roles ||--o{ page_visibility_rules : "role_id"
+  users ||--o{ disabled_modules : "disabled_by"
   role_groups ||--o{ role_group_roles : "group_id"
   roles ||--o{ role_group_roles : "role_id"
   users ||--o{ user_permissions : "granted_by"
@@ -2230,6 +2236,7 @@ erDiagram
 | `user_role_groups` | Role groups assigned to a person. |
 | `user_permissions` | Exceptions: a single permission key given to one person, with scope, expiry, who granted it and (for «edit employees») its `fields`. |
 | `page_visibility_rules` | Which pages (`page_key`) a role may see in the menu. |
+| `disabled_modules` | Modules switched off for everyone from «Page visibility» (`module_key`, who and when); no row = the module is on (FR-282). |
 | `list_settings` | Per list: hidden columns and hidden filters (list management). |
 
 ### 3. Organization

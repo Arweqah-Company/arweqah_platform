@@ -35,4 +35,14 @@ export class TypeOrmPageVisibilityRepository extends PageVisibilityRepository {
       for (const key of pageKeys) await m.query('INSERT INTO page_visibility_rules (role_id, page_key) VALUES ($1, $2)', [roleId, key]);
     });
   }
+
+  async disabledModules(): Promise<string[]> {
+    const rows = await this.ds.query<{ module_key: string }[]>('SELECT module_key FROM disabled_modules ORDER BY module_key');
+    return rows.map((r) => r.module_key);
+  }
+
+  async setModuleEnabled(moduleKey: string, enabled: boolean, actorId: string): Promise<void> {
+    if (enabled) await this.ds.query('DELETE FROM disabled_modules WHERE module_key = $1', [moduleKey]);
+    else await this.ds.query('INSERT INTO disabled_modules (module_key, disabled_by) VALUES ($1, $2) ON CONFLICT (module_key) DO NOTHING', [moduleKey, actorId]);
+  }
 }

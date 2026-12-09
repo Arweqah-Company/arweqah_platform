@@ -13,6 +13,7 @@ const overview: PageVisibilityDto = {
     { id: 'r1', nameAr: 'موظف', nameEn: 'Employee', locked: false, hiddenPages: ['org'] },
     { id: 'r2', nameAr: 'مدير النظام', nameEn: 'System Admin', locked: true, hiddenPages: [] },
   ],
+  modules: [{ key: 'projects', pages: ['projects', 'clients'], enabled: true }],
 };
 
 function serve() {

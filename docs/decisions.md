@@ -2,6 +2,10 @@
 
 Short records of choices that are not obvious from the code. Newest first.
 
+## 2026-12-09 — Modules can be switched off for everyone from «Page visibility» (FR-282)
+
+Decision 740: one switch per module (the groups of the sidebar) hides all its pages from every user, **also from holders of `pages.manage`** (owner's order), and its routes answer 403 on web and API. Done by adding the pages of switched-off modules to `hiddenFor`, so the 98 `@HiddenWithPage` controllers and the web guards need no change. Stored in `disabled_modules` (no row = on); roles' hidden pages stay as they are and are unioned. System administration cannot be switched off and the page-visibility page is outside every module, so the administrator can always switch a module back on. Key `pages.manage_modules`. Plan: `docs/plans/page-visibility.md`. Built on the owner's order without new automated tests.
+
 ## 2026-12-08 — Each problem under its own field; the required star is red (FR-281)
 
 Decision 739: replaces the combined list of decision 736. A save button is never disabled for missing fields; pressing it shows each message under its own field (`useSubmitGuard({ field: message })`, `guard.error`), focuses the first wrong one and sends nothing; messages follow the value as it is fixed. `FormProblems` and `validation.fixBefore` are gone. A label ending in « *» is drawn by `FormField` with a red star (accessible name unchanged), so every screen of the platform gets it. Applied to all project forms (project, client quick add, requests, change requests, contract, payments, records, stages, team, budget, stakeholders, targets, owner invitation, reports, and the portfolio, document, role, stage-list, expense-item and client dialogs).

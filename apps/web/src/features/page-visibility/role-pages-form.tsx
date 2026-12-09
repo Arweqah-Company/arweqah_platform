@@ -10,10 +10,12 @@ import { useSaveRolePages } from './api';
 interface Props {
   role: PageVisibilityRoleDto;
   pages: HideablePage[];
+  /** Pages of modules switched off for everyone: shown, but nothing can be chosen for them. */
+  stoppedPages: HideablePage[];
 }
 
 /** One role: a checkbox per page ("shown to this role"); saving replaces the role's hidden pages. */
-export function RolePagesForm({ role, pages }: Props) {
+export function RolePagesForm({ role, pages, stoppedPages }: Props) {
   const { t } = useTranslation('pageVisibility');
   const { t: tc } = useTranslation();
   const save = useSaveRolePages(role.id);
@@ -30,8 +32,9 @@ export function RolePagesForm({ role, pages }: Props) {
           {pages.map((page) => (
             <li key={page}>
               <label className="flex min-h-11 items-center gap-3 rounded-2xl border border-neutral-200 px-4 text-sm">
-                <input type="checkbox" className="size-4 accent-petrol-800" checked={!hidden.includes(page)} disabled={role.locked} onChange={() => toggle(page)} />
+                <input type="checkbox" className="size-4 accent-petrol-800" checked={!hidden.includes(page) && !stoppedPages.includes(page)} disabled={role.locked || stoppedPages.includes(page)} onChange={() => toggle(page)} />
                 {t(`page.${page}`)}
+                {stoppedPages.includes(page) && <span className="ms-auto rounded-full bg-danger-50 px-2 py-0.5 text-xs text-danger-text">{t('moduleOffBadge')}</span>}
               </label>
             </li>
           ))}
