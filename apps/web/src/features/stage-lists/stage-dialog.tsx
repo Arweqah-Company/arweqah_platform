@@ -33,19 +33,20 @@ export function useStageErrors(f: StageForm): Record<string, string | undefined>
 }
 
 /** The options of the «linked to» list: the document types (by code) or the platform's conditions. */
-function useLinkOptions(kind: StageLinkKind): { value: string; label: string }[] {
+function useLinkOptions(kind: StageLinkKind, own?: { code: string; name: string }[]): { value: string; label: string }[] {
   const { i18n } = useTranslation();
-  const documents = useProjectDocuments();
-  if (kind === 'document') return (documents.data ?? []).map((d) => ({ value: d.code, label: `${d.code} · ${d.name}` }));
+  const documents = useProjectDocuments(!own);
+  if (kind === 'document') return (own ?? documents.data ?? []).map((d) => ({ value: d.code, label: `${d.code} · ${d.name}` }));
   if (kind === 'condition') return STAGE_LIST_CONDITIONS.map((c) => ({ value: c.key, label: i18n.language === 'ar' ? c.ar : c.en }));
   return [];
 }
 
 /** The inputs: `error` gives the message of a field (after save was pressed), shown right under it. */
-export function StageFields({ form, setForm, error }: { form: StageForm; setForm: (f: StageForm) => void; error: (field: string) => string | undefined }) {
+/** `documents`: the document types when the caller already has them (inside a project, from its own files list, so a person without the document-types page key still sees the choices). */
+export function StageFields({ form, setForm, error, documents }: { form: StageForm; setForm: (f: StageForm) => void; error: (field: string) => string | undefined; documents?: { code: string; name: string }[] }) {
   const { t } = useTranslation('stage-lists');
   const stageName = useStageName();
-  const options = useLinkOptions(form.linkKind);
+  const options = useLinkOptions(form.linkKind, documents);
   return (
     <>
       <FormField label={`${t('itemName')} *`} error={error('name')}>{(p) => <Input {...p} placeholder={t('namePlaceholder')} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />}</FormField>

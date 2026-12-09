@@ -2,7 +2,8 @@ import type { CreateProjectDocumentInput, ProjectDocumentDto, UpdateProjectDocum
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '@/core/api/api-client';
 
-export const useProjectDocuments = () => useQuery({ queryKey: ['project-documents'], queryFn: () => apiClient.get<ProjectDocumentDto[]>('/project-documents') });
+/** The document types; `enabled: false` when the caller already has them (a project's own list, for people without the page's key). */
+export const useProjectDocuments = (enabled = true) => useQuery({ queryKey: ['project-documents'], enabled, queryFn: () => apiClient.get<ProjectDocumentDto[]>('/project-documents') });
 
 function useDocumentMutation<TIn, TOut>(fn: (input: TIn) => Promise<TOut>) {
   const client = useQueryClient();

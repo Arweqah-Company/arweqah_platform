@@ -6,13 +6,14 @@ import { StageFields, useStageErrors, type StageForm } from '@/features/stage-li
 import { errorMessage } from '@/shared/lib/error-message';
 import { useSubmitGuard } from '@/shared/lib/use-submit-guard';
 import { Alert, Button, Dialog, DialogFooter } from '@/shared/ui';
-import { useSaveExtraItem } from '../../api';
+import { useProjectFiles, useSaveExtraItem } from '../../api';
 
 /** «Exceptional item for this project»: the name, the stage and what it links to (the same fields as the base lists). */
 export function ExtraDialog({ projectId, item, stage, onClose }: { projectId: string; item: ProjectStageItemDto | null; stage: number; onClose: () => void }) {
   const { t } = useTranslation('projects');
   const { t: tc } = useTranslation();
   const save = useSaveExtraItem(projectId);
+  const files = useProjectFiles(projectId, true);
   const [form, setForm] = useState<StageForm>({ stage, name: item?.name ?? '', linkKind: item?.linkKind ?? 'none', linkRef: item?.linkRef ?? '' });
   const guard = useSubmitGuard(useStageErrors(form));
   const submit = guard.run(async () => {
@@ -28,7 +29,7 @@ export function ExtraDialog({ projectId, item, stage, onClose }: { projectId: st
     <Dialog open onOpenChange={(o) => !o && onClose()} title={t(item ? 'stages.extraEdit' : 'stages.extraTitle')}>
       <div className="grid gap-4">
         <Alert tone="info">{t('stages.extraNote')}</Alert>
-        <StageFields form={form} setForm={setForm} error={guard.error} />
+        <StageFields form={form} setForm={setForm} error={guard.error} documents={files.data?.documents ?? []} />
       </div>
       <DialogFooter>
         <Button variant="secondary" onClick={onClose}>{tc('actions.cancel')}</Button>
