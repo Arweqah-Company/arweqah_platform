@@ -5,7 +5,7 @@ import { useMe } from '@/core/auth/session';
 import { usePermissions } from '@/core/permissions/can';
 import type { FeatureModule } from '@/core/feature';
 import { playSteps, type OwnedStep } from './play-steps';
-import { PlayerContext, TourContext, type TourControls, type TourPlayer } from './tour-context';
+import { PlayerContext, TourContext, type TourControls, type TourMode, type TourPlayer } from './tour-context';
 import { useTourAction, useTourQuery } from './tour.api';
 import { TourLoading } from './tour-loading';
 import { TourStage } from './tour-stage';
@@ -54,9 +54,9 @@ export function TourProvider({ features, setDrawer, children }: Props) {
   const general = useTourQuery('general', signedIn);
   const admin = useTourQuery('admin', adminOn);
 
-  const begin = useCallback((tour: TourId, dto: TourDto, onlyNew: boolean) => runner.start(tour, playSteps(dto, owners, { onlyNew, lang: i18n.language, t, allowed: can })), [runner.start, owners, can, i18n.language, t]); // eslint-disable-line react-hooks/exhaustive-deps
+  const begin = useCallback((tour: TourId, dto: TourDto, mode: TourMode) => runner.start(tour, playSteps(dto, owners, { onlyNew: mode === 'new', overview: mode === 'overview', lang: i18n.language, t, allowed: can })), [runner.start, owners, can, i18n.language, t]); // eslint-disable-line react-hooks/exhaustive-deps
   const offer = useAutoStart({ data: { general: general.data, admin: admin.data }, running: holdsOffers(runner.run, me), begin, dismiss: (tour) => void record(tour, 'skip') });
-  const restart = useCallback(async (tour: TourId) => begin(tour, await record(tour, 'restart'), false), [begin, record]);
+  const restart = useCallback(async (tour: TourId, mode: Exclude<TourMode, 'new'> = 'overview') => begin(tour, await record(tour, 'restart'), mode), [begin, record]);
 
   const player: TourPlayer = { ...positionOf(runner.run), next: runner.next, back: runner.back, skip: runner.skip };
   useTourKeys(!!runner.run, player, i18n.dir() === 'rtl');

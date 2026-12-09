@@ -1,4 +1,4 @@
-import type { TourDto, TourStepDto } from '@arweqah-platform/shared';
+import { isOverviewStep, type TourDto, type TourStepDto } from '@arweqah-platform/shared';
 import type { TFunction } from 'i18next';
 import type { TourStepUi } from '@/core/feature';
 
@@ -8,7 +8,7 @@ export interface PlayStep {
   ui: TourStepUi;
   title: string;
   body: string;
-  /** What this person can do on the page, from the permissions they hold. */
+  /** What this person can do on the page, from the permissions they hold (empty in the short tour, which does not go into a module). */
   can: string[];
 }
 
@@ -20,16 +20,18 @@ export interface OwnedStep {
 
 const pick = (ar: string | null, en: string | null, lang: string): string | null => (lang === 'ar' ? ar : en);
 
-function toPlayStep(step: TourStepDto, owned: OwnedStep, lang: string, options: Pick<PlayOptions, 't' | 'allowed'>): PlayStep {
+function toPlayStep(step: TourStepDto, owned: OwnedStep, lang: string, options: Pick<PlayOptions, 't' | 'allowed' | 'overview'>): PlayStep {
   const { t, allowed } = options;
   const title = pick(step.titleAr, step.titleEn, lang) ?? t(`tour.${step.key}.title`, { ns: owned.ns });
   const body = pick(step.bodyAr, step.bodyEn, lang) ?? t(`tour.${step.key}.body`, { ns: owned.ns });
-  const can = (owned.ui.can ?? []).filter((c) => allowed(c.permission)).map((c) => t(`tour.${step.key}.can.${c.id}`, { ns: owned.ns }));
+  const can = options.overview ? [] : (owned.ui.can ?? []).filter((c) => allowed(c.permission)).map((c) => t(`tour.${step.key}.can.${c.id}`, { ns: owned.ns }));
   return { key: step.key, ui: owned.ui, title, body, can };
 }
 
 interface PlayOptions {
   onlyNew: boolean;
+  /** The short tour: one step for each module, none of the steps about what is inside a module. Ignored for «what's new», which plays exactly the new steps. */
+  overview?: boolean;
   lang: string;
   t: TFunction;
   /** Does the person hold this permission? */
@@ -42,6 +44,7 @@ export function playSteps(dto: TourDto, owners: ReadonlyMap<string, OwnedStep>, 
   return dto.steps.flatMap((s) => {
     const owned = owners.get(s.key);
     if (!owned || (options.onlyNew && !fresh.has(s.key))) return [];
+    if (options.overview && !options.onlyNew && !isOverviewStep(s.key)) return [];
     return [toPlayStep(s, owned, options.lang, options)];
   });
 }

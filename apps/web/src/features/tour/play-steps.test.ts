@@ -60,3 +60,29 @@ describe('playSteps (FR-67)', () => {
     });
   });
 });
+
+describe('the short tour: one step for each module, none from inside it (FR-67)', () => {
+  const all = new Map([owner('welcome'), owner('tickets', 'tickets'), owner('ticket-new', 'tickets'), owner('ticket-views', 'tickets'), owner('project-requests', 'projects'), owner('finish')]);
+  const d = dto({ steps: ['welcome', 'tickets', 'ticket-new', 'ticket-views', 'project-requests', 'finish'].map((k) => step(k)) });
+  const run = (mode: { onlyNew: boolean; overview?: boolean }) => playSteps(d, all, { ...mode, lang: 'ar', t, allowed: () => true }).map((s) => s.key);
+
+  it('leaves out what is inside a module and keeps the module’s own step', () => {
+    expect(run({ onlyNew: false, overview: true })).toEqual(['welcome', 'tickets', 'finish']);
+  });
+
+  it('gives no «what you can do here» list in the short tour, but does in the detailed one', () => {
+    const withCan = new Map<string, OwnedStep>([['tickets', { ui: { key: 'tickets', target: 'body', can: [{ id: 'create', permission: 'tickets.create' }] }, ns: 'tickets' }]]);
+    const one = dto({ steps: [step('tickets')] });
+    expect(playSteps(one, withCan, { onlyNew: false, overview: true, lang: 'ar', t, allowed: () => true })[0]?.can).toEqual([]);
+    expect(playSteps(one, withCan, { onlyNew: false, lang: 'ar', t, allowed: () => true })[0]?.can).toHaveLength(1);
+  });
+
+  it('the detailed tour plays every step', () => {
+    expect(run({ onlyNew: false })).toEqual(['welcome', 'tickets', 'ticket-new', 'ticket-views', 'project-requests', 'finish']);
+  });
+
+  it('«what’s new» plays exactly the new steps, detailed or not', () => {
+    const fresh = { ...d, status: 'completed' as const, newSteps: ['ticket-new'] as TourDto['newSteps'] };
+    expect(playSteps(fresh, all, { onlyNew: true, overview: true, lang: 'ar', t, allowed: () => true }).map((s) => s.key)).toEqual(['ticket-new']);
+  });
+});

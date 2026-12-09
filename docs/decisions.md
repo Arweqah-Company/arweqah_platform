@@ -2,6 +2,10 @@
 
 Short records of choices that are not obvious from the code. Newest first.
 
+## 2026-12-08 — The welcome tour is short by default; a project's tabs are shown from inside a project (FR-67)
+
+Decision 737: the tour a new person gets by itself (and «Restart the tour») is the **short tour**: the shell, then one step for each module with no step about what is inside it (no «what you can do here» list either). Steps about the inside of a module carry `detail: true` in the catalog and play only in the **«Detailed tour»** (account menu and profile). Web only: `playSteps({ overview })`, `TourMode`; no API or migration change, and finishing still marks every visible step as seen so «what's new» does not offer the detail steps. Decision 738: the steps of a project's tabs no longer point at the projects list; `TourStepUi.resolveRoute` works out the page when the tour starts (`projectTabRoute`: the first project the person can open), a person with no project simply skips them.
+
 ## 2026-12-08 — Conversations page gathers every conversation; save buttons say what is missing (FR-281)
 
 Decision 735: the conversations inbox lists every conversation of the project (project, records items, requests shared with the owner party) with its source and a «View» button; request conversations are continued through the request's own messages (no data migration, no read marks for requests). Decision 736: a save button is never disabled for missing fields; pressing it lists what is missing (`useSubmitGuard` + `FormProblems`, `shared`), applied first to the change-request and request forms; the other forms follow.
