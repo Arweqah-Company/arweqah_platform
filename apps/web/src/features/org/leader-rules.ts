@@ -1,4 +1,4 @@
-import type { LeaderKind, ManagementMode, SetLeaderInput } from '@arweqah-platform/shared';
+import type { LeaderKind, ManagementMode, OrgNodeLeaderDto, SetLeaderInput } from '@arweqah-platform/shared';
 
 export interface LeaderForm {
   companyId: string | null;
@@ -26,6 +26,13 @@ export function windowProblem(form: LeaderForm, today: string): 'fromPast' | 'to
   if (form.validFrom < today) return 'fromPast';
   if (form.kind === 'acting' && !form.validTo) return 'toNeeded';
   return form.validTo && form.validTo < form.validFrom ? 'toBeforeFrom' : undefined;
+}
+
+/** An acting leader stands in for a leader: true when the form is an acting one with a full window and no leader of the company is in force from its first day to its last (the API refuses it). */
+export function actingLacksLeader(form: LeaderForm, rows: readonly Pick<OrgNodeLeaderDto, 'companyId' | 'kind' | 'validFrom' | 'validTo'>[]): boolean {
+  if (form.kind !== 'acting' || !form.companyId || !form.validFrom || !form.validTo) return false;
+  const { validFrom, validTo } = form;
+  return !rows.some((l) => l.companyId === form.companyId && l.kind === 'leader' && l.validFrom <= validFrom && (l.validTo === null || l.validTo >= validTo));
 }
 
 /** The reason is optional; when it is written it has at least three letters. */
