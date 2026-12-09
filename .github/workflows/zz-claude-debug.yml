@@ -1,0 +1,25 @@
+name: zz Claude debug
+on:
+  push:
+    branches: [debug/claude-action-output]
+permissions:
+  contents: read
+jobs:
+  debug:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      NODE_ENV: test
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: anthropics/claude-code-action@f3b070c88125d33dbae5653df5f143101d4ea9dc # v1.0.276
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          show_full_output: true
+          prompt: |
+            Reply with the single word ok. Do not use any tool.
+          claude_args: |
+            --model claude-sonnet-5-5
+            --max-turns 3
+            --allowedTools "Read"
