@@ -37,6 +37,22 @@ describe('Project stages and their lists (FR-265)', () => {
     expect((await item('pays'))?.state).toBe('locked');
   });
 
+  it('FR-265: an item linked to a document type unlocks when the project has a file or a link under that type, for every type, and locks again when it is deleted', async () => {
+    const { project, agent, stages } = await setup();
+    const types = (await agent.get(`/api/projects/${project.id}/files`).expect(200)).body.documents as { code: string; name: string }[];
+    expect(types.length).toBeGreaterThan(10);
+    for (const type of types) await agent.post(`/api/projects/${project.id}/stages/extras`).send({ stage: 2, name: `ملف ${type.code}`, linkKind: 'document', linkRef: type.code }).expect(204);
+    const state = async (code: string) => (await stages()).stages[2]!.items.find((i) => i.linkRef === code && i.extra)?.state;
+    for (const type of types) expect(await state(type.code), type.code).toBe('locked');
+    for (const [index, type] of types.entries()) {
+      await agent.post(`/api/projects/${project.id}/files/documents/${type.code}`).send({ url: `https://example.com/${index}` }).expect(204);
+      expect(await state(type.code), type.code).toBe('todo');
+    }
+    const entries = (await agent.get(`/api/projects/${project.id}/files`)).body.entries as { id: string; docCode: string }[];
+    await agent.delete(`/api/projects/${project.id}/files/entries/${entries.find((e) => e.docCode === types[0]!.code)!.id}`).expect(204);
+    expect(await state(types[0]!.code)).toBe('locked');
+  });
+
   it('FR-265: marks an item complete and takes it back; a locked item cannot be marked (422)', async () => {
     const { project, agent, stages } = await setup();
     const items = (await stages()).stages[0]!.items;
