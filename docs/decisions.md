@@ -2,6 +2,14 @@
 
 Short records of choices that are not obvious from the code. Newest first.
 
+## 2026-12-09 — A rule's own sentence is shown in the screen's language; an acting leader is checked before sending (FR-100)
+
+Decision 742: a report from the org chart showed «An acting leader needs a leader in force for the whole window» in English on an Arabic screen. The API refusal is a real rule (an acting leader needs a leader of the company in force from the first to the last day of the window; the unit had none), but `errorMessage` only knew codes listed in `errors.*` of the web locales, so the ten `ORG_LEADER_*` / `ORG_ACTING_*` codes fell back to the English `message`. `errorMessage` now uses the sentence the error itself carries in `details.messageAr` / `messageEn` (the API's `bilingual` helper) in the language of the screen before the English message, so every module that sends both sentences is covered at once. The leader dialog also checks the rule before sending (`actingLacksLeader`): a warning explains that a leader must be appointed first and the save button stays off.
+
+| # | Decision | Why | Revisit when |
+|---|---|---|---|
+| 742 | `errorMessage` order: `errors.<code>` of the locale, then the error's own `messageAr`/`messageEn`, then the English message. The dialog shows «No leader of this company is in force for the whole window» and disables save. | An English sentence inside an Arabic screen, and three failed 422 calls before the person understood the rule. | The API sends the language it was asked for in a header |
+
 ## 2026-12-09 — Stage-list conditions of the plan, budget, payments and reports now really hold (FR-265)
 
 Decision 741: the evidence of a project's stage items only knew the contract, team, files and folders; the conditions `plan`, `budget`, `pays` and `report` were left «no» from the time those parts were not built, so an item such as «the plan has at least one deliverable» never unlocked. They now come from the data: `plan` = a plan row of the second level exists (a deliverable), `budget` = at least one budget line, `pays` = at least one row in the payments plan, `report` = a status report was issued. `costs` still holds while no unsettled spending is tracked.

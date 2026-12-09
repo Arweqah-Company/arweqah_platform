@@ -293,6 +293,7 @@
     "assign": "Assign a leader or acting leader",
     "assignTitle": "Assign a leader or acting leader",
     "sharedRule": "The unit is shared: its leader is chosen from the group company only.",
+    "noLeaderCovers": "No leader of this company is in force for the whole window. Appoint a leader first (or pick a window a leader covers), then appoint the acting leader.",
     "actingRule": "An acting leader holds the leader role only for their window, and needs a leader in force for the whole window.",
     "kind": "Kind",
     "chooseCompany": "Choose the company",

@@ -8,7 +8,7 @@ import { useLiveError, useRules } from '@/shared/lib/live-validation';
 import { Alert, Button, Combobox, DateInput, Dialog, DialogFooter, FormField, Select, Textarea } from '@/shared/ui';
 import { LEADER_KINDS, type LeaderKind, type OrgNodeLeadersDto } from '@arweqah-platform/shared';
 import { useCompanyEmployees, useCompanyOptions, useSetLeader } from './api';
-import { leaderCompanies, leaderFormValid, REASON_MIN, toSetLeaderInput, windowProblem, type LeaderForm } from './leader-rules';
+import { actingLacksLeader, leaderCompanies, leaderFormValid, REASON_MIN, toSetLeaderInput, windowProblem, type LeaderForm } from './leader-rules';
 import { nodeName, type OrgNode } from './org-model';
 
 interface Props {
@@ -73,6 +73,7 @@ export function LeaderDialog({ node, leaders, companyId = null, onClose }: Props
   const allowed = useMemo(() => leaderCompanies(leaders.effectiveMode, leaders.groupCompanyId, companies ?? []), [leaders, companies]);
   const [form, setForm] = useState<LeaderForm>({ companyId: leaders.effectiveMode === 'shared' ? leaders.groupCompanyId : companyId, employeeId: null, kind: 'leader', jobTitleId: null, validFrom: today, validTo: '', reason: '' });
   const set = useSetLeader(node.id);
+  const lacksLeader = actingLacksLeader(form, leaders.items);
   const reason = useLiveError(form.reason, (v: string) => (v.trim() ? rules.text(REASON_MIN)(v) : undefined));
   const submit = async () => {
     try {
@@ -106,12 +107,13 @@ export function LeaderDialog({ node, leaders, companyId = null, onClose }: Props
           </FormField>
         </div>
         <EmployeeField companyId={form.companyId} value={form.employeeId} onChange={(employeeId) => setForm({ ...form, employeeId })} />
+        {lacksLeader && <Alert tone="warning">{t('leaders.noLeaderCovers')}</Alert>}
         {form.kind === 'acting' ? <Alert tone="info">{t('leaders.actingRule')}</Alert> : <TitleField node={node} value={form.jobTitleId} onChange={(jobTitleId) => setForm({ ...form, jobTitleId })} />}
         <WindowFields form={form} setForm={setForm} today={today} />
         <FormField label={t('leaders.reason')} error={reason.error}>{(p) => <Textarea {...p} rows={2} onBlur={reason.onBlur} value={form.reason} onChange={(e) => setForm({ ...form, reason: e.target.value })} />}</FormField>
         <DialogFooter>
           <Button variant="secondary" onClick={onClose}>{tc('actions.cancel')}</Button>
-          <Button disabled={!leaderFormValid(form, today) || set.isPending} onClick={() => void submit()}>{tc('actions.save')}</Button>
+          <Button disabled={!leaderFormValid(form, today) || lacksLeader || set.isPending} onClick={() => void submit()}>{tc('actions.save')}</Button>
         </DialogFooter>
       </div>
     </Dialog>
