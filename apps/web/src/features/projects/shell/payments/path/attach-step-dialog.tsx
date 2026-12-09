@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { errorMessage } from '@/shared/lib/error-message';
+import { useSubmitGuard } from '@/shared/lib/use-submit-guard';
 import { useMaxUploadBytes } from '@/shared/lib/use-max-upload';
 import { useUploader } from '@/shared/lib/use-uploader';
 import { Alert, Button, Dialog, DialogFooter, FileDropzone } from '@/shared/ui';
@@ -15,11 +16,11 @@ export function AttachStepDialog({ projectId, paymentId, step, name, onClose }: 
   const call = usePathCall(projectId, paymentId);
   const max = useMaxUploadBytes();
   const [files, setFiles] = useState<FileDto[]>([]);
-  const [tried, setTried] = useState(false);
   const uploader = useUploader({ files, max: 1, onChange: (next) => setFiles(next.slice(-1)) });
+  const guard = useSubmitGuard({ file: files[0] ? undefined : t('payments.path.attachFirst') });
   const save = async () => {
     const file = files[0];
-    if (!file) return setTried(true);
+    if (!file) return;
     try {
       await call.mutateAsync({ kind: 'complete', step, body: { fileId: file.id } });
       toast.success(t('payments.path.stepDone'));
@@ -34,11 +35,11 @@ export function AttachStepDialog({ projectId, paymentId, step, name, onClose }: 
         <FileDropzone maxBytes={max} busy={uploader.busy || call.isPending} onFiles={(f) => void uploader.pick(f)} label={t('payments.path.attachDrop')} />
         {files[0] && <p className="text-sm text-muted">{files[0].originalName}</p>}
         {uploader.error && <Alert tone="danger">{uploader.error}</Alert>}
-        {tried && !files[0] && <Alert tone="danger">{t('payments.path.attachFirst')}</Alert>}
+        {guard.error('file') && <p role="alert" className="text-xs text-danger-text">{guard.error('file')}</p>}
       </div>
       <DialogFooter>
         <Button variant="secondary" onClick={onClose}>{tc('actions.cancel')}</Button>
-        <Button disabled={call.isPending || uploader.busy} onClick={() => void save()}>{t('payments.path.attachSave')}</Button>
+        <Button disabled={call.isPending || uploader.busy} onClick={guard.run(save)}>{t('payments.path.attachSave')}</Button>
       </DialogFooter>
     </Dialog>
   );

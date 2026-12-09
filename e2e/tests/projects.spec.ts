@@ -19,7 +19,10 @@ test.describe('Projects: the list and the form (FR-264)', () => {
 
     await page.getByRole('button', { name: 'مشروع جديد' }).click();
     const dialog = page.getByRole('dialog', { name: 'مشروع جديد' });
-    await expect(dialog.getByRole('button', { name: 'حفظ' })).toBeDisabled();
+    // the save button is never switched off for what is missing: pressing it marks the wrong field under it
+    await expect(dialog.getByRole('button', { name: 'حفظ' })).toBeEnabled();
+    await dialog.getByRole('button', { name: 'حفظ' }).click();
+    await expect(dialog.locator('[aria-invalid="true"]').first()).toBeVisible();
     await dialog.getByLabel('اسم المشروع *').fill(name);
     await dialog.getByRole('button', { name: 'حفظ' }).click();
     await expect(page.getByText('تمت إضافة المشروع.')).toBeVisible();
@@ -54,7 +57,10 @@ test.describe('Projects: the list and the form (FR-264)', () => {
 
     await dialog.getByLabel('رقم العقد').fill('E2E-1');
     await expect(dialog.getByText('العقد يحتاج رقمه وقيمته معًا، أو اتركهما فارغين وأضفه لاحقًا.')).toBeVisible();
-    await expect(dialog.getByRole('button', { name: 'حفظ' })).toBeDisabled();
+    // the save button is never switched off for what is missing: pressing it marks the wrong field under it
+    await expect(dialog.getByRole('button', { name: 'حفظ' })).toBeEnabled();
+    await dialog.getByRole('button', { name: 'حفظ' }).click();
+    await expect(dialog.locator('[aria-invalid="true"]').first()).toBeVisible();
     await dialog.getByLabel('قيمة العقد قبل الضريبة (ر.س)').fill('250000');
     await dialog.getByRole('button', { name: 'حفظ' }).click();
     await expect(page.getByText('تمت إضافة المشروع.')).toBeVisible();

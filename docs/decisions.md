@@ -2,6 +2,9 @@
 
 Short records of choices that are not obvious from the code. Newest first.
 
+## 2026-12-08 — Each problem under its own field; the required star is red (FR-281)
+
+Decision 739: replaces the combined list of decision 736. A save button is never disabled for missing fields; pressing it shows each message under its own field (`useSubmitGuard({ field: message })`, `guard.error`), focuses the first wrong one and sends nothing; messages follow the value as it is fixed. `FormProblems` and `validation.fixBefore` are gone. A label ending in « *» is drawn by `FormField` with a red star (accessible name unchanged), so every screen of the platform gets it. Applied to all project forms (project, client quick add, requests, change requests, contract, payments, records, stages, team, budget, stakeholders, targets, owner invitation, reports, and the portfolio, document, role, stage-list, expense-item and client dialogs).
 ## 2026-12-08 — The welcome tour is short by default; a project's tabs are shown from inside a project (FR-67)
 
 Decision 737: the tour a new person gets by itself (and «Restart the tour») is the **short tour**: the shell, then one step for each module with no step about what is inside it (no «what you can do here» list either). Steps about the inside of a module carry `detail: true` in the catalog and play only in the **«Detailed tour»** (account menu and profile). Web only: `playSteps({ overview })`, `TourMode`; no API or migration change, and finishing still marks every visible step as seen so «what's new» does not offer the detail steps. Decision 738: the steps of a project's tabs no longer point at the projects list; `TourStepUi.resolveRoute` works out the page when the tour starts (`projectTabRoute`: the first project the person can open), a person with no project simply skips them.

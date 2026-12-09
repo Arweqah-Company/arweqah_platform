@@ -237,7 +237,7 @@ Only the author edits a message (needs `write`); a deleted message stays a grey 
 
 **Custom report, saved reports (FR-278):** after «Save as…» the report appears at the top of the tab under «Saved reports»; click its line or «Open» to view it again at any time.
 
-**Forms that cannot be saved yet (FR-281):** the save button of the change-request and request forms is never greyed out: press it and a red list says which field is missing or wrong (the same list goes away as you fix it).
+**Forms that cannot be saved yet (FR-281):** the save button of the project forms is never greyed out for something missing: press it and **each missing or wrong field shows its message in red right under it**, and the cursor goes to the first of them; a message goes away as you fix the field. A red «*» beside a field's name means it is required.
 
 **«Visible to the client»:** every message is **closed to the team** by default. Whoever holds `share_thread` sees a «Visible to the client» box (off) in the writing box and a «Show to the client» button under each message, and takes it back with «Hide from the client». The owner party receives only the marked messages, in its portal only (the «Conversations» tab once the «Conversations» section is on in the owner link), read only and with no files: the project conversation and the shared record items only (a shared item shows its title, others show none), mentions appear as names, and a reply to a message that is not visible shows without a link. Deleting a message hides it from the owner party.
 

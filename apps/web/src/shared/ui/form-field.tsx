@@ -15,12 +15,18 @@ interface FieldProps {
   children: (props: { id: string; 'aria-invalid': boolean; 'aria-describedby'?: string }) => ReactNode;
 }
 
-/** Label, control, hint and error wired together accessibly. */
 /** The small lock beside the label of a field the person may not change; the reason is its tooltip and its accessible name. */
 export function LockMark({ reason }: { reason: string }) {
   return <Lock role="img" aria-label={reason} className="size-3.5 shrink-0 text-muted"><title>{reason}</title></Lock>;
 }
 
+/** A label that ends with «*» marks a required field: the star is drawn in the error red, and stays in the label's text for a screen reader. */
+function LabelText({ label }: { label: string }) {
+  const required = /\s\*$/.test(label);
+  return required ? <>{label.slice(0, -2)} <span className="text-danger-text">*</span></> : <>{label}</>;
+}
+
+/** Label, control, hint and error wired together accessibly. */
 export function FormField({ label, error, hint, locked, children }: FieldProps) {
   const id = useId();
   const describedBy = error ? `${id}-error` : hint ? `${id}-hint` : undefined;
@@ -28,7 +34,7 @@ export function FormField({ label, error, hint, locked, children }: FieldProps) 
     <div className="flex flex-col gap-1.5">
       <div className="flex items-center gap-1.5">
         <label htmlFor={id} className="text-sm font-medium text-fg">
-          {label}
+          <LabelText label={label} />
         </label>
         {locked && <LockMark reason={locked} />}
       </div>

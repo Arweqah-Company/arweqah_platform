@@ -3,8 +3,10 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { errorMessage } from '@/shared/lib/error-message';
-import { Button, DateInput, Dialog, DialogFooter, FormField, Input } from '@/shared/ui';
+import { useSubmitGuard } from '@/shared/lib/use-submit-guard';
+import { DateInput, Dialog, FormField, Input } from '@/shared/ui';
 import { useAddMeasurement } from '../../targets-api';
+import { NoteFooter } from './note-footer';
 
 /** «Record a measurement» of a manually measured target: the date and the value; the latest by date is the achieved value. */
 export function MeasurementDialog({ projectId, target, onClose }: { projectId: string; target: TargetDetailDto; onClose: () => void }) {
@@ -14,7 +16,10 @@ export function MeasurementDialog({ projectId, target, onClose }: { projectId: s
   const [date, setDate] = useState('');
   const [value, setValue] = useState('');
   const [note, setNote] = useState('');
-  const valid = /^\d{4}-\d{2}-\d{2}$/.test(date) && value !== '';
+  const guard = useSubmitGuard({
+    date: /^\d{4}-\d{2}-\d{2}$/.test(date) ? undefined : tc('validation.date'),
+    value: value === '' ? tc('validation.integer') : undefined,
+  });
   const submit = async () => {
     try {
       await save.mutateAsync({ targetId: target.id, measuredOn: date, value: Number(value), note: note.trim() });
@@ -27,14 +32,10 @@ export function MeasurementDialog({ projectId, target, onClose }: { projectId: s
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()} title={t('targets.measure.title')} description={t('targets.measure.hint', { n: target.achieved, target: target.targetValue })}>
       <div className="grid gap-4">
-        <FormField label={`${t('targets.measure.date')} *`}>{(p) => <DateInput {...p} value={date} onChange={(e) => setDate(e.target.value)} />}</FormField>
-        <FormField label={`${t('targets.measure.value')} *`}>{(p) => <Input {...p} dir="ltr" inputMode="numeric" value={value} onChange={(e) => setValue(e.target.value.replace(/\D/g, ''))} />}</FormField>
-        <FormField label={t('targets.measure.note')}>{(p) => <Input {...p} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} />}</FormField>
+        <FormField label={`${t('targets.measure.date')} *`} error={guard.error('date')}>{(p) => <DateInput {...p} value={date} onChange={(e) => setDate(e.target.value)} />}</FormField>
+        <FormField label={`${t('targets.measure.value')} *`} error={guard.error('value')}>{(p) => <Input {...p} dir="ltr" inputMode="numeric" value={value} onChange={(e) => setValue(e.target.value.replace(/\D/g, ''))} />}</FormField>
       </div>
-      <DialogFooter>
-        <Button variant="secondary" onClick={onClose}>{tc('actions.cancel')}</Button>
-        <Button disabled={!valid || save.isPending} onClick={submit}>{tc('actions.save')}</Button>
-      </DialogFooter>
+      <NoteFooter label={t('targets.measure.note')} note={note} onNote={setNote} onClose={onClose} pending={save.isPending} onSave={guard.run(submit)} />
     </Dialog>
   );
 }

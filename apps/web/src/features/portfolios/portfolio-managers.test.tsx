@@ -5,6 +5,7 @@ import { toast } from 'sonner';
 import { describe, expect, it, vi } from 'vitest';
 import { me, server } from '../../../test/msw';
 import { renderPage } from '../../../test/render';
+import { chooseOption } from '../../../test/select';
 import { PortfolioManagers } from './portfolio-managers';
 
 vi.mock('sonner', () => ({ toast: { info: vi.fn(), success: vi.fn(), error: vi.fn() } }));
@@ -56,6 +57,11 @@ describe('The managers card of a portfolio (FR-263)', () => {
     expect(within(dialog).getByText('يأخذ صلاحيات هذا الدور كاملة على هذه المحفظة ومشاريعها.')).toBeInTheDocument();
     fireEvent.click(within(dialog).getByRole('button', { name: 'إضافة' }));
     expect(await within(dialog).findByText('اختر الشخص')).toBeInTheDocument();
+    expect(within(dialog).getByRole('button', { name: 'إضافة' })).toBeEnabled();
     expect(sent).toHaveLength(0);
+    await chooseOption(within(dialog).getByLabelText(/^الشخص/), 'u9');
+    await waitFor(() => expect(within(dialog).queryByText('اختر الشخص')).not.toBeInTheDocument());
+    fireEvent.click(within(dialog).getByRole('button', { name: 'إضافة' }));
+    await waitFor(() => expect(sent).toHaveLength(1));
   });
 });

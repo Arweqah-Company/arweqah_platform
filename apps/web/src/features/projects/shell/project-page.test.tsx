@@ -97,6 +97,24 @@ describe('The stakeholders tab (FR-265)', () => {
     for (const name of [/منى القحطاني/, /سلطان/]) expect(within(await screen.findByRole('row', { name })).getByRole('button', { name: 'إرسال دعوة' })).toBeEnabled();
   });
 
+  it('the stakeholder window never switches save off: saving it empty shows each problem under its field and sends nothing', async () => {
+    const posted: unknown[] = [];
+    server.use(http.post('*/api/projects/p1/stakeholders', async ({ request }) => { posted.push(await request.json()); return HttpResponse.json(holder(), { status: 201 }); }));
+    open('/projects/p1/stake', { team: [projectKeyOf('stake', 'view'), projectKeyOf('stake', 'create')], holders: [holder()] });
+    fireEvent.click(await screen.findByRole('button', { name: 'صاحب مصلحة' }));
+    const dialog = await screen.findByRole('dialog');
+    const save = within(dialog).getByRole('button', { name: 'حفظ' });
+    expect(save).toBeEnabled();
+    fireEvent.click(save);
+    expect(await within(dialog).findByLabelText(/^الاسم/)).toHaveAccessibleDescription('يجب ألا يقل عن 2 أحرف.');
+    expect(within(dialog).getByLabelText(/^الإيميل/)).toHaveAccessibleDescription('إيميل غير صحيح');
+    expect(posted).toHaveLength(0);
+    fireEvent.change(within(dialog).getByLabelText(/^الاسم/), { target: { value: 'منى' } });
+    fireEvent.change(within(dialog).getByLabelText(/^الإيميل/), { target: { value: 'mona@x.example' } });
+    fireEvent.click(save);
+    await waitFor(() => expect(posted).toEqual([expect.objectContaining({ name: 'منى', email: 'mona@x.example' })]));
+  });
+
   it('with the grant key a person without access gets the grant icon; the add button needs the create key', async () => {
     open('/projects/p1/stake', { team: [projectKeyOf('stake', 'view'), projectKeyOf('stake', 'grant'), projectKeyOf('stake', 'create')], holders: [holder()] });
     const row = await screen.findByRole('row', { name: /منى القحطاني/ });

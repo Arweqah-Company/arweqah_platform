@@ -20,7 +20,10 @@ test.describe('Stage lists: the items of the five stages (FR-260)', () => {
 
     await page.getByRole('button', { name: 'بند جديد', exact: true }).click();
     const dialog = page.getByRole('dialog', { name: 'بند جديد في قائمة مرحلة' });
-    await expect(dialog.getByRole('button', { name: 'حفظ' })).toBeDisabled();
+    // the save button is never switched off for what is missing: pressing it marks the wrong field under it
+    await expect(dialog.getByRole('button', { name: 'حفظ' })).toBeEnabled();
+    await dialog.getByRole('button', { name: 'حفظ' }).click();
+    await expect(dialog.locator('[aria-invalid="true"]').first()).toBeVisible();
     await dialog.getByRole('combobox', { name: 'المرحلة' }).click();
     await page.getByRole('option', { name: 'التخطيط' }).click();
     await dialog.getByLabel('اسم البند *').fill(name);

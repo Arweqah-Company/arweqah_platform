@@ -21,7 +21,10 @@ test.describe('Project roles: the team roles granted per project (FR-262)', () =
 
     await page.getByRole('button', { name: 'دور جديد' }).click();
     const dialog = page.getByRole('dialog', { name: 'دور جديد' });
-    await expect(dialog.getByRole('button', { name: 'حفظ' })).toBeDisabled();
+    // the save button is never switched off for what is missing: pressing it marks the wrong field under it
+    await expect(dialog.getByRole('button', { name: 'حفظ' })).toBeEnabled();
+    await dialog.getByRole('button', { name: 'حفظ' }).click();
+    await expect(dialog.locator('[aria-invalid="true"]').first()).toBeVisible();
     await dialog.getByLabel('اسم الدور *').fill(name);
     await dialog.getByRole('button', { name: 'حفظ' }).click();
     await expect(page.getByText('أُضيف الدور.')).toBeVisible();

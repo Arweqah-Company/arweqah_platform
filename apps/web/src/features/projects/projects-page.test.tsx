@@ -122,13 +122,15 @@ describe('The projects page (FR-264)', () => {
     expect(screen.queryByRole('dialog', { name: 'تغيير مدير المشروع' })).toBeNull();
   });
 
-  it('opens the form with only the name required and the save button off until it is filled', async () => {
+  it('opens the form with only the name required; the save button is never off, pressing it empty marks the name', async () => {
     openPage([CorePermission.ProjectsView, CorePermission.ProjectsCreate]);
     fireEvent.click(await screen.findByRole('button', { name: 'مشروع جديد' }));
     const dialog = await screen.findByRole('dialog');
-    expect(within(dialog).getByRole('button', { name: 'حفظ' })).toBeDisabled();
+    expect(within(dialog).getByRole('button', { name: 'حفظ' })).toBeEnabled();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'حفظ' }));
+    expect(await within(dialog).findByLabelText(/اسم المشروع/)).toHaveAttribute('aria-invalid', 'true');
     fireEvent.change(within(dialog).getByLabelText(/اسم المشروع/), { target: { value: 'مشروع جديد تماما' } });
-    await waitFor(() => expect(within(dialog).getByRole('button', { name: 'حفظ' })).toBeEnabled());
+    await waitFor(() => expect(within(dialog).getByLabelText(/اسم المشروع/)).not.toHaveAttribute('aria-invalid', 'true'));
   });
   describe('the contract box of the form', () => {
     const contract = { contractNo: 'MOT-1', signedOn: '2026-11-01', value: 1500000, vatPercent: 15, party: 'وزارة النقل', ourRole: 'solo' as const };
@@ -145,7 +147,8 @@ describe('The projects page (FR-264)', () => {
       await waitFor(() => expect(within(dialog).getByRole('button', { name: 'حفظ' })).toBeEnabled());
       fireEvent.change(within(dialog).getByLabelText('رقم العقد'), { target: { value: 'MOT-1' } });
       expect(await within(dialog).findByText('العقد يحتاج رقمه وقيمته معًا، أو اتركهما فارغين وأضفه لاحقًا.')).toBeInTheDocument();
-      expect(within(dialog).getByRole('button', { name: 'حفظ' })).toBeDisabled();
+      fireEvent.click(within(dialog).getByRole('button', { name: 'حفظ' }));
+      expect(sent.some((s) => s.method === 'POST')).toBe(false); // nothing is sent while the contract is half filled
       fireEvent.change(within(dialog).getByLabelText('قيمة العقد قبل الضريبة (ر.س)'), { target: { value: '1500000' } });
       await waitFor(() => expect(within(dialog).getByRole('button', { name: 'حفظ' })).toBeEnabled());
       fireEvent.click(within(dialog).getByRole('button', { name: 'حفظ' }));
@@ -168,7 +171,9 @@ describe('The projects page (FR-264)', () => {
       expect(within(dialog).getByLabelText('رقم العقد')).toHaveValue('MOT-1');
       fireEvent.change(value, { target: { value: '999' } });
       expect(await within(dialog).findByTestId('value-reason')).toBeInTheDocument();
-      expect(within(dialog).getByRole('button', { name: 'حفظ' })).toBeDisabled();
+      fireEvent.click(within(dialog).getByRole('button', { name: 'حفظ' }));
+      expect(sent.some((s) => s.method === 'PUT')).toBe(false); // a changed value needs its reason first
+      expect(await within(dialog).findByText('اختر سبب التغيير أو اكتب ملاحظة التصحيح.')).toBeInTheDocument();
       fireEvent.click(within(dialog).getByRole('combobox', { name: 'سبب التعديل' }));
       fireEvent.click(await screen.findByRole('option', { name: 'تصحيح خطأ إدخال' }));
       fireEvent.change(await within(dialog).findByLabelText(/ما الخطأ الذي حدث/), { target: { value: 'خطأ في إدخال القيمة' } });

@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { errorMessage } from '@/shared/lib/error-message';
+import { useSubmitGuard } from '@/shared/lib/use-submit-guard';
 import { Alert, Badge, Button, DateInput, FormField, Input, RowAction } from '@/shared/ui';
 import { useInvoiceSettings, useSaveInvoiceSettings } from '../../api';
 import { useProjectKeys } from '../project-access';
@@ -28,6 +29,7 @@ function BillingForm({ projectId, saved }: { projectId: string; saved: InvoiceSe
   const [draft, setDraft] = useState(saved);
   const lang = i18n.language === 'ar' ? 'ar' : 'en';
   const editable = can(PROJECT_KEYS.invoicePath);
+  const guard = useSubmitGuard({ issueDays: draft.issueDays < 1 ? t('billing.positiveNumber') : undefined, certAlertDays: draft.certAlertDays < 1 ? t('billing.positiveNumber') : undefined });
   const submit = async (next: InvoiceSettingsDto, done: string) => {
     try {
       await save.mutateAsync(next);
@@ -74,10 +76,10 @@ function BillingForm({ projectId, saved }: { projectId: string; saved: InvoiceSe
         <h2 className="text-lg font-bold">{t('billing.durations')}</h2>
         <div className="grid gap-4 sm:grid-cols-3">
           <FormField label={t('billing.from')}>{(p) => <DateInput {...p} disabled={!editable} value={draft.effectiveFrom ?? ''} onChange={(e) => setDraft({ ...draft, effectiveFrom: e.target.value || null })} />}</FormField>
-          <FormField label={t('billing.issueDays')}>{(p) => <Input {...p} type="number" min={1} max={90} disabled={!editable} value={draft.issueDays} onChange={(e) => setDraft({ ...draft, issueDays: Number(e.target.value) })} />}</FormField>
-          <FormField label={t('billing.alertDays')}>{(p) => <Input {...p} type="number" min={1} max={365} disabled={!editable} value={draft.certAlertDays} onChange={(e) => setDraft({ ...draft, certAlertDays: Number(e.target.value) })} />}</FormField>
+          <FormField label={`${t('billing.issueDays')} *`} error={guard.error('issueDays')}>{(p) => <Input {...p} type="number" min={1} max={90} disabled={!editable} value={draft.issueDays} onChange={(e) => setDraft({ ...draft, issueDays: Number(e.target.value) })} />}</FormField>
+          <FormField label={`${t('billing.alertDays')} *`} error={guard.error('certAlertDays')}>{(p) => <Input {...p} type="number" min={1} max={365} disabled={!editable} value={draft.certAlertDays} onChange={(e) => setDraft({ ...draft, certAlertDays: Number(e.target.value) })} />}</FormField>
         </div>
-        {editable && <div><Button size="sm" disabled={save.isPending || draft.issueDays < 1 || draft.certAlertDays < 1} onClick={() => submit(draft, t('billing.saved'))}>{tc('actions.save')}</Button></div>}
+        {editable && <div><Button size="sm" disabled={save.isPending} onClick={guard.run(() => submit(draft, t('billing.saved')))}>{tc('actions.save')}</Button></div>}
       </section>
     </div>
   );

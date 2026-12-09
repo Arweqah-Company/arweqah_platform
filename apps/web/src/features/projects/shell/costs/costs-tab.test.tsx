@@ -41,9 +41,11 @@ describe('The costs tab (FR-270)', () => {
     fireEvent.click(within(dialog).getByLabelText('المرحلة'));
     fireEvent.click(await screen.findByRole('option', { name: 'مصروف' }));
     const save = within(dialog).getByRole('button', { name: 'حفظ' });
-    expect(save).toBeDisabled();
+    expect(save).toBeEnabled(); // never switched off: pressing it says what is missing, under the field
+    fireEvent.click(save);
+    expect(await within(dialog).findByLabelText(/المبلغ المصروف فعلًا/)).toHaveAccessibleDescription('اكتب المبلغ المصروف بأكبر من صفر.');
+    expect(calls).toHaveLength(0);
     fireEvent.change(within(dialog).getByLabelText(/المبلغ المصروف فعلًا/), { target: { value: '900' } });
-    expect(save).toBeEnabled();
     fireEvent.click(save);
     await waitFor(() => expect(calls).toEqual([expect.objectContaining({ stage: 'spent', spent: 900, planned: 1000, expenseItemId: 'e1' })]));
   });

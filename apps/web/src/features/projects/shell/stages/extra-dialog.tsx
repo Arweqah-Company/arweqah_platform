@@ -2,8 +2,9 @@ import type { ProjectStageItemDto } from '@arweqah-platform/shared';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { isStageFormValid, StageFields, type StageForm } from '@/features/stage-lists';
+import { StageFields, useStageErrors, type StageForm } from '@/features/stage-lists';
 import { errorMessage } from '@/shared/lib/error-message';
+import { useSubmitGuard } from '@/shared/lib/use-submit-guard';
 import { Alert, Button, Dialog, DialogFooter } from '@/shared/ui';
 import { useSaveExtraItem } from '../../api';
 
@@ -13,7 +14,8 @@ export function ExtraDialog({ projectId, item, stage, onClose }: { projectId: st
   const { t: tc } = useTranslation();
   const save = useSaveExtraItem(projectId);
   const [form, setForm] = useState<StageForm>({ stage, name: item?.name ?? '', linkKind: item?.linkKind ?? 'none', linkRef: item?.linkRef ?? '' });
-  const submit = async () => {
+  const guard = useSubmitGuard(useStageErrors(form));
+  const submit = guard.run(async () => {
     try {
       await save.mutateAsync({ ...(item && { id: item.id }), stage: form.stage as number, name: form.name.trim(), linkKind: form.linkKind, linkRef: form.linkKind === 'none' ? null : form.linkRef });
       toast.success(t(item ? 'stages.extraSaved' : 'stages.extraAdded'));
@@ -21,16 +23,16 @@ export function ExtraDialog({ projectId, item, stage, onClose }: { projectId: st
     } catch (error) {
       toast.error(errorMessage(tc, error));
     }
-  };
+  });
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()} title={t(item ? 'stages.extraEdit' : 'stages.extraTitle')}>
       <div className="grid gap-4">
         <Alert tone="info">{t('stages.extraNote')}</Alert>
-        <StageFields form={form} setForm={setForm} />
+        <StageFields form={form} setForm={setForm} error={guard.error} />
       </div>
       <DialogFooter>
         <Button variant="secondary" onClick={onClose}>{tc('actions.cancel')}</Button>
-        <Button disabled={!isStageFormValid(form) || save.isPending} onClick={submit}>{tc('actions.save')}</Button>
+        <Button disabled={save.isPending} onClick={submit}>{tc('actions.save')}</Button>
       </DialogFooter>
     </Dialog>
   );

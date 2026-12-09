@@ -4,6 +4,7 @@ import { http, HttpResponse } from 'msw';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { me, server } from '../../../test/msw';
 import { renderPage } from '../../../test/render';
+import { chooseOption } from '../../../test/select';
 import { StagesPage } from './stages-page';
 
 beforeEach(() => window.localStorage.clear());
@@ -67,7 +68,7 @@ describe('The stage lists page (FR-260)', () => {
     expect(within(dialog).getAllByText(/المرحلة/).length).toBeGreaterThan(0);
     expect(within(dialog).getByPlaceholderText('مثال: العقد مرفوع')).toBeInTheDocument();
     expect(within(dialog).getAllByText(/الربط بشيء داخل المشروع/).length).toBeGreaterThan(0);
-    expect(within(dialog).getByRole('button', { name: 'حفظ' })).toBeDisabled();
+    expect(within(dialog).getByRole('button', { name: 'حفظ' })).toBeEnabled();
   });
 
   it('shows a card per stage by default, with each item and what it is linked to', async () => {
@@ -101,5 +102,24 @@ describe('The stage lists page (FR-260)', () => {
     const [name, stage, link] = ['اسم البند', 'المرحلة', 'الربط بشيء داخل المشروع'].map((text) => within(dialog).getAllByText((c) => c.replace(' *', '') === text)[0] as HTMLElement) as [HTMLElement, HTMLElement, HTMLElement];
     expect(name.compareDocumentPosition(stage) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(stage.compareDocumentPosition(link) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+});
+
+describe('The stage item form (FR-260)', () => {
+  it('pressing save on an empty add window shows each problem under its own field and sends nothing; then it saves', async () => {
+    const sent: unknown[] = [];
+    server.use(http.post('*/api/stage-lists', async ({ request }) => { sent.push(await request.json()); return HttpResponse.json(item({ id: 'new' }), { status: 201 }); }));
+    openPage([CorePermission.StageListsView, CorePermission.StageListsCreate]);
+    fireEvent.click(await screen.findByRole('button', { name: 'بند جديد' }));
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'حفظ' }));
+    expect(await within(dialog).findByText('هذا الحقل مطلوب.')).toBeInTheDocument();
+    expect(within(dialog).getByLabelText(/البند/, { selector: 'input' })).toHaveAccessibleDescription('هذا الحقل مطلوب.');
+    expect(within(dialog).getByLabelText(/^المرحلة/)).toHaveAccessibleDescription('اختر قيمة.');
+    expect(sent).toHaveLength(0);
+    fireEvent.change(within(dialog).getByPlaceholderText('مثال: العقد مرفوع'), { target: { value: 'بند جديد للاختبار' } });
+    await chooseOption(within(dialog).getByLabelText(/^المرحلة/), '0');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'حفظ' }));
+    await waitFor(() => expect(sent).toHaveLength(1));
   });
 });

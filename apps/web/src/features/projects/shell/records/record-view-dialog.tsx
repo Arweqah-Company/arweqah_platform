@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { errorMessage } from '@/shared/lib/error-message';
+import { useSubmitGuard } from '@/shared/lib/use-submit-guard';
 import { Button, Dialog, DialogFooter, DetailsDialog, FormField, Textarea } from '@/shared/ui';
 import { useCloseRisk, useRecord, useReopenRisk } from '../../records-api';
 import { useProjectKeys } from '../project-access';
@@ -61,6 +62,7 @@ function CloseRiskDialog({ projectId, id, onDone, onClose }: { projectId: string
   const { t: tc } = useTranslation();
   const close = useCloseRisk(projectId);
   const [outcome, setOutcome] = useState('');
+  const guard = useSubmitGuard({ outcome: outcome.trim() === '' ? tc('validation.required') : undefined });
   const submit = async () => {
     try {
       await close.mutateAsync({ id, outcome: outcome.trim() });
@@ -72,10 +74,10 @@ function CloseRiskDialog({ projectId, id, onDone, onClose }: { projectId: string
   };
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()} title={t('records.closeTitle')}>
-      <FormField label={`${t('records.outcome')} *`} hint={t('records.outcomeHint')}>{(p) => <Textarea {...p} rows={3} maxLength={2000} value={outcome} onChange={(e) => setOutcome(e.target.value)} />}</FormField>
+      <FormField label={`${t('records.outcome')} *`} hint={t('records.outcomeHint')} error={guard.error('outcome')}>{(p) => <Textarea {...p} rows={3} maxLength={2000} value={outcome} onChange={(e) => setOutcome(e.target.value)} />}</FormField>
       <DialogFooter>
         <Button variant="secondary" onClick={onClose}>{tc('actions.cancel')}</Button>
-        <Button disabled={outcome.trim() === '' || close.isPending} onClick={submit}>{t('records.closeAction')}</Button>
+        <Button disabled={close.isPending} onClick={guard.run(submit)}>{t('records.closeAction')}</Button>
       </DialogFooter>
     </Dialog>
   );
