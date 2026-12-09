@@ -2,6 +2,10 @@
 
 Short records of choices that are not obvious from the code. Newest first.
 
+## 2026-12-09 — Stage-list conditions of the plan, budget, payments and reports now really hold (FR-265)
+
+Decision 741: the evidence of a project's stage items only knew the contract, team, files and folders; the conditions `plan`, `budget`, `pays` and `report` were left «no» from the time those parts were not built, so an item such as «the plan has at least one deliverable» never unlocked. They now come from the data: `plan` = a plan row of the second level exists (a deliverable), `budget` = at least one budget line, `pays` = at least one row in the payments plan, `report` = a status report was issued. `costs` still holds while no unsettled spending is tracked.
+
 ## 2026-12-09 — Modules can be switched off for everyone from «Page visibility» (FR-282)
 
 Decision 740: one switch per module (the groups of the sidebar) hides all its pages from every user, **also from holders of `pages.manage`** (owner's order), and its routes answer 403 on web and API. Done by adding the pages of switched-off modules to `hiddenFor`, so the 98 `@HiddenWithPage` controllers and the web guards need no change. Stored in `disabled_modules` (no row = on); roles' hidden pages stay as they are and are unioned. System administration cannot be switched off and the page-visibility page is outside every module, so the administrator can always switch a module back on. Key `pages.manage_modules`. Plan: `docs/plans/page-visibility.md`. Built on the owner's order without new automated tests. The page is shown again in the sidebar under «System administration» (`hideFromMenu` removed; it was hidden since the audit-logs change).

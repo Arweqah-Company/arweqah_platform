@@ -26,6 +26,17 @@ describe('Project stages and their lists (FR-265)', () => {
     expect(setupStage.items.find((i) => i.linkKind === 'none')?.state).toBe('todo');
   });
 
+  it('FR-265: the conditions of the plan, the budget and the payments plan unlock their items once the project has them (a deliverable is a second-level plan row)', async () => {
+    const { project, agent, stages } = await setup();
+    const item = async (ref: string) => (await stages()).stages.flatMap((st) => st.items).find((i) => i.linkKind === 'condition' && i.linkRef === ref);
+    expect((await item('plan'))?.state).toBe('locked');
+    const plan = { items: [{ level: 0, name: 'مرحلة' }, { level: 1, name: 'مخرج', start: '2026-12-01', end: '2026-12-10' }] };
+    await agent.put(`/api/projects/${project.id}/plan`).send(plan).expect(200);
+    expect((await item('plan'))?.state).toBe('todo');
+    expect((await item('budget'))?.state).toBe('locked');
+    expect((await item('pays'))?.state).toBe('locked');
+  });
+
   it('FR-265: marks an item complete and takes it back; a locked item cannot be marked (422)', async () => {
     const { project, agent, stages } = await setup();
     const items = (await stages()).stages[0]!.items;
