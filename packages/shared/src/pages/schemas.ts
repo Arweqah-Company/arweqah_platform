@@ -23,4 +23,6 @@ export interface PageVisibilityRoleDto {
 export interface PageVisibilityDto {
   pages: HideablePage[];
   roles: PageVisibilityRoleDto[];
+  /** Every switchable module with its pages and whether it is on (FR-282). */
+  modules: import('./modules').ModuleVisibilityDto[];
 }

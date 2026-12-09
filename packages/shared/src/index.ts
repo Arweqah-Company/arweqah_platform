@@ -76,6 +76,7 @@ export * from './tickets/problem-reports';
 export * from './tickets/problem-fixes';
 export * from './tickets/summary';
 export * from './pages/schemas';
+export * from './pages/modules';
 export * from './lists/catalog';
 export * from './tasks/statuses';
 export * from './tasks/schemas';

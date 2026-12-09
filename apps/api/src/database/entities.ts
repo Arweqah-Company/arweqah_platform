@@ -8,6 +8,7 @@ import { UserGroupMember } from '../core/access/domain/user-group-member.entity'
 import { UserGroupPermission } from '../core/access/domain/user-group-permission.entity';
 import { UserPermission } from '../core/access/domain/user-permission.entity';
 import { UserRoleGroup } from '../core/access/domain/user-role-group.entity';
+import { DisabledModule } from '../core/access/domain/disabled-module.entity';
 import { PageVisibilityRule } from '../core/access/domain/page-visibility-rule.entity';
 import { UserRole } from '../core/access/domain/user-role.entity';
 import { AuditLog } from '../core/audit/domain/audit-log.entity';
@@ -105,6 +106,7 @@ export const ENTITIES = [
   RolePermission,
   UserRole,
   PageVisibilityRule,
+  DisabledModule,
   RoleGroup,
   RoleGroupRole,
   RoleGroupPermission,

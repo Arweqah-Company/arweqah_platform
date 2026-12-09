@@ -5,6 +5,7 @@ import { useAdminMode } from '@/core/admin-mode/use-admin-mode';
 import { errorMessage } from '@/shared/lib/error-message';
 import { Alert, EmptyState, FormField, PageHeader, Select } from '@/shared/ui';
 import { usePageVisibility } from './api';
+import { ModuleSwitches } from './module-switches';
 import { RolePagesForm } from './role-pages-form';
 
 /** Which pages each role sees. An admin page: it works only in platform admin mode. */
@@ -24,6 +25,7 @@ export function PageVisibilityPage() {
     <>
       <PageHeader title={t('title')} description={t('description')} />
       <div className="flex flex-col gap-6">
+        <ModuleSwitches modules={data.data.modules} />
         <FormField label={t('role')} hint={t('roleHint')}>
           {(p) => (
             <Select {...p} value={role.id} onChange={(e) => setChosen(e.target.value)}>
@@ -31,7 +33,7 @@ export function PageVisibilityPage() {
             </Select>
           )}
         </FormField>
-        <RolePagesForm key={`${role.id}-${role.hiddenPages.join()}`} role={role} pages={data.data.pages} />
+        <RolePagesForm key={`${role.id}-${role.hiddenPages.join()}`} role={role} pages={data.data.pages} stoppedPages={data.data.modules.filter((m) => !m.enabled).flatMap((m) => m.pages)} />
       </div>
     </>
   );

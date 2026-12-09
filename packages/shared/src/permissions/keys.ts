@@ -36,6 +36,7 @@ export const CorePermission = {
   PermissionsExport: 'permissions.export',
   PagesView: 'pages.view',
   PagesManage: 'pages.manage',
+  PagesManageModules: 'pages.manage_modules',
   ListsView: 'lists.view',
   ListsManage: 'lists.manage',
   AuditView: 'audit.view',
