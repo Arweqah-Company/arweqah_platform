@@ -65,9 +65,11 @@ async function prepare(ui: TourStepUi, hooks: Pick<Hooks, 'setDrawer' | 'setAcco
   hooks.setAccountMenu(ui.menu === 'account');
   hooks.setNav(ui.navOpen ?? null);
   hooks.setDrawer(ui.menu === 'drawer' && isPhoneLayout());
-  if (ui.route) {
-    goTo(ui.route);
-    if (!(await waitForPath(ui.route, TARGET_WAIT_MS))) return null;
+  const route = ui.resolveRoute ? await ui.resolveRoute().catch(() => null) : ui.route;
+  if (ui.resolveRoute && !route) return null;
+  if (route) {
+    goTo(route);
+    if (!(await waitForPath(route, TARGET_WAIT_MS))) return null;
   }
   for (const target of targetsOf(ui)) if (await waitForTarget(target, TARGET_WAIT_MS)) return target;
   return null;

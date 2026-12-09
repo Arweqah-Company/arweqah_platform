@@ -1,5 +1,6 @@
 import type { TourDto, TourId } from '@arweqah-platform/shared';
 import { useEffect, useRef, useState } from 'react';
+import type { TourMode } from './tour-context';
 
 const START_DELAY_MS = 900;
 const TOURS: TourId[] = ['general', 'admin'];
@@ -7,7 +8,7 @@ const TOURS: TourId[] = ['general', 'admin'];
 interface Inputs {
   data: Record<TourId, TourDto | undefined>;
   running: boolean;
-  begin: (tour: TourId, dto: TourDto, onlyNew: boolean) => void;
+  begin: (tour: TourId, dto: TourDto, mode: TourMode) => void;
   /** Marks the new steps as seen without playing them. */
   dismiss: (tour: TourId) => void;
 }
@@ -27,7 +28,7 @@ export function useAutoStart({ data, running, begin, dismiss }: Inputs) {
     if (!first || blocked) return undefined;
     const timer = setTimeout(() => {
       offered.current.add(first);
-      begin(first, data[first]!, false);
+      begin(first, data[first]!, 'overview');
     }, START_DELAY_MS);
     return () => clearTimeout(timer);
   }, [data, running, begin]);
@@ -35,7 +36,7 @@ export function useAutoStart({ data, running, begin, dismiss }: Inputs) {
   const fresh = TOURS.find((t) => data[t]?.status !== 'none' && (data[t]?.newSteps.length ?? 0) > 0 && !declined.includes(t));
   return {
     whatsNew: running || !fresh ? null : { tour: fresh, count: data[fresh]!.newSteps.length },
-    start: (tour: TourId) => begin(tour, data[tour]!, true),
+    start: (tour: TourId) => begin(tour, data[tour]!, 'new'),
     later: (tour: TourId) => {
       setDeclined((d) => [...d, tour]);
       dismiss(tour);

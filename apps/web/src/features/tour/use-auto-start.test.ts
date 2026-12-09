@@ -20,7 +20,7 @@ describe('useAutoStart (FR-67)', () => {
     const { begin, rerender } = setup({ general: tour(), admin: undefined });
     expect(begin).not.toHaveBeenCalled();
     act(() => { vi.advanceTimersByTime(1_000); });
-    expect(begin).toHaveBeenCalledWith('general', expect.anything(), false);
+    expect(begin).toHaveBeenCalledWith('general', expect.anything(), 'overview');
     rerender({ running: false });
     act(() => { vi.advanceTimersByTime(2_000); });
     expect(begin).toHaveBeenCalledTimes(1);
@@ -30,10 +30,10 @@ describe('useAutoStart (FR-67)', () => {
     const { begin } = setup({ general: tour(), admin: tour({ tour: 'admin' }) });
     act(() => { vi.advanceTimersByTime(1_000); });
     expect(begin).toHaveBeenCalledTimes(1);
-    expect(begin).toHaveBeenCalledWith('general', expect.anything(), false);
+    expect(begin).toHaveBeenCalledWith('general', expect.anything(), 'overview');
     const done = setup({ general: tour({ status: 'completed' }), admin: tour({ tour: 'admin' }) });
     act(() => { vi.advanceTimersByTime(1_000); });
-    expect(done.begin).toHaveBeenCalledWith('admin', expect.anything(), false);
+    expect(done.begin).toHaveBeenCalledWith('admin', expect.anything(), 'overview');
   });
 
   it('does not start while a tour is playing, nor a tour without steps', () => {
@@ -50,7 +50,7 @@ describe('useAutoStart (FR-67)', () => {
     act(() => { vi.advanceTimersByTime(2_000); });
     expect(begin).not.toHaveBeenCalled();
     act(() => result.current.start('general'));
-    expect(begin).toHaveBeenCalledWith('general', expect.anything(), true);
+    expect(begin).toHaveBeenCalledWith('general', expect.anything(), 'new');
     act(() => result.current.later('general'));
     expect(dismiss).toHaveBeenCalledWith('general');
     expect(result.current.whatsNew).toBeNull();

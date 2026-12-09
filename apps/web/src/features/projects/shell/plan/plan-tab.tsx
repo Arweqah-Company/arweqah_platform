@@ -53,9 +53,9 @@ function PlanContent({ projectId, plan }: { projectId: string; plan: PlanDto }) 
     </>
   );
   const bar = <PlanTopBar projectId={projectId} plan={plan} onEdit={setEditing} onImport={() => setFiles('import')} />;
-  if (plan.rows.length === 0) return <div className="flex flex-col gap-4">{bar}<EmptyState icon={GanttChart} title={t('plan.empty')} />{dialogs}</div>;
+  if (plan.rows.length === 0) return <div className="flex flex-col gap-4" data-tour="project-plan">{bar}<EmptyState icon={GanttChart} title={t('plan.empty')} />{dialogs}</div>;
   return (
-    <section aria-label={t('shell.tab.plan')} className="flex flex-col gap-4">
+    <section aria-label={t('shell.tab.plan')} className="flex flex-col gap-4" data-tour="project-plan">
       {bar}
       <PlanBrowser projectId={projectId} plan={plan} me={me} columns={columns.visible} projectEnd={project.data?.endDate ?? null} on={{ columns: () => setChoosing(true), import: () => setFiles('import'), export: () => setFiles('export') }} />
       {dialogs}
