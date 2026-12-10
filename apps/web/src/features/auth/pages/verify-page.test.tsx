@@ -118,18 +118,11 @@ describe('The code step after Microsoft sign-in (FR-13, FR-183)', () => {
     expect(choice.compareDocumentPosition(firstBox) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
-  it('FR-13: a person with no app linked (the e-mailed code is enough) also has the step skipped on a trusted browser, and no code is e-mailed', async () => {
-    unverified({ trustedDevicesEnabled: true, authenticatorEnabled: false, verifiedBefore: true });
-    let skipped = 0;
-    server.use(http.post('*/api/mfa/trusted-skip', () => { skipped += 1; unverified({ mfaVerified: true }); return HttpResponse.json({ skipped: true }); }));
-    open();
-    expect(await screen.findByText('الرئيسية')).toBeInTheDocument();
-    expect(skipped).toBe(1);
-    expect(asked).toBe(0);
-  });
-
-  it('skips the step by itself on a trusted browser, and e-mails no code', async () => {
-    unverified({ trustedDevicesEnabled: true });
+  it.each([
+    ['skips the step by itself on a trusted browser, and e-mails no code', {}],
+    ['FR-13: a person with no app linked (the e-mailed code is enough) has the step skipped too, and no code is e-mailed', { authenticatorEnabled: false, verifiedBefore: true }],
+  ])('%s', async (_name, who) => {
+    unverified({ trustedDevicesEnabled: true, ...who });
     let skipped = 0;
     server.use(http.post('*/api/mfa/trusted-skip', () => { skipped += 1; unverified({ mfaVerified: true }); return HttpResponse.json({ skipped: true }); }));
     open();
