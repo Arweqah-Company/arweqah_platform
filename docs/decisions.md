@@ -2,6 +2,15 @@
 
 Short records of choices that are not obvious from the code. Newest first.
 
+## 2026-12-10 — Remembered browser keeps its session; one tab look; «Add a record» asks the kind first
+
+| # | Decision | Why | Revisit when |
+|---|---|---|---|
+| 747 | **The code step's trusted-browser skip is tried for a person with no authenticator app too** (`useVerifyGate`: `trusting && (authenticatorEnabled \|\| verifiedBefore)`, was `authenticatorEnabled` only). The server already accepted such a person (decision 436); the page never asked, so the e-mailed code was sent on every Microsoft sign-in even from a remembered browser (the dev trusted-device rows had `last_used_at` empty). | The owner: the code was still sent although «remember this device» was ticked. | — |
+| 746 | **A session started by the e-mail code with «Remember this device», or by the e-mail alone on a trusted browser, lasts until the trust ends** (`trustedDeviceDays`, e.g. 5 days) instead of two days: the session row's `expires_at` and the cookie's `Max-Age` are both set to the end of the trust; a normal sign-in keeps two days (decision 479, no renewal). A Microsoft sign-in is unchanged (Better Auth creates it): there the trust only skips the code. | The owner remembered the device for 5 days and was still sent to sign in every two days. | The owner wants Microsoft sign-ins to last as long too, or a sliding session. |
+| 745 | **Every inner tab row of a project is the shared `Tabs`** (settings used its own underlined row); `Tabs` takes the look of `SegmentedControl` (same frame, `rounded-lg` buttons, `min-h-9`) so tabs and switches match, as in the reports tab. | The owner: all inner tabs one shape and one UI. | — |
+| 744 | **«Add a record» shows one field first, the kind of record; its fields and the save button appear after it is chosen** (editing keeps the kind fixed and shows everything). | The owner's description of the add flow. | — |
+
 ## 2026-12-09 — The entry corrections of agreed values live inside each project's settings (FR-283)
 
 Decision 743: the platform page «Value corrections» (key `projects.corrections.view`) is removed. Each project's settings has a tab **«Agreed-values changes log»** that lists that project's entry corrections only (before, after, who, when, note), read only, with its own team keys `projects.psettings.tab_corrections` and `corrections_export` (project manager by default; the migration gives both to every project role that holds `log_export`). The API route is `GET /projects/:id/value-corrections` (guarded by the team key, 403 outside the team, 404 for an unknown project); `GET /project-value-corrections` is gone, and the platform keys, the page in «Page visibility» and the general tour step are deleted by migration `ProjectCorrectionsInsideSettings`.

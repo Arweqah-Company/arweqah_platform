@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { choose } from '../support/select';
 import { BasePage } from '../pages/base.page';
 import { adminModeOnViaApi } from '../support/admin-mode';
 import { ADMIN_STATE } from '../support/fixtures';
@@ -23,6 +24,7 @@ test.describe('Project records: risks, decisions, lessons and correspondence (FR
     await expect(page.getByText('لا توجد سجلات بعد.')).toBeVisible();
     await page.getByRole('button', { name: 'إضافة سجل' }).click();
     const dialog = page.getByRole('dialog');
+    await choose(dialog.getByRole('combobox', { name: /^النوع/ }), 'خطر');
     await dialog.getByLabel(/^العنوان/).fill('تأخر توريد الأجهزة');
     await dialog.getByRole('button', { name: 'حفظ' }).click();
     await expect(page.getByText('تأخر توريد الأجهزة', { exact: true })).toBeVisible();

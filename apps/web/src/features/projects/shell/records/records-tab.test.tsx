@@ -72,7 +72,11 @@ describe('The records tab (FR-273)', () => {
     show(ALL, [row()], http.post('*/api/projects/p1/records', async ({ request }) => { sent.push(await request.json()); return HttpResponse.json(detail(), { status: 201 }); }));
     fireEvent.click(await screen.findByRole('button', { name: 'إضافة سجل' }));
     const dialog = await screen.findByRole('dialog');
-    const save = within(dialog).getByRole('button', { name: 'حفظ' });
+    // Only the kind shows first: no other field and no save button until it is chosen.
+    expect(within(dialog).queryByLabelText(/^العنوان/)).toBeNull();
+    expect(within(dialog).queryByRole('button', { name: 'حفظ' })).toBeNull();
+    await chooseOption(within(dialog).getByRole('combobox', { name: /^النوع/ }), 'risk');
+    const save = await within(dialog).findByRole('button', { name: 'حفظ' });
     expect(save).toBeEnabled(); // never switched off: pressing it says what is missing
     fireEvent.click(save);
     expect(await within(dialog).findByLabelText(/^العنوان/)).toHaveAccessibleDescription('هذا الحقل مطلوب.');

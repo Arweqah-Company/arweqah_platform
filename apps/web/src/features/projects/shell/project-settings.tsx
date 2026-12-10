@@ -2,7 +2,7 @@ import type { ProjectDto } from '@arweqah-platform/shared';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router';
-import { Alert } from '@/shared/ui';
+import { Alert, Tabs } from '@/shared/ui';
 import { BillingTab } from './billing/billing-tab';
 import { CorrectionsTab } from './corrections/corrections-tab';
 import { DeletedTab } from './deleted/deleted-tab';
@@ -28,7 +28,7 @@ export const SETTINGS_TABS = [
   { id: 'details', labelKey: 'settings.tab.details', built: true, key: PROJECT_KEYS.tabDetails },
 ] as const;
 
-/** The settings of a project: a second underlined row (only the tabs the person's team role shows), then the chosen part. */
+/** The settings of a project: a row of the same pill tabs as the other tabs of a project (only the tabs the person's team role shows), then the chosen part. */
 export function ProjectSettings({ project }: { project: ProjectDto }) {
   const { t } = useTranslation('projects');
   const { can, ready } = useProjectKeys(project.id);
@@ -38,14 +38,8 @@ export function ProjectSettings({ project }: { project: ProjectDto }) {
   if (!ready) return <div role="status" className="h-24 animate-pulse rounded-3xl bg-neutral-50" aria-label={t('settings.title')} />;
   if (!current) return <Alert tone="info">{t('noSettingsAccess')}</Alert>;
   return (
-    <div className="flex flex-col gap-4">
-      <div role="tablist" aria-label={t('settings.title')} className="flex gap-1 overflow-x-auto border-b border-neutral-200">
-        {tabs.map((x) => (
-          <button key={x.id} type="button" role="tab" aria-selected={current === x.id} data-tour={`settings-tab:${x.id}`} onClick={() => setParams({ tab: x.id })} className={`whitespace-nowrap border-b-2 px-4 py-2.5 text-sm font-medium ${current === x.id ? 'border-link font-bold text-link' : 'border-transparent text-muted hover:text-fg'}`}>
-            {t(x.labelKey)}
-          </button>
-        ))}
-      </div>
+    <div>
+      <Tabs tabs={tabs.map((x) => ({ id: x.id, label: t(x.labelKey), tour: `settings-tab:${x.id}` }))} value={current} label={t('settings.title')} onChange={(id) => setParams({ tab: id })} />
       <SettingsPart id={current} project={project} />
     </div>
   );

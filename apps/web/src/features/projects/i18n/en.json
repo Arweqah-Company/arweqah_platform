@@ -2029,6 +2029,7 @@
     "empty": "No records yet.",
     "emptySearch": "No records match this search.",
     "title": "Title",
+    "pickType": "Choose the record type",
     "typeColumn": "Type",
     "state": "Status / grade",
     "owner": "Owner",
