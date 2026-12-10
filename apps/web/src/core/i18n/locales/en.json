@@ -61,8 +61,7 @@
     "stageLists": "Stage lists",
     "expenseItems": "Expense items",
     "projectRoles": "Roles and permissions",
-    "clients": "Clients",
-    "projectCorrections": "Value corrections"
+    "clients": "Clients"
   },
   "actions": {
     "save": "Save",

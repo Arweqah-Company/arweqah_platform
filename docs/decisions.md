@@ -2,6 +2,31 @@
 
 Short records of choices that are not obvious from the code. Newest first.
 
+## 2026-12-10 — The project overview gets its two tabs and every card (FR-284)
+
+| # | Decision | Why | Revisit when |
+|---|---|---|---|
+| 750 | **A new optional «Reply by» day on a decision record** (`replyBy` inside the record's `data`, no column) feeds the «Currently late» and «Next 30 days» cards; the plan (5.1, decision 95) names it but the decision form had no such field. | The owner's description lists decisions with a reply-by date in both cards; without the field they could never appear. | The owner wants it required or named differently. |
+| 749 | **Overview cards come from two read endpoints that compose the existing services** (`GET /projects/:id/overview/summary` and `/details`, `PUT /projects/:id/overview/about`); each card has its own team key (`view_late`, `view_next`, `view_last_report`, `view_documents`, `view_details`; the money line `view_finance`) **and each source is read with its own page's key**; a card whose key or source is missing is **left out of the answer** (no error), so the overview never shows through what its page hides. «Waiting for you» is drawn from the stages data the page already loads. | One request per tab, no second access model, and the 403/404 behaviour of every project route stays (a non-member gets 403, an unknown project 404). | A card needs a figure no page serves. |
+| 748 | **`projects.about` (text, nullable, max 4000) holds «Summary and goals»**, written with `projects.overview.edit_summary` through `PUT /projects/:id/overview/about` (empty clears it, logged in the project log). The four new team keys go to every project role that holds `overview.view` (migration `ProjectOverviewCards1800002200000`) and to all eight seeded roles by default. | The owner's «About the project» card needs a free text editable by a project key. | — |
+
+## 2026-12-10 — Remembered browser keeps its session; one tab look; «Add a record» asks the kind first
+
+| # | Decision | Why | Revisit when |
+|---|---|---|---|
+| 747 | **The code step's trusted-browser skip is tried for a person with no authenticator app too** (`useVerifyGate`: `trusting && (authenticatorEnabled \|\| verifiedBefore)`, was `authenticatorEnabled` only). The server already accepted such a person (decision 436); the page never asked, so the e-mailed code was sent on every Microsoft sign-in even from a remembered browser (the dev trusted-device rows had `last_used_at` empty). | The owner: the code was still sent although «remember this device» was ticked. | — |
+| 746 | **A session started by the e-mail code with «Remember this device», or by the e-mail alone on a trusted browser, lasts until the trust ends** (`trustedDeviceDays`, e.g. 5 days) instead of two days: the session row's `expires_at` and the cookie's `Max-Age` are both set to the end of the trust; a normal sign-in keeps two days (decision 479, no renewal). A Microsoft sign-in is unchanged (Better Auth creates it): there the trust only skips the code. | The owner remembered the device for 5 days and was still sent to sign in every two days. | The owner wants Microsoft sign-ins to last as long too, or a sliding session. |
+| 745 | **Every inner tab row of a project is the shared `Tabs`** (settings used its own underlined row); `Tabs` takes the look of `SegmentedControl` (same frame, `rounded-lg` buttons, `min-h-9`) so tabs and switches match, as in the reports tab. | The owner: all inner tabs one shape and one UI. | — |
+| 744 | **«Add a record» shows one field first, the kind of record; its fields and the save button appear after it is chosen** (editing keeps the kind fixed and shows everything). | The owner's description of the add flow. | — |
+
+## 2026-12-09 — The entry corrections of agreed values live inside each project's settings (FR-283)
+
+Decision 743: the platform page «Value corrections» (key `projects.corrections.view`) is removed. Each project's settings has a tab **«Agreed-values changes log»** that lists that project's entry corrections only (before, after, who, when, note), read only, with its own team keys `projects.psettings.tab_corrections` and `corrections_export` (project manager by default; the migration gives both to every project role that holds `log_export`). The API route is `GET /projects/:id/value-corrections` (guarded by the team key, 403 outside the team, 404 for an unknown project); `GET /project-value-corrections` is gone, and the platform keys, the page in «Page visibility» and the general tour step are deleted by migration `ProjectCorrectionsInsideSettings`.
+
+| # | Decision | Why | Revisit when |
+|---|---|---|---|
+| 743 | Owner's order: the log belongs to one project and its people, with a name that says what it holds; entry corrections only (change-request items stay in the change requests tab); the general page is deleted, so operations management enters a project to read it. | The page's purpose was not clear and operations management had to read all projects at once; a team key per project follows the rest of the settings tabs. | Operations management needs one list across all projects again |
+
 ## 2026-12-09 — A rule's own sentence is shown in the screen's language; an acting leader is checked before sending (FR-100)
 
 Decision 742: a report from the org chart showed «An acting leader needs a leader in force for the whole window» in English on an Arabic screen. The API refusal is a real rule (an acting leader needs a leader of the company in force from the first to the last day of the window; the unit had none), but `errorMessage` only knew codes listed in `errors.*` of the web locales, so the ten `ORG_LEADER_*` / `ORG_ACTING_*` codes fell back to the English `message`. `errorMessage` now uses the sentence the error itself carries in `details.messageAr` / `messageEn` (the API's `bilingual` helper) in the language of the screen before the English message, so every module that sends both sentences is covered at once. The leader dialog also checks the rule before sending (`actingLacksLeader`): a warning explains that a leader must be appointed first and the save button stays off.

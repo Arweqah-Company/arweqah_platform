@@ -68,6 +68,10 @@ export class Project extends SoftDeletableEntity {
   @Column({ name: 'plan_data_date', type: 'date', nullable: true })
   planDataDate: string | null;
 
+  /** The free text «Summary and goals» (max 4000) shown in the overview's details tab. */
+  @Column({ type: 'text', nullable: true })
+  about: string | null;
+
   /** The sections hidden for this project (overview and settings are never hidden). */
   @Column({ name: 'hidden_sections', type: 'jsonb', default: () => "'[]'" })
   hiddenSections: string[];

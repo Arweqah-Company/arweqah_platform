@@ -29,7 +29,8 @@ function DraftActions({ projectId, report, can, onEdit }: Props) {
   return (
     <>
       {can(reportKey('edit')) && <Button variant="secondary" onClick={() => onEdit(report)}>{t('reports.edit')}</Button>}
-      {can(reportKey('issue')) && <Button disabled={!summaryReady(report.summary) || issue.isPending} onClick={() => run(() => issue.mutateAsync(report.id), 'reports.issued')}>{t('reports.issue')}</Button>}
+      {can(reportKey('issue')) && <Button disabled={!summaryReady(report.summary) || issue.isPending} title={summaryReady(report.summary) ? undefined : t('reports.summaryRequired')} onClick={() => run(() => issue.mutateAsync(report.id), 'reports.issued')}>{t('reports.issue')}</Button>}
+      {can(reportKey('issue')) && !summaryReady(report.summary) && <span role="note" className="text-sm text-muted">{t('reports.summaryRequired')}</span>}
     </>
   );
 }

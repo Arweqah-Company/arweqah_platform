@@ -84,6 +84,10 @@
       "title": "Project requests",
       "body": "The «Requests» tab inside a project follows approval and information requests between the team and the owner party on a board, a table or cards; each request has its steps, who holds it now, its due date and a log of what happened. What you can do depends on your role in the project team."
     },
+    "project-overview": {
+      "title": "Project overview",
+      "body": "Two tabs: «Summary» with the stages, what is late, what waits for you, the next dates, the latest report and the main documents, and «About the project and its details» with the identity, summary, value, deliverables, team and stakeholders."
+    },
     "project-costs": {
       "title": "Costs and spending",
       "body": "The budget on the plan's deliverables from the expense catalog, each line's stage, the spending statistics and the months table."
@@ -107,13 +111,6 @@
     "project-reports": {
       "title": "Project reports",
       "body": "In the «Reports» tab you make numbered periodic status reports: a draft whose summary you write and whose status you choose, then an issue that freezes its figures. Each report has two copies: an internal one, and one for the owner party built without costs and lessons, shown in its portal only when you share it. What you can do depends on your role in the project team. «Detailed reports» has a «Custom report» part: you pick a source, columns, filters, grouping and order, see the result at once, and save it by name."
-    },
-    "project-corrections": {
-      "title": "Value corrections",
-      "body": "The entry corrections project managers recorded on the agreed values: read only.",
-      "can": {
-        "export": "Export the list"
-      }
     },
     "project-chat": {
       "title": "Project conversations",
@@ -160,6 +157,7 @@
       "invoice": "Billing path",
       "owner": "Owner",
       "log": "Project log",
+      "corrections": "Agreed-values changes log",
       "deleted": "Deleted items",
       "details": "Project details"
     }
@@ -217,6 +215,7 @@
       "change_email_failed": "Change request «{{title}}» could not be emailed to some of {{count}} address(es)",
       "owner_link_created": "The owner party link was created",
       "owner_link_disabled": "The owner party link was disabled",
+      "about_changed": "The project summary and goals were edited",
       "owner_settings_changed": "The owner party link behaviour was changed",
       "owner_shares_changed": "Sharing with the owner party was changed ({{count}} sections)",
       "owner_login": "«{{name}}» (owner party) signed in to the owner link",
@@ -282,7 +281,99 @@
     "stageOf": "{{n}} of {{m}}"
   },
   "overview": {
-    "noAccess": "Your role in this project does not show its stages."
+    "noAccess": "Your role in this project does not show its stages.",
+    "loadError": "The overview could not be loaded.",
+    "tab": {
+      "summary": "Summary",
+      "details": "About the project and its details"
+    },
+    "waiting": {
+      "title": "Waiting for you",
+      "done": "The current stage's list is complete.",
+      "locked": "Locked: waits for what it links to"
+    },
+    "late": {
+      "title": "Currently late",
+      "filter": "Kind of late item",
+      "allKinds": "All kinds",
+      "none": "Nothing is late right now.",
+      "days": "{{n}} days late",
+      "showAll": "Show all ({{n}})",
+      "kind": {
+        "request": "Request",
+        "payment": "Payment",
+        "deliverable": "Deliverable",
+        "activity": "Activity",
+        "cost": "Cost",
+        "decision": "Decision"
+      }
+    },
+    "upcoming": {
+      "title": "Next 30 days",
+      "none": "No dates in the next 30 days.",
+      "kind": {
+        "payment": "Payment to collect",
+        "deliverable": "Deliverable ends",
+        "request": "Request due",
+        "decision": "Decision reply-by"
+      }
+    },
+    "report": {
+      "title": "Latest status report",
+      "all": "All reports",
+      "line": "Report {{n}}",
+      "none": "No status report has been issued yet."
+    },
+    "documents": {
+      "title": "Main documents",
+      "all": "All files",
+      "files": "{{n}} files",
+      "missing": "Missing"
+    },
+    "identity": {
+      "title": "Project identity",
+      "edit": "Edit details",
+      "duration": "Duration",
+      "months": "{{n}} months"
+    },
+    "about": {
+      "title": "About the project",
+      "edit": "Edit summary and goals",
+      "hint": "Summary and goals, up to {{max}} characters.",
+      "empty": "No summary has been written yet.",
+      "saved": "The project summary was saved."
+    },
+    "finance": {
+      "title": "Value and money",
+      "details": "Payments and contract",
+      "contract": "Contract {{no}}",
+      "noContract": "No contract yet",
+      "value": "Contract value before VAT",
+      "changes": "Approved changes",
+      "current": "Current value",
+      "budgetSpent": "Budget / spent",
+      "vat": "VAT",
+      "payments": "{{n}} payments"
+    },
+    "deliverables": {
+      "title": "Main deliverables",
+      "plan": "Plan",
+      "name": "Deliverable",
+      "progress": "Progress",
+      "start": "Start",
+      "end": "End",
+      "empty": "No deliverables in the plan yet."
+    },
+    "team": {
+      "title": "Our team",
+      "settings": "Settings",
+      "empty": "No team members."
+    },
+    "people": {
+      "title": "Owner party stakeholders",
+      "all": "All of them",
+      "empty": "No stakeholders recorded."
+    }
   },
   "stake": {
     "description": "The owner party's people in this project. Each person can be given access to the owner link with their own e-mail and password.",
@@ -2035,6 +2126,7 @@
     "empty": "No records yet.",
     "emptySearch": "No records match this search.",
     "title": "Title",
+    "pickType": "Choose the record type",
     "typeColumn": "Type",
     "state": "Status / grade",
     "owner": "Owner",
@@ -2086,6 +2178,7 @@
     "shareYes": "Shared",
     "shareNo": "Not shared",
     "decisionStatus": "Decision status",
+    "replyBy": "Reply by",
     "details": "Details",
     "phase": "Phase",
     "whatHappened": "What happened",
@@ -2297,6 +2390,8 @@
       "empty": "No measurements yet.",
       "done": "Measurement recorded"
     },
+    "achievedColumn": "Achieved",
+    "requiredColumn": "Required",
     "cardTitle": "Targets",
     "all": "All targets",
     "cardEmpty": "No targets yet.",
@@ -2325,10 +2420,10 @@
     "target_value": "Target value"
   },
   "corrections": {
-    "title": "Value corrections",
-    "description": "Entry corrections of the values agreed with the owner party (contract value, end date, payment share, target value): read only.",
+    "title": "Agreed-values changes log",
+    "description": "Entry corrections recorded on the values agreed with the owner party in this project (contract value, end date, payment share, target value): read only.",
     "searchLabel": "Search the corrections",
-    "searchPlaceholder": "Search by project, record, note or person",
+    "searchPlaceholder": "Search by record, note or person",
     "project": "Project",
     "kind": "Value",
     "record": "Record",
