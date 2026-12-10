@@ -48,7 +48,7 @@ function ProjectView({ project, tabs, tab }: { project: ProjectDto; tabs: Projec
 }
 
 const SECTIONS: Record<string, (p: ProjectDto) => ReactNode> = {
-  overview: (p) => <OverviewTab projectId={p.id} />,
+  overview: (p) => <OverviewTab project={p} />,
   plan: (p) => <PlanTab projectId={p.id} />,
   requests: (p) => <RequestsTab projectId={p.id} />,
   payments: (p) => <PaymentsTab projectId={p.id} />,

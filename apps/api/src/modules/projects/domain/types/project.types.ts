@@ -17,9 +17,10 @@ export interface ProjectView {
   planCalendar: { workDays: number[]; holidays: { day: string; name: string }[] };
   planToneNames: Record<string, string>;
   hiddenSections: string[];
+  about: string | null;
 }
 
-export type ProjectWrite = Omit<ProjectView, 'id' | 'stage' | 'planLastLevel' | 'planDateMode' | 'planBaselineState' | 'planBaselineAt' | 'planBaselineReason' | 'planDataDate' | 'planCalendar' | 'planToneNames' | 'hiddenSections'>;
+export type ProjectWrite = Omit<ProjectView, 'id' | 'stage' | 'planLastLevel' | 'planDateMode' | 'planBaselineState' | 'planBaselineAt' | 'planBaselineReason' | 'planDataDate' | 'planCalendar' | 'planToneNames' | 'hiddenSections' | 'about'>;
 
 /** The filters the repository applies itself (the plain ones). */
 export interface ProjectFilter {

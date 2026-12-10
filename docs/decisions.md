@@ -2,6 +2,14 @@
 
 Short records of choices that are not obvious from the code. Newest first.
 
+## 2026-12-10 — The project overview gets its two tabs and every card (FR-284)
+
+| # | Decision | Why | Revisit when |
+|---|---|---|---|
+| 750 | **A new optional «Reply by» day on a decision record** (`replyBy` inside the record's `data`, no column) feeds the «Currently late» and «Next 30 days» cards; the plan (5.1, decision 95) names it but the decision form had no such field. | The owner's description lists decisions with a reply-by date in both cards; without the field they could never appear. | The owner wants it required or named differently. |
+| 749 | **Overview cards come from two read endpoints that compose the existing services** (`GET /projects/:id/overview/summary` and `/details`, `PUT /projects/:id/overview/about`); each card has its own team key (`view_late`, `view_next`, `view_last_report`, `view_documents`, `view_details`; the money line `view_finance`) **and each source is read with its own page's key**; a card whose key or source is missing is **left out of the answer** (no error), so the overview never shows through what its page hides. «Waiting for you» is drawn from the stages data the page already loads. | One request per tab, no second access model, and the 403/404 behaviour of every project route stays (a non-member gets 403, an unknown project 404). | A card needs a figure no page serves. |
+| 748 | **`projects.about` (text, nullable, max 4000) holds «Summary and goals»**, written with `projects.overview.edit_summary` through `PUT /projects/:id/overview/about` (empty clears it, logged in the project log). The four new team keys go to every project role that holds `overview.view` (migration `ProjectOverviewCards1800002200000`) and to all eight seeded roles by default. | The owner's «About the project» card needs a free text editable by a project key. | — |
+
 ## 2026-12-10 — Remembered browser keeps its session; one tab look; «Add a record» asks the kind first
 
 | # | Decision | Why | Revisit when |

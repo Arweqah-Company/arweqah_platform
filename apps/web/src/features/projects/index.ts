@@ -19,6 +19,7 @@ export const projectsFeature: FeatureModule = {
   tour: [
     { key: 'projects', target: PAGE_MAIN_TARGET, route: '/projects', placement: 'auto', can: [{ id: 'create', permission: CorePermission.ProjectsCreate }, { id: 'update', permission: CorePermission.ProjectsUpdate }, { id: 'delete', permission: CorePermission.ProjectsDelete }, { id: 'export', permission: CorePermission.ProjectsExport }] },
     { key: 'project-page', target: '[data-tour="project-hero"]', resolveRoute: projectTabRoute(''), placement: 'auto' },
+    { key: 'project-overview', target: '[data-tour="project-overview-tabs"]', resolveRoute: projectTabRoute(''), placement: 'auto' },
     { key: 'project-plan', target: '[data-tour="project-plan"]', resolveRoute: projectTabRoute('plan'), placement: 'auto' },
     { key: 'project-requests', target: '[data-tour="project-requests"]', resolveRoute: projectTabRoute('requests'), placement: 'auto' },
     { key: 'project-owner', target: '[data-tour="owner-tab"]', resolveRoute: projectTabRoute('settings?tab=owner'), placement: 'auto' },
