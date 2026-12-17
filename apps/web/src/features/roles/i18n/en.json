@@ -56,6 +56,7 @@
   "inheritedBadge": "Comes from roles and groups ({{scope}})",
   "selectAll": "Select all permissions",
   "clearAll": "Clear all",
+  "selectModule": "Select every permission of «{{module}}»",
   "tour": {
     "roles": {
       "title": "Roles",

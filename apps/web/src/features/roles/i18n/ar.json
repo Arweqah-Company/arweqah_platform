@@ -56,6 +56,7 @@
   "inheritedBadge": "يصل إليه من الأدوار والمجموعات ({{scope}})",
   "selectAll": "تحديد كل الصلاحيات",
   "clearAll": "إلغاء كل التحديد",
+  "selectModule": "تحديد كل صلاحيات «{{module}}»",
   "tour": {
     "roles": {
       "title": "الأدوار",
