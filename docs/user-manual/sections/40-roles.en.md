@@ -54,7 +54,7 @@ List columns: name, number of permissions, unit and company (for job title roles
 
 1. Click the role's row.
 2. Use «Search permissions» to find a permission by its name or key.
-3. Tick or untick the permission and change its scope in the list beside it. «Select all permissions» and «Clear all» save time.
+3. Tick or untick the permission and change its scope in the list beside it. «Select all permissions» and «Clear all» save time, and the tick box beside each module's name selects or clears that module only.
 4. Beside «Edit employees» there is a «Fields they may change» button to choose which fields of the employee record its holder may change.
 5. Press «Save».
 
