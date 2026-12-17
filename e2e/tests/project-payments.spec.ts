@@ -52,11 +52,11 @@ test.describe('Project payments and contract: the contract and its change reques
     await page.getByRole('button', { name: 'إضافة الدفعات' }).click();
     const dialog = page.getByRole('dialog');
     await dialog.getByLabel('الدفعة *').fill('الدفعة الأولى');
-    await dialog.getByLabel('النسبة من العقد % *').fill('40');
+    await dialog.getByLabel('المبلغ قبل الضريبة (ر.س) *').fill('4000');
     await dialog.getByLabel('موعد الدفعة').fill('2026-11-10');
     await dialog.getByRole('button', { name: 'دفعة', exact: true }).click();
     await dialog.getByLabel('الدفعة *').nth(1).fill('الدفعة الثانية');
-    await dialog.getByLabel('النسبة من العقد % *').nth(1).fill('60');
+    await dialog.getByLabel('المبلغ قبل الضريبة (ر.س) *').nth(1).fill('6000');
     await dialog.getByLabel('موعد الدفعة').nth(1).fill('2027-02-10');
     await dialog.getByRole('button', { name: 'حفظ الدفعات' }).click();
     await expect(page.getByText('الدفعة الأولى')).toBeVisible();
