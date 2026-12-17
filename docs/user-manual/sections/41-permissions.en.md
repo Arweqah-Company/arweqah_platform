@@ -25,7 +25,7 @@ Every page of the platform has a «view» key, and every button or action (add, 
 | Save on a **group of roles** | They apply to everyone the group is given to and everyone who holds one of its roles | `permissions.role_group_update` (Set the permissions of a group of roles) |
 | Save on **one person** | They belong to that person alone, on top of what their roles and groups give | `permissions.user_update` (Set the permissions of one person) |
 | Save on a **group of people** | They apply to every member of the group | `permissions.user_group_update` (Set the permissions of a group of people) |
-| «Export permissions» (under the matrix) | Downloads a JSON file with the keys of what you chose (a role, a group or a person), their scopes and fields exactly as **saved** (no draft, nothing that reaches it from elsewhere), to hand to the developer for the seeder. The System Admin holds it by default | `permissions.export` (Export the permissions of the chosen role, group or person) |
+| «Export permissions» (above the matrix) | Downloads a JSON file with the keys of what you chose (a role, a group or a person), their scopes and fields exactly as **saved** (no draft, nothing that reaches it from elsewhere), to hand to the developer for the seeder. The System Admin holds it by default | `permissions.export` (Export the permissions of the chosen role, group or person) |
 | «New group of roles» | Creates a group bundling roles under one name | `role_groups.create` (Add a role group) |
 | «Edit the group» (group of roles) | Change the name and the roles inside | `role_groups.update` (Edit a role group) |
 | Delete (group of roles) | Deletes it after you confirm | `role_groups.delete` (Delete a role group) |
@@ -33,6 +33,7 @@ Every page of the platform has a «view» key, and every button or action (add, 
 | «Edit the group» (group of people) | Change the name, add and remove members | `user_groups.update` (Edit a user group and its members) |
 | Delete (group of people) | Deletes it after you confirm | `user_groups.delete` (Delete a user group) |
 | «Select all permissions» / «Clear all» / search | Shortcuts inside the matrix | No extra key |
+| Tick box beside each module's name | Ticks every permission of that module that shows (the search narrows it) at its widest scope, keeping the scope of one already held; half-ticked when only some are held; unticking clears the module's | No extra key |
 
 > The «Save» button shows only to people who hold the save key for the kind chosen. Groups are listed according to their view keys (`role_groups.view` and `user_groups.view`).
 

@@ -46,15 +46,15 @@ export function TargetEditor({ kind, id }: { kind: PermissionTargetKind; id: str
     <SectionCard id="matrix" title={t('matrixTitle')} description={t(`matrixHint.${kind}`)}>
       <form className="flex flex-col gap-4 sm:col-span-2" onSubmit={(e) => { e.preventDefault(); void submit(grants); }} noValidate>
         {save.isError && <Alert>{errorMessage(tc, save.error)}</Alert>}
-        <PermissionMatrix catalog={catalog.data} grants={grants} inherited={target.data.inherited} onChange={setDraft} />
-        <Can permission={UPDATE_KEY[kind]}>
-          <div><Button type="submit" disabled={save.isPending || same(grants, target.data.permissions)}>{tc('actions.save')}</Button></div>
-        </Can>
         <Can permission={CorePermission.PermissionsExport}>
           <div className="flex flex-col gap-1">
             <div><Button type="button" variant="secondary" onClick={() => exportFile(target.data, t('export.done'))}><Download className="size-4" aria-hidden />{t('export.button')}</Button></div>
             <p className="text-xs text-muted">{t('export.hint')}</p>
           </div>
+        </Can>
+        <PermissionMatrix catalog={catalog.data} grants={grants} inherited={target.data.inherited} onChange={setDraft} />
+        <Can permission={UPDATE_KEY[kind]}>
+          <div><Button type="submit" disabled={save.isPending || same(grants, target.data.permissions)}>{tc('actions.save')}</Button></div>
         </Can>
       </form>
     </SectionCard>

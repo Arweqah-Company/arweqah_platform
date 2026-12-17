@@ -15,6 +15,22 @@ interface Props {
   disabled?: boolean;
 }
 
+/** «Select every permission of this module»: ticked when all are held, half-ticked when some are. */
+function ModuleToggle({ name, total, held, disabled, onToggle }: { name: string; total: number; held: number; disabled: boolean; onToggle: (on: boolean) => void }) {
+  const { t } = useTranslation('roles');
+  return (
+    <input
+      type="checkbox"
+      aria-label={t('selectModule', { module: name })}
+      title={t('selectModule', { module: name })}
+      disabled={disabled}
+      checked={held === total}
+      ref={(el) => { if (el) el.indeterminate = held > 0 && held < total; }}
+      onChange={(e) => onToggle(e.target.checked)}
+    />
+  );
+}
+
 /** Every permission of the platform by module: tick it, then choose how far it reaches. Used for roles, groups and people alike. */
 export function PermissionMatrix({ catalog, grants, onChange, inherited = [], disabled = false }: Props) {
   const { t, i18n } = useTranslation('roles');
@@ -28,6 +44,13 @@ export function PermissionMatrix({ catalog, grants, onChange, inherited = [], di
   const setGrant = (key: string, scope: PermissionScope | null) => onChange([...grants.filter((p) => p.key !== key), ...(scope ? [grantOf(key, scope)] : [])]);
   const setFields = (key: string, fields: string[]) => onChange(grants.map((p) => (p.key === key ? { ...p, fields } : p)));
   const selectAll = () => onChange(catalog.flatMap((group) => group.permissions.map((perm) => grantOf(perm.key, perm.scopes.at(-1) ?? 'company', [...ALL_EDITABLE_FIELDS]))));
+  /** The module's own shortcut: every permission of the module that shows (the search narrows it) is ticked at its widest scope, or all of them are taken off. A permission already held keeps its scope. */
+  const setModule = (permissions: PermissionCatalogGroup["permissions"], on: boolean) => {
+    const keys = new Set(permissions.map((perm) => perm.key));
+    const kept = grants.filter((p) => !keys.has(p.key) || (on && p));
+    const added = on ? permissions.filter((perm) => !scopeOf(perm.key)).map((perm) => grantOf(perm.key, perm.scopes.at(-1) ?? 'company', carriesFields(perm.key) ? [...ALL_EDITABLE_FIELDS] : undefined)) : [];
+    onChange(on ? [...kept, ...added] : kept);
+  };
   const moduleName = (module: string) => t(`module.${module}`, { defaultValue: module });
   const labelOf = (perm: { labelAr: string; labelEn: string }) => (i18n.language === 'ar' ? perm.labelAr : perm.labelEn);
   const shown = catalog
@@ -45,7 +68,10 @@ export function PermissionMatrix({ catalog, grants, onChange, inherited = [], di
       )}
       {shown.map((group) => (
         <div key={group.module}>
-          <h3 className="mb-1 text-xs font-bold text-muted">{moduleName(group.module)}</h3>
+          <div className="mb-1 flex items-center gap-2">
+            <ModuleToggle name={moduleName(group.module)} total={group.permissions.length} held={group.permissions.filter((perm) => scopeOf(perm.key)).length} disabled={disabled} onToggle={(on) => setModule(group.permissions, on)} />
+            <h3 className="text-xs font-bold text-muted">{moduleName(group.module)}</h3>
+          </div>
           <ul className="divide-y divide-neutral-200 rounded-[var(--radius-control)] border border-neutral-200">
             {group.permissions.map((perm) => {
               const scope = scopeOf(perm.key);

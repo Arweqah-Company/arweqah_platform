@@ -44,6 +44,34 @@ describe('Permission matrix (FR-47)', () => {
     expect(screen.getByRole('checkbox', { name: 'عرض الموظفين' })).not.toBeChecked();
   });
 
+  it('has a tick box beside each module that selects, half-selects and clears just that module (FR-47)', () => {
+    let latest: PermissionGrant[] = [];
+    render(<Harness onChange={(g) => { latest = g; }} />);
+    const employees = screen.getAllByRole('checkbox', { name: /تحديد كل صلاحيات/ })[0]! as HTMLInputElement;
+    fireEvent.click(employees);
+    expect(latest).toEqual([{ key: 'employees.view', scope: 'all' }, { key: 'employees.create', scope: 'all' }]);
+    expect(employees).toBeChecked();
+    expect(screen.getByRole('checkbox', { name: 'عرض سجل التدقيق' })).not.toBeChecked();
+    fireEvent.click(screen.getByRole('checkbox', { name: 'إضافة موظفين' }));
+    expect(employees.indeterminate).toBe(true);
+    fireEvent.click(employees);
+    expect(latest).toEqual([{ key: 'employees.view', scope: 'all' }, { key: 'employees.create', scope: 'all' }]);
+    fireEvent.click(employees);
+    expect(latest).toEqual([]);
+  });
+
+  it('keeps the scope already chosen when a module is selected as a whole', () => {
+    let latest: PermissionGrant[] = [];
+    function Held() {
+      const [grants, setGrants] = useState<PermissionGrant[]>([{ key: 'employees.view', scope: 'unit' }]);
+      return <PermissionMatrix catalog={catalog} grants={grants} onChange={(g) => { setGrants(g); latest = g; }} />;
+    }
+    render(<Held />);
+    fireEvent.click(screen.getAllByRole('checkbox', { name: /تحديد كل صلاحيات/ })[0]!);
+    expect(latest).toContainEqual({ key: 'employees.view', scope: 'unit' });
+    expect(latest).toContainEqual({ key: 'employees.create', scope: 'all' });
+  });
+
   it('offers no select-all when the matrix is read-only', () => {
     render(<PermissionMatrix catalog={catalog} grants={[]} onChange={() => undefined} disabled />);
     expect(screen.queryByRole('button', { name: 'تحديد كل الصلاحيات' })).not.toBeInTheDocument();
