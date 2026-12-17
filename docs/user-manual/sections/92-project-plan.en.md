@@ -29,3 +29,5 @@ The bar under the table says how many changes are unsaved. Right-click a row for
 
 #### Colours and blocks of cells
 With `plan.edit_plan`, colour rows from the bar over the table (ticked rows) or from a row's right-click menu; each colour may be renamed («Name the colours…», up to 24 characters, saved with the plan). The chart's «Plan colours» option paints each bar by its row's colour (a row with none shows its status) and the key under the chart names the colours in use. Select a block of cells by clicking one and Shift + clicking another, by dragging, or by clicking a column header or a row number; Ctrl + C copies it, a paste fills it (one value fills the whole block), Delete clears it and Ctrl + D fills the first row down. Cells that cannot take the value are refused with their reason and the rest are kept.
+
+Two more plan keys: `plan.mark_milestone` marks the selected rows as milestones from the bulk bar in edit mode, and `plan.undo_redo` allows undo and redo in edit mode.

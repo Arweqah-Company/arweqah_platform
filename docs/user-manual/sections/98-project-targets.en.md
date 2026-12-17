@@ -21,3 +21,5 @@
 **Updating the quantity:** a window with the «New achieved quantity» (a whole number, different from the current one) and a note; the target shows the effect as soon as it is saved and the change joins the «Update log» (date, who, from, to, note); a work that was «not started» and now has a quantity above zero becomes «in progress». Every change is written in the project log.
 
 **The target value:** whoever holds `edit` changes it in the edit window and the current progress does not change with it; the edit is recorded with the value before and after (the mandatory reason comes with «Reason for changing agreed values»).
+
+`manage_indicators` (manage indicators) is held in the role's key list but no button of the tab uses it yet; the targets' own keys decide what can be changed.

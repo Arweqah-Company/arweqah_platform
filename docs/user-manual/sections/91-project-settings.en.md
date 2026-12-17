@@ -11,3 +11,5 @@ Seven tabs, of which only the ones your role shows appear.
 | Project log | By, event, when; search and export | `tab_log`, `log_export` |
 | Deleted items | The item, section, who deleted it and when, and a «Restore» button | `tab_deleted`, `restore` |
 | Project details | The form's data with «Edit», the «Last level of the plan» (detailed or general activity) and the «Visible sections of this project» (a switch per section, saved at once) | `tab_details`, `plan_last_level`, `sections` |
+
+`edit_details` (edit project details) is held in the role's key list but no button of the settings uses it yet; the project's data is edited from the projects list (`projects.update`).
