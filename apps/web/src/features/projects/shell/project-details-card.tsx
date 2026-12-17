@@ -6,17 +6,7 @@ import { Can } from '@/core/permissions/can';
 import { formatDate } from '@/shared/lib/format-date';
 import { Button } from '@/shared/ui';
 import { ProjectDialog } from '../project-dialog';
-
-const named = (lang: string, p: { nameAr: string; nameEn: string } | null) => (p ? (lang === 'ar' ? p.nameAr : p.nameEn) || p.nameAr : '—');
-
-function Fact({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <div>
-      <div className="text-xs text-muted">{label}</div>
-      <div className="font-medium">{children}</div>
-    </div>
-  );
-}
+import { Fact, named } from './project-fact';
 
 /** «Project details» card of the settings: the form's data and the button that opens the project's own form. */
 export function ProjectDetailsCard({ project }: { project: ProjectDto }) {

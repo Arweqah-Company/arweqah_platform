@@ -2,11 +2,17 @@ import type { PaymentForecastMonth } from '@arweqah-platform/shared';
 
 const round = (n: number) => Math.round(n * 100) / 100;
 
-/** A payment's amount before tax: its share of the contract value. */
+/** A payment's amount before tax, worked out from a share of the contract value (only for a payment saved by percent before FR-287). */
 export const paymentAmount = (contractValue: number, percent: number): number => round((contractValue * percent) / 100);
 
-/** The sum of the shares; it should be 100 and the page warns when it is not. */
-export const totalPercent = (payments: { percent: number }[]): number => round(payments.reduce((a, p) => a + p.percent, 0));
+/** What a payment is worth: the amount written (FR-287), or the share of the contract value for an old one that has none. */
+export const amountOf = (contractValue: number | null | undefined, payment: { amount: number | null; percent: number }): number => payment.amount ?? paymentAmount(contractValue ?? 0, payment.percent);
+
+/** The share of the contract value an amount is, two decimals (0 for a contract with no value). */
+export const percentOf = (contractValue: number, amount: number): number => (contractValue > 0 ? round((amount * 100) / contractValue) : 0);
+
+/** The sum of the amounts, to the halala. */
+export const totalAmount = (amounts: number[]): number => round(amounts.reduce((a, n) => a + n, 0));
 
 export const monthOf = (day: string): string => day.slice(0, 7);
 

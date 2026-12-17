@@ -51,6 +51,7 @@ export * from './projects/plan-rules';
 export * from './projects/plan-schedule';
 export * from './projects/plan-critical';
 export * from './projects/plan-calendar';
+export * from './projects/overview';
 export * from './org/schemas';
 export * from './org/levels-and-rules';
 export * from './org/org-units';

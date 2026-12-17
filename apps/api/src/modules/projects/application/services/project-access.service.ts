@@ -18,6 +18,13 @@ export class ProjectAccessService {
     return { member: true, roleName: role?.name ?? null, keys: role?.keys ?? [] };
   }
 
+  /** The keys the person's team roles hold across every project they are on (the manual shows the tabs they may use). */
+  async keysOf(userId: string): Promise<string[]> {
+    const mine = new Set(await this.members.roleIdsOf(userId));
+    if (!mine.size) return [];
+    return [...new Set((await this.roles.list()).filter((r) => mine.has(r.id)).flatMap((r) => r.keys))].sort();
+  }
+
   async assertKey(userId: string, projectId: string, key: string): Promise<void> {
     if (!(await this.of(userId, projectId)).keys.includes(key)) throw new ProjectKeyMissingError();
   }

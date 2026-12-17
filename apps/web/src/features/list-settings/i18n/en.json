@@ -712,9 +712,8 @@
   "saved": "List settings saved.",
   "listLabel": "List",
   "project-corrections": {
-    "name": "Value corrections",
+    "name": "Agreed-values changes log",
     "columns": {
-      "project": "Project",
       "kind": "Value",
       "record": "Record",
       "before": "Before",
@@ -724,7 +723,6 @@
       "at": "When"
     },
     "filters": {
-      "projectId": "Project",
       "kind": "Value"
     }
   }

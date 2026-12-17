@@ -14,7 +14,7 @@ describe('The owner party portal: what it reads (FR-272)', () => {
     const world = await portalWorld(t, 'مشروع القراءة');
     const plan = (await world.agent.put(`${world.base}/plan`).send(PLAN).expect(200)).body as PlanDto;
     await world.agent.put(`${world.base}/contract`).send(CONTRACT).expect(204);
-    await world.agent.put(`${world.base}/payments`).send({ payments: [{ name: 'الدفعة الأولى', percent: 40, dueOn: '2099-01-10', deliverableIds: [] }] }).expect(204);
+    await world.agent.put(`${world.base}/payments`).send({ payments: [{ name: 'الدفعة الأولى', amount: 40_000, dueOn: '2099-01-10', deliverableIds: [] }] }).expect(204);
     const cookie = await world.signIn();
     const summary = async () => (await world.get('summary', cookie).expect(200)).body as PortalSummaryDto;
     return { ...world, plan, cookie, summary };

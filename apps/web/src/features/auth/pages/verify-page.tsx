@@ -128,7 +128,8 @@ function useVerifyGate() {
   const me = useMe();
   const verified = !!me.data?.mfaVerified;
   const trusting = !!me.data?.trustedDevicesEnabled;
-  const mayTrySkip = trusting && !!me.data?.authenticatorEnabled;
+  // A person with no app linked (the e-mailed code is enough, decision 436) trusts a browser too, so the skip is tried for them as well.
+  const mayTrySkip = trusting && (!!me.data?.authenticatorEnabled || !!me.data?.verifiedBefore);
   const declined = useTrustedSkip(mayTrySkip && !verified);
   return { me, verified, trusting, autoSend: !verified && (!mayTrySkip || declined) };
 }

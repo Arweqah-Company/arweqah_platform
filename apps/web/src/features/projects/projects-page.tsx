@@ -9,12 +9,14 @@ import { useListPage } from '@/shared/lib/use-list-page';
 import { Button, DataTable, ListToolbar, PageHeader } from '@/shared/ui';
 import { useProjectOptions, useProjects } from './api';
 import { projectQuery, useProjectColumns, useProjectFilterFields } from './project-list';
+import { useProjectsImport } from './projects-import';
 import { ProjectRowActions, type ProjectDialogState } from './project-row-actions';
 import { ProjectsDialogs } from './projects-dialogs';
 
 function ProjectsExchange({ rows }: { rows: ProjectDto[] }) {
   const { exportColumns } = useProjectColumns();
-  return <ExchangeButtons permissions={{ export: CorePermission.ProjectsExport }} exporting={{ columns: exportColumns, filename: 'projects', pageRows: rows, total: rows.length, loadAll: async () => rows }} />;
+  const importing = useProjectsImport();
+  return <ExchangeButtons permissions={{ export: CorePermission.ProjectsExport, import: CorePermission.ProjectsImport }} importing={importing} exporting={{ columns: exportColumns, filename: 'projects', pageRows: rows, total: rows.length, loadAll: async () => rows }} />;
 }
 
 /** The projects: search by name, code, client, manager or portfolio, filters by portfolio, stage, status, manager, client and start dates (all applied by the API), table or cards, export. A click on a row opens the project's facts; the project's interior comes in phase 2. */

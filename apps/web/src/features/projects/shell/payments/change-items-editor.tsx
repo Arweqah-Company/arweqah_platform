@@ -31,10 +31,10 @@ function ValueLine({ projectId, row, set, remove, show }: { projectId: string; r
   const errors = valueErrors(row, show, tg as never);
   const payments = useProjectPayments(projectId);
   const targets = useTargets(projectId, {});
-  const records = row.kind === 'payment_percent' ? (payments.data?.payments ?? []).map((p) => ({ id: p.id, name: p.name })) : row.kind === 'target_value' ? (targets.data?.rows ?? []).map((r) => ({ id: r.id, name: r.name })) : [];
+  const records = (row.kind === 'payment_percent' || row.kind === 'payment_amount') ? (payments.data?.payments ?? []).map((p) => ({ id: p.id, name: p.name })) : row.kind === 'target_value' ? (targets.data?.rows ?? []).map((r) => ({ id: r.id, name: r.name })) : [];
   return (
     <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-end">
-      <FormField label={t('payments.change.items.kind')}>{(p) => <Select {...p} value={row.kind} onChange={(e) => set({ kind: e.target.value as ValueKind, recordId: '' })}>{VALUE_KINDS.map((k) => <option key={k} value={k}>{t(`valueKind.${k}`)}</option>)}</Select>}</FormField>
+      <FormField label={t('payments.change.items.kind')}>{(p) => <Select {...p} value={row.kind} onChange={(e) => set({ kind: e.target.value as ValueKind, recordId: '' })}>{VALUE_KINDS.filter((k) => k !== 'payment_percent' || row.kind === k).map((k) => <option key={k} value={k}>{t(`valueKind.${k}`)}</option>)}</Select>}</FormField>
       {VALUE_KINDS_WITH_RECORD.includes(row.kind) ? <FormField label={t(row.kind === 'target_value' ? 'payments.change.items.target' : 'payments.change.items.payment')} error={errors.record}>{(p) => <Select {...p} searchable value={row.recordId} onChange={(e) => set({ recordId: e.target.value })}><option value="">{t('payments.change.items.choose')}</option>{records.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}</Select>}</FormField> : <span />}
       <FormField label={`${t('payments.change.items.newValue')} *`} error={errors.newValue}>{(p) => (row.kind === 'contract_end' ? <DateInput {...p} value={row.newValue} onChange={(e) => set({ newValue: e.target.value })} /> : <Input {...p} dir="ltr" inputMode="decimal" value={row.newValue} onChange={(e) => set({ newValue: e.target.value })} />)}</FormField>
       <RowAction label={t('payments.change.items.removeValue')} icon={TrashBin} danger onClick={remove} />

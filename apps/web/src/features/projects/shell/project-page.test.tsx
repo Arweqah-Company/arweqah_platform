@@ -68,6 +68,12 @@ describe('The project page (FR-265, FR-267)', () => {
     expect(within(tablist).getAllByRole('tab').map((t) => t.textContent)).toEqual(['الفريق والأدوار', 'سجلات المشروع']);
   });
 
+  it('FR-283: the agreed-values changes log tab shows only with its team key', async () => {
+    open('/projects/p1/settings', { team: ['projects.psettings.view', 'projects.psettings.team', 'projects.psettings.tab_corrections'] });
+    const tablist = await screen.findByRole('tablist', { name: 'الإعدادات' });
+    expect(within(tablist).getAllByRole('tab').map((t) => t.textContent)).toEqual(['الفريق والأدوار', 'سجل تعديلات القيم المتفق عليها']);
+  });
+
   it('a member whose role has no section at all is told so', async () => {
     open('/projects/p1/overview', { team: [] });
     expect(await screen.findByText('دورك في هذا المشروع لا يتيح أي قسم.')).toBeInTheDocument();

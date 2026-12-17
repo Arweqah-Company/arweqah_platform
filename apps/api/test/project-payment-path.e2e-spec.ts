@@ -24,7 +24,7 @@ describe('Project payment billing path (FR-271)', () => {
     const mine = team.members.find((m) => m.userId === world.manager.id)!;
     await world.agent.put(`${world.base}/members/${mine.id}`).send({ roleId: role.id, startsOn: mine.startsOn }).expect(200);
     const deliverable = plan.rows.find((r) => r.level === 1)!.id;
-    await world.agent.put(`${world.base}/payments`).send({ payments: [{ name: 'الأولى', percent: 40, dueOn: '2099-01-10', deliverableIds: [deliverable] }, { name: 'الثانية', percent: 60, dueOn: '2099-03-10', deliverableIds: [] }] }).expect(204);
+    await world.agent.put(`${world.base}/payments`).send({ payments: [{ name: 'الأولى', amount: 40_000, dueOn: '2099-01-10', deliverableIds: [deliverable] }, { name: 'الثانية', amount: 60_000, dueOn: '2099-03-10', deliverableIds: [] }] }).expect(204);
     const page = async () => (await world.agent.get(`${world.base}/payments`).expect(200)).body as ProjectPaymentsPageDto;
     const first = (await page()).payments[0]!.id;
     const second = (await page()).payments[1]!.id;
@@ -109,8 +109,8 @@ describe('Project payment billing path (FR-271)', () => {
     await done();
     await step('d1').expect(204);
     const keep = (await page()).payments;
-    await agent.put(`${base}/payments`).send({ payments: [{ id: second, name: 'الثانية', percent: 60, dueOn: null, deliverableIds: [] }] }).expect(422);
-    await agent.put(`${base}/payments`).send({ payments: [{ id: first, name: 'الأولى', percent: 40, dueOn: null, deliverableIds: [keep[0]!.deliverables[0]!.id] }] }).expect(204);
+    await agent.put(`${base}/payments`).send({ payments: [{ id: second, name: 'الثانية', amount: 60_000, dueOn: null, deliverableIds: [] }] }).expect(422);
+    await agent.put(`${base}/payments`).send({ payments: [{ id: first, name: 'الأولى', amount: 40_000, dueOn: null, deliverableIds: [keep[0]!.deliverables[0]!.id] }] }).expect(204);
     expect((await page()).payments.map((p) => p.id)).toEqual([first]);
   });
 

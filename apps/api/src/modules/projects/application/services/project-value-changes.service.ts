@@ -1,10 +1,9 @@
 import { Injectable } from '@nestjs/common';
-import { CorePermission, type ValueChangeDto, type ValueReason } from '@arweqah-platform/shared';
+import { projectKeyOf, type ValueChangeDto, type ValueReason } from '@arweqah-platform/shared';
 import { NotFoundError } from '../../../../common/domain/domain-error';
 import type { TransactionContext } from '../../../../common/domain/transaction-context';
 import { PeopleLookupService } from '../../../../core/access/application/people-lookup.service';
-import type { AccessContext } from '../../../../core/access/domain/access-context';
-import { ProjectMemberRepository } from '../../domain/contracts/project-member.repository';
+import { ProjectAccessService } from './project-access.service';
 import { ProjectRepository } from '../../domain/contracts/project.repository';
 import { ProjectValueChangeRepository } from '../../domain/contracts/project-value-change.repository';
 import { ProjectValueReasonInvalidError, ProjectValueReasonRequiredError } from '../../domain/errors/project.errors';
@@ -19,7 +18,7 @@ export class ProjectValueChangesService {
   constructor(
     private readonly repo: ProjectValueChangeRepository,
     private readonly projects: ProjectRepository,
-    private readonly members: ProjectMemberRepository,
+    private readonly access: ProjectAccessService,
     private readonly people: PeopleLookupService,
   ) {}
 
@@ -56,9 +55,11 @@ export class ProjectValueChangesService {
     return item;
   }
 
-  /** The recorded changes the caller may read: every project for the scope «all», otherwise the projects they are on the team of. `correctionsOnly` is the operations list of entry corrections. */
-  async list(ctx: AccessContext, correctionsOnly: boolean): Promise<ValueChangeDto[]> {
-    const projectIds = ctx.scopeOf(CorePermission.ProjectsCorrectionsView) === 'all' ? null : await this.members.projectIdsOf(ctx.userId);
+  /** The entry corrections of one project, for the people whose team role holds the settings tab «value changes log» (FR-283): read only. */
+  async correctionsOf(projectId: string, actorId: string): Promise<ValueChangeDto[]> {
+    await this.access.guard(projectId, actorId, projectKeyOf('psettings', 'tab_corrections'));
+    const projectIds = [projectId];
+    const correctionsOnly = true;
     const rows = await this.repo.listChanges({ projectIds, correctionsOnly });
     const names = new Map((await Promise.all([...new Set(rows.map((r) => r.projectId))].map((id) => this.projects.find(id)))).flatMap((p) => (p ? [[p.id, p.name] as const] : [])));
     const who = await this.people.describe(rows.map((r) => r.changedBy));

@@ -61,7 +61,7 @@ export async function seedProject(api: Api, people: Person[], tag: string): Prom
   await api.put(`${base}/contract`, { contractNo: 'C-2026-001', signedOn: '2026-11-20', value: 1_000_000, vatPercent: 15, party: 'شركة العميل', ourRole: 'solo' });
   const items = (await api.get<{ id: string; selectable: boolean }[]>('/expense-items')).filter((n) => n.selectable);
   for (const [i, d] of deliverables.slice(0, 3).entries()) await api.post(`${base}/costs/lines`, { deliverableId: d, lines: [{ expenseItemId: items[i * 3]!.id, planned: 10_000 * (i + 1), description: 'بند مخطط' }, { expenseItemId: items[i * 3 + 1]!.id, planned: 5_000, stage: 'due' }, { expenseItemId: items[i * 3 + 2]!.id, planned: 2_000, stage: 'spent', spent: 1_800 }] });
-  await api.put(`${base}/payments`, { payments: [10, 20, 30, 25, 15].map((percent, i) => ({ name: `الدفعة ${i + 1}`, percent, dueOn: `2027-0${i + 1}-15`, deliverableIds: [deliverables[i]!] })) });
+  await api.put(`${base}/payments`, { payments: [10, 20, 30, 25, 15].map((percent, i) => ({ name: `الدفعة ${i + 1}`, amount: percent * 10_000, dueOn: `2027-0${i + 1}-15`, deliverableIds: [deliverables[i]!] })) });
   const c1 = (await api.post<{ id: string }>(`${base}/changes`, { title: 'زيادة نطاق', requestedOn: '2026-12-01', valueImpact: 50_000, durationImpact: 10 })).id;
   await api.post(`${base}/changes/${c1}/send`);
   await api.post(`${base}/changes/${c1}/approve`);

@@ -40,10 +40,15 @@ export class TrustedDevicesService {
 
   /** Is this secret a trusted device of the person, still valid? (Used by the code step after Microsoft.) */
   async accepts(userId: string, secret: string | undefined): Promise<boolean> {
-    if (!secret || (await this.settings.get('trustedDeviceDays')) <= 0) return false;
+    return !!(await this.acceptedUntil(userId, secret));
+  }
+
+  /** The same, answering when the trust ends (null: not trusted), so a session can last as long. */
+  async acceptedUntil(userId: string, secret: string | undefined): Promise<Date | null> {
+    if (!secret || (await this.settings.get('trustedDeviceDays')) <= 0) return null;
     const found = await this.devices.useTrusted(userId, hash(secret), new Date());
     if (found) this.audit(userId, 'auth.trusted_device.used');
-    return !!found;
+    return found?.expiresAt ?? null;
   }
 
   async list(userId: string, currentSecret: string | undefined): Promise<TrustedDeviceDto[]> {

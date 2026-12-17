@@ -330,6 +330,20 @@ export class ProjectPaymentReviseError extends BusinessRuleError {
   }
 }
 
+export class ProjectPaymentsNeedContractError extends BusinessRuleError {
+  override readonly code = 'PROJECT_PAYMENTS_NEED_CONTRACT';
+  constructor() {
+    super('Payments are written in money: add the project contract (its value) first');
+  }
+}
+
+export class ProjectPaymentsExceedContractError extends BusinessRuleError {
+  override readonly code = 'PROJECT_PAYMENTS_EXCEED_CONTRACT';
+  constructor() {
+    super('The payments add up to more than the contract value');
+  }
+}
+
 export class ProjectPaymentStartedError extends BusinessRuleError {
   override readonly code = 'PROJECT_PAYMENT_STARTED';
   constructor() {

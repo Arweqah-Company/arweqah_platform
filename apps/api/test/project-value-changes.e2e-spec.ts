@@ -5,14 +5,13 @@ import { CONTRACT, change } from './helpers/project-contract-fixtures';
 import { projectWorld } from './helpers/project-world';
 import { useTestApp } from './setup/test-app';
 
-const CORRECTIONS = 'projects.corrections.view';
 const item = (title: string, newValue: string, kind = 'contract_value') => ({ title, values: [{ kind, newValue }] });
 
 describe('Reason for changing an agreed value (FR-275)', () => {
   const t = useTestApp();
 
   async function setup() {
-    const world = await projectWorld(t, 'مشروع الأسباب', [CORRECTIONS]);
+    const world = await projectWorld(t, 'مشروع الأسباب');
     await world.agent.put(`${world.base}/contract`).send(CONTRACT).expect(204);
     const read = async () => (await world.agent.get(`${world.base}/contract`).expect(200)).body as ProjectContractPageDto;
     /** A change request with the given items, sent and approved. */
@@ -99,14 +98,25 @@ describe('Reason for changing an agreed value (FR-275)', () => {
     expect((await read()).currentValue).toBe(100_000);
   });
 
-  it('FR-275: entry corrections are listed read only for the key; a person without it gets 403; a team member without the cancel key gets 403', async () => {
+  it('FR-275, FR-283: the entry corrections of one project are listed read only for its team role; a platform user outside the team gets 403; the old platform route is gone', async () => {
     const { agent, maker, base, save } = await setup();
     await save(120_000, { type: 'correction', note: 'خطأ إدخال القيمة', fileId: null }).expect(204);
-    const list = (await agent.get('/api/project-value-corrections').expect(200)).body as ValueChangeDto[];
+    const list = (await agent.get(`${base}/value-corrections`).expect(200)).body as ValueChangeDto[];
+    expect(list).toHaveLength(1);
     expect(list[0]).toMatchObject({ kind: 'contract_value', before: '100000', after: '120000', reason: 'entry_correction', note: 'خطأ إدخال القيمة', projectName: 'مشروع الأسباب' });
-    await agent.post('/api/project-value-corrections').expect(404);
-    const stranger = await t.factories.signIn(await t.factories.user({ grants: [] }));
-    await stranger.get('/api/project-value-corrections').expect(403);
+    await agent.post(`${base}/value-corrections`).expect(404);
+    await maker.get(`${base}/value-corrections`).expect(403);
+    await agent.get(`/api/projects/${randomUUID()}/value-corrections`).expect(404);
+    await agent.get('/api/project-value-corrections').expect(404);
     await maker.post(`${base}/changes/${randomUUID()}/cancel`).expect(403);
+  });
+
+  it('FR-283: another project\'s corrections never appear in this project\'s list', async () => {
+    const { agent, base, save } = await setup();
+    await save(130_000, { type: 'correction', note: 'تصحيح أول', fileId: null }).expect(204);
+    const other = await projectWorld(t, 'مشروع آخر');
+    await other.agent.put(`${other.base}/contract`).send(CONTRACT).expect(204);
+    expect(((await other.agent.get(`${other.base}/value-corrections`).expect(200)).body as ValueChangeDto[])).toHaveLength(0);
+    expect(((await agent.get(`${base}/value-corrections`).expect(200)).body as ValueChangeDto[])).toHaveLength(1);
   });
 });

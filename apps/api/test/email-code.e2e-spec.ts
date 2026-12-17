@@ -134,6 +134,20 @@ describe('Sign-in code by e-mail, and a remembered device (FR-164)', () => {
       await trustedSignIn('nobody@arweqah.sa', cookie).expect(401);
     });
 
+    it('FR-13: a remembered browser keeps its session as long as the trust (5 days), a normal sign-in keeps two days', async () => {
+      await setDays(5);
+      const user = await t.factories.user();
+      await sendTo(user.email).expect(204);
+      const plain = await signIn(user.email, lastCode()).expect(200);
+      expect(/Max-Age=(\d+)/.exec(String(plain.headers['set-cookie']))?.[1]).toBe('172800');
+      await sendTo(user.email).expect(204);
+      const remembered = await signIn(user.email, lastCode(), { rememberDevice: true }).expect(200);
+      const age = Number(/better-auth\.session_token=[^;]+;[^]*?Max-Age=(\d+)/.exec(String(remembered.headers['set-cookie']))?.[1]);
+      expect(age).toBeGreaterThan(5 * 86_400 - 60);
+      const again = await trustedSignIn(user.email, cookieOf(remembered)).expect(200);
+      expect(Number(/Max-Age=(\d+)/.exec(String(again.headers['set-cookie']))?.[1])).toBeGreaterThan(4 * 86_400);
+    });
+
     it('stops when the administrator sets the days to 0 and when the days end', async () => {
       await setDays(30);
       const user = await t.factories.user();

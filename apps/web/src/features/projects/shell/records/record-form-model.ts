@@ -13,6 +13,8 @@ export interface RecordForm {
   sharedWithOwner: boolean;
   decisionStatus: string;
   details: string;
+  /** A decision's last day to answer (empty = none). */
+  replyBy: string;
   lessonCategory: string;
   phase: string;
   whatHappened: string;
@@ -32,7 +34,7 @@ export interface RecordForm {
 export interface ActionRow { title: string; ownerUserId: string; dueOn: string; done: boolean }
 export const blankAction = (): ActionRow => ({ title: '', ownerUserId: '', dueOn: '', done: false });
 
-export const FORM_BLANK: RecordForm = { type: 'risk', title: '', ownerUserId: '', recordedOn: '', probability: 3, impact: 3, category: 'schedule', mitigation: '', sharedWithOwner: false, decisionStatus: 'open', details: '', lessonCategory: 'schedule', phase: 'execution', whatHappened: '', recommendation: '', corrKind: 'mail', deliverableId: '', email: '', phone: '', meetKind: 'team', attendees: [], decisions: '', actions: [] };
+export const FORM_BLANK: RecordForm = { type: 'risk', title: '', ownerUserId: '', recordedOn: '', probability: 3, impact: 3, category: 'schedule', mitigation: '', sharedWithOwner: false, decisionStatus: 'open', details: '', replyBy: '', lessonCategory: 'schedule', phase: 'execution', whatHappened: '', recommendation: '', corrKind: 'mail', deliverableId: '', email: '', phone: '', meetKind: 'team', attendees: [], decisions: '', actions: [] };
 
 const text = (v: unknown): string => (typeof v === 'string' ? v : '');
 
@@ -60,6 +62,7 @@ function kindPart(r: RecordDetailDto): Partial<RecordForm> {
     category: text(d.category) || FORM_BLANK.category,
     mitigation: text(d.mitigation),
     details: text(d.details),
+    replyBy: text(d.replyBy),
     lessonCategory: r.type === 'lesson' ? text(d.category) : FORM_BLANK.lessonCategory,
     phase: text(d.phase) || FORM_BLANK.phase,
     whatHappened: text(d.whatHappened),
@@ -106,7 +109,7 @@ const commonOf = (f: RecordForm) => ({ title: f.title.trim(), ownerUserId: f.own
 export function inputOf(f: RecordForm): RecordInput {
   const common = commonOf(f);
   if (f.type === 'risk') return { type: 'risk', ...common, probability: f.probability, impact: f.impact, category: f.category as never, mitigation: f.mitigation.trim(), sharedWithOwner: f.sharedWithOwner };
-  if (f.type === 'dec') return { type: 'dec', ...common, status: f.decisionStatus as never, details: f.details.trim(), sharedWithOwner: f.sharedWithOwner };
+  if (f.type === 'dec') return { type: 'dec', ...common, status: f.decisionStatus as never, details: f.details.trim(), replyBy: f.replyBy || null, sharedWithOwner: f.sharedWithOwner };
   if (f.type === 'lesson') return { type: 'lesson', ...common, category: f.lessonCategory as never, phase: f.phase as never, whatHappened: f.whatHappened.trim(), recommendation: f.recommendation.trim() };
   if (f.type === 'stake') return { type: 'stake', title: f.title.trim(), email: f.email.trim(), phone: f.phone.trim() || null };
   if (f.type === 'meet') return { type: 'meet', ...common, kind: f.meetKind as never, attendees: f.attendees.map((a) => ({ kind: a.split(':')[0] as 'member' | 'stakeholder', id: a.split(':')[1] ?? '' })), decisions: f.decisions.split('\n').map((d) => d.trim()).filter(Boolean), actions: f.actions.map((a) => ({ title: a.title.trim(), ownerUserId: a.ownerUserId || null, dueOn: a.dueOn || null, done: a.done })) };

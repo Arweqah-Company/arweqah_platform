@@ -13,7 +13,7 @@ export const MODULE_PAGES: Record<SwitchableModule, readonly HideablePage[]> = {
   tasks: ['tasks', 'tasks-team', 'tasks-matrix', 'task-tags', 'task-policies'],
   tickets: ['tickets', 'ticket-setup', 'ticket-figures'],
   notices: ['notices', 'notices-manage', 'notices-approvals', 'notices-channels'],
-  projects: ['projects', 'clients', 'portfolios', 'project-documents', 'stage-lists', 'expense-items', 'project-roles', 'project-corrections'],
+  projects: ['projects', 'clients', 'portfolios', 'project-documents', 'stage-lists', 'expense-items', 'project-roles'],
 };
 
 /** Pages that belong to no switchable module: system administration, kept always reachable. */

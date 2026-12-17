@@ -1,22 +1,23 @@
-import { Controller, Get } from '@nestjs/common';
+import { Controller, Get, Param } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
-import { CorePermission, type ValueChangeDto } from '@arweqah-platform/shared';
-import type { AccessContext } from '../../../../core/access/domain/access-context';
-import { Access, HiddenWithPage, RequirePermission } from '../../../../core/access/presentation/require-permission.decorator';
+import type { ValueChangeDto } from '@arweqah-platform/shared';
+import { CurrentUser } from '../../../../common/presentation/current-user.decorator';
+import type { SessionUser } from '../../../../common/presentation/request-context';
+import { IdParam } from '../../../../common/presentation/zod-query';
+import { HiddenWithPage } from '../../../../core/access/presentation/require-permission.decorator';
 import { ProjectValueChangesService } from '../../application/services/project-value-changes.service';
 
-/** The entry corrections of agreed values (FR-275), read only, for operations management.
- * security: platform key `projects.corrections.view` with the scopes «all» (every project) and «own» (the projects the person is on the team of); nothing is written here.
+/** The entry corrections of one project's agreed values (FR-275, FR-283), read only: the settings tab «value changes log».
+ * security: self-scoped. No platform key: the service starts with `ProjectAccessService.guard` (the project exists, else 404; the caller's team role in this project holds `psettings.tab_corrections`, else 403); nothing is written here.
  */
 @ApiTags('projects')
-@Controller('project-value-corrections')
-@HiddenWithPage('project-corrections')
+@Controller('projects/:id/value-corrections')
+@HiddenWithPage('projects')
 export class ProjectValueCorrectionsController {
   constructor(private readonly changes: ProjectValueChangesService) {}
 
   @Get()
-  @RequirePermission(CorePermission.ProjectsCorrectionsView)
-  list(@Access() ctx: AccessContext): Promise<ValueChangeDto[]> {
-    return this.changes.list(ctx, true);
+  list(@Param() { id }: IdParam, @CurrentUser() user: SessionUser): Promise<ValueChangeDto[]> {
+    return this.changes.correctionsOf(id, user.id);
   }
 }

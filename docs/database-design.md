@@ -1650,6 +1650,7 @@ erDiagram
     smallint_array plan_work_days "weekdays worked, 0 = Sunday"
     jsonb plan_holidays "day + name"
     jsonb plan_tone_names "names given to the row colours"
+    text about "free text: summary and goals, max 4000 (FR-284)"
     timestamptz deleted_at
   }
   project_contracts {
@@ -2062,7 +2063,8 @@ erDiagram
     uuid project_id FK
     int position "order in the list"
     varchar name
-    numeric percent "share of the contract value"
+    numeric percent "share of the contract value, worked out from amount"
+    numeric amount "FR-287: the amount before tax that is written (null only before a contract exists)"
     date due_on
   }
   project_payment_deliverables {
@@ -2391,7 +2393,7 @@ erDiagram
 | `project_stage_templates` | The items of the five stage lists of a project (FR-260): `stage` (0 setup … 4 closing), `name` (unique inside its stage among the live rows), `link_kind` (`none`, `document` or `condition`) with `link_ref` (the document type code such as `0.1`, stored as text, not a foreign key, so a catalog row is not tied to it; or a condition key such as `plan`) and `seq` (order inside the stage; a new item goes last). Seeded once with the owner's 21 items. |
 | `portfolios` | The organization units designated as portfolios (FR-263): `org_node_id` (unique among the live rows). The portfolio's name, path and head come from the unit itself, so nothing is copied here. Ending a designation soft-deletes the row. |
 | `portfolio_extra_managers` | People added as manager or operations manager of one portfolio (FR-263): `portfolio_id`, `user_id` (unique together) and `role`. They take that role's permissions on the portfolio and its projects; their title in the organization does not change. |
-| `projects` | The projects (FR-264; FR-265 adds `plan_last_level` (3 detailed activity, 2 general) and `hidden_sections`): `name`, an optional unique `zoho_code`, the manager (a user), the `portfolio_id` and `client_id` (restricted: a portfolio or client with projects is not removed), the planned `start_date` and `end_date` and the `stage` (0 setup … 4 closing). The plan keeps its settings here (FR-266): `plan_date_mode`, `plan_baseline_state` with `plan_baseline_at` (approval day) and `plan_baseline_reason` (why it was reopened), `plan_data_date`, and the calendar: `plan_work_days` (default Sunday–Thursday) and `plan_holidays` (`{day, name}` list). Phase 1 holds only this; the interior of a project (contract, plan, budget…) comes with phase 2. |
+| `projects` | The projects (FR-264; FR-265 adds `plan_last_level` (3 detailed activity, 2 general) and `hidden_sections`): `name`, an optional unique `zoho_code`, the manager (a user), the `portfolio_id` and `client_id` (restricted: a portfolio or client with projects is not removed), the planned `start_date` and `end_date` and the `stage` (0 setup … 4 closing). The plan keeps its settings here (FR-266): `plan_date_mode`, `plan_baseline_state` with `plan_baseline_at` (approval day) and `plan_baseline_reason` (why it was reopened), `plan_data_date`, and the calendar: `plan_work_days` (default Sunday–Thursday) and `plan_holidays` (`{day, name}` list). `about` (FR-284) is the free text «Summary and goals» of the overview's details tab (max 4000, null when empty). Phase 1 holds only this; the interior of a project (contract, plan, budget…) comes with phase 2. |
 | `project_contracts` | The contract of a project (FR-264), written from the optional «Contract details» box of the project form and edited later in the phase-2 tab «Payments and contract»: one row per project (`project_id` unique, removed with the project), `contract_no`, `signed_on`, `value` before tax (numeric 14,2; once the row exists the API refuses to change it, `PROJECT_CONTRACT_VALUE_LOCKED`: it moves only by an approved change request), `vat_percent` (default 15), `party` and `our_role` (`solo`, `lead_partner`, `partner`). The number and the value are given together or not at all. |
 | `project_members` | The team of a project (FR-265): `project_id`, `user_id` (unique together), the `role_id` of the project role and the day it starts (`starts_on`). The manager joins with the first seeded role when a project is made or the manager changes (and by the migration for projects that existed). |
 | `project_activity` | The project log (FR-265): one row per event on a project: who (`actor_user_id`), a code the screens translate (`action`, e.g. `member_added`) with its `params`, and when. Rows are only added. |
@@ -2422,7 +2424,7 @@ erDiagram
 | `project_owner_invitations` | An invitation e-mail sent to people of the owner party (FR-272 j-5): the subject and the message as the manager wrote it (never a password), whether the password went in a separate message, the recipients with whether each mail went, the result, who sent it and when. Every recipient got a new password at that moment (kept only as a hash on the stakeholder). |
 | `project_owner_shares` | The sections of a project shared as a whole with the owner party (FR-272 j-1): a row per shared section (`plan`, `files`, `payments`, `costs`…); no row means closed, the default. Requests keep their own per-request flag. |
 | `project_change_request_deliverables` | The plan deliverables (level-1 items) a change request touches: one row per pair, deleted with the request or with the plan item. |
-| `project_payments` | A payment of the project's contract (FR-271): its place in the list (`position`), name, share of the contract value (`percent`) and due date; its amount is calculated, not stored. |
+| `project_payments` | A payment of the project's contract (FR-271): its place in the list (`position`), name, amount before tax (`amount`, what is written, FR-287), the share of the contract value worked out from it (`percent`) and due date. |
 | `project_payment_steps` | The steps of a payment's billing path that were done (FR-271): one row per payment and step (`d1…d5` draft, `i1…i4` invoice, `c1` certificate, `t1` client confirmation, `t2` treasury, or `deliv` when the first stage was moved by hand): who, when, the file of an attaching step, `manual` (moved by hand) and `skipped`. The stage and the next step are worked out from these rows; a step taken back is deleted. |
 | `project_payment_draft_revisions` | The requests to change an issued invoice draft (FR-271): the reason, who asked and when; kept for good (a step taken back never deletes them). |
 | `project_payment_deliverables` | The plan deliverables (level-1 items) a payment is tied to: one row per pair, deleted with the payment or with the plan item. |

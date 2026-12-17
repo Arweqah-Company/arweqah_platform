@@ -1,0 +1,39 @@
+## Payments and contract
+
+**Who sees it:** anyone whose role in the project holds «Payments and contract» (`projects.payments.view`). The contract card and the four figures need «View the contract» (`view_contract`); the money in them (contract value, tax rate, approved changes, current value and each change's value) needs «View amounts» (`view_amounts`), otherwise it shows «—». The change requests need `chg_view`.
+
+**The four figures:** contract value before tax, approved changes (the sum of the value effects of the approved change requests), the current value (contract + approved changes) and the end of the contract.
+
+**The contract card:** number, signing date, duration in months, the owner party, the contracting party, our role and the tax rate. «Add the contract» (`add_contract`) and «Edit the contract» (`edit_contract`) open the same fields as the project form. Once the contract exists its **value and its end date are changed by the project manager only, and every save asks for a reason** (see «Reason for changing agreed values» below); an approved change request no longer changes a value by itself.
+
+**Change requests:** a table or cards with search, a status filter and export (`export`). «+ New change request» (`chg_create`) asks for the title, date, the effect on the value before tax (plus or minus), the effect on the days, the affected deliverables of the plan, the impact assessment and the description. A request is saved as a draft or sent for approval at once.
+
+| Action | Key | When |
+|---|---|---|
+| New or edit | `chg_create` | a draft only |
+| Send for approval | `chg_send` | a draft |
+| Approve | `chg_approve` | a sent request |
+| Reject | `chg_reject` | a sent request |
+| Delete | `chg_delete` | a draft only |
+| Cancel | `chg_cancel` | a sent or approved request with no executed item |
+| Attach the signed addendum | `chg_addendum` | an approved request (optional) |
+| Send to client | `chg_email` | a sent, approved or rejected request (not a draft) |
+| See the sends and the «Sent to client» column | `chg_email_log` | after any send |
+
+**Emailing a change request to the client:** the envelope icon on the row, or «Send to client» in the request's details (`chg_email`; not for a draft). The window offers the client's address and the project's stakeholders (all ticked, any can be removed; nobody else can be added), the subject (default «Change request ت-001 on project …»), the message, the «Attach the request's PDF» switch (on by default) and a «Preview» that shows the subject and message with the variables filled: `{{رقم_الطلب}}`, `{{اسم_المشروع}}`, `{{عنوان_الطلب}}`, `{{أثر_القيمة}}`, `{{أثر_المدة}}`, `{{حالة_الطلب}}`. One mail goes to each address, and a copy of the PDF is kept in the project files under «Change log». With `chg_email_log` the request's details show the «Documentation and sending to the client» card with every send (time, sender, addresses, status Sent / Failed, the reason) and the table has a «Sent to client» column; a failed send is repeated with «Send again» to the failed addresses only. Without `view_amounts` the value effect is left out of the text and the PDF.
+
+A click on the row opens its details. A project without a contract shows «Not added» and the add button, and no change requests.
+
+**Payments tab** (`view_pays`): the contract's payments with name, share, amount before tax, deliverables, due date and status («On time» or «Collection late» once the due date has passed), with search, a status filter, table or cards and export (`export`). «Add the payments» / «Edit the payments» (`pays_edit`) opens one form for every payment (name, **amount before tax in SAR**, due date, deliverables): add, delete or change them and save together. A payment is written by its amount and its share of the contract value shows beside it; the total comes with a badge: green «100% = contract value» when it matches to the halala, amber «Remaining X SAR», red «Exceeds the contract value by X SAR» (saving is refused). Saving needs the project's contract. If the contract value changes later the amounts stay as written and a warning shows until you edit them. **Import payments** (`import_payments`): «Import» beside «Export» downloads a template (name, amount, due date, deliverable codes); rows are added after the existing payments and replace nothing; a row naming an unknown deliverable, or taking the total past the contract value, is refused with the reason. **A payment's billing path** (`path_view`): the table has «Billing stage» and «Next step» columns, and the «Payment path» icon opens a window with the payment's five stages in the project's order (deliverables completed, invoice draft, payment invoice, completion certificate, collection confirmation) and their steps. Only the next step can be done, by whoever holds its key (`step_d1` … `step_t2`), and it is recorded with their name and the time; attaching steps (draft, invoice, certificate) take one file; «Confirmation by the client» is optional and can be skipped. «Ask for a change» (`step_d4_object`) on the draft, after it is issued and before the invoice is asked for: the reason is required, the draft goes back to the accountant and the manager's approval and the attached draft are cancelled. The «Take the step back» icon (`undo_step`) takes the step and the ones after it back (not what was moved by hand). The «The payment's stage now» list (`set_stage`) moves the payment to any stage: what is before it counts as done «moved by hand» and what is after it is taken back. The first stage completes by itself when the payment's deliverables reach 100 % in the plan. «Print the draft» and «Print the invoice» (`print_draft` / `print_invoice`) open a preview with the number `DR-…` or `INV-…`, the deliverables, the amount before tax, the tax and the total (amounts need `view_amounts`). A «Contract value · Collected» line shows the sum of the finished payments. A payment whose path has started cannot be deleted before its steps are taken back. Under the table the **collection forecast by month** shows the planned amount (by due month) and the expected one (a late payment moves two months on). Without a contract the amounts are zero and a note says to add it. Amounts need `view_amounts`.
+
+**Billing path card** on the contract tab: the five stages in the order set for this project and its periods; «Set it from the settings» (needs `psettings.invoice_path`) opens the settings tab.
+
+
+#### Reason for changing agreed values
+
+Four agreed values change **only by the project manager's edit, and each save asks for a reason**: the contract value, the contract end date, the payment's percent and a target's value. Nothing changes by itself when a change request is approved.
+
+- **What a change request carries:** items (a title and one or more values: which value, the payment or target it concerns, the new value). The request is a record of what was agreed with the owner party.
+- **The reason when you save:** either an **item of an approved change request** (shown as executed with who and when; one item may cover several values; if you enter a value different from the item's, it is marked «partly executed» and the difference is shown), or **«Entry correction»** with a note and an optional file.
+- **Cancel** (`chg_cancel`) is allowed while no item of the request was executed. **The signed addendum** (`chg_addendum`) is optional; an executed request without one shows «No signed addendum».
+- **The log:** every change keeps the value, before, after, the reason, who and when. The entry corrections are read in **Project settings → «Agreed-values changes log»** (team key `tab_corrections`, export `corrections_export`; project manager by default): before, after, who corrected and when, with the note, for this project only, read only (FR-283).

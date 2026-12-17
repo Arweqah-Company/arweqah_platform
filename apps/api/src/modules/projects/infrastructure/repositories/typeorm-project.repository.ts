@@ -7,7 +7,7 @@ import { ProjectRepository, type PlanStateChange } from '../../domain/contracts/
 import { Project } from '../../domain/entities/project.entity';
 import type { ProjectFilter, ProjectView, ProjectWrite } from '../../domain/types/project.types';
 
-const toView = (p: Project): ProjectView => ({ id: p.id, name: p.name, zohoCode: p.zohoCode, managerUserId: p.managerUserId, portfolioId: p.portfolioId, clientId: p.clientId, startDate: p.startDate, endDate: p.endDate, stage: p.stage, planLastLevel: p.planLastLevel === 2 ? 2 : 3, planDateMode: p.planDateMode === 'auto' ? 'auto' : 'manual', planBaselineState: (['proposed', 'submitted', 'approved', 'open'].includes(p.planBaselineState) ? p.planBaselineState : 'none') as ProjectView['planBaselineState'], planBaselineAt: p.planBaselineAt, planBaselineReason: p.planBaselineReason, planDataDate: p.planDataDate, planCalendar: { workDays: p.planWorkDays, holidays: p.planHolidays }, planToneNames: p.planToneNames, hiddenSections: p.hiddenSections });
+const toView = (p: Project): ProjectView => ({ id: p.id, name: p.name, zohoCode: p.zohoCode, managerUserId: p.managerUserId, portfolioId: p.portfolioId, clientId: p.clientId, startDate: p.startDate, endDate: p.endDate, stage: p.stage, planLastLevel: p.planLastLevel === 2 ? 2 : 3, planDateMode: p.planDateMode === 'auto' ? 'auto' : 'manual', planBaselineState: (['proposed', 'submitted', 'approved', 'open'].includes(p.planBaselineState) ? p.planBaselineState : 'none') as ProjectView['planBaselineState'], planBaselineAt: p.planBaselineAt, planBaselineReason: p.planBaselineReason, planDataDate: p.planDataDate, planCalendar: { workDays: p.planWorkDays, holidays: p.planHolidays }, planToneNames: p.planToneNames, hiddenSections: p.hiddenSections, about: p.about });
 
 function startRange(filter: ProjectFilter): FindOptionsWhere<Project>['startDate'] | undefined {
   if (filter.startFrom && filter.startTo) return Between(filter.startFrom, filter.startTo);
@@ -53,6 +53,10 @@ export class TypeOrmProjectRepository extends ProjectRepository {
 
   async setSettings(id: string, data: { planLastLevel: number; hiddenSections: string[] }, tx: TransactionContext): Promise<void> {
     await managerOf(tx, this.repo.manager).update(Project, { id }, data);
+  }
+
+  async setAbout(id: string, about: string | null, tx: TransactionContext): Promise<void> {
+    await managerOf(tx, this.repo.manager).update(Project, { id }, { about });
   }
 
   async setPlanDateMode(id: string, mode: 'manual' | 'auto', tx: TransactionContext): Promise<void> {

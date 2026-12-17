@@ -18,7 +18,7 @@ export function columnsOf(input: StoredRecordInput, before: StoredAction[] = [],
     case 'risk':
       return { title: input.title, status: 'open', severity: input.probability * input.impact, sharedWithOwner: input.sharedWithOwner, data: { probability: input.probability, impact: input.impact, category: input.category, mitigation: input.mitigation } };
     case 'dec':
-      return { title: input.title, status: input.status, severity: null, sharedWithOwner: input.sharedWithOwner, data: { details: input.details } };
+      return { title: input.title, status: input.status, severity: null, sharedWithOwner: input.sharedWithOwner, data: { details: input.details, replyBy: input.replyBy } };
     case 'meet':
       return { title: input.title, status: null, severity: null, sharedWithOwner: false, data: { kind: input.kind, attendees: input.attendees, decisions: input.decisions, actions: mergeActions(input.actions, before, by) } };
     case 'lesson':

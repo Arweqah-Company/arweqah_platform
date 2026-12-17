@@ -52,4 +52,9 @@ test.describe('Project targets: a target, its works and its achieved value (FR-2
     const steps = ((await (await page.request.get('/api/me/tour/general')).json()) as { steps: { key: string }[] }).steps.map((x) => x.key);
     expect(steps).toContain('project-targets');
   });
+
+  test('the welcome tour has a step for the overview tabs (FR-284)', async ({ page }) => {
+    const steps = ((await (await page.request.get('/api/me/tour/general')).json()) as { steps: { key: string }[] }).steps.map((x) => x.key);
+    expect(steps).toContain('project-overview');
+  });
 });

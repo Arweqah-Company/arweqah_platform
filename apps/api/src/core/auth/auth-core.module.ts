@@ -72,7 +72,8 @@ import { AUTH_DB_POOL, BETTER_AUTH, TOTP_SIGN_IN_DEPS } from './infrastructure/t
         verifySignIn: async (email, code, method) => authenticator.recordSignIn(await (method === 'email' ? emailCodes.verifySignIn(email, code) : authenticator.verifySignIn(email, code))),
         trustedSignIn: async (email, cookieHeader) => {
           const userId = await authenticator.activeUserIdByEmail(email);
-          return userId && (await trusted.accepts(userId, deviceSecretFromHeader(cookieHeader))) ? userId : null;
+          const until = userId ? await trusted.acceptedUntil(userId, deviceSecretFromHeader(cookieHeader)) : null;
+          return userId && until ? { userId, until } : null;
         },
         trustDevice: (userId, userAgent) => trusted.trust(userId, userAgent),
         deviceCookie: { name: DEVICE_COOKIE, secure: c.isProduction },

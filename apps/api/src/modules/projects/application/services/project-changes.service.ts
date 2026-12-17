@@ -141,7 +141,7 @@ export class ProjectChangesService {
     const wanted = items.flatMap((i) => i.values.flatMap((v) => (v.recordId ? [v] : [])));
     if (wanted.length === 0) return;
     const [payments, targets] = await Promise.all([this.payments.list(projectId), this.targets.list(projectId)]);
-    const known = { payment_percent: new Set(payments.map((p) => p.id)), target_value: new Set(targets.map((t) => t.id)) };
+    const known = { payment_percent: new Set(payments.map((p) => p.id)), payment_amount: new Set(payments.map((p) => p.id)), target_value: new Set(targets.map((t) => t.id)) };
     if (wanted.some((v) => !(known[v.kind as keyof typeof known]?.has(v.recordId as string) ?? false))) throw new ProjectChangeItemRecordError();
   }
 }

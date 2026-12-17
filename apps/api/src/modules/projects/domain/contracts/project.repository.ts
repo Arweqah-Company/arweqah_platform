@@ -22,6 +22,7 @@ export abstract class ProjectRepository {
   abstract setPlanCalendar(id: string, calendar: ProjectView['planCalendar'], tx: TransactionContext): Promise<void>;
   abstract setPlanDateMode(id: string, mode: 'manual' | 'auto', tx: TransactionContext): Promise<void>;
   abstract setSettings(id: string, data: { planLastLevel: number; hiddenSections: string[] }, tx: TransactionContext): Promise<void>;
+  abstract setAbout(id: string, about: string | null, tx: TransactionContext): Promise<void>;
   abstract setStage(id: string, stage: number, tx: TransactionContext): Promise<void>;
   abstract softDelete(id: string, tx: TransactionContext): Promise<void>;
   abstract byClients(clientIds: string[]): Promise<ProjectView[]>;

@@ -95,7 +95,9 @@ function blocks(md) {
  */
 const SECTIONS = join(ROOT, 'docs/user-manual/sections');
 const key = (name) => keyOf(name) ?? (() => { throw new Error(`unknown permission ${name}`); })();
-const A = (page, ...names) => ({ page, permissions: names.map(key) });
+const A = (page, ...names) => ({ page, permissions: names.map(key), projectKeys: [] });
+/** A section of a project tab: opened by the tab's platform key or by the tab's key in the person's role in any project (`projects.<section>.view`). */
+const T = (platformName, ...projectKeys) => ({ page: 'projects', gate: key('ProjectsView'), permissions: platformName ? [key(platformName)] : [], projectKeys });
 const ACCESS = {
   '04-profile': A(null, 'ProfileView'), '05-notifications': A(null, 'NotificationsView'), '06-security': A(null, 'SecurityView'), '09-assistant': A(null, 'AgentView'), '07-my-access': A(null, 'MyAccessView'),
   '20-employees': A('employees', 'EmployeesView'), '21-org': A('org', 'OrgView'), '22-job-titles': A('job-titles', 'JobTitlesView'), '23-companies': A('companies', 'CompaniesView'),
@@ -105,7 +107,12 @@ const ACCESS = {
   '30-tasks': A('tasks', 'TasksView'), '31-task-details-conversation': A('tasks', 'TasksView'), '32-task-tags': A('task-tags', 'TasksTagsView'), '33-task-policies': A('task-policies', 'TasksPoliciesView'),
   '34-tickets': A('tickets', 'TicketsView'), '35-ticket-setup': A('ticket-setup', 'TicketsSetupView'), '36-ticket-figures': A('ticket-figures', 'TicketsFiguresView'),
   '70-notices-my': A('notices', 'NoticesView'), '71-notices-manage': A('notices-manage', 'NoticesManageView'), '72-notices-approvals': A('notices-approvals', 'NoticesApproveView'), '73-notices-channels': A('notices-channels', 'NoticesChannelsView'),
-  '80-clients': A('clients', 'ClientsView'), '81-projects': A('projects', 'ProjectsView'), '82-portfolios': A('portfolios', 'PortfoliosView'), '83-project-documents': A('project-documents', 'ProjectDocumentsView'), '84-stage-lists': A('stage-lists', 'StageListsView'), '85-expense-items': A('expense-items', 'ExpenseItemsView'), '86-project-roles': A('project-roles', 'ProjectRolesView'), '87-project-page': A('projects', 'ProjectsView', 'ProjectsOverviewView'),
+  '80-clients': A('clients', 'ClientsView'), '81-projects': A('projects', 'ProjectsView'), '82-portfolios': A('portfolios', 'PortfoliosView'), '83-project-documents': A('project-documents', 'ProjectDocumentsView'), '84-stage-lists': A('stage-lists', 'StageListsView'), '85-expense-items': A('expense-items', 'ExpenseItemsView'), '86-project-roles': A('project-roles', 'ProjectRolesView'), '87-project-page': { ...A('projects', 'ProjectsView', 'ProjectsOverviewView'), projectKeys: ['projects.overview.view'] },
+  '88-project-overview': T('ProjectsOverviewView', 'projects.overview.view'), '89-project-files': T('ProjectsFilesView', 'projects.files.view'), '90-project-stakeholders': T('ProjectsStakeholdersView', 'projects.stake.view'),
+  '91-project-settings': T(null, 'projects.psettings.view'), '92-project-plan': T('ProjectsPlanView', 'projects.plan.view'), '93-project-requests': T('ProjectsRequestsView', 'projects.requests.view'),
+  '94-project-costs': T('ProjectsCostsView', 'projects.costs.view'), '95-project-records': T('ProjectsRecordsView', 'projects.records.view'), '96-project-reports': T('ProjectsReportsView', 'projects.reports.view'),
+  '97-project-chat': T('ProjectsChatView', 'projects.chat.view'), '98-project-targets': T('ProjectsTargetsView', 'projects.targets.view'), '99-project-payments': T('ProjectsPaymentsView', 'projects.payments.view'),
+  '100-project-portal': T(null, 'projects.psettings.tab_client'),
   '40-roles': A('roles', 'RolesView'), '41-permissions': A('permissions', 'PermissionsView'), '42-page-visibility': A(null, 'PagesView'), '44-audit': A('audit', 'AuditView'), '45-email-log': A('email-log', 'EmailLogView'),
   '46-settings': A(null, 'IntegrationsTranslationView', 'IntegrationsEmailView', 'IntegrationsCaptchaView', 'IntegrationsAiView', 'IntegrationsGithubView', 'TemplatesEmailView', 'TemplatesNotificationView', 'TourSettingsView', 'SecuritySettingsView', 'TicketsReportSettingsView'),
 };
@@ -119,7 +126,7 @@ const GROUPS = [
   { ar: 'المهام', en: 'Tasks', files: ['30-tasks', '31-task-details-conversation', '32-task-tags', '33-task-policies'] },
   { ar: 'التذاكر', en: 'Tickets', files: ['34-tickets', '35-ticket-setup', '36-ticket-figures'] },
   { ar: 'التعاميم والسياسات', en: 'Notices and policies', files: ['70-notices-my', '71-notices-manage', '72-notices-approvals', '73-notices-channels'] },
-  { ar: 'إدارة المشاريع', en: 'Project management', files: ['81-projects', '82-portfolios', '80-clients', '83-project-documents', '84-stage-lists', '85-expense-items', '86-project-roles', '87-project-page'] },
+  { ar: 'إدارة المشاريع', en: 'Project management', files: ['81-projects', '82-portfolios', '80-clients', '83-project-documents', '84-stage-lists', '85-expense-items', '86-project-roles', '87-project-page', '88-project-overview', '92-project-plan', '93-project-requests', '99-project-payments', '94-project-costs', '95-project-records', '96-project-reports', '98-project-targets', '89-project-files', '90-project-stakeholders', '97-project-chat', '91-project-settings', '100-project-portal'] },
   { ar: 'إدارة النظام', en: 'System administration', files: ['40-roles', '41-permissions', '42-page-visibility', '44-audit', '45-email-log', '46-settings'] },
 ];
 const read = (name, lang) => nameKeys(readFileSync(join(SECTIONS, `${name}.${lang}.md`), 'utf8').trim(), lang);
@@ -144,12 +151,13 @@ for (const lang of ['ar', 'en']) {
   const sections = GROUPS.flatMap((g, group) => g.files.map((file) => {
     const md = read(file, lang);
     const access = ACCESS[file] ?? { page: null, permissions: [] };
-    return { id: file.replace(/^\d+-/, ''), group, title: title(md), permissions: access.permissions, page: access.page, adminMode: ADMIN_MODE.has(file), blocks: blocks(md).filter((b) => b.h !== 2) };
+    return { id: file.replace(/^\d+-/, ''), group, title: title(md), permissions: access.permissions, projectKeys: access.projectKeys ?? [], gate: access.gate ?? null, page: access.page, adminMode: ADMIN_MODE.has(file), blocks: blocks(md).filter((b) => b.h !== 2) };
   }));
   const intro = read('00-intro', lang);
   const manual = { title: intro.match(/^# (.+)$/m)[1], intro: blocks(intro), groups: GROUPS.map((g) => g[lang]), sections };
   writeFileSync(join(OUT, `manual.${lang}.json`), `${JSON.stringify(manual)}\n`);
-  const text = sections.map(({ id, title, permissions, page, adminMode, blocks }) => ({ id, title, permissions, page, adminMode, text: blocks.map(plain).filter(Boolean).join('\n').replace(/\n{3,}/g, '\n\n').trim() }));
+  // The assistant knows no project roles: a tab with no platform key is read by whoever can open the projects page (its gate).
+  const text = sections.map(({ id, title, permissions, gate, page, adminMode, blocks }) => ({ id, title, permissions: permissions.length || !gate ? permissions : [gate], page, adminMode, text: blocks.map(plain).filter(Boolean).join('\n').replace(/\n{3,}/g, '\n\n').trim() }));
   writeFileSync(join(ASSISTANT_OUT, `manual-text.${lang}.json`), `${JSON.stringify(text)}\n`);
 }
 if (unresolved.size) console.warn(`Permission keys without a label (left as code): ${[...unresolved].sort().join(', ')}`);

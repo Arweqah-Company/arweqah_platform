@@ -38,6 +38,11 @@ export interface ProjectAccessDto {
   keys: string[];
 }
 
+/** The keys the signed-in person's team roles hold across all their projects (the user manual uses it to show the project tabs they may use). */
+export interface MyProjectKeysDto {
+  keys: string[];
+}
+
 /** One line of the project log: who, what (a code the web translates) and when. */
 export interface ProjectActivityDto {
   id: string;

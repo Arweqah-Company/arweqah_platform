@@ -11,7 +11,7 @@ export interface TotpSignInDeps {
   /** The user id when the e-mail and code are right (the code of the app, or the one e-mailed), null for every kind of failure. */
   verifySignIn(email: string, code: string, method: 'app' | 'email'): Promise<string | null>;
   /** The user id when this browser (its cookie header) is a trusted device of the person with this e-mail, null otherwise. */
-  trustedSignIn(email: string, cookieHeader: string | null): Promise<string | null>;
+  trustedSignIn(email: string, cookieHeader: string | null): Promise<{ userId: string; until: Date } | null>;
   /** Trusts the browser of this sign-in (null when the administrator switched trusted devices off): the secret for the cookie and its days. */
   trustDevice(userId: string, userAgent: string | null): Promise<{ secret: string; days: number } | null>;
   /** Name and flags of the trusted-device cookie. */
@@ -22,12 +22,14 @@ const GENERIC_FAILURE = 'The e-mail or the code is not valid';
 type Ctx = Parameters<typeof setSessionCookie>[0];
 
 /** Creates the session the official way (same cookie, same table), already marked as code-verified; the answer is the same for every failure. */
-async function startSession(ctx: Ctx, userId: string | null) {
+async function startSession(ctx: Ctx, userId: string | null, until?: Date) {
   const user = userId ? await ctx.context.internalAdapter.findUserById(userId) : null;
   if (!user) throw new APIError('UNAUTHORIZED', { message: GENERIC_FAILURE });
-  const session = await ctx.context.internalAdapter.createSession(user.id, false, { mfaVerifiedAt: new Date() });
+  // A person who trusted this browser stays signed in as long as the trust lasts (never less than the normal session).
+  const longer = until && until.getTime() > Date.now() + ctx.context.sessionConfig.expiresIn * 1000 ? until : undefined;
+  const session = await ctx.context.internalAdapter.createSession(user.id, false, { mfaVerifiedAt: new Date(), ...(longer ? { expiresAt: longer } : {}) }, !!longer);
   if (!session) throw new APIError('UNAUTHORIZED', { message: GENERIC_FAILURE });
-  await setSessionCookie(ctx, { session, user });
+  await setSessionCookie(ctx, { session, user }, false, longer ? { maxAge: Math.floor((longer.getTime() - Date.now()) / 1000) } : undefined);
   return user;
 }
 
@@ -42,13 +44,15 @@ export function totpSignIn(deps: TotpSignInDeps, maxPerMinute: number): BetterAu
     id: 'totp-sign-in',
     endpoints: {
       signInTotp: createAuthEndpoint('/totp/sign-in', { method: 'POST', body: signInBody }, async (ctx) => {
-        const user = await startSession(ctx, await deps.verifySignIn(ctx.body.email, ctx.body.code, ctx.body.method ?? 'app'));
-        const device = ctx.body.rememberDevice ? await deps.trustDevice(user.id, ctx.headers?.get('user-agent') ?? null) : null;
+        const userId = await deps.verifySignIn(ctx.body.email, ctx.body.code, ctx.body.method ?? 'app');
+        const device = userId && ctx.body.rememberDevice ? await deps.trustDevice(userId, ctx.headers?.get('user-agent') ?? null) : null;
+        const user = await startSession(ctx, userId, device ? new Date(Date.now() + device.days * 86_400_000) : undefined);
         if (device) await ctx.setCookie(deps.deviceCookie.name, device.secret, { httpOnly: true, sameSite: 'lax', secure: deps.deviceCookie.secure, path: '/', maxAge: device.days * 86_400 });
         return ctx.json({ user: { id: user.id, name: user.name, email: user.email } });
       }),
       signInTrusted: createAuthEndpoint('/totp/trusted-sign-in', { method: 'POST', body: trustedBody }, async (ctx) => {
-        const user = await startSession(ctx, await deps.trustedSignIn(ctx.body.email, ctx.headers?.get('cookie') ?? null));
+        const trusted = await deps.trustedSignIn(ctx.body.email, ctx.headers?.get('cookie') ?? null);
+        const user = await startSession(ctx, trusted?.userId ?? null, trusted?.until);
         return ctx.json({ user: { id: user.id, name: user.name, email: user.email } });
       }),
     },

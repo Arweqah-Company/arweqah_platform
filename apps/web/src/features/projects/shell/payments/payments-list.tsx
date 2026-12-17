@@ -15,7 +15,8 @@ import { PaymentsForecast } from './payments-forecast';
 import { PaymentPathDialog } from './path/payment-path-dialog';
 import { PrintDialog } from './path/print-dialog';
 import { PaymentsFormDialog } from './payments-form-dialog';
-import { filterPayments } from './payments-list-model';
+import { filterPayments, standing } from './payments-list-model';
+import { usePaymentsImport } from './payments-import';
 
 type Mode = 'table' | 'cards';
 
@@ -26,8 +27,8 @@ function Details({ payment, onClose }: { payment: PaymentDto; onClose: () => voi
       title={payment.name}
       onClose={onClose}
       rows={[
-        [t('payments.pay.percent'), <span dir="ltr">{formatNumber(payment.percent)}%</span>],
         [t('payments.pay.amount'), payment.amount === null ? '—' : <span dir="ltr">{formatNumber(payment.amount)}</span>],
+        [t('payments.pay.shareOf'), <span dir="ltr">{formatNumber(payment.percent)}%</span>],
         [t('payments.pay.due'), payment.dueOn ? <span dir="ltr">{formatDate(payment.dueOn)}</span> : null],
         [t('payments.pay.deliverables'), payment.deliverables.length ? payment.deliverables.map((d) => `${d.code} ${d.name}`).join(', ') : null],
         [t('payments.pay.status'), <Badge tone={payment.late ? 'danger' : 'success'}>{t(payment.late ? 'payments.pay.late' : 'payments.pay.onTime')}</Badge>],
@@ -59,8 +60,10 @@ function EditButton({ page, onOpen }: { page: ProjectPaymentsPageDto; onOpen: ()
 
 function TotalWarning({ page }: { page: ProjectPaymentsPageDto }) {
   const { t } = useTranslation('projects');
-  if (page.payments.length === 0 || page.totalPercent === 100) return null;
-  return <div><Alert tone="info">{t('payments.pay.totalWarn', { n: formatNumber(page.totalPercent) })}</Alert></div>;
+  if (page.payments.length === 0 || page.totalAmount === null || page.contractValue === null) return null;
+  const { state, gap } = standing(page.totalAmount, page.contractValue);
+  if (state === 'complete') return null;
+  return <div><Alert tone="warning">{t(`payments.pay.totalOff.${state}`, { n: formatNumber(gap), total: formatNumber(page.totalAmount), value: formatNumber(page.contractValue) })}</Alert></div>;
 }
 
 const printKeys = (can: (key: string) => boolean) => ({ canDraft: can(PROJECT_KEYS.payPrintDraft), canInvoice: can(PROJECT_KEYS.payPrintInvoice) });
@@ -89,8 +92,9 @@ export function PaymentsList({ projectId, page }: { projectId: string; page: Pro
   const rows = filterPayments(page.payments, { q: list.term, ...list.filters.values });
   const fields: FilterField[] = [{ id: 'status', label: t('payments.pay.status'), type: 'select', options: [{ value: 'late', label: t('payments.pay.late') }, { value: 'ontime', label: t('payments.pay.onTime') }] }];
   const views = [{ id: 'table' as const, label: t('requests.views.table'), icon: Table2 }, { id: 'cards' as const, label: t('requests.views.cards'), icon: LayoutGrid }];
+  const importing = usePaymentsImport(projectId, page);
   const editButton = can(PROJECT_KEYS.paysEdit) ? <EditButton page={page} onOpen={() => setOpen({ kind: 'edit' })} /> : undefined;
-  const toolbar = <ListToolbar {...list.toolbar({ label: t('payments.pay.searchLabel'), placeholder: t('payments.pay.searchPlaceholder') }, fields, false)} actions={<><ViewSwitch value={mode} onChange={setMode} choices={views} /><ExchangeButtons can={can} permissions={{ export: PROJECT_KEYS.payExport }} exporting={{ columns: exportColumns, filename: 'project-payments', pageRows: rows, total: rows.length, loadAll: async () => rows }} />{editButton}</>} />;
+  const toolbar = <ListToolbar {...list.toolbar({ label: t('payments.pay.searchLabel'), placeholder: t('payments.pay.searchPlaceholder') }, fields, false)} actions={<><ViewSwitch value={mode} onChange={setMode} choices={views} /><ExchangeButtons can={can} permissions={{ export: PROJECT_KEYS.payExport, import: PROJECT_KEYS.payImportPays }} importing={importing} exporting={{ columns: exportColumns, filename: 'project-payments', pageRows: rows, total: rows.length, loadAll: async () => rows }} />{editButton}</>} />;
   return (
     <div className="flex flex-col gap-4">
       {!page.hasContract && <Alert tone="warning">{t('payments.pay.noContract')}</Alert>}

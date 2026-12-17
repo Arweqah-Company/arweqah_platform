@@ -69,7 +69,8 @@
         "create": "Add a new project",
         "update": "Edit a project",
         "delete": "Delete a project",
-        "export": "Export the list of projects"
+        "export": "Export the list of projects",
+        "import": "Add projects from a file"
       }
     },
     "project-page": {
@@ -83,6 +84,10 @@
     "project-requests": {
       "title": "Project requests",
       "body": "The «Requests» tab inside a project follows approval and information requests between the team and the owner party on a board, a table or cards; each request has its steps, who holds it now, its due date and a log of what happened. What you can do depends on your role in the project team."
+    },
+    "project-overview": {
+      "title": "Project overview",
+      "body": "Two tabs: «Summary» with the stages, what is late, what waits for you, the next dates, the latest report and the main documents, and «About the project and its details» with the identity, summary, value, deliverables, team and stakeholders."
     },
     "project-costs": {
       "title": "Costs and spending",
@@ -107,13 +112,6 @@
     "project-reports": {
       "title": "Project reports",
       "body": "In the «Reports» tab you make numbered periodic status reports: a draft whose summary you write and whose status you choose, then an issue that freezes its figures. Each report has two copies: an internal one, and one for the owner party built without costs and lessons, shown in its portal only when you share it. What you can do depends on your role in the project team. «Detailed reports» has a «Custom report» part: you pick a source, columns, filters, grouping and order, see the result at once, and save it by name."
-    },
-    "project-corrections": {
-      "title": "Value corrections",
-      "body": "The entry corrections project managers recorded on the agreed values: read only.",
-      "can": {
-        "export": "Export the list"
-      }
     },
     "project-chat": {
       "title": "Project conversations",
@@ -160,6 +158,7 @@
       "invoice": "Billing path",
       "owner": "Owner",
       "log": "Project log",
+      "corrections": "Agreed-values changes log",
       "deleted": "Deleted items",
       "details": "Project details"
     }
@@ -217,6 +216,7 @@
       "change_email_failed": "Change request «{{title}}» could not be emailed to some of {{count}} address(es)",
       "owner_link_created": "The owner party link was created",
       "owner_link_disabled": "The owner party link was disabled",
+      "about_changed": "The project summary and goals were edited",
       "owner_settings_changed": "The owner party link behaviour was changed",
       "owner_shares_changed": "Sharing with the owner party was changed ({{count}} sections)",
       "owner_login": "«{{name}}» (owner party) signed in to the owner link",
@@ -282,7 +282,99 @@
     "stageOf": "{{n}} of {{m}}"
   },
   "overview": {
-    "noAccess": "Your role in this project does not show its stages."
+    "noAccess": "Your role in this project does not show its stages.",
+    "loadError": "The overview could not be loaded.",
+    "tab": {
+      "summary": "Summary",
+      "details": "About the project and its details"
+    },
+    "waiting": {
+      "title": "Waiting for you",
+      "done": "The current stage's list is complete.",
+      "locked": "Locked: waits for what it links to"
+    },
+    "late": {
+      "title": "Currently late",
+      "filter": "Kind of late item",
+      "allKinds": "All kinds",
+      "none": "Nothing is late right now.",
+      "days": "{{n}} days late",
+      "showAll": "Show all ({{n}})",
+      "kind": {
+        "request": "Request",
+        "payment": "Payment",
+        "deliverable": "Deliverable",
+        "activity": "Activity",
+        "cost": "Cost",
+        "decision": "Decision"
+      }
+    },
+    "upcoming": {
+      "title": "Next 30 days",
+      "none": "No dates in the next 30 days.",
+      "kind": {
+        "payment": "Payment to collect",
+        "deliverable": "Deliverable ends",
+        "request": "Request due",
+        "decision": "Decision reply-by"
+      }
+    },
+    "report": {
+      "title": "Latest status report",
+      "all": "All reports",
+      "line": "Report {{n}}",
+      "none": "No status report has been issued yet."
+    },
+    "documents": {
+      "title": "Main documents",
+      "all": "All files",
+      "files": "{{n}} files",
+      "missing": "Missing"
+    },
+    "identity": {
+      "title": "Project identity",
+      "edit": "Edit details",
+      "duration": "Duration",
+      "months": "{{n}} months"
+    },
+    "about": {
+      "title": "About the project",
+      "edit": "Edit summary and goals",
+      "hint": "Summary and goals, up to {{max}} characters.",
+      "empty": "No summary has been written yet.",
+      "saved": "The project summary was saved."
+    },
+    "finance": {
+      "title": "Value and money",
+      "details": "Payments and contract",
+      "contract": "Contract {{no}}",
+      "noContract": "No contract yet",
+      "value": "Contract value before VAT",
+      "changes": "Approved changes",
+      "current": "Current value",
+      "budgetSpent": "Budget / spent",
+      "vat": "VAT",
+      "payments": "{{n}} payments"
+    },
+    "deliverables": {
+      "title": "Main deliverables",
+      "plan": "Plan",
+      "name": "Deliverable",
+      "progress": "Progress",
+      "start": "Start",
+      "end": "End",
+      "empty": "No deliverables in the plan yet."
+    },
+    "team": {
+      "title": "Our team",
+      "settings": "Settings",
+      "empty": "No team members."
+    },
+    "people": {
+      "title": "Owner party stakeholders",
+      "all": "All of them",
+      "empty": "No stakeholders recorded."
+    }
   },
   "stake": {
     "description": "The owner party's people in this project. Each person can be given access to the owner link with their own e-mail and password.",
@@ -523,7 +615,10 @@
       "bodyHint": "Variables you can use: {{variables}}",
       "separate": "Send the password in a separate message",
       "passwordMissing": "The message has no password variable. Add it, or send the password in a separate message.",
-      "problem": { "to": "Pick at least one person to send to.", "body": "Add the password variable to the message, or turn on «send the password in a separate message»." },
+      "problem": {
+        "to": "Pick at least one person to send to.",
+        "body": "Add the password variable to the message, or turn on «send the password in a separate message»."
+      },
       "newPassword": "The password is never shown here or saved in the log; it goes only to the person.",
       "preview": "Preview",
       "sentOk": "The invitation was sent to {{count}} person(s).",
@@ -1370,7 +1465,10 @@
       "stage": "Stage",
       "spent": "Amount actually spent (SAR)",
       "spentHint": "It counts in «Spent» and in the deliverable's budget.",
-      "problem": { "planned": "Enter the planned amount, above zero.", "spent": "Enter the spent amount, above zero." },
+      "problem": {
+        "planned": "Enter the planned amount, above zero.",
+        "spent": "Enter the spent amount, above zero."
+      },
       "another": "+ Another line",
       "removeLine": "Remove line {{n}}",
       "total": "{{n}} lines · total {{sum}} SAR (tax included)",
@@ -1392,6 +1490,21 @@
     },
     "views": {
       "deliverable": "By deliverable"
+    },
+    "import": {
+      "deliverable": "Deliverable number in the plan",
+      "deliverableHint": "Like 2.1, as in the Plan page",
+      "item": "Expense item",
+      "description": "Description",
+      "planned": "Planned (SAR)",
+      "expectedOn": "Expected spending date",
+      "beneficiary": "Beneficiary",
+      "stage": "Stage",
+      "stageHint": "Planned when left empty",
+      "spent": "Spent (SAR)",
+      "spentHint": "Required when the stage is spent or unsettled",
+      "noDeliverable": "The deliverable «{{code}}» is not in the project plan",
+      "duplicate": "The item is already on this deliverable, or repeated in the file"
     }
   },
   "payments": {
@@ -1574,21 +1687,32 @@
       "addTitle": "Add the payments",
       "editTitle": "Edit the payments",
       "formHint": "Add every payment once in one form. After saving, «Edit the payments» deletes one or adds more if the plan changes.",
-      "sum": "{{n}} payments · sum of the shares",
+      "sum": "{{n}} payments · total",
       "problem": {
         "name": "Write the payment name.",
         "percent": "Write a share above 0 and up to 100.",
         "date": "Pick a valid date.",
-        "rows": "Add at least one payment."
+        "rows": "Add at least one payment.",
+        "amount": "Enter an amount above 0 with at most two decimals."
       },
-      "need100": "100% required",
       "save": "Save the payments",
       "saved": "Payments saved.",
       "noContract": "No contract yet, so the amounts are zero. Add the contract from the «Contract» tab to calculate them from its value.",
-      "totalWarn": "The shares add up to {{n}}%. They should equal 100% of the contract value.",
       "empty": "No payments match.",
       "searchLabel": "Search the payments",
-      "searchPlaceholder": "Search by name or deliverable code"
+      "searchPlaceholder": "Search by name or deliverable code",
+      "amountField": "Amount before tax (SAR)",
+      "shareOf": "Share of the contract",
+      "needContract": "Payments are written in money, so add the project contract (its value) first from the «Contract» tab.",
+      "standing": {
+        "complete": "100% = contract value",
+        "short": "{{n}} SAR left",
+        "over": "Over the contract value by {{n}} SAR"
+      },
+      "totalOff": {
+        "short": "The payments add up to {{total}} SAR of the contract value {{value}}: {{n}} SAR short.",
+        "over": "The payments add up to {{total}} SAR, {{n}} SAR over the contract value {{value}}; edit the payments."
+      }
     },
     "forecast": {
       "title": "Collection forecast by month",
@@ -1631,6 +1755,14 @@
       "statusOf": {
         "sent": "Sent",
         "failed": "Failed"
+      }
+    },
+    "import": {
+      "deliverablesHint": "Plan deliverable numbers separated by commas, like 1.1, 2",
+      "noDeliverable": "Deliverables not in the plan: {{codes}}",
+      "refused": {
+        "exceeds_contract": "The total goes over the contract value",
+        "unknown_deliverable": "A deliverable is not in the plan"
       }
     }
   },
@@ -2035,6 +2167,7 @@
     "empty": "No records yet.",
     "emptySearch": "No records match this search.",
     "title": "Title",
+    "pickType": "Choose the record type",
     "typeColumn": "Type",
     "state": "Status / grade",
     "owner": "Owner",
@@ -2086,6 +2219,7 @@
     "shareYes": "Shared",
     "shareNo": "Not shared",
     "decisionStatus": "Decision status",
+    "replyBy": "Reply by",
     "details": "Details",
     "phase": "Phase",
     "whatHappened": "What happened",
@@ -2297,6 +2431,8 @@
       "empty": "No measurements yet.",
       "done": "Measurement recorded"
     },
+    "achievedColumn": "Achieved",
+    "requiredColumn": "Required",
     "cardTitle": "Targets",
     "all": "All targets",
     "cardEmpty": "No targets yet.",
@@ -2322,13 +2458,14 @@
     "contract_value": "Contract value",
     "contract_end": "Contract end date",
     "payment_percent": "Payment share",
-    "target_value": "Target value"
+    "target_value": "Target value",
+    "payment_amount": "Payment amount"
   },
   "corrections": {
-    "title": "Value corrections",
-    "description": "Entry corrections of the values agreed with the owner party (contract value, end date, payment share, target value): read only.",
+    "title": "Agreed-values changes log",
+    "description": "Entry corrections recorded on the values agreed with the owner party in this project (contract value, end date, payment share, target value): read only.",
     "searchLabel": "Search the corrections",
-    "searchPlaceholder": "Search by project, record, note or person",
+    "searchPlaceholder": "Search by record, note or person",
     "project": "Project",
     "kind": "Value",
     "record": "Record",
@@ -2406,5 +2543,12 @@
     },
     "requestBadge": "Request",
     "openRequest": "Open the request"
+  },
+  "import": {
+    "managerHint": "The employee's name as in the system (Arabic or English)",
+    "clientHint": "A new name creates a client",
+    "contractHint": "Required when any contract column is filled",
+    "vatHint": "15 when left empty",
+    "managerNotFound": "The project manager «{{name}}» is not in the system, or the name matches more than one person"
   }
 }
