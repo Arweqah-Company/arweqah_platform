@@ -52,11 +52,11 @@ test.describe('Project payments and contract: the contract and its change reques
     await page.getByRole('button', { name: 'إضافة الدفعات' }).click();
     const dialog = page.getByRole('dialog');
     await dialog.getByLabel('الدفعة *').fill('الدفعة الأولى');
-    await dialog.getByLabel('النسبة من العقد % *').fill('40');
+    await dialog.getByLabel('المبلغ قبل الضريبة (ر.س) *').fill('4000');
     await dialog.getByLabel('موعد الدفعة').fill('2026-11-10');
     await dialog.getByRole('button', { name: 'دفعة', exact: true }).click();
     await dialog.getByLabel('الدفعة *').nth(1).fill('الدفعة الثانية');
-    await dialog.getByLabel('النسبة من العقد % *').nth(1).fill('60');
+    await dialog.getByLabel('المبلغ قبل الضريبة (ر.س) *').nth(1).fill('6000');
     await dialog.getByLabel('موعد الدفعة').nth(1).fill('2027-02-10');
     await dialog.getByRole('button', { name: 'حفظ الدفعات' }).click();
     await expect(page.getByText('الدفعة الأولى')).toBeVisible();
@@ -69,7 +69,7 @@ test.describe('Project payments and contract: the contract and its change reques
   test('a payment path: the payment is moved to the draft stage, the first step is done and taken back, and the draft preview opens', async ({ page }) => {
     const id = await projectWithPlan(page);
     expect((await page.request.put(`/api/projects/${id}/contract`, { headers: ORIGIN, data: { contractNo: 'C-7', signedOn: '2026-11-20', value: 10000, vatPercent: 15, party: 'عميل', ourRole: 'solo' } })).ok()).toBe(true);
-    expect((await page.request.put(`/api/projects/${id}/payments`, { headers: ORIGIN, data: { payments: [{ name: 'دفعة المسار', percent: 100, dueOn: '2099-01-10', deliverableIds: [] }] } })).ok()).toBe(true);
+    expect((await page.request.put(`/api/projects/${id}/payments`, { headers: ORIGIN, data: { payments: [{ name: 'دفعة المسار', amount: 10000, dueOn: '2099-01-10', deliverableIds: [] }] } })).ok()).toBe(true);
     await page.goto(`/projects/${id}/payments`);
     await page.getByRole('tab', { name: 'الدفعات', exact: true }).click();
     await expect(page.getByText('1. إنجاز المخرجات')).toBeVisible();

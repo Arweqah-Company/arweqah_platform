@@ -18,9 +18,10 @@ Every project with its client, portfolio, manager, stage and status. In this pha
 | Edit | Changes the project's data and its contract | `projects.update` |
 | Delete | Deletes the project after confirmation | `projects.delete` |
 | Export | Exports the list as it shows, with its filters | `projects.export` |
+| Import | Adds projects from an Excel or CSV file: download the template first (its drop-downs hold the system's portfolios, clients and parties), fill one row per project, upload. A row holds the project and, when any contract cell is filled, its contract (number and value then both required). The portfolio must exist in the system and the manager is found by name; otherwise the row is refused with the reason. A client name the system does not know creates the client. Rows are added, never overwritten; a repeated name or code in the file is refused | `projects.import` |
 | New client (inside the form) | «+ New client» at the foot of the client drop-down | `clients.create` |
 
-In the list: the progress column is a bar with «Planned N%» under it, the stage shows as a badge, and the status is a coloured badge (on track / at risk / off track). Search by name, code, client, manager or portfolio; filters: portfolio, stage, status, manager, client and start date from/to, all applied on the server. The export columns come in this order: project name, code, manager, portfolio, client, start, end, stage, progress, status. No import: a project needs its client, portfolio and manager chosen from the system.
+In the list: the progress column is a bar with «Planned N%» under it, the stage shows as a badge, and the status is a coloured badge (on track / at risk / off track). Search by name, code, client, manager or portfolio; filters: portfolio, stage, status, manager, client and start date from/to, all applied on the server. The export columns come in this order: project name, code, manager, portfolio, client, start, end, stage, progress, status. Import is described in the table above.
 
 ### Fields
 

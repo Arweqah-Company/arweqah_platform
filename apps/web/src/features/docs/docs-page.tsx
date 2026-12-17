@@ -6,7 +6,9 @@ import { useMe } from '@/core/auth/session';
 import { usePermissions } from '@/core/permissions/can';
 import { useDebounced } from '@/shared/lib/use-debounced';
 import { Alert, Badge, PageHeader } from '@/shared/ui';
-import { plainText, visibleSections, type Manual, type ManualSection } from './docs-access';
+import type { MyProjectKeysDto } from '@arweqah-platform/shared';
+import { apiClient } from '@/core/api/api-client';
+import { narrowToRole, plainText, visibleSections, type Manual, type ManualSection } from './docs-access';
 import { ManualBlocks } from './docs-blocks';
 import { DocsNav } from './docs-nav';
 import './docs-prose.css';
@@ -21,7 +23,9 @@ const NONE: readonly string[] = [];
 function useSections(manual: Manual | undefined, term: string): ManualSection[] {
   const { can } = usePermissions();
   const hidden = useMe().data?.hiddenPages ?? NONE;
-  const mine = useMemo(() => visibleSections(manual?.sections ?? [], can, hidden), [manual, can, hidden]);
+  const keys = useQuery({ queryKey: ['project-keys', 'mine'], queryFn: () => apiClient.get<MyProjectKeysDto>('/project-keys/mine'), staleTime: 60_000 });
+  const held = useMemo(() => new Set(keys.data?.keys ?? []), [keys.data]);
+  const mine = useMemo(() => visibleSections(manual?.sections ?? [], can, hidden, held).map((s) => narrowToRole(s, held, can)), [manual, can, hidden, held]);
   return useMemo(() => (term ? mine.filter((s) => plainText(s).includes(term)) : mine), [mine, term]);
 }
 

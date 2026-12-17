@@ -72,35 +72,35 @@ describe('The payments and contract tab (FR-271)', () => {
 });
 
 describe('The payments sub-tab (FR-271)', () => {
-  it('lists the payments with amount and status, the forecast, and warns when the shares are not 100', async () => {
-    showPaymentsTab(samplePage(), ALL, http.get('*/api/projects/p1/payments', () => HttpResponse.json(samplePays([samplePayment(), samplePayment({ id: 'y2', name: 'Late one', percent: 30, late: true })]))));
+  it('lists the payments with amount and status, the forecast, and warns when the amounts do not reach the contract value', async () => {
+    showPaymentsTab(samplePage(), ALL, http.get('*/api/projects/p1/payments', () => HttpResponse.json(samplePays([samplePayment(), samplePayment({ id: 'y2', name: 'Late one', percent: 20, amount: 1000, late: true })]))));
     fireEvent.click(await screen.findByRole('tab', { name: 'الدفعات' }));
     expect(await screen.findByText('First payment')).toBeInTheDocument();
     expect(screen.getByText('التحصيل متأخر')).toBeInTheDocument();
-    expect(screen.getByText(/مجموع النسب 70%/)).toBeInTheDocument();
+    expect(screen.getByText(/ينقص 2,000 ر.س/)).toBeInTheDocument();
     expect(screen.getByRole('img', { name: 'توقع التحصيل بالشهر' })).toBeInTheDocument();
   });
 
-  it('the edit form shows the running sum, needs a name and a share, and saves the whole list', async () => {
+  it('the edit form shows the running sum, needs a name and an amount, and saves the whole list', async () => {
     const bodies: unknown[] = [];
     showPaymentsTab(samplePage(), ALL, http.put('*/api/projects/p1/payments', async ({ request }) => { bodies.push(await request.json()); return new HttpResponse(null, { status: 204 }); }));
     fireEvent.click(await screen.findByRole('tab', { name: 'الدفعات' }));
     fireEvent.click(await screen.findByRole('button', { name: 'تعديل الدفعات' }));
     const dialog = await screen.findByRole('dialog');
-    expect(within(dialog).getByText('40%')).toBeInTheDocument();
+    expect(within(dialog).getByText('النسبة من العقد: 40%')).toBeInTheDocument();
     fireEvent.click(within(dialog).getByRole('button', { name: 'دفعة' }));
     const save = within(dialog).getByRole('button', { name: 'حفظ الدفعات' });
     expect(save).toBeEnabled(); // never switched off: pressing it says what is missing
     fireEvent.click(save);
     expect((await within(dialog).findAllByLabelText(/الدفعة \*/))[1]).toHaveAccessibleDescription('اكتب اسم الدفعة.');
-    expect(within(dialog).getAllByLabelText(/النسبة من العقد/)[1]).toHaveAccessibleDescription('اكتب نسبة أكبر من 0 وحتى 100.');
+    expect(within(dialog).getAllByLabelText(/المبلغ قبل الضريبة/)[1]).toHaveAccessibleDescription(expect.stringContaining('اكتب مبلغًا أكبر من 0'));
     expect(bodies).toHaveLength(0);
     const names = within(dialog).getAllByLabelText(/الدفعة \*/);
     fireEvent.change(names[1]!, { target: { value: 'Second' } });
-    fireEvent.change(within(dialog).getAllByLabelText(/النسبة من العقد/)[1]!, { target: { value: '60' } });
-    expect(within(dialog).getByText('100%', { selector: 'b' })).toBeInTheDocument();
+    fireEvent.change(within(dialog).getAllByLabelText(/المبلغ قبل الضريبة/)[1]!, { target: { value: '3000' } });
+    expect(within(dialog).getByText('100% = قيمة العقد')).toBeInTheDocument();
     fireEvent.click(save);
-    await waitFor(() => expect(bodies).toEqual([{ payments: [expect.objectContaining({ id: 'y1', percent: 40 }), expect.objectContaining({ name: 'Second', percent: 60, dueOn: null })] }]));
+    await waitFor(() => expect(bodies).toEqual([{ payments: [expect.objectContaining({ id: 'y1', amount: 2000 }), expect.objectContaining({ name: 'Second', amount: 3000, dueOn: null })] }]));
   });
 
   it('hides the edit button from a role without pays_edit', async () => {

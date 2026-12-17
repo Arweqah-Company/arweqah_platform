@@ -329,6 +329,7 @@ export const CorePermission = {
   ProjectsUpdate: 'projects.update',
   ProjectsDelete: 'projects.delete',
   ProjectsExport: 'projects.export',
+  ProjectsImport: 'projects.import',
   // Inside a project (phase 2): one «view» key per page of the project = read-only access to that page; what goes beyond reading comes from the team roles of the project. Settings has no view key.
   ProjectsOverviewView: 'projects.overview.view',
   ProjectsFilesView: 'projects.files.view',

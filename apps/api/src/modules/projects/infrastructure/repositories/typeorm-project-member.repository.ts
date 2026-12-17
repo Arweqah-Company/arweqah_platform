@@ -46,6 +46,10 @@ export class TypeOrmProjectMemberRepository extends ProjectMemberRepository {
     return (await this.repo.find({ where: { userId }, select: { projectId: true } })).map((m) => m.projectId);
   }
 
+  async roleIdsOf(userId: string): Promise<string[]> {
+    return [...new Set((await this.repo.find({ where: { userId }, select: { roleId: true } })).map((m) => m.roleId))];
+  }
+
   countByRole(roleId: string): Promise<number> {
     return this.repo.countBy({ roleId });
   }

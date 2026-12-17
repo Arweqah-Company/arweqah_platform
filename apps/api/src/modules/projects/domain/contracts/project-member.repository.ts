@@ -11,5 +11,7 @@ export abstract class ProjectMemberRepository {
   /** How many members hold the role (across all projects). */
   /** The projects whose team the person is on. */
   abstract projectIdsOf(userId: string): Promise<string[]>;
+  /** The roles the person holds across the projects they are on (each once). */
+  abstract roleIdsOf(userId: string): Promise<string[]>;
   abstract countByRole(roleId: string): Promise<number>;
 }

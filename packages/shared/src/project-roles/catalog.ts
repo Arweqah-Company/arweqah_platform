@@ -177,7 +177,8 @@ export const PROJECT_KEY_SECTIONS: ProjectKeySection[] = [
       k("chg_cancel", "button", "إلغاء طلب تغيير", "Cancel a change request"),
       k("chg_addendum", "button", "إرفاق الملحق الموقع بطلب تغيير", "Attach the signed addendum to a change request"),
       k("view_pays", "tab", "تبويب الدفعات", "Payments tab"),
-      k("pays_edit", "button", "إضافة الدفعات وتعديلها (إضافة وحذف وتغيير النسب)", "Add and edit payments (add, delete, change percentages)"),
+      k("pays_edit", "button", "إضافة الدفعات وتعديلها (إضافة وحذف وتغيير المبالغ)", "Add and edit payments (add, delete, change amounts)"),
+      k("import_payments", "button", "استيراد الدفعات من ملف", "Import payments from a file"),
       k("path_view", "list", "مسار الدفعة (نافذة المراحل والخطوات)", "Payment path (stages and steps window)"),
       k("set_stage", "button", "نقل الدفعة إلى أي مرحلة من الفوترة", "Move a payment to any billing stage"),
       k("step_d1", "button", "خطوة: طلب إصدار مسودة", "Step: request draft issuance"),
@@ -218,6 +219,7 @@ export const PROJECT_KEY_SECTIONS: ProjectKeySection[] = [
       k("cancel", "button", "تحديد البند «ملغى»", "Mark the item as cancelled"),
       k("columns", "list", "اختيار أعمدة القائمة", "Choose list columns"),
       k("export", "button", "تصدير التكاليف", "Export costs"),
+      k("import", "button", "استيراد بنود الميزانية من ملف", "Import budget items from a file"),
     ],
   },
   {

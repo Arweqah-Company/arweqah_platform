@@ -1,10 +1,19 @@
 import { describe, expect, it } from 'vitest';
-import { addMonths, forecast, isLate, paymentAmount, totalPercent } from './payment-figures';
+import { addMonths, amountOf, forecast, isLate, paymentAmount, percentOf, totalAmount } from './payment-figures';
 
-describe('payment figures (FR-271)', () => {
-  it('takes the amount from the contract value and sums the shares', () => {
+describe('payment figures (FR-271, FR-287)', () => {
+  it('takes the amount from the contract value for a payment saved by percent, and keeps the written amount otherwise', () => {
     expect(paymentAmount(10000, 25)).toBe(2500);
-    expect(totalPercent([{ percent: 33.33 }, { percent: 66.67 }])).toBe(100);
+    expect(amountOf(10000, { amount: null, percent: 25 })).toBe(2500);
+    expect(amountOf(10000, { amount: 3333.33, percent: 33.33 })).toBe(3333.33);
+  });
+
+  it('FR-287: three payments of 33,333.33 + 33,333.33 + 33,333.34 on 100,000 add up to the contract value exactly, though their shares do not', () => {
+    const amounts = [33333.33, 33333.33, 33333.34];
+    expect(totalAmount(amounts)).toBe(100000);
+    expect(percentOf(100000, totalAmount(amounts))).toBe(100);
+    expect(amounts.map((a) => percentOf(100000, a))).toEqual([33.33, 33.33, 33.33]);
+    expect(percentOf(0, 10)).toBe(0);
   });
 
   it('counts a payment late once its date has passed', () => {
