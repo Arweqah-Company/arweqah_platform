@@ -69,7 +69,8 @@
         "create": "Add a new project",
         "update": "Edit a project",
         "delete": "Delete a project",
-        "export": "Export the list of projects"
+        "export": "Export the list of projects",
+        "import": "Add projects from a file"
       }
     },
     "project-page": {

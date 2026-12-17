@@ -1,6 +1,7 @@
 import { appendPaymentsSchema, type AppendPaymentsResultDto, type ProjectPaymentsPageDto } from '@arweqah-platform/shared';
 import { useQueryClient } from '@tanstack/react-query';
 import { useRef } from 'react';
+import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { apiClient } from '@/core/api/api-client';
 import { RowChecker, zodMessages } from '@/shared/data-exchange/mapping';
@@ -17,6 +18,18 @@ function deliverablesOf(cell: string | null, page: ProjectPaymentsPageDto): { id
   const codes = (cell ?? '').split(/[,\u060C;]/).map((c) => c.trim()).filter(Boolean);
   const found = codes.map((code) => ({ code, item: page.deliverables.find((d) => norm(d.code) === norm(code)) }));
   return { ids: found.flatMap((f) => (f.item ? [f.item.id] : [])), unknown: found.filter((f) => !f.item).map((f) => f.code) };
+}
+
+interface ReadContext { page: ProjectPaymentsPageDto; headers: Record<string, string>; t: TFunction; common: TFunction }
+
+/** Reads one sheet row: its fields, the deliverable numbers it names and every problem found (no contract included). */
+function readRow(check: RowChecker, { page, headers, t, common }: ReadContext) {
+  const { ids, unknown } = deliverablesOf(check.text('deliverables'), page);
+  if (unknown.length) check.errors.push(t('payments.import.noDeliverable', { codes: unknown.join(', ') }));
+  const parsed = rowSchema.safeParse({ name: check.text('name', true) ?? undefined, amount: check.number('amount') ?? undefined, dueOn: check.date('dueOn'), deliverableIds: ids });
+  const errors = [...check.errors, ...(check.errors.length || parsed.success ? [] : zodMessages(parsed.error, headers, common))];
+  if (!page.hasContract) errors.push(t('payments.pay.needContract'));
+  return { parsed, errors };
 }
 
 /**
@@ -40,15 +53,11 @@ export function usePaymentsImport(projectId: string, page: ProjectPaymentsPageDt
     payloads.current.clear();
     let total = page.totalAmount ?? 0;
     return rows.map((row) => {
-      const check = new RowChecker(common, row.cells, headers);
-      const { ids, unknown } = deliverablesOf(check.text('deliverables'), page);
-      if (unknown.length) check.errors.push(t('payments.import.noDeliverable', { codes: unknown.join(', ') }));
-      const parsed = rowSchema.safeParse({ name: check.text('name', true) ?? undefined, amount: check.number('amount') ?? undefined, dueOn: check.date('dueOn'), deliverableIds: ids });
-      const errors = [...check.errors, ...(check.errors.length || parsed.success ? [] : zodMessages(parsed.error, headers, common))];
-      if (!page.hasContract) errors.push(t('payments.pay.needContract'));
-      if (!errors.length && parsed.success) {
-        if (standing(total + parsed.data.amount, page.contractValue ?? 0).state === 'over') errors.push(t('payments.import.refused.exceeds_contract'));
-        else { total += parsed.data.amount; payloads.current.set(row.rowNumber, parsed.data); }
+      const read = readRow(new RowChecker(common, row.cells, headers), { page, headers, t, common });
+      const { errors } = read;
+      if (!errors.length && read.parsed.success) {
+        if (standing(total + read.parsed.data.amount, page.contractValue ?? 0).state === 'over') errors.push(t('payments.import.refused.exceeds_contract'));
+        else { total += read.parsed.data.amount; payloads.current.set(row.rowNumber, read.parsed.data); }
       }
       return { rowNumber: row.rowNumber, errors, run: errors.length ? undefined : async () => undefined };
     });
