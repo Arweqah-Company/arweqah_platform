@@ -69,7 +69,7 @@ test.describe('Project payments and contract: the contract and its change reques
   test('a payment path: the payment is moved to the draft stage, the first step is done and taken back, and the draft preview opens', async ({ page }) => {
     const id = await projectWithPlan(page);
     expect((await page.request.put(`/api/projects/${id}/contract`, { headers: ORIGIN, data: { contractNo: 'C-7', signedOn: '2026-11-20', value: 10000, vatPercent: 15, party: 'عميل', ourRole: 'solo' } })).ok()).toBe(true);
-    expect((await page.request.put(`/api/projects/${id}/payments`, { headers: ORIGIN, data: { payments: [{ name: 'دفعة المسار', percent: 100, dueOn: '2099-01-10', deliverableIds: [] }] } })).ok()).toBe(true);
+    expect((await page.request.put(`/api/projects/${id}/payments`, { headers: ORIGIN, data: { payments: [{ name: 'دفعة المسار', amount: 10000, dueOn: '2099-01-10', deliverableIds: [] }] } })).ok()).toBe(true);
     await page.goto(`/projects/${id}/payments`);
     await page.getByRole('tab', { name: 'الدفعات', exact: true }).click();
     await expect(page.getByText('1. إنجاز المخرجات')).toBeVisible();

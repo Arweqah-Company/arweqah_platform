@@ -20,8 +20,8 @@ export function usePaymentColumns(onOpen: (payment: PaymentDto) => void): { colu
   return {
     columns: [
       { id: 'name', header: t('payments.pay.name'), cell: (p) => <b>{p.name}</b> },
-      { id: 'percent', header: t('payments.pay.percent'), cell: (p) => <span dir="ltr">{formatNumber(p.percent)}%</span> },
       { id: 'amount', header: t('payments.pay.amount'), cell: (p) => <span dir="ltr">{money(p.amount)}</span> },
+      { id: 'percent', header: t('payments.pay.shareOf'), cell: (p) => <span dir="ltr">{formatNumber(p.percent)}%</span> },
       { id: 'deliverables', header: t('payments.pay.deliverables'), cell: (p) => <span dir="ltr">{codes(p) || '—'}</span> },
       { id: 'due', header: t('payments.pay.due'), cell: (p) => <span dir="ltr">{p.dueOn ? formatDate(p.dueOn) : '—'}</span> },
       { id: 'stage', header: t('payments.path.stageCol'), cell: (p) => <BillingStageCell billing={p.billing} /> },
@@ -30,8 +30,8 @@ export function usePaymentColumns(onOpen: (payment: PaymentDto) => void): { colu
     ],
     exportColumns: [
       { id: 'name', header: t('payments.pay.name'), value: (p) => p.name },
-      { id: 'percent', header: t('payments.pay.percent'), value: (p) => p.percent },
       { id: 'amount', header: t('payments.pay.amount'), value: (p) => (p.amount === null ? '' : p.amount) },
+      { id: 'percent', header: t('payments.pay.shareOf'), value: (p) => p.percent },
       { id: 'deliverables', header: t('payments.pay.deliverables'), value: codes },
       { id: 'due', header: t('payments.pay.due'), value: (p) => (p.dueOn ? formatDate(p.dueOn) : '') },
       { id: 'stage', header: t('payments.path.stageCol'), value: stageName },

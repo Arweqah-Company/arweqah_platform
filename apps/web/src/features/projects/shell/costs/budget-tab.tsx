@@ -16,6 +16,7 @@ import { useCostCall } from '../../api';
 import { useProjectKeys } from '../project-access';
 import { PROJECT_KEYS } from '../project-keys';
 import { BudgetFormDialog } from './budget-form-dialog';
+import { useBudgetImport } from './budget-import';
 import { StageBadge, StageChips } from './cost-stage';
 import { filterLines, pathText, stageCounts } from './costs-model';
 import { DeliverableView } from './deliverable-view';
@@ -97,10 +98,11 @@ export function BudgetTab({ projectId, data }: { projectId: string; data: Projec
   const [selected, setSelected] = useState('');
   const { columns, exportColumns } = useBudgetColumns((id) => { setSelected(id); setMode('deliverable'); });
   const { list, stage, setStage, base, rows, fields } = useBudgetList(data);
+  const importing = useBudgetImport(projectId, data);
   const views = [{ id: 'table' as const, label: t('requests.views.table'), icon: Table2 }, { id: 'cards' as const, label: t('requests.views.cards'), icon: LayoutGrid }, { id: 'deliverable' as const, label: t('costs.views.deliverable'), icon: ListTree }];
   const live = rows.filter((l) => l.stage !== 'cancelled');
   const toolbar = (
-    <ListToolbar {...list.toolbar({ label: t('costs.searchLabel'), placeholder: t('costs.searchPlaceholder') }, fields, false)} actions={<><ViewSwitch value={mode} onChange={setMode} choices={views} /><ExchangeButtons can={can} permissions={{ export: PROJECT_KEYS.costExport }} exporting={{ columns: exportColumns, filename: 'project-budget', pageRows: rows, total: rows.length, loadAll: async () => rows }} /></>} />
+    <ListToolbar {...list.toolbar({ label: t('costs.searchLabel'), placeholder: t('costs.searchPlaceholder') }, fields, false)} actions={<><ViewSwitch value={mode} onChange={setMode} choices={views} /><ExchangeButtons can={can} permissions={{ export: PROJECT_KEYS.costExport, import: PROJECT_KEYS.costImport }} importing={importing} exporting={{ columns: exportColumns, filename: 'project-budget', pageRows: rows, total: rows.length, loadAll: async () => rows }} /></>} />
   );
   return (
     <div className="flex flex-col gap-3">

@@ -20,7 +20,7 @@ export class TypeOrmProjectPaymentRepository extends ProjectPaymentRepository {
     const rows = await this.repo.find({ where: { projectId }, order: { position: 'ASC' } });
     if (rows.length === 0) return [];
     const links = await this.links.find({ where: { paymentId: In(rows.map((r) => r.id)) } });
-    return rows.map((r) => ({ id: r.id, projectId: r.projectId, position: r.position, name: r.name, percent: Number(r.percent), dueOn: r.dueOn, deliverableIds: links.filter((l) => l.paymentId === r.id).map((l) => l.deliverableId) }));
+    return rows.map((r) => ({ id: r.id, projectId: r.projectId, position: r.position, name: r.name, percent: Number(r.percent), amount: r.amount === null ? null : Number(r.amount), dueOn: r.dueOn, deliverableIds: links.filter((l) => l.paymentId === r.id).map((l) => l.deliverableId) }));
   }
 
   async replace(projectId: string, rows: PaymentWrite[], tx: TransactionContext): Promise<void> {
@@ -29,7 +29,7 @@ export class TypeOrmProjectPaymentRepository extends ProjectPaymentRepository {
     const keep = rows.flatMap((r) => (r.id ? [r.id] : []));
     await repo.delete(keep.length ? { projectId, id: Not(In(keep)) } : { projectId });
     for (const [position, row] of rows.entries()) {
-      const fields = { position, name: row.name, percent: String(row.percent), dueOn: row.dueOn };
+      const fields = { position, name: row.name, percent: String(row.percent), amount: String(row.amount), dueOn: row.dueOn };
       const id = row.id ? await this.keep(repo, projectId, row.id, fields) : (await repo.save({ projectId, ...fields })).id;
       const linkRepo = manager.getRepository(ProjectPaymentDeliverable);
       await linkRepo.delete({ paymentId: id });
@@ -37,7 +37,7 @@ export class TypeOrmProjectPaymentRepository extends ProjectPaymentRepository {
     }
   }
 
-  private async keep(repo: Repository<ProjectPayment>, projectId: string, id: string, fields: { position: number; name: string; percent: string; dueOn: string | null }): Promise<string> {
+  private async keep(repo: Repository<ProjectPayment>, projectId: string, id: string, fields: { position: number; name: string; percent: string; amount: string; dueOn: string | null }): Promise<string> {
     await repo.update({ id, projectId }, fields);
     return id;
   }

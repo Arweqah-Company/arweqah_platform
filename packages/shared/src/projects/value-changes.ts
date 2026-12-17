@@ -1,7 +1,8 @@
 import { z } from 'zod';
 
 /** The values agreed with the owner party (FR-275). The system never changes them by itself: the manager edits one and says why. A deliverable's quantity and price are not in this system's plan yet, so they are not listed. */
-export const VALUE_KINDS = ['contract_value', 'contract_end', 'payment_percent', 'target_value'] as const;
+/** `payment_percent` is kept for records written before payments were entered by amount (FR-287); new ones use `payment_amount`. */
+export const VALUE_KINDS = ['contract_value', 'contract_end', 'payment_percent', 'payment_amount', 'target_value'] as const;
 export type ValueKind = (typeof VALUE_KINDS)[number];
 
 /** Why an agreed value changes: a value of an item of an approved change request (shown as executed, with who and when), or an «entry correction» with a note and an optional document. */
@@ -13,7 +14,7 @@ export type ValueReason = z.infer<typeof valueReasonSchema>;
 
 /** One value an item of a change request asks to change: the kind, the record it belongs to (null for the contract) and the new value as text (a number, or a date for the contract end). */
 /** The contract's value and end date belong to the project (no record); a payment or a target is named by its id. */
-export const VALUE_KINDS_WITH_RECORD: readonly ValueKind[] = ['payment_percent', 'target_value'];
+export const VALUE_KINDS_WITH_RECORD: readonly ValueKind[] = ['payment_percent', 'payment_amount', 'target_value'];
 export const changeItemValueSchema = z
   .strictObject({
     kind: z.enum(VALUE_KINDS),

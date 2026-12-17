@@ -40,7 +40,7 @@ describe('Project lifecycle: eight roles, one project, every area (plan §29)', 
       { key: 'costs.budget_add', run: (a) => a.post(`${base}/costs/lines`).send({ deliverableId: deliverables[0]!.id, lines: [{ expenseItemId: items[spare++]!.id, planned: 500 }] }) },
       { key: 'payments.edit_contract', run: (a) => a.put(`${base}/contract`).send(CONTRACT) },
       { key: 'payments.chg_create', run: (a) => a.post(`${base}/changes`).send({ title: 'تغيير', requestedOn: '2026-12-01', valueImpact: 1000, durationImpact: 1 }) },
-      { key: 'payments.pays_edit', run: (a) => a.put(`${base}/payments`).send({ payments: [{ name: 'دفعة', percent: 10 }] }) },
+      { key: 'payments.pays_edit', run: (a) => a.put(`${base}/payments`).send({ payments: [{ name: 'دفعة', amount: 10_000 }] }) },
       { key: 'reports.create', run: (a) => a.post(`${base}/reports`).send({ periodFrom: '2026-12-08', periodTo: '2026-12-14' }) },
       { key: 'reports.settings', run: (a) => a.put(`${base}/report-settings`).send(settings) },
       { key: 'reports.issue', run: (a) => a.post(`${base}/reports/${reportId}/issue`) },
@@ -99,7 +99,7 @@ async function budgetAndPayments(w: World): Promise<Costs> {
     const costs = (await agent.get(`${base}/costs`).expect(chk)).body as { figures: { budget: number; spent: number; due: number; remaining: number } };
     if (costs.figures.budget !== 10_000 + 20_000 + 30_000 + 15_000 + 6_000) note(`الميزانية الإجمالية ${costs.figures.budget} لا تساوي مجموع الأسطر`);
     // Payments: five payments summing to 100%.
-    await agent.put(`${base}/payments`).send({ payments: [10, 20, 30, 25, 15].map((percent, i) => ({ name: `الدفعة ${i + 1}`, percent, dueOn: `2027-0${i + 1}-15`, deliverableIds: [deliverables[i]!.id] })) }).expect(chk);
+    await agent.put(`${base}/payments`).send({ payments: [10, 20, 30, 25, 15].map((percent, i) => ({ name: `الدفعة ${i + 1}`, amount: percent * 1_000, dueOn: `2027-0${i + 1}-15`, deliverableIds: [deliverables[i]!.id] })) }).expect(chk);
     const pay = (await agent.get(`${base}/payments`).expect(chk)).body as { totalPercent: number; contractValue: number; payments: { amount: number }[] };
     if (pay.totalPercent !== 100) note(`مجموع نسب الدفعات ${pay.totalPercent}`);
     if (pay.payments.reduce((a, p) => a + p.amount, 0) !== pay.contractValue) note('مجموع مبالغ الدفعات لا يساوي قيمة العقد');
@@ -176,7 +176,7 @@ async function fuzzForms(w: World): Promise<string[]> {
       ['post', `${base}/records`, { type: 'dec', title: 'قرار', status: 'open', details: 'x' }],
       ['post', `${base}/records`, { type: 'meet', title: 'اجتماع', kind: 'steering', decisions: ['a'], actions: [{ title: 'b', dueOn: '2026-12-20', done: false }] }],
       ['post', `${base}/costs/lines`, { deliverableId: deliverables[0]!.id, lines: [{ expenseItemId: items[0]!.id, planned: 100 }] }],
-      ['put', `${base}/payments`, { payments: [{ name: 'دفعة', percent: 50, dueOn: '2027-01-01' }] }],
+      ['put', `${base}/payments`, { payments: [{ name: 'دفعة', amount: 50_000, dueOn: '2027-01-01' }] }],
       ['post', `${base}/changes`, { title: 'تغيير', requestedOn: '2026-12-01', valueImpact: 100, durationImpact: 1 }],
       ['put', `${base}/contract`, CONTRACT],
       ['put', `${base}/reports/${report}`, { periodFrom: '2026-12-01', periodTo: '2026-12-07', declaredStatus: 'on_track', summary: 'ملخص', sharedWithOwner: false, sections: { on: [], comments: {}, extra: [], files: [] } }],

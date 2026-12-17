@@ -13,8 +13,13 @@ export class ProjectPayment extends BaseEntity {
   @Column({ type: 'varchar', length: 200 })
   name: string;
 
+  /** The share of the contract value, worked out from `amount` when the payment is saved (kept for the reports that read it). */
   @Column({ type: 'numeric', precision: 5, scale: 2 })
   percent: string;
+
+  /** What is written (FR-287): the amount before tax in SAR. Null only for a payment saved by percent before that, on a project with no contract value yet. */
+  @Column({ type: 'numeric', precision: 16, scale: 2, nullable: true })
+  amount: string | null;
 
   @Column({ name: 'due_on', type: 'date', nullable: true })
   dueOn: string | null;

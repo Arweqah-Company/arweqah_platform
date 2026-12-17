@@ -17,7 +17,7 @@ export const projectsFeature: FeatureModule = {
     { to: '/projects', labelKey: 'nav.projects', icon: FolderKanban, group: 'projects', rank: 1, end: true, permission: CorePermission.ProjectsView, pageKey: 'projects' },
   ],
   tour: [
-    { key: 'projects', target: PAGE_MAIN_TARGET, route: '/projects', placement: 'auto', can: [{ id: 'create', permission: CorePermission.ProjectsCreate }, { id: 'update', permission: CorePermission.ProjectsUpdate }, { id: 'delete', permission: CorePermission.ProjectsDelete }, { id: 'export', permission: CorePermission.ProjectsExport }] },
+    { key: 'projects', target: PAGE_MAIN_TARGET, route: '/projects', placement: 'auto', can: [{ id: 'create', permission: CorePermission.ProjectsCreate }, { id: 'update', permission: CorePermission.ProjectsUpdate }, { id: 'delete', permission: CorePermission.ProjectsDelete }, { id: 'export', permission: CorePermission.ProjectsExport }, { id: 'import', permission: CorePermission.ProjectsImport }] },
     { key: 'project-page', target: '[data-tour="project-hero"]', resolveRoute: projectTabRoute(''), placement: 'auto' },
     { key: 'project-overview', target: '[data-tour="project-overview-tabs"]', resolveRoute: projectTabRoute(''), placement: 'auto' },
     { key: 'project-plan', target: '[data-tour="project-plan"]', resolveRoute: projectTabRoute('plan'), placement: 'auto' },

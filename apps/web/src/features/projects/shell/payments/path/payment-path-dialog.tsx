@@ -18,7 +18,7 @@ type Sub = { kind: 'attach'; step: string } | { kind: 'revise' } | { kind: 'prin
 
 function Summary({ path }: { path: PaymentPathDto }) {
   const { t } = useTranslation('projects');
-  const rows: [string, string][] = [[t('payments.pay.percent'), `${formatNumber(path.percent)}%`], [t('payments.pay.amount'), path.amount === null ? '—' : formatNumber(path.amount)], [t('payments.pay.due'), path.dueOn ? formatDate(path.dueOn) : '—'], [t('payments.pay.deliverables'), path.deliverables.map((d) => d.code).join(', ') || '—']];
+  const rows: [string, string][] = [[t('payments.pay.amount'), path.amount === null ? '—' : formatNumber(path.amount)], [t('payments.pay.shareOf'), `${formatNumber(path.percent)}%`], [t('payments.pay.due'), path.dueOn ? formatDate(path.dueOn) : '—'], [t('payments.pay.deliverables'), path.deliverables.map((d) => d.code).join(', ') || '—']];
   return <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">{rows.map(([k, v]) => <div key={k}><dt className="text-xs text-muted">{k}</dt><dd className="text-sm font-bold" dir="ltr">{v}</dd></div>)}</dl>;
 }
 

@@ -614,7 +614,10 @@
       "bodyHint": "Variables you can use: {{variables}}",
       "separate": "Send the password in a separate message",
       "passwordMissing": "The message has no password variable. Add it, or send the password in a separate message.",
-      "problem": { "to": "Pick at least one person to send to.", "body": "Add the password variable to the message, or turn on «send the password in a separate message»." },
+      "problem": {
+        "to": "Pick at least one person to send to.",
+        "body": "Add the password variable to the message, or turn on «send the password in a separate message»."
+      },
       "newPassword": "The password is never shown here or saved in the log; it goes only to the person.",
       "preview": "Preview",
       "sentOk": "The invitation was sent to {{count}} person(s).",
@@ -1461,7 +1464,10 @@
       "stage": "Stage",
       "spent": "Amount actually spent (SAR)",
       "spentHint": "It counts in «Spent» and in the deliverable's budget.",
-      "problem": { "planned": "Enter the planned amount, above zero.", "spent": "Enter the spent amount, above zero." },
+      "problem": {
+        "planned": "Enter the planned amount, above zero.",
+        "spent": "Enter the spent amount, above zero."
+      },
       "another": "+ Another line",
       "removeLine": "Remove line {{n}}",
       "total": "{{n}} lines · total {{sum}} SAR (tax included)",
@@ -1483,6 +1489,21 @@
     },
     "views": {
       "deliverable": "By deliverable"
+    },
+    "import": {
+      "deliverable": "Deliverable number in the plan",
+      "deliverableHint": "Like 2.1, as in the Plan page",
+      "item": "Expense item",
+      "description": "Description",
+      "planned": "Planned (SAR)",
+      "expectedOn": "Expected spending date",
+      "beneficiary": "Beneficiary",
+      "stage": "Stage",
+      "stageHint": "Planned when left empty",
+      "spent": "Spent (SAR)",
+      "spentHint": "Required when the stage is spent or unsettled",
+      "noDeliverable": "The deliverable «{{code}}» is not in the project plan",
+      "duplicate": "The item is already on this deliverable, or repeated in the file"
     }
   },
   "payments": {
@@ -1665,21 +1686,32 @@
       "addTitle": "Add the payments",
       "editTitle": "Edit the payments",
       "formHint": "Add every payment once in one form. After saving, «Edit the payments» deletes one or adds more if the plan changes.",
-      "sum": "{{n}} payments · sum of the shares",
+      "sum": "{{n}} payments · total",
       "problem": {
         "name": "Write the payment name.",
         "percent": "Write a share above 0 and up to 100.",
         "date": "Pick a valid date.",
-        "rows": "Add at least one payment."
+        "rows": "Add at least one payment.",
+        "amount": "Enter an amount above 0 with at most two decimals."
       },
-      "need100": "100% required",
       "save": "Save the payments",
       "saved": "Payments saved.",
       "noContract": "No contract yet, so the amounts are zero. Add the contract from the «Contract» tab to calculate them from its value.",
-      "totalWarn": "The shares add up to {{n}}%. They should equal 100% of the contract value.",
       "empty": "No payments match.",
       "searchLabel": "Search the payments",
-      "searchPlaceholder": "Search by name or deliverable code"
+      "searchPlaceholder": "Search by name or deliverable code",
+      "amountField": "Amount before tax (SAR)",
+      "shareOf": "Share of the contract",
+      "needContract": "Payments are written in money, so add the project contract (its value) first from the «Contract» tab.",
+      "standing": {
+        "complete": "100% = contract value",
+        "short": "{{n}} SAR left",
+        "over": "Over the contract value by {{n}} SAR"
+      },
+      "totalOff": {
+        "short": "The payments add up to {{total}} SAR of the contract value {{value}}: {{n}} SAR short.",
+        "over": "The payments add up to {{total}} SAR, {{n}} SAR over the contract value {{value}}; edit the payments."
+      }
     },
     "forecast": {
       "title": "Collection forecast by month",
@@ -1722,6 +1754,14 @@
       "statusOf": {
         "sent": "Sent",
         "failed": "Failed"
+      }
+    },
+    "import": {
+      "deliverablesHint": "Plan deliverable numbers separated by commas, like 1.1, 2",
+      "noDeliverable": "Deliverables not in the plan: {{codes}}",
+      "refused": {
+        "exceeds_contract": "The total goes over the contract value",
+        "unknown_deliverable": "A deliverable is not in the plan"
       }
     }
   },
@@ -2417,7 +2457,8 @@
     "contract_value": "Contract value",
     "contract_end": "Contract end date",
     "payment_percent": "Payment share",
-    "target_value": "Target value"
+    "target_value": "Target value",
+    "payment_amount": "Payment amount"
   },
   "corrections": {
     "title": "Agreed-values changes log",
@@ -2501,5 +2542,12 @@
     },
     "requestBadge": "Request",
     "openRequest": "Open the request"
+  },
+  "import": {
+    "managerHint": "The employee's name as in the system (Arabic or English)",
+    "clientHint": "A new name creates a client",
+    "contractHint": "Required when any contract column is filled",
+    "vatHint": "15 when left empty",
+    "managerNotFound": "The project manager «{{name}}» is not in the system, or the name matches more than one person"
   }
 }

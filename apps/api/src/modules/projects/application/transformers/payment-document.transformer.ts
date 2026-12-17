@@ -1,4 +1,5 @@
 import type { PrintDocumentDto } from '@arweqah-platform/shared';
+import { amountOf } from '../../domain/rules/payment-figures';
 
 /** The number printed on a draft (`DR-…`) or an invoice (`INV-…`): the project's code (or the start of its id) and the payment's place in the list. */
 export function documentNumber(kind: PrintDocumentDto['kind'], project: { zohoCode: string | null; id: string }, position: number): string {
@@ -19,7 +20,7 @@ export function coveredDeliverables(ids: string[], items: { id: string; name: st
   return ids.flatMap((id) => (byId.has(id) ? [{ code: codes.get(id) ?? '', name: byId.get(id) as string }] : []));
 }
 
-/** One payment's amount of the contract value, or null when the contract has no value or the caller lacks the amounts key. */
-export function amountOfPayment(contractValue: number | null | undefined, percent: number, amounts: boolean): number | null {
-  return amounts && contractValue != null ? Math.round(contractValue * percent) / 100 : null;
+/** One payment's amount, or null when the contract has no value or the caller lacks the amounts key. */
+export function amountOfPayment(contractValue: number | null | undefined, payment: { amount: number | null; percent: number }, amounts: boolean): number | null {
+  return amounts && contractValue != null ? amountOf(contractValue, payment) : null;
 }

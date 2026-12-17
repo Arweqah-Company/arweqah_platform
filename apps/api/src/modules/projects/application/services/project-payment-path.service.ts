@@ -16,7 +16,7 @@ import { ProjectRepository } from '../../domain/contracts/project.repository';
 import { ProjectPaymentReviseError, ProjectPaymentStepFileError, ProjectPaymentStepManualError, ProjectPaymentStepNotOpenError, ProjectPaymentStepSkipError } from '../../domain/errors/project.errors';
 import { canRevise, stageMove, stepOpen, undoSet } from '../../domain/rules/billing-path';
 import { planCodes } from '../../domain/rules/deliverable-codes';
-import { paymentAmount } from '../../domain/rules/payment-figures';
+import { amountOf } from '../../domain/rules/payment-figures';
 import type { PaymentView } from '../../domain/types/project-payment.types';
 import { PROJECT_AUDIT, PROJECT_LOG } from '../messages/project.messages';
 import { amountOfPayment, coveredDeliverables, documentFigures, documentNumber } from '../transformers/payment-document.transformer';
@@ -64,7 +64,7 @@ export class ProjectPaymentPathService {
     const state = stateOf(facts);
     const stages = stagesOf(facts, who, can);
     return {
-      paymentId, name: payment.name, percent: payment.percent, amount: amounts ? paymentAmount(contract.get(projectId)?.value ?? 0, payment.percent) : null, dueOn: payment.dueOn,
+      paymentId, name: payment.name, percent: payment.percent, amount: amounts ? amountOf(contract.get(projectId)?.value, payment) : null, dueOn: payment.dueOn,
       deliverables: payment.deliverableIds.flatMap((id) => (names.has(id) ? [{ id, code: codes.get(id) ?? '', name: names.get(id) as string }] : [])),
       stages, current: stages.find((s) => s.status === 'current')?.id ?? 'done',
       revisions: revisions.map((r) => ({ reason: r.reason, by: r.requestedBy ? (who.get(r.requestedBy) ?? null) : null, at: r.at.toISOString() })),
@@ -146,7 +146,7 @@ export class ProjectPaymentPathService {
     if (!project) throw new NotFoundError('Project', projectId);
     const codes = planCodes(items);
     const mine = contract.get(projectId);
-    const amount = amountOfPayment(mine?.value, payment.percent, amounts);
+    const amount = amountOfPayment(mine?.value, payment, amounts);
     return {
       kind, number: documentNumber(kind, project, payment.position), projectName: project.name, client: clients.find((c) => c.id === project.clientId)?.name ?? null, paymentName: payment.name, date: todayInRiyadh(),
       deliverables: coveredDeliverables(payment.deliverableIds, items, codes),

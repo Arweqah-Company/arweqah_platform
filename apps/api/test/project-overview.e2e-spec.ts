@@ -19,7 +19,7 @@ describe('Project overview: summary cards and details cards (FR-284)', () => {
     const plan = { items: [{ level: 0, name: 'مرحلة' }, { level: 1, name: 'مخرج متأخر', start: addDays(today, -30), end: addDays(today, -5) }, { level: 1, name: 'مخرج قادم', start: addDays(today, -3), end: addDays(today, 10) }] };
     await agent.put(`${base}/plan`).send(plan).expect(200);
     await agent.put(`${base}/contract`).send(CONTRACT).expect(204);
-    await agent.put(`${base}/payments`).send({ payments: [{ name: 'دفعة متأخرة', percent: 40, dueOn: addDays(today, -2), deliverableIds: [] }, { name: 'دفعة قادمة', percent: 60, dueOn: addDays(today, 7), deliverableIds: [] }] }).expect(204);
+    await agent.put(`${base}/payments`).send({ payments: [{ name: 'دفعة متأخرة', amount: 40_000, dueOn: addDays(today, -2), deliverableIds: [] }, { name: 'دفعة قادمة', amount: 60_000, dueOn: addDays(today, 7), deliverableIds: [] }] }).expect(204);
     await agent.post(`${base}/records`).send({ type: 'dec', title: 'قرار متأخر', status: 'open', replyBy: addDays(today, -1) }).expect(201);
     await agent.post(`${base}/records`).send({ type: 'dec', title: 'قرار قادم', status: 'open', replyBy: addDays(today, 3) }).expect(201);
     await agent.post(`${base}/requests`).send({ type: 'approval', title: 'اعتماد التصميم', description: 'نرجو', dueAt: new Date(Date.now() + 5 * 86_400_000).toISOString() }).expect(201);
