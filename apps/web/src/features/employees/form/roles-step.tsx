@@ -43,9 +43,9 @@ interface RowProps {
 function Row({ checked, disabled, label, badge, onChange, endDate }: RowProps) {
   return (
     <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-      <label className="flex items-center gap-2 text-sm">
-        <input type="checkbox" className="size-4 accent-petrol-800" checked={checked} disabled={disabled} onChange={(e) => onChange?.(e.target.checked)} />
-        <span>{label}</span>
+      <label className="flex min-w-0 max-w-full flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+        <input type="checkbox" className="size-4 shrink-0 accent-petrol-800" checked={checked} disabled={disabled} onChange={(e) => onChange?.(e.target.checked)} />
+        <span className="min-w-0 break-words">{label}</span>
         {badge && <Badge tone="info">{badge}</Badge>}
       </label>
       {endDate && checked && <DateInput className="h-8 w-40" aria-label={endDate.label} value={endDate.value} onChange={(e) => endDate.onChange(e.target.value)} />}
@@ -78,7 +78,7 @@ export function RolesStep() {
           return (
             <>
               <SectionCard id="default-roles" title={t('rolesStep.defaults')} description={t('rolesStep.defaultsHint')}>
-                <div className="flex flex-col gap-2 sm:col-span-2">
+                <div className="flex min-w-0 flex-col gap-2 sm:col-span-2">
                   {defaults.map((r) => row(r))}
                   {!groups.title && <p className="text-sm text-muted">{t('rolesStep.titleMissing')}</p>}
                   {groups.everyone && !field.value.includes(groups.everyone.id) && <Alert tone="warning">{t('rolesStep.everyoneOff')}</Alert>}
@@ -86,7 +86,7 @@ export function RolesStep() {
                 </div>
               </SectionCard>
               <SectionCard id="extra-roles" title={t('rolesStep.extra')} description={t('rolesStep.extraHint')}>
-                <fieldset className="flex flex-col gap-2 sm:col-span-2">
+                <fieldset className="flex min-w-0 flex-col gap-2 sm:col-span-2">
                   <legend className="sr-only">{t('rolesStep.extra')}</legend>
                   {more.length === 0 && <p className="text-sm text-muted">{t('rolesStep.noExtra')}</p>}
                   {more.map((r) => row(r, true))}

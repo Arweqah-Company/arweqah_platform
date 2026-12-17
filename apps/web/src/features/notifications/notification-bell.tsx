@@ -29,7 +29,7 @@ export function NotificationBell() {
         )}
       </Popover.Trigger>
       <Popover.Portal>
-        <Popover.Content align="end" sideOffset={8} collisionPadding={16} aria-label={t('title')} className="animate-fade-in z-50 w-[22rem] max-w-[calc(100vw-2rem)] rounded-2xl border border-neutral-200 bg-white p-2 shadow-xl shadow-ink/10">
+        <Popover.Content align="end" sideOffset={20} collisionPadding={16} aria-label={t('title')} className="animate-fade-in z-50 w-[22rem] max-w-[calc(100vw-2rem)] rounded-2xl border border-neutral-200 bg-white p-2 shadow-xl shadow-ink/10">
           <div className="flex items-center justify-between gap-2 px-3 py-2">
             <h2 className="font-bold">{t('title')}</h2>
             {count > 0 && <Can permission={CorePermission.NotificationsMarkRead}><button type="button" className="text-sm text-link hover:underline" onClick={() => markRead.mutate('all')}>{t('markAll')}</button></Can>}
