@@ -5,7 +5,7 @@ import { permissionScopeSchema, type PermissionScope } from '../permissions/scop
 
 export const permissionGrantSchema = z
   .strictObject({
-    key: z.string().regex(/^[a-z][a-z0-9_-]*\.[a-z][a-z0-9_-]*$/),
+    key: z.string().regex(/^[a-z][a-z0-9_-]*(\.[a-z][a-z0-9_-]*)+$/),
     scope: permissionScopeSchema,
     /** Only for a permission that carries a list of fields (`employees.update`); left out = the basic data. */
     fields: z.array(z.enum(EMPLOYEE_FIELD_KEYS as [string, ...string[]])).max(EMPLOYEE_FIELD_KEYS.length).nullish(),

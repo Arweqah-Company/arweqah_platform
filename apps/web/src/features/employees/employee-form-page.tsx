@@ -52,8 +52,8 @@ function SaveBar({ editing, id, busy, step, twoSteps, onNext, onBack }: BarProps
   const { t: tc } = useTranslation();
   const last = !twoSteps || step === 'roles';
   return (
-    <div className="sticky bottom-3 z-10 flex h-16 items-center justify-end gap-2 rounded-2xl border border-neutral-200 bg-white/95 ps-3 pe-32 shadow-sm shadow-ink/5 backdrop-blur sm:ps-5 lg:bottom-4 lg:col-span-2">
-      {last && !editing && <div className="me-auto"><CheckField name="sendInvite" label={t('fields.sendInvite')} /></div>}
+    <div className="sticky bottom-3 z-10 flex min-h-16 flex-wrap items-center justify-end gap-x-2 gap-y-2 rounded-2xl border border-neutral-200 bg-white/95 py-2 ps-3 pe-3 shadow-sm shadow-ink/5 backdrop-blur max-sm:pe-20 sm:h-16 sm:flex-nowrap sm:py-0 sm:ps-5 sm:pe-32 lg:bottom-4 lg:col-span-2">
+      {last && !editing && <div className="me-auto max-sm:w-full"><CheckField name="sendInvite" label={t('fields.sendInvite')} /></div>}
       {step === 'roles' && <Button variant="secondary" onClick={onBack}>{t('back')}</Button>}
       <Button variant="secondary" asChild><Link to={editing ? `/employees/${id}` : '/employees'}>{tc('actions.cancel')}</Link></Button>
       {/* Two different elements (keys): when «Next» shows the roles step the same button must not turn into the submit button while the click that pressed it is still being handled, or that click would save the form. */}

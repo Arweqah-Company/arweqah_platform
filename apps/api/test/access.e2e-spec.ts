@@ -35,6 +35,16 @@ describe('Roles and permissions (FR-05)', () => {
     await agent.delete(`/api/roles/${created.body.id}`).expect(204);
   });
 
+  it('saves a role holding the project tab keys, which have three parts (projects.plan.view)', async () => {
+    const agent = await t.factories.signInAdminMode(await t.factories.user({ grants: rolesManager }));
+    const threePart = Object.values(CorePermission).filter((k) => k.split('.').length === 3);
+    expect(threePart.length).toBeGreaterThan(0);
+    const body = { nameAr: 'دور المشاريع', nameEn: 'Projects role', permissions: threePart.map((key) => ({ key, scope: 'all' })) };
+    const created = await agent.post('/api/roles').send(body).expect(201);
+    expect(created.body.permissions.map((p: { key: string }) => p.key).sort()).toEqual([...threePart].sort());
+    await agent.put(`/api/roles/${created.body.id}`).send({ ...body, nameEn: 'Projects role 2' }).expect(200);
+  });
+
   it('rejects unknown permissions and scopes a permission does not allow (422)', async () => {
     const agent = await t.factories.signInAdminMode(await t.factories.user({ grants: rolesManager }));
     const base = { nameAr: 'دور', nameEn: 'Role' };
