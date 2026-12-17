@@ -52,7 +52,7 @@ function SaveBar({ editing, id, busy, step, twoSteps, onNext, onBack }: BarProps
   const { t: tc } = useTranslation();
   const last = !twoSteps || step === 'roles';
   return (
-    <div className="sticky bottom-3 z-10 flex min-h-16 flex-wrap items-center justify-end gap-x-2 gap-y-2 rounded-2xl border border-neutral-200 bg-white/95 py-2 ps-3 pe-3 shadow-sm shadow-ink/5 backdrop-blur max-sm:pe-20 sm:h-16 sm:flex-nowrap sm:py-0 sm:ps-5 sm:pe-32 lg:bottom-4 lg:col-span-2">
+    <div className={cn('sticky bottom-3 z-10 flex min-h-16 flex-wrap items-center justify-end gap-x-2 gap-y-2 rounded-2xl border border-neutral-200 bg-white/95 py-2 ps-3 pe-3 shadow-sm shadow-ink/5 backdrop-blur max-sm:pe-20 sm:h-16 sm:flex-nowrap sm:py-0 sm:ps-5 sm:pe-32 lg:bottom-4 lg:col-span-2', last && !editing && 'max-sm:static max-sm:pe-3')}>
       {last && !editing && <div className="me-auto max-sm:w-full"><CheckField name="sendInvite" label={t('fields.sendInvite')} /></div>}
       {step === 'roles' && <Button variant="secondary" onClick={onBack}>{t('back')}</Button>}
       <Button variant="secondary" asChild><Link to={editing ? `/employees/${id}` : '/employees'}>{tc('actions.cancel')}</Link></Button>
