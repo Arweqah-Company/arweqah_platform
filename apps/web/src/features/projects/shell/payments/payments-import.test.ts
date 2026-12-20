@@ -29,6 +29,13 @@ describe('Payments import (FR-286, FR-287)', () => {
     }
   });
 
+  it('lists the plan deliverables as a drop-down that still accepts several numbers in one cell (FR-289)', () => {
+    const { result } = renderHook(() => usePaymentsImport('p1', page), { wrapper });
+    const column = result.current.columns.find((c) => c.id === 'deliverables');
+    expect(column?.options).toEqual(['1.1']);
+    expect(column?.open).toBe(true);
+  });
+
   it('refuses every row when the project has no contract yet', () => {
     const { result } = renderHook(() => usePaymentsImport('p1', { ...page, hasContract: false, contractValue: null, totalAmount: null }), { wrapper });
     const [only] = result.current.prepare([row(2, { name: 'دفعة', amount: '10' })]);

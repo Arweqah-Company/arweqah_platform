@@ -19,7 +19,7 @@ export async function buildTemplateBlob(columns: ImportColumn[], sheets: { templ
   ];
   const validations = withOptions.map(({ c, index }, listColumn) => ({
     cellRange: { from: { row: 2, column: index + 1 }, to: { row: TEMPLATE_ROWS + 1, column: index + 1 } },
-    validation: { type: 'list' as const, valuesRange: `'${sheets.lists}'!$${columnLetter(listColumn)}$2:$${columnLetter(listColumn)}$${(c.options?.length ?? 0) + 1}` },
+    validation: { type: 'list' as const, ...(c.open && { errorStyle: 'information' as const }), valuesRange: `'${sheets.lists}'!$${columnLetter(listColumn)}$2:$${columnLetter(listColumn)}$${(c.options?.length ?? 0) + 1}` },
   }));
   const formats = columns.flatMap((c, index) => (c.format ? [{
     cellRange: { from: { row: 2, column: index + 1 }, to: { row: TEMPLATE_ROWS + 1, column: index + 1 } },

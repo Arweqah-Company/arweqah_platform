@@ -47,7 +47,7 @@ const KINDS = {
 
 const PEOPLE = `SELECT u.id, COALESCE(e.full_name, u.name) AS "nameAr", COALESCE(e.full_name, u.name) AS "nameEn"
   FROM users u LEFT JOIN employees e ON e.user_id = u.id AND e.deleted_at IS NULL
-  WHERE u.is_active AND ($1::text IS NULL OR COALESCE(e.full_name, u.name) ILIKE $1 OR u.email ILIKE $1) ORDER BY 2 LIMIT 30`;
+  WHERE u.is_active AND ($1::text IS NULL OR COALESCE(e.full_name, u.name) ILIKE $1 OR u.email ILIKE $1) ORDER BY 2 LIMIT $2`;
 
 interface GrantRow {
   key: string;
@@ -64,9 +64,9 @@ export class TypeOrmPermissionTargetRepository extends PermissionTargetRepositor
     super();
   }
 
-  list(kind: PermissionTargetKind, search?: string): Promise<TargetRef[]> {
+  list(kind: PermissionTargetKind, search?: string, limit = 30): Promise<TargetRef[]> {
     const sql = KINDS[kind].list;
-    return sql ? this.ds.query(sql) : this.ds.query(PEOPLE, [search ? likeContains(search) : null]);
+    return sql ? this.ds.query(sql) : this.ds.query(PEOPLE, [search ? likeContains(search) : null, limit]);
   }
 
   async find(kind: PermissionTargetKind, id: string): Promise<TargetRef | null> {

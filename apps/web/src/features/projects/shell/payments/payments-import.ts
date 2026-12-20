@@ -45,7 +45,7 @@ export function usePaymentsImport(projectId: string, page: ProjectPaymentsPageDt
     { id: 'name', header: t('payments.pay.name'), required: true },
     { id: 'amount', header: t('payments.pay.amountField'), required: true },
     { id: 'dueOn', header: t('payments.pay.due'), format: 'date' },
-    { id: 'deliverables', header: t('payments.pay.deliverables'), hint: t('payments.import.deliverablesHint') },
+    { id: 'deliverables', header: t('payments.pay.deliverables'), options: page.deliverables.map((d) => d.code), open: true, hint: t('payments.import.deliverablesHint') },
   ];
   const headers = Object.fromEntries(columns.map((c) => [c.id, c.header]));
 

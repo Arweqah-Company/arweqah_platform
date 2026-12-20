@@ -81,6 +81,17 @@ describe('Projects: the list and the form of phase 1 (FR-264)', () => {
     await agent.delete(`/api/clients/${client.id}`).expect(204);
   });
 
+  it('FR-289: the people list is 30 by default, `limit` raises it for the import template, and a bad limit is refused', async () => {
+    const viewer = await as([CorePermission.ProjectsView]);
+    const few = await viewer.get('/api/projects/people').expect(200);
+    const many = await viewer.get('/api/projects/people?limit=5000').expect(200);
+    expect(few.body.length).toBeLessThanOrEqual(30);
+    expect(many.body.length).toBeGreaterThanOrEqual(few.body.length);
+    await viewer.get('/api/projects/people?limit=1').expect(200).expect((r) => expect(r.body).toHaveLength(1));
+    await viewer.get('/api/projects/people?limit=0').expect(400);
+    await viewer.get('/api/projects/people?limit=5001').expect(400);
+  });
+
   it('refuses every action without its key (403)', async () => {
     const admin = await as();
     const made = await admin.post('/api/projects').send({ name: 'للمنع' }).expect(201);

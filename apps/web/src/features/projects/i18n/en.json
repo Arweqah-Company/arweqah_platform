@@ -1758,7 +1758,7 @@
       }
     },
     "import": {
-      "deliverablesHint": "Plan deliverable numbers separated by commas, like 1.1, 2",
+      "deliverablesHint": "Pick a deliverable from the list; for several, type the numbers separated by commas, like 1.1, 2",
       "noDeliverable": "Deliverables not in the plan: {{codes}}",
       "refused": {
         "exceeds_contract": "The total goes over the contract value",
@@ -2545,7 +2545,7 @@
     "openRequest": "Open the request"
   },
   "import": {
-    "managerHint": "The employee's name as in the system (Arabic or English)",
+    "managerHint": "Pick the employee from the list (the name as in the system)",
     "clientHint": "A new name creates a client",
     "contractHint": "Required when any contract column is filled",
     "vatHint": "15 when left empty",
