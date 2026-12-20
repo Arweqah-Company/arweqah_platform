@@ -5,4 +5,4 @@ import { z } from 'zod';
 
 export class ProjectBody extends createZodDto(upsertProjectSchema) {}
 export class ProjectsQueryDto extends createZodDto(projectsQuerySchema) {}
-export class ProjectPeopleQuery extends createZodDto(z.object({ q: z.string().trim().max(100).optional() })) {}
+export class ProjectPeopleQuery extends createZodDto(z.object({ q: z.string().trim().max(100).optional(), limit: z.coerce.number().int().min(1).max(5000).optional() })) {}

@@ -2,6 +2,12 @@
 
 Short records of choices that are not obvious from the code. Newest first.
 
+## 2026-12-20 — Import templates list the data of every select of the form (FR-289)
+
+| # | Decision | Why | Revisit when |
+|---|---|---|---|
+| 758 | **Every import template carries a drop-down for each select of its form.** The manager list is everyone active from `GET /projects/people?limit=` (optional, 1–5000, default 30 so the form's search box is unchanged; threaded through `PeopleLookupService.search` and the permission-target repository). `ImportColumn.open` makes a list suggest only (`errorStyle="information"`): used for the client (a new name creates it) and the payments' deliverables (several numbers in one cell); other lists stay closed. | The owner wants to fill the sheet without remembering names and codes; a closed list on a column that takes new names or several values would stop Excel from accepting valid entries. | The people list is too heavy for the sheet (thousands of rows) or a column needs its own multi-select. |
+
 ## 2026-12-17 — Import of projects, budget items and payments from a file; a payment is written by its amount (FR-286, FR-287)
 
 | # | Decision | Why | Revisit when |

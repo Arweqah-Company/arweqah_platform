@@ -9,7 +9,7 @@
 | Action | Key |
 |---|---|
 | «+ Budget lines»: pick the deliverable, then several lines in the same form | `budget_add` |
-| «Import» beside «Export»: new budget lines from a file (template first; deliverable by its plan number, item from the catalog); a line whose deliverable + item already exist is refused | `import` |
+| «Import» beside «Export»: new budget lines from a file (template first; its drop-downs hold the plan's deliverables by number, the catalog's items and the stages); a line whose deliverable + item already exist is refused | `import` |
 | Edit a line (click the row or the pen icon) | `budget_edit` |
 | Delete a line | `budget_delete` |
 | Move a line to «planned» or «due» | `set_status` |
