@@ -81,6 +81,14 @@ describe('Data exchange: files (FR-28, FR-29)', () => {
     expect((await readSheet(template))[0]).toContain('تاريخ الميلاد');
   });
 
+  it('an open drop-down only suggests (information style) while a closed one blocks other values (FR-289)', async () => {
+    const lists: ImportColumn[] = [{ id: 'closed', header: 'مغلق', options: ['A'] }, { id: 'open', header: 'مفتوح', options: ['B'], open: true }];
+    const template = await buildTemplateBlob(lists, { template: 'Template', lists: 'Lists', prompts: { date: { title: 'd', text: 'd' }, phone: { title: 'p', text: 'p' } } });
+    const { default: JSZip } = await import('jszip');
+    const xml = await (await JSZip.loadAsync(await template.arrayBuffer())).file('xl/worksheets/sheet1.xml')!.async('string');
+    expect(xml.match(/errorStyle="information"/g)).toHaveLength(1);
+  });
+
   it('builds a template whose first sheet has the headers (required ones starred) that can be read back', async () => {
     const template = await buildTemplateBlob(columns, { template: 'Template', lists: 'Lists', prompts: { date: { title: 'Date format', text: 'Year-month-day' }, phone: { title: 'Phone', text: '+966501234567' } } });
     const { readSheet } = await import('read-excel-file/universal');

@@ -6,9 +6,9 @@ import { PermissionTargetRepository, type TargetRef } from '../domain/permission
 export class PeopleLookupService {
   constructor(private readonly targets: PermissionTargetRepository) {}
 
-  /** People matching the search (from the first letter). */
-  search(search?: string): Promise<TargetRef[]> {
-    return this.targets.list('user', search);
+  /** People matching the search (from the first letter); `limit` (default 30) is raised by the import templates that list everyone. */
+  search(search?: string, limit?: number): Promise<TargetRef[]> {
+    return this.targets.list('user', search, limit);
   }
 
   async describe(ids: string[]): Promise<Map<string, TargetRef>> {

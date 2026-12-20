@@ -29,8 +29,8 @@ export class ProjectsController {
 
   @Get('people')
   @RequirePermission(CorePermission.ProjectsView)
-  people(@Query() { q }: ProjectPeopleQuery) {
-    return this.projects.searchPeople(q);
+  people(@Query() { q, limit }: ProjectPeopleQuery) {
+    return this.projects.searchPeople(q, limit);
   }
 
   @Get(':id')

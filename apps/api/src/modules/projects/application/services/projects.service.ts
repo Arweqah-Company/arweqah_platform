@@ -68,8 +68,8 @@ export class ProjectsService {
     return { clients, portfolios, managers };
   }
 
-  searchPeople(search?: string) {
-    return this.people.search(search);
+  searchPeople(search?: string, limit?: number) {
+    return this.people.search(search, limit);
   }
 
   async create(input: UpsertProjectInput, actorId: string): Promise<ProjectDto> {

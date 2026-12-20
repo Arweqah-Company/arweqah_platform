@@ -34,4 +34,14 @@ describe('Projects import (FR-286)', () => {
     expect(result.current.columns.map((c) => c.id)).toEqual(['name', 'zohoCode', 'manager', 'portfolio', 'client', 'startDate', 'endDate', 'contractNo', 'signedOn', 'contractValue', 'vatPercent', 'party', 'ourRole']);
     expect(result.current.columns.filter((c) => c.required).map((c) => c.id)).toEqual(['name']);
   });
+
+  it('gives every select of the form its list in the template: manager, portfolio, client (open to a new name) and our role (FR-289)', () => {
+    const { result } = renderHook(() => useProjectsImport(), { wrapper });
+    const by = (id: string) => result.current.columns.find((c) => c.id === id);
+    expect(by('manager')?.options).toBeDefined();
+    expect(by('manager')?.open).toBeUndefined();
+    expect(by('portfolio')?.options).toBeDefined();
+    expect(by('client')?.open).toBe(true);
+    expect(by('ourRole')?.options?.length).toBeGreaterThan(0);
+  });
 });

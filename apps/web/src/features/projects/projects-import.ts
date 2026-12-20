@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { apiClient } from '@/core/api/api-client';
 import { dropdownOf, flagDuplicates, RowChecker, zodMessages, type Choice } from '@/shared/data-exchange/mapping';
 import type { ImportColumn, PreparedRow, SheetRow } from '@/shared/data-exchange/types';
-import { useProjectOptions } from './api';
+import { useAllProjectPeople, useProjectOptions } from './api';
 
 const CONTRACT_CELLS = ['contractNo', 'signedOn', 'contractValue', 'vatPercent', 'party', 'ourRole'] as const;
 const norm = (text: string): string => text.trim().toLowerCase();
@@ -45,14 +45,15 @@ export function useProjectsImport() {
   const { t: common } = useTranslation();
   const client = useQueryClient();
   const options = useProjectOptions().data;
+  const people = useAllProjectPeople().data;
   const portfolios: Choice[] = (options?.portfolios ?? []).map((p) => ({ id: p.id, labels: [p.nameAr, p.nameEn] }));
   const roles: Choice[] = PROJECT_OUR_ROLES.map((r) => ({ id: r, labels: bothLanguages(`ourRoleOf.${r}`) }));
   const columns: ImportColumn[] = [
     { id: 'name', header: t('name'), required: true },
     { id: 'zohoCode', header: t('code') },
-    { id: 'manager', header: t('manager'), hint: t('import.managerHint') },
+    { id: 'manager', header: t('manager'), options: [...new Set((people ?? []).map((p) => p.nameAr))], hint: t('import.managerHint') },
     { id: 'portfolio', header: t('portfolio'), options: dropdownOf(portfolios) },
-    { id: 'client', header: t('client'), options: (options?.clients ?? []).map((c) => c.name), hint: t('import.clientHint') },
+    { id: 'client', header: t('client'), options: (options?.clients ?? []).map((c) => c.name), open: true, hint: t('import.clientHint') },
     { id: 'startDate', header: t('start'), format: 'date' },
     { id: 'endDate', header: t('end'), format: 'date' },
     { id: 'contractNo', header: t('contractNo'), hint: t('import.contractHint') },

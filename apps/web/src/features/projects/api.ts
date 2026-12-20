@@ -10,6 +10,8 @@ const search = (query: Record<string, string | undefined>) => {
 /** The filters and the search go to the API (standing rule 2). */
 export const useProjects = (query: Record<string, string | undefined>) => useQuery({ queryKey: ['projects', query], placeholderData: keepPreviousData, queryFn: () => apiClient.get<ProjectDto[]>(`/projects${search(query)}`) });
 export const useProjectOptions = () => useQuery({ queryKey: ['project-options'], queryFn: () => apiClient.get<ProjectOptionsDto>('/projects/options') });
+/** Everyone who can be named as a manager, for the import template's drop-down (the search box of the form asks for 30 at a time). */
+export const useAllProjectPeople = () => useQuery({ queryKey: ['project-people', 'all'], staleTime: 60_000, queryFn: () => apiClient.get<PortfolioPersonDto[]>('/projects/people?limit=5000') });
 export const useProjectPeople = (term: string, enabled: boolean) => useQuery({ queryKey: ['project-people', term], enabled, queryFn: () => apiClient.get<PortfolioPersonDto[]>(`/projects/people?q=${encodeURIComponent(term)}`) });
 
 function useProjectMutation<TIn, TOut>(fn: (input: TIn) => Promise<TOut>) {
