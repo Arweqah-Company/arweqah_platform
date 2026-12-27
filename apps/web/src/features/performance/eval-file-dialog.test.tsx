@@ -3,6 +3,9 @@ import { delay, http, HttpResponse } from 'msw';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { EvalFileResult } from '@arweqah-platform/shared';
 import { toast } from 'sonner';
+import i18n from 'i18next';
+import { buildWorkbookTemplate } from '@/shared/data-exchange/template';
+import { evalSheets } from './eval-template-sheets';
 import { CYCLE_KEYS, TEMPLATES, cycleState, evalResult, stageResult } from '../../../test/performance-fixtures';
 import { me, server } from '../../../test/msw';
 import { renderPage } from '../../../test/render';
@@ -118,7 +121,7 @@ describe('The evaluation file dialog (FR-118, plan §3.7b)', () => {
     expect(await within(dialog).findByText('رتّبه الذكاء الاصطناعي: راجعه قبل الحفظ')).toBeInTheDocument();
     expect(within(dialog).getByText('نص غير موجود')).toBeInTheDocument();
     fireEvent.click(within(dialog).getByRole('button', { name: 'حفظ تقييم كل المراحل' }));
-    await waitFor(() => expect(confirmed).toEqual([{ content: { stages: [], scale: null, fiscal: null } }]));
+    await waitFor(() => expect(confirmed).toEqual([{ content: { stages: [], scale: null, fiscal: null }, source: 'ai' }]));
   });
 
   it('does not let text that changed while the check was still running be saved', async () => {
@@ -134,5 +137,24 @@ describe('The evaluation file dialog (FR-118, plan §3.7b)', () => {
     await new Promise((r) => setTimeout(r, 450));
     expect(within(dialog).getByRole('button', { name: 'حفظ تقييم كل المراحل' })).toBeDisabled();
     expect(saved).toEqual([]);
+  });
+});
+
+describe('The Excel template in the dialog (FR-292)', () => {
+  it('reads a filled template, shows the same table and saves its content as coming from the template', async () => {
+    const confirmed: { source: string; content: { stages: unknown[] } }[] = [];
+    openFile(evalResult(ALL_STAGES));
+    server.use(http.post('*/api/performance/templates/file/confirm', async ({ request }) => { confirmed.push((await request.json()) as never); return HttpResponse.json({ ...evalResult(ALL_STAGES), saved: true }); }));
+    fireEvent.click(await screen.findByRole('button', { name: 'رفع ملف التقييم' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByRole('button', { name: 'تنزيل قالب Excel' })).toBeInTheDocument();
+    const t = i18n.getFixedT('ar', 'performance');
+    const blob = await buildWorkbookTemplate(evalSheets(t, TEMPLATES), { template: '', lists: 'القوائم', prompts: { date: { title: '', text: '' }, phone: { title: '', text: '' } } });
+    fireEvent.change(dialog.querySelector('input[type="file"]')!, { target: { files: [new File([await blob.arrayBuffer()], 'template.xlsx')] } });
+    expect(await within(dialog).findByRole('table', {}, { timeout: 5000 })).toBeInTheDocument();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'حفظ تقييم كل المراحل' }));
+    await waitFor(() => expect(confirmed).toHaveLength(1));
+    expect(confirmed[0]).toMatchObject({ source: 'template' });
+    expect(confirmed[0]!.content.stages).toHaveLength(2);
   });
 });

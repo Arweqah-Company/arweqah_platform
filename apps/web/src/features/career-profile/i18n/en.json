@@ -78,7 +78,8 @@
       "minutes": "Minutes",
       "language": "Language",
       "link": "Link",
-      "state": "Proof state"
+      "state": "Proof state",
+      "competency": "Competency"
     },
     "reached": "Reached",
     "notYet": "Not yet",
@@ -285,7 +286,7 @@
         "upload": "Upload and read a title file",
         "publish": "Set a path ready or back to draft",
         "reopen": "Reopen the acknowledgement for a title's holders",
-        "import": "Import learning-unit links from an Excel file",
+        "import": "Import career content and learning links from an Excel file",
         "ai": "Analyse a title file with AI"
       }
     },
@@ -316,6 +317,108 @@
         "export": "Export the list"
       }
     }
+  },
+  "contentImport": {
+    "comma": ", ",
+    "title": "Import career content",
+    "description": "One row per item in its sheet; the single fields of a title are in “Basics”. What you fill replaces that of the title (the two competency sheets are filled together); what you leave empty stays.",
+    "updateTitle": "Update learning links",
+    "preview_one": "One title will change: {{titles}}",
+    "preview_other": "Titles that will change ({{count}}): {{titles}}",
+    "nothing": "No title will change.",
+    "oneRow": "A title has one row in this sheet",
+    "otherRow": "Another row of this title is wrong, so the title is not imported",
+    "overLimit": "Over the allowed limit ({{field}})",
+    "failed": "The title could not be saved, try again",
+    "sheets": {
+      "general": "1-Basics",
+      "kpis": "2-Indicators",
+      "responsibilities": "3-Duties",
+      "ladder": "4-Career ladder",
+      "steps": "5-Path steps",
+      "levels": "6-Competency levels",
+      "competencies": "7-Competencies",
+      "units": "8-Learning plan",
+      "badges": "9-Badges",
+      "required": "10-Required"
+    },
+    "columns": {
+      "general": {
+        "summary": "Summary",
+        "pathUnit": "Path unit",
+        "pathTitle": "Path title",
+        "transitionRule": "Transition rule",
+        "output": "Documented output",
+        "certificates": "Certificates",
+        "badgeRule": "Badge award rule",
+        "ackText": "Acknowledgement text"
+      },
+      "kpis": {
+        "text": "Indicator",
+        "governing": "Governing"
+      },
+      "responsibilities": {
+        "title": "Responsibility",
+        "task": "Task"
+      },
+      "ladder": {
+        "level": "Level",
+        "title": "Ladder title",
+        "current": "Current title"
+      },
+      "steps": {
+        "n": "Step number",
+        "label": "Label",
+        "title": "Step title",
+        "meta": "Step details"
+      },
+      "levels": {
+        "level": "Level (column title)"
+      },
+      "competencies": {
+        "name": "Competency",
+        "column": "Level",
+        "value": "Value"
+      },
+      "units": {
+        "period": "Period",
+        "priority": "Priority",
+        "title": "Unit name",
+        "competency": "Competency",
+        "competencyLevel": "Competency level",
+        "provider": "Provider",
+        "duration": "Duration",
+        "language": "Language",
+        "link": "Link"
+      },
+      "badges": {
+        "name": "Badge",
+        "condition": "Condition",
+        "hours": "Hours"
+      },
+      "required": {
+        "when": "When (text)",
+        "line": "Required action",
+        "deadline": "Last date"
+      }
+    },
+    "emptyRow": "The row has a title code and no data",
+    "parts": {
+      "general": "Basics",
+      "kpis": "Indicators",
+      "responsibilities": "Duties",
+      "ladder": "Career ladder",
+      "steps": "Path steps",
+      "levels": "Competency levels",
+      "competencies": "Competencies",
+      "units": "Learning plan",
+      "badges": "Badges",
+      "required": "Required"
+    },
+    "needsCompetencies": "Fill the competencies sheet for this title too",
+    "needsLevels": "Fill the competency levels sheet for this title too",
+    "unknownLevel": "The level is not in the competency levels sheet",
+    "duplicateCompetency": "This competency is written twice for the same level."
   },
   "import": {
     "titleCode": "Title code",
@@ -428,7 +531,8 @@
     "requiredLines": "Item text",
     "deadline": "Last day",
     "deadlineHint": "Leave it empty for a «while you are in the period» item.",
-    "valueAt": "Value at column {{n}}"
+    "valueAt": "Value at column {{n}}",
+    "noCompetencies": "Add the title's competencies in the competencies tab first"
   },
   "discard": {
     "title": "Discard the unsaved edits?",
@@ -436,12 +540,12 @@
     "confirm": "Discard and switch"
   },
   "proof": {
-    "title": "Send a proof of completion",
+    "title": "Completion evidence",
     "kind": "Kind of proof",
     "kinds": {
       "certificate": {
         "title": "Certificate",
-        "hint": "The certificate file (PDF or an image, up to 10 MB)."
+        "hint": "A certificate of completion."
       },
       "application": {
         "title": "Applied at work",
@@ -455,8 +559,7 @@
     "pick": "Choose the proof file",
     "fileHint": "PDF, PNG or JPEG",
     "chosenFile": "File: {{name}}",
-    "fileRequired": "Attach the certificate file first.",
-    "note": "Note for the reviewer (optional)",
+    "note": "Write the evidence",
     "send": "Send for approval",
     "sent": "The proof was sent for approval.",
     "failed": "The proof could not be sent. Try again.",
@@ -473,7 +576,10 @@
       "referred": "With the direct manager",
       "done": "Done",
       "rej": "Rejected"
-    }
+    },
+    "evidence": "Completion evidence: upload a file, write it, or give a link",
+    "evidenceRequired": "Give at least one: a file, a text or a link.",
+    "link": "Evidence link"
   },
   "tiles": {
     "units": "Learning units done",

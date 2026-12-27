@@ -51,6 +51,30 @@ test.describe('The evaluation cycle page, as the concept draws it (FR-118)', () 
     await new ListPage(page).expectNoSeriousA11yIssues();
   });
 
+  test('the Excel template downloads filled with what is kept and uploads back as a sound file that is saved (FR-292)', async ({ page }) => {
+    // Keep a full evaluation file first, through the same route the dialog saves with.
+    const stage = (n: number) => ({ stage: n, name: `مرحلة ${n}`, resultsWeight: 60, behaviourWeight: 40, extra: [{ name: 'تعلم', points: 10 }], ruleText: '', resultsNote: '', criteria: [{ name: 'معيار', share: 100 }], behaviours: [{ code: `B${n}.1`, name: 'سلوك', question: 'سؤال' }] });
+    const bands = [{ name: 'أعلى', from: 90, to: null, description: '' }, { name: 'أدنى', from: null, to: 90, description: '' }];
+    const months = ['أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر', 'يناير', 'فبراير', 'مارس'].map((month) => ({ month, kind: 'متابعة يومية' }));
+    await page.goto('/performance-cycle');
+    const kept = await page.request.post('/api/performance/templates/file/confirm', { data: { content: { stages: [1, 2, 3, 4, 5].map(stage), scale: { bands }, fiscal: { months, notes: [] } }, source: 'template' }, headers: { origin: 'http://localhost:4173' } });
+    expect(kept.status()).toBe(200);
+    await page.reload();
+    await page.getByRole('button', { name: 'رفع ملف التقييم' }).click();
+    const dialog = page.getByRole('dialog');
+    const download = page.waitForEvent('download');
+    await dialog.getByRole('button', { name: 'تنزيل قالب Excel' }).click();
+    const path = `${test.info().outputDir}/template.xlsx`;
+    await (await download).saveAs(path);
+    await dialog.locator('input[type="file"]').setInputFiles(path);
+    await expect(dialog.getByRole('table').getByRole('row')).toHaveCount(6);
+    await new ListPage(page).expectNoSeriousA11yIssues();
+    await dialog.getByRole('button', { name: 'حفظ تقييم كل المراحل' }).click();
+    await expect(page.getByText('حُفظ تقييم 5 مراحل وظهر في ملفات شاغلي المسميات.')).toBeVisible();
+    // The other tests of this page start with no stage kept.
+    for (const n of [1, 2, 3, 4, 5]) expect((await page.request.delete(`/api/performance/templates/stages/${n}`, { headers: { origin: 'http://localhost:4173' } })).status()).toBe(204);
+  });
+
   test('a date can be changed before the cycle opens: a wrong one is refused in words as it is typed, a right one is saved and written out', async ({ page }) => {
     await page.goto('/performance-cycle');
     await page.getByRole('button', { name: 'تعديل موعد الاعتماد' }).click();

@@ -18,4 +18,8 @@ describe('learning duration rules (FR-113)', () => {
   ])('reads «%s» as %i minutes', (text, minutes) => {
     expect(durationMinutes(text)).toBe(minutes);
   });
+
+  it('FR-291 reads a part of an hour written with a point or a comma, not the digits after it', () => {
+    expect(['3.9 ساعة', '3,5 ساعة', '1٫5 ساعة', '2.5 ساعات و10 دقيقة'].map(durationMinutes)).toEqual([234, 210, 90, 160]);
+  });
 });

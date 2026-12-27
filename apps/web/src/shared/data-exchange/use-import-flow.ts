@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ImportFileError, readImportFile } from './read-sheet';
+import { ImportFileError, readImportFile, readImportSheets } from './read-sheet';
 import { rowErrorMessage } from './row-error';
-import type { ImportColumn, PreparedRow, SheetRow } from './types';
+import type { ImportColumn, ImportSheet, PreparedRow, SheetRow } from './types';
 
 export type ImportPhase = 'pick' | 'checking' | 'preview' | 'running' | 'done';
 export interface ImportFailure {
+  sheet?: string;
   rowNumber: number;
   message: string;
 }
@@ -38,7 +39,7 @@ async function runRows(rows: PreparedRow[], describe: (error: unknown) => string
       try {
         await (row.run as (option?: boolean) => Promise<void>)(option);
       } catch (error) {
-        failures.push({ rowNumber: row.rowNumber, message: describe(error) });
+        failures.push({ sheet: row.sheet, rowNumber: row.rowNumber, message: describe(error) });
       }
     }),
     onProgress,
@@ -51,7 +52,7 @@ async function commitAll(commit: BatchCommit, rows: PreparedRow[], describe: (er
   try {
     return (await commit(rows)).sort((a, b) => a.rowNumber - b.rowNumber);
   } catch (error) {
-    return rows.map((r) => ({ rowNumber: r.rowNumber, message: describe(error) }));
+    return rows.map((r) => ({ sheet: r.sheet, rowNumber: r.rowNumber, message: describe(error) }));
   }
 }
 
@@ -62,8 +63,10 @@ export type BatchCommit = (rows: PreparedRow[]) => Promise<ImportFailure[]>;
  * pick a file → check every row → import the valid rows → report what failed.
  * With `commit` the valid rows are saved by that one call; otherwise each row runs by itself (`PreparedRow.run`), a few at a time.
  */
-export function useImportFlow(columns: ImportColumn[], prepare: (rows: SheetRow[]) => PreparedRow[] | Promise<PreparedRow[]>, onImported?: () => void, commit?: BatchCommit) {
+export function useImportFlow(source: { columns: ImportColumn[]; sheets?: ImportSheet[] }, prepare: (rows: SheetRow[]) => PreparedRow[] | Promise<PreparedRow[]>, onImported?: () => void, commit?: BatchCommit) {
   const { t, i18n } = useTranslation();
+  const { sheets } = source;
+  const columns = sheets ? sheets.flatMap((s) => s.columns) : source.columns;
   const describe = (error: unknown) => rowErrorMessage(t, error, columns, i18n.language);
   const [phase, setPhase] = useState<ImportPhase>('pick');
   const [fileError, setFileError] = useState<string | null>(null);
@@ -75,7 +78,7 @@ export function useImportFlow(columns: ImportColumn[], prepare: (rows: SheetRow[
     setPhase('checking');
     setFileError(null);
     try {
-      setRows(await prepare(await readImportFile(file, columns)));
+      setRows(await prepare(sheets ? await readImportSheets(file, sheets) : await readImportFile(file, columns)));
       setPhase('preview');
     } catch (error) {
       setFileError(error instanceof ImportFileError ? t(`dataExchange.file.${error.reason}`, { detail: error.detail }) : t('dataExchange.file.unreadable'));

@@ -45,6 +45,9 @@ export class CareerLearningRecord extends BaseEntity {
   @Column({ type: 'varchar', length: 500, nullable: true })
   note: string | null;
 
+  @Column({ type: 'varchar', length: 500, nullable: true })
+  link: string | null;
+
   /** The unit's duration when the proof was sent: what approving it adds to the employee's hours. */
   @Column({ type: 'int' })
   minutes: number;

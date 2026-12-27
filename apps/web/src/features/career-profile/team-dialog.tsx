@@ -1,4 +1,5 @@
 import { CorePermission, PROOF_REASON_MIN, type TeamMemberDetailDto, type TeamMemberDto, type TeamWaitingProofDto } from '@arweqah-platform/shared';
+import { ProofLink } from './proof-link';
 import { Check, X } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -51,6 +52,7 @@ function ReferredProof({ employeeId, proof }: { employeeId: string; proof: TeamW
     <li className="flex flex-col gap-2 rounded-2xl border border-neutral-200 bg-white p-3">
       <div className="flex flex-wrap items-center gap-2"><b>{proof.unitTitle}</b><Badge tone="info">{t(`proof.kinds.${proof.kind}.title`)}</Badge><Badge tone={proof.status === 'referred' ? 'info' : 'warning'}>{t(`proof.state.${proof.status}`)}</Badge></div>
       {proof.note && <p className="text-sm text-muted">{proof.note}</p>}
+      {proof.link && <ProofLink link={proof.link} />}
       {proof.status === 'referred' && <Decision employeeId={employeeId} proofId={proof.id} />}
     </li>
   );

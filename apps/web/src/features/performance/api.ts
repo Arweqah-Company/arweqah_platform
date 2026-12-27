@@ -55,7 +55,7 @@ export const readEvalFile = (input: EvalFileInput) => apiClient.post<EvalFileRes
 export const analyzeEvalFile = (text: string) => apiClient.post<EvalFileResult>('/performance/templates/file/ai', { text });
 export function useConfirmEvalFile() {
   const client = useQueryClient();
-  return useMutation({ mutationFn: (content: EvalFileContent) => apiClient.post<EvalFileResult>('/performance/templates/file/confirm', { content }), onSuccess: () => Promise.all([client.invalidateQueries({ queryKey: CYCLE_KEY }), client.invalidateQueries({ queryKey: TEMPLATES_KEY })]) });
+  return useMutation({ mutationFn: ({ content, source }: { content: EvalFileContent; source: 'ai' | 'template' }) => apiClient.post<EvalFileResult>('/performance/templates/file/confirm', { content, source }), onSuccess: () => Promise.all([client.invalidateQueries({ queryKey: CYCLE_KEY }), client.invalidateQueries({ queryKey: TEMPLATES_KEY })]) });
 }
 
 export function useSaveEvalFile() {

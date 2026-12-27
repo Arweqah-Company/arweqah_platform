@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { EVAL_FILE_MAX, FISCAL_KINDS, FISCAL_MONTHS, PERFORMANCE_STAGES, SCALE_LEVELS_MAX, SCALE_LEVELS_MIN, type EvalProblem, type GradeBand, type StageTemplate } from './template';
+import { EVAL_FILE_MAX, FISCAL_KINDS, FISCAL_MONTHS, PERFORMANCE_STAGES, SCALE_LEVELS_MAX, SCALE_LEVELS_MIN, type EvalFileResult, type EvalProblem, type GradeBand, type StageTemplate } from './template';
 
 /**
  * Editing the evaluation file from the cycle page (plan §3.7ج): the same checks the file passes, as pure functions the server and the browser both run, so the form
@@ -96,8 +96,23 @@ export const evalFileContentSchema = z.strictObject({
 });
 export type EvalFileContent = z.infer<typeof evalFileContentSchema>;
 
-export const confirmEvalFileSchema = z.strictObject({ content: evalFileContentSchema });
+/** Who placed the parts of a reviewed content: the AI, or the person who filled the Excel template (FR-292). */
+export const confirmEvalFileSchema = z.strictObject({ content: evalFileContentSchema, source: z.enum(['ai', 'template']).default('ai') });
 export type ConfirmEvalFileInput = z.infer<typeof confirmEvalFileSchema>;
 
 export const analyzeEvalFileSchema = z.strictObject({ text: z.string().min(1).max(EVAL_FILE_MAX) });
 export type AnalyzeEvalFileInput = z.infer<typeof analyzeEvalFileSchema>;
+
+/** The result a content gives, with every part carrying the checks it fails (the same checks as a file's, and as the forms'); the server and the browser both run it. */
+export function resultOfContent(content: EvalFileContent): Omit<EvalFileResult, 'saved'> {
+  const numbers = content.stages.map((s) => s.stage);
+  const stages = content.stages.map((s) => {
+    const template = deriveStageTemplate(s.stage, s);
+    const problems = stageProblems(template);
+    if (numbers.filter((n) => n === s.stage).length > 1) problems.push('duplicate_stage');
+    return { stage: s.stage, name: s.name, problems, template };
+  });
+  const scale = content.scale ? { bands: buildBands(content.scale), problems: scaleEditProblems(content.scale.bands) } : null;
+  const fiscal = content.fiscal ? { card: { months: content.fiscal.months, notes: content.fiscal.notes }, problems: fiscalEditProblems(content.fiscal.months) } : null;
+  return { stages, scale, fiscal, ignored: [], content };
+}

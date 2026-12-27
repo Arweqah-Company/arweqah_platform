@@ -1290,6 +1290,7 @@ erDiagram
     character_varying proof_kind
     uuid file_id FK
     character_varying note
+    character_varying link
     integer minutes
     timestamp_with_time_zone submitted_at
     uuid decided_by

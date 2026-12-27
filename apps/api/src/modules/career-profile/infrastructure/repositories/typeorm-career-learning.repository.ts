@@ -11,7 +11,7 @@ import type { LearningRecordRow, QueueRow, RecordDecision, RecordWrite, Required
 
 interface QueueSqlRow {
   id: string; employee_id: string; title_id: string; unit_id: string; status: RecordStatus; proof_kind: ProofKind; file_id: string | null; file_name: string | null;
-  note: string | null; minutes: number; submitted_at: Date; decided_by: string | null; decided_at: Date | null; rejection_reason: string | null; rejection_count: number;
+  note: string | null; link: string | null; minutes: number; submitted_at: Date; decided_by: string | null; decided_at: Date | null; rejection_reason: string | null; rejection_count: number;
   employee_name: string; unit_ar: string | null; unit_en: string | null; total: string;
 }
 
@@ -20,7 +20,7 @@ interface QueueSqlRow {
  * parameterized query (a read model over the structure's tables: raw SQL, covered by the API e2e on the real database).
  */
 const QUEUE_SQL = `
-SELECT r.id, r.employee_id, r.title_id, r.unit_id, r.status, r.proof_kind, r.file_id, f.original_name AS file_name, r.note, r.minutes, r.submitted_at,
+SELECT r.id, r.employee_id, r.title_id, r.unit_id, r.status, r.proof_kind, r.file_id, f.original_name AS file_name, r.note, r.link, r.minutes, r.submitted_at,
   r.decided_by, r.decided_at, r.rejection_reason, r.rejection_count, e.full_name AS employee_name, ua.name AS unit_ar, COALESCE(ue.name, ua.name) AS unit_en,
   count(*) OVER () AS total
 FROM career_learning_records r
@@ -116,7 +116,7 @@ export class TypeOrmCareerLearningRepository extends CareerLearningRepository {
   private async toRow(r: CareerLearningRecord, tx?: TransactionContext): Promise<LearningRecordRow> {
     const fileName = r.fileId ? ((await managerOf(tx, this.ds.manager).query('SELECT original_name FROM files WHERE id = $1', [r.fileId])) as { original_name: string }[])[0]?.original_name ?? null : null;
     return {
-      id: r.id, employeeId: r.employeeId, titleId: r.titleId, unitId: r.unitId, status: r.status as RecordStatus, proofKind: r.proofKind as ProofKind, fileId: r.fileId, fileName, note: r.note,
+      id: r.id, employeeId: r.employeeId, titleId: r.titleId, unitId: r.unitId, status: r.status as RecordStatus, proofKind: r.proofKind as ProofKind, fileId: r.fileId, fileName, note: r.note, link: r.link,
       minutes: r.minutes, submittedAt: r.submittedAt, decidedBy: r.decidedBy, decidedAt: r.decidedAt, rejectionReason: r.rejectionReason, rejectionCount: r.rejectionCount,
     };
   }
@@ -124,7 +124,7 @@ export class TypeOrmCareerLearningRepository extends CareerLearningRepository {
 
 function toQueueRow(r: QueueSqlRow): QueueRow {
   return {
-    id: r.id, employeeId: r.employee_id, titleId: r.title_id, unitId: r.unit_id, status: r.status, proofKind: r.proof_kind, fileId: r.file_id, fileName: r.file_name, note: r.note, minutes: r.minutes,
+    id: r.id, employeeId: r.employee_id, titleId: r.title_id, unitId: r.unit_id, status: r.status, proofKind: r.proof_kind, fileId: r.file_id, fileName: r.file_name, note: r.note, link: r.link, minutes: r.minutes,
     submittedAt: r.submitted_at, decidedBy: r.decided_by, decidedAt: r.decided_at, rejectionReason: r.rejection_reason, rejectionCount: r.rejection_count,
     employeeName: r.employee_name, unitNameAr: r.unit_ar, unitNameEn: r.unit_en,
   };

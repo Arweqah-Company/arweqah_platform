@@ -53,6 +53,7 @@ export interface TeamWaitingProofDto {
   status: RecordStatus;
   submittedAt: string;
   note: string | null;
+  link: string | null;
 }
 export interface TeamMemberDetailDto extends TeamMemberDto {
   proofs: TeamWaitingProofDto[];

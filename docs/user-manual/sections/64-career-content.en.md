@@ -21,10 +21,20 @@
 | Analyse with AI | Offers the AI to place the parts of a file the fixed reader could not | `career_titlefile.ai` (Analyse a title file with AI) |
 | Set the path ready / Set back to draft | Shows the path to the holders (and asks them to acknowledge), or hides it again | `career_titlefile.publish` (Set a career path ready or back to draft) |
 | Reopen the acknowledgement for its holders | Asks every holder of the title to acknowledge the path again, with a reason | `career_acknowledge.reopen` (Reopen the acknowledgement of a career path for a title's holders) |
-| Import learning links | Imports an Excel file of learning links (title code, period, unit, link) | `career_content.import` (Import learning-unit links from a file) |
+| Import career content («Import») | One Excel workbook with ten sheets for the title's content (description, ladder and path, competencies, learning plan, required); previewed before saving | `career_content.import` |
+| Update learning links («Update from file») | The learning-links sheet only (title code, period, unit, link); changes nothing else | `career_content.import` |
 | Export the list | Downloads the list of titles and the state of their paths | `career_content.export` (Export the list of titles and the state of their paths) |
 
 ### How to
+
+**Import the content of one or more titles from a file**
+
+1. Press «Import», then «Download template».
+2. Fill only the sheets you need. «Basics» is one row per title (summary, path unit and title, transition rule, output, certificates, badge award rule, acknowledgement text). The other sheets (indicators, duties, career ladder, path steps, competency levels, competencies, learning plan, badges, required) take one row per item, as many as you need. Every row starts with the title code. In the learning plan the period is repeated on each of its units.
+3. Upload the file. The preview lists the titles that will change and the parts that will be replaced, and errors by sheet and row.
+4. Press «Import». Each changed title gets a new content version.
+
+Rules: a sheet with rows replaces its part of the title as a whole (what you leave out of it is removed); the rest does not change. The competency levels and competencies sheets are filled together. A learning unit that keeps its name in its period keeps the employees' progress. A title with no content is created as a draft; a ready one stays ready.
 
 **Build the path of a title from its file**
 
@@ -49,11 +59,29 @@
 
 **Import learning links**
 
-1. In the page header press the import button and choose the Excel file (download the template first; it has the columns «Title code», «Period», «Unit name», «Link»).
+1. In the page header press «Update from file» and choose the Excel file (download the template first; it has the columns «Title code», «Period», «Unit name», «Link»).
 2. Review the preview: how many units will get a new link and how many stay as they are; each refused row shows its number and its reason.
 3. Confirm. The content version of the titles changed goes up.
 
 ### Fields (form inputs)
+
+**Columns of the «Import» workbook** (every row starts with the title code, which is required)
+
+| Sheet | Columns |
+|---|---|
+| Basics | Summary, Path unit, Path title, Transition rule, Documented output, Certificates, Badge award rule, Acknowledgement text (all optional) |
+| Indicators | Indicator (required), Governing (yes / no) |
+| Duties | Responsibility (required), Task (a row per task) |
+| Career ladder | Level (required), Ladder title (required), Current title (yes / no) |
+| Path steps | Step number, Label, Step title, Step details (all required) |
+| Competency levels | Level, the title of a column of the competency table (required) |
+| Competencies | Competency (required), Level from the previous sheet (required), Value; a competency is written once per level |
+| Learning plan | Period, Priority, Unit name, Duration, Language (required), Competency and Competency level (both or neither), Provider, Link |
+| Badges | Badge, Condition, Hours (all required) |
+| Required | When (required), Required action (a row per line), Last date (as 2026-12-01) |
+
+A title saved by someone else after your preview is refused («the content changed»): upload the file again.
+
 
 HR has four forms here: the title file, the workspace of a title (five editors), the reopening of the acknowledgement and the import of learning links. Texts of the path are written once, in the language of the title file (Arabic).
 
@@ -101,7 +129,8 @@ Then «Extract» reads it, the table shows each part as «Sound» or «Needs rev
 | Field | What it means / what to type | Required | Allowed values / rules |
 |---|---|---|---|
 | Period name | A year or period of the plan | Yes | Up to 80 characters, not repeated, up to 10 periods |
-| Priority | How important the unit is | Yes | The file's words: إلزامي (mandatory), ضروري (necessary), أساسي (basic) |
+| Priority | How important the unit is | Yes | The file's words: إلزامي (mandatory), ضروري (necessary), أساسي (basic), إضافي (extra, not counted in the required hours) |
+| Competency and level | The competency the unit builds, from those of the title | No | Chosen from the list of the title's competencies with their levels |
 | Unit | The name of the course or unit | Yes | Up to 300 characters, up to 60 units a period |
 | Provider | Who gives it | No | Up to 300 characters |
 | Duration | How long it is, as written; it is turned into minutes and shown under the field. These minutes become the hours the employee earns | Yes | Up to 60 characters; a duration nobody understands is refused («The duration is not understood») |
@@ -127,7 +156,7 @@ The tabs «Evaluation» and «Shared lists» hold no input here: the evaluation 
 |---|---|---|---|
 | Reason | Why the holders must acknowledge again (it is kept in the audit) | Yes | From 5 to 300 characters. Possible only for a path that is «Ready» |
 
-**Import learning links (the import button of the page)**
+**Import learning links (the «Update from file» button)**
 
 | Field | What it means / what to type | Required | Allowed values / rules |
 |---|---|---|---|
@@ -184,3 +213,5 @@ The content of a title lives in two states, **Draft** and **Ready**, and a versi
 - «The text could not be read»: try pasting the text of the file.
 - The path cannot be set ready: the panel names the missing parts.
 - You see the workspace but cannot edit it: you do not hold `career_content.edit`.
+
+In the learning-plan editor a unit’s priority is one of four (the fourth is «إضافي», additional), and **Competency** lists the title’s competencies with their level (optional).

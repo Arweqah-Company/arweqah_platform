@@ -8,7 +8,7 @@ import type {
   DevelopmentRequestDto,
   AnalyzeTitleFileInput,
   ExtractTitleFileInput,
-  ImportLearningLinksInput,
+  CareerContentImportResultDto, ImportCareerContentInput, ImportLearningLinksInput,
   LearningRecordDto,
   LearningImportResultDto,
   MyCareerProfileDto,
@@ -74,6 +74,9 @@ export const useReadTitleFile = (titleId: string) => useTitleWrite(titleId, (inp
 export const analyzeTitleFile = (titleId: string, input: AnalyzeTitleFileInput) => apiClient.post<TitleFileResultDto>(`/career/titles/${titleId}/file/ai`, input);
 export const useConfirmTitleFile = (titleId: string) =>
   useTitleWrite(titleId, (input: { content: CareerContent; expectedVersion: number }) => apiClient.post<CareerTitleContentDto>(`/career/titles/${titleId}/file/confirm`, input));
+
+/** One title of the content file: with `dryRun` it only reports what would happen. */
+export const importCareerContent = (input: ImportCareerContentInput) => apiClient.post<CareerContentImportResultDto>('/career/content-import', input);
 
 /** The learning-links sheet: with `dryRun` it only reports what each row would do. */
 export const importLearningLinks = (input: ImportLearningLinksInput) => apiClient.post<LearningImportResultDto>('/career/learning-links', input);

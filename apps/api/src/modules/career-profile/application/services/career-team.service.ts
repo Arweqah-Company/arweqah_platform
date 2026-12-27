@@ -41,7 +41,7 @@ export class CareerTeamService {
     const records = (await this.records.forEmployees([employeeId])).filter((r) => r.status === 'wait' || r.status === 'referred');
     const stored = person.titleId ? await this.content.find(person.titleId) : null;
     const competencies = stored?.status === 'ready' ? await this.competencies.statuses(employeeId, stored.content) : [];
-    return { ...(row as TeamMemberDto), competencies, proofs: records.map((r) => ({ id: r.id, unitTitle: this.unitTitle(stored, r), kind: r.proofKind, status: r.status, submittedAt: r.submittedAt.toISOString(), note: r.note })) };
+    return { ...(row as TeamMemberDto), competencies, proofs: records.map((r) => ({ id: r.id, unitTitle: this.unitTitle(stored, r), kind: r.proofKind, status: r.status, submittedAt: r.submittedAt.toISOString(), note: r.note, link: r.link })) };
   }
 
   private unitTitle(stored: StoredCareerContent | null, record: LearningRecordRow): string {

@@ -141,6 +141,6 @@ export class CareerReviewService {
 function toItem(r: QueueRow, unitTitle: string): CertificateReviewItemDto {
   return {
     id: r.id, employeeId: r.employeeId, employeeName: r.employeeName, unitNameAr: r.unitNameAr, unitNameEn: r.unitNameEn, unitTitle, kind: r.proofKind, status: r.status, minutes: r.minutes,
-    note: r.note, fileName: r.fileName, hasFile: !!r.fileId, submittedAt: r.submittedAt.toISOString(), rejectionCount: r.rejectionCount,
+    note: r.note, link: r.link, fileName: r.fileName, hasFile: !!r.fileId, submittedAt: r.submittedAt.toISOString(), rejectionCount: r.rejectionCount,
   };
 }
