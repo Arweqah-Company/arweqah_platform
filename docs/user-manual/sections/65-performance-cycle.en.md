@@ -83,7 +83,7 @@ HR has eight forms here. The first four set up the evaluation file; the others r
 
 «Extract» shows a table (basic split, criteria shares, extra and cap, behaviours, state «Sound» or «Needs review»). «Save the evaluation of all stages» is on only when every part is sound.
 
-**Excel template:** a sheet for the stages (number, name, results weight, behaviour weight, extra rule, results note), one each for the extra component, the results criteria and the behaviours (by stage number), the grade scale, the year card (the kind of each month from a list) and the card notes. It comes filled with what is kept now. A stage row with no weights and no items is ignored. A wrong cell is named by its sheet and row, and nothing is saved until it is corrected. Upload the template in the interface language you downloaded it in.
+**Excel template:** a sheet for the stages (number, name, results weight, behaviour weight, extra rule, results note), one each for the extra component, the results criteria and the behaviours (by stage number), the grade scale, the year card (the kind of each month from a list) and the card notes. It comes filled with what is kept now. A stage row with no weights, no extra rule, no results note and no items is ignored. Card notes need the months of the card. A wrong cell is named by its sheet and row, and nothing is saved until it is corrected. Upload the template in the interface language you downloaded it in.
 
 **Template of a stage (form «Template of stage n»; five stages, one for each development stage)**
 

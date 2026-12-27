@@ -52,6 +52,12 @@ describe('the rows of the content file (FR-290)', () => {
     expect(read([level, competency('L1')])[0]?.rows[1]?.errors).toContain('contentImport.unknownLevel');
   });
 
+  it('refuses two rows of the same competency and level instead of keeping the first', () => {
+    const [title] = read([row('levels', 2, { level: 'L9' }), competency('L9', 'C', 'أساسي'), row('competencies', 3, { name: 'C', column: 'L9', value: 'خبير' })]);
+    expect(title?.content).toBeUndefined();
+    expect(title?.rows[2]?.errors).toContain('contentImport.duplicateCompetency');
+  });
+
   it('reads each sheet of a filled workbook, and refuses one that holds no rows', async () => {
     const sheets: ImportSheet[] = [{ id: 'kpis', name: '1-kpis', columns: [{ id: CODE, header: 'code', required: true, options: ['A'] }] }, { id: 'general', name: '2-general', columns: [{ id: 'ackText', header: 'ack' }] }];
     const names = { template: 'T', lists: 'Lists', prompts: { date: { title: 'd', text: 'd' }, phone: { title: 'p', text: 'p' } } };

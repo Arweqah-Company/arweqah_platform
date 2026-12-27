@@ -417,7 +417,8 @@
     },
     "needsCompetencies": "Fill the competencies sheet for this title too",
     "needsLevels": "Fill the competency levels sheet for this title too",
-    "unknownLevel": "The level is not in the competency levels sheet"
+    "unknownLevel": "The level is not in the competency levels sheet",
+    "duplicateCompetency": "This competency is written twice for the same level."
   },
   "import": {
     "titleCode": "Title code",

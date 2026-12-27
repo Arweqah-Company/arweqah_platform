@@ -191,7 +191,7 @@ The whole cycle, with its stages and dates, is described in the page «Evaluatio
 - **Learning outside the plan** is approved by cost: direct manager, sector head, then the CEO (see the page «Development requests»).
 - A reminder is sent to you when you have dated required items that are late.
 - The evaluation section explains that evaluation belongs to your development stage, not to the title; weights, criteria and grade scale show when a cycle opens. Scores are never shown before the individual notification after approval (FR-119).
-- The lists on the page (learning units, my requests) have search and filters (priority, language, state), the table / cards switch and export.
+- The lists on the page (learning units, my requests) have search and filters (priority, language, competency, state), the table / cards switch and export.
 
 ### Tips and common problems
 
@@ -199,8 +199,8 @@ The whole cycle, with its stages and dates, is described in the page «Evaluatio
 - The box of the acknowledgement is off: you have not reached the sixth step yet.
 - «Your career path is not ready yet»: HR has not set the path of your title as ready. Ask HR.
 - A unit shows «No link yet»: HR has not added the learning link for it yet.
-- The proof was not sent: check that a certificate has its file, and that the type is PDF, PNG or JPEG up to 10 MB.
+- The proof was not sent: give at least one piece of evidence (a file, a text or an https link); a file must be PDF, PNG or JPEG up to 10 MB.
 
 ### Completion evidence
 
-When you send a unit’s proof (key `career_learning.upload`), choose its kind, then give the evidence: a **file** (PDF or image), a **text you write**, or an **https link**, at least one. The reviewer and your manager see it, and it shows in the unit’s details. The competency and level a unit builds show under its name.
+When you send a unit’s proof (key `career_learning.upload`), choose its kind, then give the evidence: a **file** (PDF or image), a **text you write**, or an **https link**, at least one. The reviewer sees it; your manager sees the text and the link when the proof is referred to them. The competency and level a unit builds show under its name.

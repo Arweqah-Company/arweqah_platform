@@ -59,11 +59,29 @@ Rules: a sheet with rows replaces its part of the title as a whole (what you lea
 
 **Import learning links**
 
-1. In the page header press the import button and choose the Excel file (download the template first; it has the columns «Title code», «Period», «Unit name», «Link»).
+1. In the page header press «Update from file» and choose the Excel file (download the template first; it has the columns «Title code», «Period», «Unit name», «Link»).
 2. Review the preview: how many units will get a new link and how many stay as they are; each refused row shows its number and its reason.
 3. Confirm. The content version of the titles changed goes up.
 
 ### Fields (form inputs)
+
+**Columns of the «Import» workbook** (every row starts with the title code, which is required)
+
+| Sheet | Columns |
+|---|---|
+| Basics | Summary, Path unit, Path title, Transition rule, Documented output, Certificates, Badge award rule, Acknowledgement text (all optional) |
+| Indicators | Indicator (required), Governing (yes / no) |
+| Duties | Responsibility (required), Task (a row per task) |
+| Career ladder | Level (required), Ladder title (required), Current title (yes / no) |
+| Path steps | Step number, Label, Step title, Step details (all required) |
+| Competency levels | Level, the title of a column of the competency table (required) |
+| Competencies | Competency (required), Level from the previous sheet (required), Value; a competency is written once per level |
+| Learning plan | Period, Priority, Unit name, Duration, Language (required), Competency and Competency level (both or neither), Provider, Link |
+| Badges | Badge, Condition, Hours (all required) |
+| Required | When (required), Required action (a row per line), Last date (as 2026-12-01) |
+
+A title saved by someone else after your preview is refused («the content changed»): upload the file again.
+
 
 HR has four forms here: the title file, the workspace of a title (five editors), the reopening of the acknowledgement and the import of learning links. Texts of the path are written once, in the language of the title file (Arabic).
 
@@ -111,7 +129,8 @@ Then «Extract» reads it, the table shows each part as «Sound» or «Needs rev
 | Field | What it means / what to type | Required | Allowed values / rules |
 |---|---|---|---|
 | Period name | A year or period of the plan | Yes | Up to 80 characters, not repeated, up to 10 periods |
-| Priority | How important the unit is | Yes | The file's words: إلزامي (mandatory), ضروري (necessary), أساسي (basic) |
+| Priority | How important the unit is | Yes | The file's words: إلزامي (mandatory), ضروري (necessary), أساسي (basic), إضافي (extra, not counted in the required hours) |
+| Competency and level | The competency the unit builds, from those of the title | No | Chosen from the list of the title's competencies with their levels |
 | Unit | The name of the course or unit | Yes | Up to 300 characters, up to 60 units a period |
 | Provider | Who gives it | No | Up to 300 characters |
 | Duration | How long it is, as written; it is turned into minutes and shown under the field. These minutes become the hours the employee earns | Yes | Up to 60 characters; a duration nobody understands is refused («The duration is not understood») |
@@ -137,7 +156,7 @@ The tabs «Evaluation» and «Shared lists» hold no input here: the evaluation 
 |---|---|---|---|
 | Reason | Why the holders must acknowledge again (it is kept in the audit) | Yes | From 5 to 300 characters. Possible only for a path that is «Ready» |
 
-**Import learning links (the import button of the page)**
+**Import learning links (the «Update from file» button)**
 
 | Field | What it means / what to type | Required | Allowed values / rules |
 |---|---|---|---|

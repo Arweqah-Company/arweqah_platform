@@ -38,4 +38,24 @@ describe('The evaluation file template (FR-292)', () => {
     expect(errors.join('\n')).toContain('المرحلة 4 ليست في ورقة المراحل.');
     expect(errors.join('\n')).toContain('months، صف 4');
   });
+
+  it('wants a value in a required number cell, and keeps a written zero', () => {
+    const stage = sheetRow('stages', { stage: '1', name: 'س', resultsWeight: '60', behaviourWeight: '40' });
+    const blank = readTemplate([stage, sheetRow('extra', { stage: '1', name: 'تعلم', points: '' }, 3), sheetRow('criteria', { stage: '1', name: 'معيار', share: '' }, 4)], sheets(), i18n.getFixedT('ar'));
+    expect(blank.errors).toHaveLength(2);
+    expect(readTemplate([stage, sheetRow('extra', { stage: '1', name: 'تعلم', points: '0' }, 3)], sheets(), i18n.getFixedT('ar')).errors).toEqual([]);
+  });
+
+  it('does not drop card notes in silence when no month has a kind', () => {
+    const rows = [sheetRow('months', { month: 'أبريل', kind: '' }), sheetRow('notes', { month: 'أبريل', text: 'ملاحظة' }, 3)];
+    expect(readTemplate(rows, sheets(), i18n.getFixedT('ar')).errors.join()).toContain('notes، صف 3');
+  });
+
+  it('brings back a kept text that starts with a dash as it is', async () => {
+    const kept = { ...TEMPLATES, stages: TEMPLATES.stages.map((s) => ({ ...s, ruleText: '- يقيّم المدير' })) };
+    const filled = evalSheets(i18n.getFixedT('ar', 'performance'), kept);
+    const blob = await buildWorkbookTemplate(filled, names);
+    const { content } = readTemplate(await readImportSheets(new File([await blob.arrayBuffer()], 't.xlsx'), filled), filled, i18n.getFixedT('ar'));
+    expect(content.stages[0]?.ruleText).toBe('- يقيّم المدير');
+  });
 });

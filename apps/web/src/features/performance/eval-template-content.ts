@@ -26,13 +26,19 @@ const READERS: Record<EvalSheetId, { read: (c: RowChecker) => Record_; schema: z
     read: (c) => ({ name: c.text('name', true) ?? '', resultsWeight: c.number('resultsWeight') ?? 0, behaviourWeight: c.number('behaviourWeight') ?? 0, ruleText: c.text('ruleText') ?? '', resultsNote: c.text('resultsNote') ?? '' }),
     schema: stageSchema.pick({ name: true, resultsWeight: true, behaviourWeight: true, ruleText: true, resultsNote: true }),
   },
-  extra: { read: (c) => ({ name: c.text('name', true) ?? '', points: c.number('points') ?? 0 }), schema: stageSchema.shape.extra.element },
-  criteria: { read: (c) => ({ name: c.text('name', true) ?? '', share: c.number('share') ?? 0 }), schema: stageSchema.shape.criteria.element },
+  extra: { read: (c) => ({ name: c.text('name', true) ?? '', points: requiredNumber(c, 'points') }), schema: stageSchema.shape.extra.element },
+  criteria: { read: (c) => ({ name: c.text('name', true) ?? '', share: requiredNumber(c, 'share') }), schema: stageSchema.shape.criteria.element },
   behaviours: { read: (c) => ({ code: c.text('code', true) ?? '', name: c.text('name', true) ?? '', question: c.text('question') ?? '' }), schema: stageSchema.shape.behaviours.element },
   scale: { read: (c) => ({ name: c.text('name', true) ?? '', from: c.number('from'), to: c.number('to'), description: c.text('description') ?? '' }), schema: scaleBand },
   months: { read: (c) => ({ month: c.choice('month', asChoices(FISCAL_MONTH_NAMES), true), kind: c.choice('kind', asChoices(FISCAL_KINDS), true) }), schema: cardShape.months.element },
   notes: { read: (c) => ({ month: c.text('month', true) ?? '', text: c.text('text', true) ?? '' }), schema: cardShape.notes.element },
 };
+
+/** A required number: an empty cell is an error, a written zero is a value. */
+function requiredNumber(check: RowChecker, id: string): number {
+  check.text(id, true);
+  return check.number(id) ?? 0;
+}
 
 function asChoices(values: readonly string[]) {
   return values.map((v) => ({ id: v, labels: [v] }));
@@ -81,12 +87,18 @@ function orphans(rows: Parsed[], t: TFunction): string[] {
   return rows.filter((r) => ['extra', 'criteria', 'behaviours'].includes(r.sheet) && !listed.has(r.stage)).map((r) => r.where(t('performance:file.template.noStage', { stage: r.stage })));
 }
 
+/** Notes go with the card: without a month row there is no card to hold them. */
+function strayNotes(rows: Parsed[], t: TFunction): string[] {
+  if (rows.some((r) => r.sheet === 'months')) return [];
+  return rows.filter((r) => r.sheet === 'notes').map((r) => r.where(t('performance:file.template.noMonths')));
+}
+
 /** The content of a filled template, and what is wrong with its cells. The content is checked as a whole by the same rules as a file. */
 export function readTemplate(rows: SheetRow[], sheets: ImportSheet[], t: TFunction): TemplateReading {
   const read = rows.filter((row) => !untouched(row, rows)).map((row) => parseRow(row, sheets, t));
   const parsed = read.map((r) => r.parsed);
   const content = contentOf(parsed);
-  const errors = [...read.flatMap((r) => r.errors), ...orphans(parsed, t)];
+  const errors = [...read.flatMap((r) => r.errors), ...orphans(parsed, t), ...strayNotes(parsed, t)];
   if (!errors.length) {
     const whole = evalFileContentSchema.safeParse(content);
     if (!whole.success) errors.push(...whole.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`));

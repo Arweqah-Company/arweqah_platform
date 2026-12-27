@@ -1,6 +1,6 @@
 import type { DataValidationSheetOptions } from '@onparallel/write-excel-file-data-validation';
 import type { Sheet } from 'write-excel-file/universal';
-import { columnLetter, safeText, templateHeader } from './cells';
+import { columnLetter, templateHeader } from './cells';
 import type { CellValue, ImportColumn, ImportSheet } from './types';
 
 const TEMPLATE_ROWS = 1000;
@@ -13,7 +13,8 @@ interface TemplateNames {
 
 type TemplateSheet = Pick<ImportSheet, 'name' | 'columns' | 'rows'>;
 
-const filledRow = (row: CellValue[]) => row.map((value) => (value === null || value === undefined || value === '' ? null : { value: typeof value === 'number' ? value : safeText(value) }));
+/** A string cell of a workbook is never run as a formula, so what is kept is written as it is (a `'` added to it would come back with the upload). */
+const filledRow = (row: CellValue[]) => row.map((value) => (value === null || value === undefined || value === '' ? null : { value: typeof value === 'number' ? value : String(value) }));
 
 /** One data sheet: its headers (required ones starred) and its drop-downs, each fed by a column of the Lists sheet. */
 function dataSheet(sheet: TemplateSheet, listColumns: ImportColumn[], names: TemplateNames): Sheet<Blob> & DataValidationSheetOptions {
