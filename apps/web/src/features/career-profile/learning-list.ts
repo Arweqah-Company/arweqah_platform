@@ -2,7 +2,7 @@ import { LEARNING_PRIORITIES, type CareerContent } from '@arweqah-platform/share
 import type { TFunction } from 'i18next';
 import type { ExportColumn } from '@/shared/data-exchange/types';
 import { matchesText } from '@/shared/lib/text-match';
-import { competencyLabel } from './competency-label';
+import { competencyKey, competencyLabel } from './competency-label';
 import { UNIT_STATES, type UnitState } from './proof-status';
 import type { FilterField } from '@/shared/ui';
 
@@ -16,12 +16,13 @@ export interface LearningRow extends LearningUnit {
 type Filters = Record<string, string | undefined>;
 
 const nameOfCompetency = (unit: LearningRow): string => (unit.competency ? competencyLabel(unit.competency) : '');
+const keyOfCompetency = (unit: LearningRow): string => (unit.competency ? competencyKey(unit.competency) : '');
 
 /** What each filter compares a unit with. */
 const FILTERED: Record<string, (unit: LearningRow) => string> = {
   priority: (u) => u.priority,
   language: (u) => u.language,
-  competency: nameOfCompetency,
+  competency: keyOfCompetency,
   state: (u) => u.state ?? 'todo',
 };
 
@@ -33,12 +34,12 @@ export function filterUnits(units: readonly LearningRow[], term: string, filters
 
 export function learningFilterFields(t: TFunction<'career-profile'>, units: readonly LearningRow[], withState = false): FilterField[] {
   const languages = [...new Set(units.map((u) => u.language))];
-  const competencies = [...new Set(units.flatMap((u) => (u.competency ? [competencyLabel(u.competency)] : [])))];
+  const competencies = [...new Map(units.flatMap((u) => (u.competency ? [[competencyKey(u.competency), competencyLabel(u.competency)] as const] : [])))];
   const state: FilterField[] = withState ? [{ id: 'state', label: t('learning.columns.state'), type: 'select', options: UNIT_STATES.map((x) => ({ value: x, label: t(`proof.state.${x}`) })) }] : [];
   return [
     { id: 'priority', label: t('learning.columns.priority'), type: 'select', options: LEARNING_PRIORITIES.map((p) => ({ value: p, label: p })) },
     { id: 'language', label: t('learning.columns.language'), type: 'select', options: languages.map((l) => ({ value: l, label: l })) },
-    { id: 'competency', label: t('learning.columns.competency'), type: 'select', options: competencies.map((c) => ({ value: c, label: c })) },
+    { id: 'competency', label: t('learning.columns.competency'), type: 'select', options: competencies.map(([value, label]) => ({ value, label })) },
     ...state,
   ];
 }
