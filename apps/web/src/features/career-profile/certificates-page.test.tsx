@@ -10,7 +10,7 @@ import { CertificatesPage } from './certificates-page';
 beforeEach(() => window.localStorage.clear());
 
 const ALL = [CorePermission.CareerCertificatesReview, CorePermission.CareerCertificatesApprove, CorePermission.CareerCertificatesReject, CorePermission.CareerCertificatesRefer, CorePermission.CareerCertificatesExport];
-const item = (over: Partial<CertificateReviewItemDto> = {}): CertificateReviewItemDto => ({ id: 'p1', employeeId: 'e1', employeeName: 'منى الزهراني', unitNameAr: 'وحدة الاستقطاب', unitNameEn: 'Recruitment unit', unitTitle: 'أمان العمل', kind: 'certificate', status: 'wait', minutes: 120, note: 'شهادة الدورة', fileName: 'cert.pdf', hasFile: true, submittedAt: '2026-11-08T10:00:00.000Z', rejectionCount: 0, ...over });
+const item = (over: Partial<CertificateReviewItemDto> = {}): CertificateReviewItemDto => ({ id: 'p1', employeeId: 'e1', employeeName: 'منى الزهراني', unitNameAr: 'وحدة الاستقطاب', unitNameEn: 'Recruitment unit', unitTitle: 'أمان العمل', kind: 'certificate', status: 'wait', minutes: 120, note: 'شهادة الدورة', link: null, fileName: 'cert.pdf', hasFile: true, submittedAt: '2026-11-08T10:00:00.000Z', rejectionCount: 0, ...over });
 
 function open(keys: string[] = ALL, items: CertificateReviewItemDto[] = [item(), item({ id: 'p2', employeeName: 'خالد الشمري', kind: 'application', status: 'referred' }), item({ id: 'p3', employeeName: 'ريم الغامدي', status: 'done' })]) {
   window.localStorage.setItem('view:career-certificates', 'table');

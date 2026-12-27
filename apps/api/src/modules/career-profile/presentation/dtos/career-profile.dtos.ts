@@ -1,5 +1,5 @@
 import { createZodDto } from 'nestjs-zod';
-import { teamQuerySchema, setRequiredSchema, certificatesQuerySchema, rejectProofSchema, submitProofSchema, acknowledgeCareerSchema, importLearningLinksSchema, careerTitlesQuerySchema, extractTitleFileSchema, analyzeTitleFileSchema, confirmTitleFileSchema, reopenAcknowledgementSchema, saveCareerContentSchema, createRequestSchema, rejectRequestSchema, requestsQuerySchema, requestPreviewQuerySchema, recordCompetencySchema } from '@arweqah-platform/shared';
+import { teamQuerySchema, setRequiredSchema, certificatesQuerySchema, rejectProofSchema, submitProofSchema, acknowledgeCareerSchema, importLearningLinksSchema, importCareerContentSchema, careerTitlesQuerySchema, extractTitleFileSchema, analyzeTitleFileSchema, confirmTitleFileSchema, reopenAcknowledgementSchema, saveCareerContentSchema, createRequestSchema, rejectRequestSchema, requestsQuerySchema, requestPreviewQuerySchema, recordCompetencySchema } from '@arweqah-platform/shared';
 
 export class SaveCareerContentDto extends createZodDto(saveCareerContentSchema) {}
 export class ExtractTitleFileDto extends createZodDto(extractTitleFileSchema) {}
@@ -8,6 +8,7 @@ export class ConfirmTitleFileDto extends createZodDto(confirmTitleFileSchema) {}
 export class AcknowledgeCareerDto extends createZodDto(acknowledgeCareerSchema) {}
 export class ReopenAcknowledgementDto extends createZodDto(reopenAcknowledgementSchema) {}
 export class CareerTitlesQueryDto extends createZodDto(careerTitlesQuerySchema) {}
+export class ImportCareerContentDto extends createZodDto(importCareerContentSchema) {}
 export class ImportLearningLinksDto extends createZodDto(importLearningLinksSchema) {}
 export class SubmitProofDto extends createZodDto(submitProofSchema) {}
 export class RejectProofDto extends createZodDto(rejectProofSchema) {}

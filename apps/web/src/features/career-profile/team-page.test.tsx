@@ -16,7 +16,7 @@ function open(keys: string[] = ALL) {
   window.localStorage.setItem('view:career-team', 'table');
   const asked: URLSearchParams[] = [];
   const posted: { url: string; body: unknown }[] = [];
-  const detail: TeamMemberDetailDto = { ...member(), proofs: [{ id: 'p1', unitTitle: 'أمان العمل', kind: 'application', status: 'referred', submittedAt: '2026-11-08T10:00:00.000Z', note: 'طبّقتها' }, { id: 'p2', unitTitle: 'الكتابة المهنية', kind: 'certificate', status: 'wait', submittedAt: '2026-11-08T10:00:00.000Z', note: null }], competencies: [{ name: 'الاتصال المباشر', required: 'أساسي', mine: null, met: false }] };
+  const detail: TeamMemberDetailDto = { ...member(), proofs: [{ id: 'p1', unitTitle: 'أمان العمل', kind: 'application', status: 'referred', submittedAt: '2026-11-08T10:00:00.000Z', note: 'طبّقتها', link: 'https://proof.example/a' }, { id: 'p2', unitTitle: 'الكتابة المهنية', kind: 'certificate', status: 'wait', submittedAt: '2026-11-08T10:00:00.000Z', note: null, link: null }], competencies: [{ name: 'الاتصال المباشر', required: 'أساسي', mine: null, met: false }] };
   server.use(
     http.get('*/api/me', () => HttpResponse.json(me(keys.map((key) => ({ key, scope: 'subtree' as const }))))),
     http.get('*/api/career/team', ({ request }) => { asked.push(new URL(request.url).searchParams); return HttpResponse.json({ items: MEMBERS, total: 3, page: 1, pageSize: 20, lateCount: 1 }); }),

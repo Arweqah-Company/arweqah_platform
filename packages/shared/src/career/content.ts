@@ -29,7 +29,7 @@ export const careerRequiredItemSchema = z.strictObject({
   deadline: z.iso.date().nullable(),
 });
 
-export const LEARNING_PRIORITIES = ['إلزامي', 'ضروري', 'أساسي'] as const;
+export const LEARNING_PRIORITIES = ['إلزامي', 'ضروري', 'أساسي', 'إضافي'] as const;
 /** The languages a learning unit is offered in (the words the title files use). */
 export const LEARNING_LANGUAGES = ['عربي', 'إنجليزي'] as const;
 /** The value of a competency at one level; «—» means it is not part of that level. */
@@ -37,6 +37,9 @@ export const COMPETENCY_VALUES = ['أساسي', 'خبير', 'غير مطلوبة
 export const LEARNING_PERIOD_MAX = 10;
 export const LEARNING_UNIT_MAX = 60;
 export const LEARNING_BADGE_MAX = 8;
+
+/** The competency a unit builds, and at which level (both as the title's competencies write them). */
+export const careerUnitCompetencySchema = z.strictObject({ name: line(120), level: line(40) });
 
 /** A learning unit of a title's plan. `id` is given by the server when a unit is first saved and stays with it (the employee's progress will point at it). */
 export const careerLearningUnitSchema = z.strictObject({
@@ -49,6 +52,7 @@ export const careerLearningUnitSchema = z.strictObject({
   /** What `duration` means in minutes; zero is a duration nobody understood and cannot be saved. */
   minutes: z.number().int().min(1).max(6000),
   language: line(30),
+  competency: careerUnitCompetencySchema.optional(),
   /** Where the employee opens the unit: empty, or an https address. */
   link: z.union([z.literal(''), z.url({ protocol: /^https$/ }).max(500)]),
 });

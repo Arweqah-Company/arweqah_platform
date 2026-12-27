@@ -42,6 +42,7 @@ export interface LearningRecordRow {
   fileId: string | null;
   fileName: string | null;
   note: string | null;
+  link: string | null;
   minutes: number;
   submittedAt: Date;
   decidedBy: string | null;
@@ -66,6 +67,7 @@ export interface RecordWrite {
   proofKind: ProofKind;
   fileId: string | null;
   note: string | null;
+  link: string | null;
   minutes: number;
   submittedAt: Date;
 }

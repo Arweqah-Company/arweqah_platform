@@ -17,12 +17,11 @@ export function findUnit(content: CareerContent, unitId: string): FoundUnit | nu
   return null;
 }
 
-/** Why a proof cannot be sent, or null: a certificate goes with its file; a record that is waiting or approved is not replaced. */
-export function proofProblem(input: Pick<SubmitProofInput, 'kind' | 'fileId'>, existing: RecordStatus | null): 'file_required' | 'already_sent' | 'already_done' | null {
+/** Why a proof cannot be sent, or null: it holds a file, a text or a link; a record that is waiting or approved is not replaced. */
+export function proofProblem(input: Pick<SubmitProofInput, 'fileId' | 'note' | 'link'>, existing: RecordStatus | null): 'proof_required' | 'already_sent' | 'already_done' | null {
   if (existing === 'wait' || existing === 'referred') return 'already_sent';
   if (existing === 'done') return 'already_done';
-  if (input.kind === 'certificate' && !input.fileId) return 'file_required';
-  return null;
+  return input.fileId || input.note || input.link ? null : 'proof_required';
 }
 
 /** The state a new proof starts in: a work application goes to the direct manager first, the others to the reviewer. */

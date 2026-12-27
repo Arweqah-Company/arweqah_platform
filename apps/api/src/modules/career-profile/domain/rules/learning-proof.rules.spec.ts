@@ -15,13 +15,14 @@ describe('learning proof rules (FR-114)', () => {
   });
 
   it('wants a file with a certificate and refuses a second proof while one waits or is approved', () => {
-    expect(proofProblem({ kind: 'certificate' }, null)).toBe('file_required');
-    expect(proofProblem({ kind: 'certificate', fileId: UNIT }, null)).toBeNull();
-    expect(proofProblem({ kind: 'application' }, null)).toBeNull();
-    expect(proofProblem({ kind: 'output' }, 'wait')).toBe('already_sent');
-    expect(proofProblem({ kind: 'output' }, 'referred')).toBe('already_sent');
-    expect(proofProblem({ kind: 'output' }, 'done')).toBe('already_done');
-    expect(proofProblem({ kind: 'certificate', fileId: UNIT }, 'rej')).toBeNull();
+    expect(proofProblem({}, null)).toBe('proof_required');
+    expect(proofProblem({ fileId: UNIT }, null)).toBeNull();
+    expect(proofProblem({ note: 'أنجزت' }, null)).toBeNull();
+    expect(proofProblem({ link: 'https://x.example' }, null)).toBeNull();
+    expect(proofProblem({ note: 'x' }, 'wait')).toBe('already_sent');
+    expect(proofProblem({ note: 'x' }, 'referred')).toBe('already_sent');
+    expect(proofProblem({ note: 'x' }, 'done')).toBe('already_done');
+    expect(proofProblem({ fileId: UNIT }, 'rej')).toBeNull();
   });
 
   it('sends a work application to the manager first and adds up only approved minutes', () => {

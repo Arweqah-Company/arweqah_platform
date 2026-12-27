@@ -101,6 +101,7 @@ export * from './career/requests';
 export * from './career/competency';
 export * from './career/title-list';
 export * from './career/learning-import';
+export * from './career/content-import';
 export * from './career/duration';
 export * from './career/readiness';
 export * from './performance/template';

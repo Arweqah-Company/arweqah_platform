@@ -14,6 +14,7 @@ import { CareerRequestService } from './application/services/career-request.serv
 import { CareerRequestDecisionService } from './application/services/career-request-decision.service';
 import { CareerReviewService } from './application/services/career-review.service';
 import { CareerContentService } from './application/services/career-content.service';
+import { ContentImportService } from './application/services/content-import.service';
 import { LearningLinksService } from './application/services/learning-links.service';
 import { CareerTitleListService } from './application/services/career-title-list.service';
 import { CareerProfileService } from './application/services/career-profile.service';
@@ -71,6 +72,7 @@ import { CareerContentController } from './presentation/controllers/career-conte
     CareerRequestEscalationConsumer,
     CareerTitleListService,
     LearningLinksService,
+    ContentImportService,
     { provide: CareerContentRepository, useClass: TypeOrmCareerContentRepository },
     { provide: CareerTitleListRepository, useClass: TypeOrmCareerTitleListRepository },
     { provide: CareerCompetencyRepository, useClass: TypeOrmCareerCompetencyRepository },

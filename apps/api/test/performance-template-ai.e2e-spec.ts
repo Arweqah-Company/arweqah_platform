@@ -52,6 +52,20 @@ describe('Placing an evaluation file with the AI (FR-118)', () => {
     });
   });
 
+  it('FR-292: content filled in the Excel template is saved without AI and the audit says it came from the template; another source is 400', async () => {
+    const s = await setup({ ai: false });
+    const content = ((await s.hr.post('/api/performance/templates/file').send({ text: FULL_EVAL_FILE }).expect(200)).body as EvalFileResult).content as EvalFileContent;
+    await s.hr.post('/api/performance/templates/file/confirm').send({ content, source: 'paper' }).expect(400);
+    const saved = (await s.hr.post('/api/performance/templates/file/confirm').send({ content, source: 'template' }).expect(200)).body as EvalFileResult;
+    expect(saved.saved).toBe(true);
+    expect(saved.source).toBeUndefined();
+    expect((await s.stored()).stages).toHaveLength(5);
+    await vi.waitFor(async () => {
+      const rows = (await t.db.query(`SELECT changes::text AS changes FROM audit_logs WHERE action = 'performance.template.saved'`)) as { changes: string }[];
+      expect(rows.at(-1)!.changes).toContain('"source": "template"');
+    });
+  });
+
   it('FR-118: the ordinary dry run now says whether an AI service is on and carries the content it read', async () => {
     const s = await setup();
     const res = (await s.hr.post('/api/performance/templates/file').send({ text: FULL_EVAL_FILE }).expect(200)).body as EvalFileResult;

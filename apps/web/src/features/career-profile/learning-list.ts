@@ -2,6 +2,7 @@ import { LEARNING_PRIORITIES, type CareerContent } from '@arweqah-platform/share
 import type { TFunction } from 'i18next';
 import type { ExportColumn } from '@/shared/data-exchange/types';
 import { matchesText } from '@/shared/lib/text-match';
+import { competencyLabel } from './competency-label';
 import { UNIT_STATES, type UnitState } from './proof-status';
 import type { FilterField } from '@/shared/ui';
 
@@ -34,6 +35,7 @@ export function learningExportColumns(t: TFunction<'career-profile'>, withState 
     { id: 'period', header: t('learning.columns.period'), value: (u) => u.period },
     { id: 'priority', header: t('learning.columns.priority'), value: (u) => u.priority },
     { id: 'unit', header: t('learning.columns.unit'), value: (u) => u.title },
+    { id: 'competency', header: t('learning.columns.competency'), value: (u) => (u.competency ? competencyLabel(u.competency) : '') },
     { id: 'provider', header: t('learning.columns.provider'), value: (u) => u.provider },
     { id: 'duration', header: t('learning.columns.duration'), value: (u) => u.duration },
     { id: 'minutes', header: t('learning.columns.minutes'), value: (u) => u.minutes },

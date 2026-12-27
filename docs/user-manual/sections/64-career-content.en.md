@@ -21,10 +21,20 @@
 | Analyse with AI | Offers the AI to place the parts of a file the fixed reader could not | `career_titlefile.ai` (Analyse a title file with AI) |
 | Set the path ready / Set back to draft | Shows the path to the holders (and asks them to acknowledge), or hides it again | `career_titlefile.publish` (Set a career path ready or back to draft) |
 | Reopen the acknowledgement for its holders | Asks every holder of the title to acknowledge the path again, with a reason | `career_acknowledge.reopen` (Reopen the acknowledgement of a career path for a title's holders) |
-| Import learning links | Imports an Excel file of learning links (title code, period, unit, link) | `career_content.import` (Import learning-unit links from a file) |
+| Import career content («Import») | One Excel workbook with ten sheets for the title's content (description, ladder and path, competencies, learning plan, required); previewed before saving | `career_content.import` |
+| Update learning links («Update from file») | The learning-links sheet only (title code, period, unit, link); changes nothing else | `career_content.import` |
 | Export the list | Downloads the list of titles and the state of their paths | `career_content.export` (Export the list of titles and the state of their paths) |
 
 ### How to
+
+**Import the content of one or more titles from a file**
+
+1. Press «Import», then «Download template».
+2. Fill only the sheets you need. «Basics» is one row per title (summary, path unit and title, transition rule, output, certificates, badge award rule, acknowledgement text). The other sheets (indicators, duties, career ladder, path steps, competency levels, competencies, learning plan, badges, required) take one row per item, as many as you need. Every row starts with the title code. In the learning plan the period is repeated on each of its units.
+3. Upload the file. The preview lists the titles that will change and the parts that will be replaced, and errors by sheet and row.
+4. Press «Import». Each changed title gets a new content version.
+
+Rules: a sheet with rows replaces its part of the title as a whole (what you leave out of it is removed); the rest does not change. The competency levels and competencies sheets are filled together. A learning unit that keeps its name in its period keeps the employees' progress. A title with no content is created as a draft; a ready one stays ready.
 
 **Build the path of a title from its file**
 
@@ -184,3 +194,5 @@ The content of a title lives in two states, **Draft** and **Ready**, and a versi
 - «The text could not be read»: try pasting the text of the file.
 - The path cannot be set ready: the panel names the missing parts.
 - You see the workspace but cannot edit it: you do not hold `career_content.edit`.
+
+In the learning-plan editor a unit’s priority is one of four (the fourth is «إضافي», additional), and **Competency** lists the title’s competencies with their level (optional).

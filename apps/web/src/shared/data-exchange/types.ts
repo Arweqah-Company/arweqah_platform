@@ -22,6 +22,15 @@ export interface ImportColumn {
   hint?: string;
 }
 
+/** One sheet of a file that has several (a template with one sheet per list); `name` is at most 31 characters. */
+export interface ImportSheet {
+  id: string;
+  name: string;
+  columns: ImportColumn[];
+  /** Rows the template comes filled with, in the order of the columns. */
+  rows?: CellValue[][];
+}
+
 /** An extra yes/no the person answers once, before the import starts (e.g. «send the invitation e-mails»); its answer reaches every row's `run`. */
 export interface ImportOption {
   label: string;
@@ -30,12 +39,17 @@ export interface ImportOption {
 
 /** One data row of an uploaded file: its number in the sheet (header = 1) and its cells by column id. */
 export interface SheetRow {
+  /** The sheet's name, for a file with several sheets. */
+  sheet?: string;
+  /** The sheet's id, for a file with several sheets. */
+  sheetId?: string;
   rowNumber: number;
   cells: Record<string, string>;
 }
 
 /** A row after checking: either ready to run, or a list of what is wrong with it. */
 export interface PreparedRow {
+  sheet?: string;
   rowNumber: number;
   errors: string[];
   /** Saves the row; `option` is the state of the dialog's extra checkbox (when the list has one). */

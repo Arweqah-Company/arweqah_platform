@@ -20,12 +20,14 @@ export const PROOF_NOTE_MAX = 500;
 export const PROOF_REASON_MIN = 5;
 export const PROOF_REASON_MAX = 500;
 
+/** The proof is a file, a written text or a link: at least one of them (FR-291). */
 export const submitProofSchema = z.strictObject({
   unitId: z.uuid(),
   kind: z.enum(PROOF_KINDS),
-  /** The file the person uploaded first (`POST /files`); a certificate cannot go without one. */
+  /** The file the person uploaded first (`POST /files`). */
   fileId: z.uuid().optional(),
   note: z.string().trim().max(PROOF_NOTE_MAX).optional(),
+  link: z.url({ protocol: /^https$/ }).max(500).optional(),
 });
 export type SubmitProofInput = z.infer<typeof submitProofSchema>;
 
@@ -46,6 +48,7 @@ export interface LearningRecordDto {
   status: RecordStatus;
   kind: ProofKind;
   note: string | null;
+  link: string | null;
   fileName: string | null;
   minutes: number;
   submittedAt: string;
@@ -66,6 +69,7 @@ export interface CertificateReviewItemDto {
   status: RecordStatus;
   minutes: number;
   note: string | null;
+  link: string | null;
   fileName: string | null;
   hasFile: boolean;
   submittedAt: string;

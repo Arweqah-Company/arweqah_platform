@@ -200,3 +200,7 @@ The whole cycle, with its stages and dates, is described in the page «Evaluatio
 - «Your career path is not ready yet»: HR has not set the path of your title as ready. Ask HR.
 - A unit shows «No link yet»: HR has not added the learning link for it yet.
 - The proof was not sent: check that a certificate has its file, and that the type is PDF, PNG or JPEG up to 10 MB.
+
+### Completion evidence
+
+When you send a unit’s proof (key `career_learning.upload`), choose its kind, then give the evidence: a **file** (PDF or image), a **text you write**, or an **https link**, at least one. The reviewer and your manager see it, and it shows in the unit’s details. The competency and level a unit builds show under its name.
