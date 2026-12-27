@@ -294,7 +294,8 @@
         "3": "Mastery",
         "4": "Operational leadership",
         "5": "Institutional leadership"
-      }
+      },
+      "noMonths": "A note with no months: choose the kind of each month in the year card sheet."
     }
   },
   "tour": {

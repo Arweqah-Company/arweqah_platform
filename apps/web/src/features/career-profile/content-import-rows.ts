@@ -62,9 +62,13 @@ function collect(reads: Read[], t: TFunction): TitleRecords {
 function checkCompetencies(records: TitleRecords, reads: Read[], t: TFunction): void {
   const listed = new Set((records.levels ?? []).map((r) => r.level));
   const filled = !!records.competencies?.length;
+  const cells = new Set<string>();
   for (const { spec, record, checked } of reads) {
     if (spec.id === 'levels' && !filled) checked.errors.push(t('contentImport.needsCompetencies'));
     if (spec.id !== 'competencies') continue;
+    const cell = `${record.name as string}\u0000${record.column as string}`;
+    if (cells.has(cell)) checked.errors.push(t('contentImport.duplicateCompetency'));
+    cells.add(cell);
     if (!listed.size) checked.errors.push(t('contentImport.needsLevels'));
     else if (!listed.has(record.column)) checked.errors.push(t('contentImport.unknownLevel'));
   }

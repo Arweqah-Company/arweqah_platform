@@ -1,5 +1,5 @@
 import { resultOfContent, type EvalFileContent, type EvalFileResult } from '@arweqah-platform/shared';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { readImportSheets, ImportFileError } from '@/shared/data-exchange/read-sheet';
@@ -24,14 +24,19 @@ export function useTemplateUpload() {
   const { t: common } = useTranslation();
   const [upload, setUpload] = useState<TemplateUpload | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
-  const clear = () => { setUpload(null); setFailure(null); };
+  // Clearing also drops a read still running: its answer belongs to a file the person has left.
+  const latest = useRef(0);
+  const clear = () => { latest.current += 1; setUpload(null); setFailure(null); };
   const read = async (file: File) => {
     clear();
+    const turn = latest.current;
     const sheets = evalSheets(t);
     try {
       const reading = readTemplate(await readImportSheets(file, sheets), sheets, common);
+      if (turn !== latest.current) return;
       setUpload({ ...reading, result: { ...resultOfContent(reading.content), saved: false } });
     } catch (error) {
+      if (turn !== latest.current) return;
       setFailure(error instanceof ImportFileError && error.reason === 'empty' ? 'empty' : 'unreadable');
     }
   };

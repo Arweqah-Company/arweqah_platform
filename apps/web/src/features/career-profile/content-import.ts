@@ -35,11 +35,11 @@ function useContentSheets() {
 }
 
 /** Sends each right title to the server, one at a time, and keeps the answer (or the failed call). */
-async function sendAll(titles: TitleRows[], dryRun: boolean): Promise<Map<TitleRows, CareerContentImportResultDto | null>> {
+async function sendAll(titles: TitleRows[], dryRun: boolean, versions?: Map<TitleRows, number>): Promise<Map<TitleRows, CareerContentImportResultDto | null>> {
   const answers = new Map<TitleRows, CareerContentImportResultDto | null>();
   for (const title of titles) {
     if (!title.content) continue;
-    answers.set(title, await importCareerContent({ titleCode: title.titleCode, content: title.content, dryRun }).catch(() => null));
+    answers.set(title, await importCareerContent({ titleCode: title.titleCode, content: title.content, dryRun, expectedVersion: versions?.get(title) }).catch(() => null));
   }
   return answers;
 }
@@ -54,6 +54,7 @@ export function useContentImport() {
   const client = useQueryClient();
   const { specs, sheets, headers } = useContentSheets();
   const sent = useRef<TitleRows[]>([]);
+  const versions = useRef(new Map<TitleRows, number>());
   const [note, setNote] = useState<string | undefined>();
   const reason = (answer: CareerContentImportResultDto | null) => (!answer ? t('contentImport.failed') : answer.reason ? t(`import.reason.${answer.reason}`) : '');
   const summary = (answers: Map<TitleRows, CareerContentImportResultDto | null>) => {
@@ -65,13 +66,14 @@ export function useContentImport() {
     const titles = toTitles(rows, { specs, headers, t, tc });
     const answers = await sendAll(titles, true);
     for (const [title, answer] of answers) if (!answer || answer.status === 'rejected') for (const row of title.rows) row.errors.push(reason(answer));
+    versions.current = new Map([...answers].flatMap(([title, a]) => (a?.version === undefined ? [] : [[title, a.version] as const])));
     sent.current = titles.filter((title) => title.rows.every((r) => r.errors.length === 0));
     setNote(summary(answers));
     return titles.flatMap((title) => title.rows.map((row) => ({ ...row, run: row.errors.length ? undefined : async () => undefined })));
   };
 
   const commit = async (): Promise<ImportFailure[]> => {
-    const answers = await sendAll(sent.current, false);
+    const answers = await sendAll(sent.current, false, versions.current);
     return [...answers].flatMap(([title, answer]) => (!answer || answer.status === 'rejected' ? title.rows.map(({ sheet, rowNumber }) => ({ sheet, rowNumber, message: reason(answer) })) : []));
   };
 
