@@ -191,7 +191,7 @@ The whole cycle, with its stages and dates, is described in the page «Evaluatio
 - **Learning outside the plan** is approved by cost: direct manager, sector head, then the CEO (see the page «Development requests»).
 - A reminder is sent to you when you have dated required items that are late.
 - The evaluation section explains that evaluation belongs to your development stage, not to the title; weights, criteria and grade scale show when a cycle opens. Scores are never shown before the individual notification after approval (FR-119).
-- The lists on the page (learning units, my requests) have search and filters (priority, language, competency, state), the table / cards switch and export.
+- The lists on the page have search, the table / cards switch and export. Learning units filter by priority, language, competency and state; «My requests» by state and plan.
 
 ### Tips and common problems
 
