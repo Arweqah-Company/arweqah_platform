@@ -49,7 +49,7 @@ Each stage is a button in the stepper; clicking it explains who works in it, wha
 
 **Prepare and open the cycle**
 
-1. Press «Upload the evaluation file». Choose a txt, docx or pdf file or paste the text, then press «Extract».
+1. Press «Upload the evaluation file». Choose a txt, docx or pdf file or paste the text, then press «Extract». Or press «Download the Excel template», fill its sheets and upload it in the same box (it is checked at once).
 2. Read the table: for each of the five stages the basic split (results/behaviour), the shares of the criteria, the extra component and the cap, the behaviours and the state «Sound» or «Needs review»; and the shared parts (grade scale, fiscal-year card). Press «Save the evaluation of all stages» when everything is sound.
 3. Look at «Readiness to open the cycle»: each stage, the grade scale and the fiscal-year card must read «Uploaded»; the catalog should have items; and someone should hold the calibration key and someone the approval key (a warning only).
 4. Press «Open the evaluation cycle and notify employees», confirm the fiscal year (the next fiscal year is proposed) and press «Open the cycle».
@@ -78,10 +78,12 @@ HR has eight forms here. The first four set up the evaluation file; the others r
 
 | Field | What it means / what to type | Required | Allowed values / rules |
 |---|---|---|---|
-| Evaluation file | One file that holds the five stages, then the grade scale and the fiscal-year card. Read in your browser | One of the two (file or text) | txt, docx or pdf |
+| Evaluation file | One file that holds the five stages, then the grade scale and the fiscal-year card. Read in your browser | One of the three (template, file or text) | xlsx (the template), txt, docx or pdf |
 | Text of the evaluation file | The same content pasted as text | One of the two (file or text) | Up to 200,000 characters |
 
 «Extract» shows a table (basic split, criteria shares, extra and cap, behaviours, state «Sound» or «Needs review»). «Save the evaluation of all stages» is on only when every part is sound.
+
+**Excel template:** a sheet for the stages (number, name, results weight, behaviour weight, extra rule, results note), one each for the extra component, the results criteria and the behaviours (by stage number), the grade scale, the year card (the kind of each month from a list) and the card notes. It comes filled with what is kept now. A stage row with no weights and no items is ignored. A wrong cell is named by its sheet and row, and nothing is saved until it is corrected. Upload the template in the interface language you downloaded it in.
 
 **Template of a stage (form «Template of stage n»; five stages, one for each development stage)**
 

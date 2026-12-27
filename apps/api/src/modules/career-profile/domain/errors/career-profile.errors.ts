@@ -44,7 +44,7 @@ export class CareerPathNotReadyError extends BusinessRuleError {
 
 export class CareerProofRefusedError extends BusinessRuleError {
   override readonly code = 'CAREER_PROOF_REFUSED';
-  constructor(reason: 'file_required' | 'already_sent' | 'already_done') {
+  constructor(reason: 'proof_required' | 'already_sent' | 'already_done') {
     super(`The proof cannot be sent: ${reason}`, { reason });
   }
 }

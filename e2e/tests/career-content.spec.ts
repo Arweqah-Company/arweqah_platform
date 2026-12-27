@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import writeXlsxFile from 'write-excel-file/node';
 import { ListPage } from '../pages/list.page';
 import { adminModeOnViaApi } from '../support/admin-mode';
 import { ADMIN_STATE } from '../support/fixtures';
@@ -126,6 +127,30 @@ test.describe('Career-path content (FR-111, FR-112, FR-113)', () => {
     await expect(dialog.getByText('مؤشرات الأداء ناقصة')).toBeVisible();
     await expect(dialog.getByRole('button', { name: 'حفظ المحتوى المستخرج' })).toBeDisabled();
     await list.expectNoSeriousA11yIssues();
+  });
+
+  test('imports the content of a title from a workbook: what the file fills is replaced, the rest stays (FR-290)', async ({ page }, info) => {
+    const data = await draftTitle(page, info.project.name);
+    const code = (await (await page.request.get(`/api/career/titles?search=${encodeURIComponent(data.name)}`)).json()).items[0].code as string;
+    const list = new ListPage(page);
+    await page.goto('/career-content');
+    await page.getByRole('button', { name: 'استيراد' }).click();
+    const dialog = page.getByRole('dialog');
+    const download = page.waitForEvent('download');
+    await dialog.getByRole('button', { name: /القالب/ }).click();
+    expect((await download).suggestedFilename()).toBe('career-content-template.xlsx');
+    await list.expectNoSeriousA11yIssues();
+    const cell = (value: string) => ({ value });
+    const file = await writeXlsxFile([
+      { sheet: '1-البيانات الأساسية', data: [['رمز المسمى *', 'نص الإقرار'].map(cell), [code, 'إقرار مستورد'].map(cell)] },
+      { sheet: '10-المطلوب', data: [['رمز المسمى *', 'الموعد (النص) *', 'المطلوب'].map(cell), [code, 'أول شهر', 'بند مستورد'].map(cell)] },
+    ]).toBuffer();
+    await dialog.locator('input[type=file]').setInputFiles({ name: 'content.xlsx', mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', buffer: file });
+    await expect(dialog.getByText(`${code} (البيانات الأساسية، المطلوب)`, { exact: false })).toBeVisible();
+    await dialog.getByRole('button', { name: /^استيراد \d/ }).click();
+    await expect(dialog.getByRole('button', { name: 'تم' })).toBeVisible();
+    const saved = await (await page.request.get(`/api/career/titles/${data.id}/content`)).json();
+    expect(saved).toMatchObject({ version: 2, content: { ackText: 'إقرار مستورد', summary: COMPLETE.summary, required: [{ when: 'أول شهر', lines: ['بند مستورد'], deadline: null }] } });
   });
 
   test('shows the career-path page of the signed-in person, saying so when no path is ready for their title', async ({ page }) => {

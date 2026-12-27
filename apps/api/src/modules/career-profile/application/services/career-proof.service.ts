@@ -18,7 +18,7 @@ import type { LearningRecordRow } from '../../domain/types/career-profile.types'
 import { CAREER_AUDIT, CAREER_PROOF_ENTITY } from '../messages/career-profile.messages';
 
 export const toRecordDto = (r: LearningRecordRow): LearningRecordDto => ({
-  id: r.id, unitId: r.unitId, status: r.status, kind: r.proofKind, note: r.note, fileName: r.fileName, minutes: r.minutes, submittedAt: r.submittedAt.toISOString(),
+  id: r.id, unitId: r.unitId, status: r.status, kind: r.proofKind, note: r.note, link: r.link, fileName: r.fileName, minutes: r.minutes, submittedAt: r.submittedAt.toISOString(),
   decidedAt: r.decidedAt ? r.decidedAt.toISOString() : null, rejectionReason: r.rejectionReason, rejectionCount: r.rejectionCount,
 });
 
@@ -54,7 +54,7 @@ export class CareerProofService {
     if (input.fileId) await this.files.getOwned(input.fileId, ctx.userId);
     const state = startState(input.kind);
     const row = await this.tx.run(async (tx) => {
-      const saved = await this.records.submit({ employeeId: employee.employeeId, titleId: employee.titleId as string, unitId: input.unitId, status: state, proofKind: input.kind, fileId: input.fileId ?? null, note: input.note ?? null, minutes: unit.minutes, submittedAt: this.clock.now() }, tx);
+      const saved = await this.records.submit({ employeeId: employee.employeeId, titleId: employee.titleId as string, unitId: input.unitId, status: state, proofKind: input.kind, fileId: input.fileId ?? null, note: input.note ?? null, link: input.link ?? null, minutes: unit.minutes, submittedAt: this.clock.now() }, tx);
       const run = await this.workflow.start({ definitionKey: CERTIFICATE_KEY, entityType: CAREER_PROOF_ENTITY, entityId: saved.id, actorId: ctx.userId, tx });
       if (state === 'referred') await this.workflow.send({ instanceId: run.id, event: { type: 'REFER' }, actorId: ctx.userId, tx });
       return saved;

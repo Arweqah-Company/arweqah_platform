@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
-import type { AnalyzeEvalFileInput, ConfirmEvalFileInput, EvalFileResult } from '@arweqah-platform/shared';
+import { resultOfContent, type AnalyzeEvalFileInput, type ConfirmEvalFileInput, type EvalFileResult } from '@arweqah-platform/shared';
 import { RateWindow } from '../../../../common/application/rate-window';
 import { TransactionRunner } from '../../../../common/application/transaction-runner';
 import { AUDIT_EVENT, type AuditEvent } from '../../../../core/audit/application/audit.events';
@@ -9,7 +9,6 @@ import { AiService } from '../../../../core/integrations/application/services/ai
 import { PerformanceTemplateRepository } from '../../domain/contracts/performance-template.repository';
 import { EvalFileAiRateLimitedError, TemplateNeedsReviewError } from '../../domain/errors/performance.errors';
 import { aiEvalFileSchema, contentFromAi, ungroundedOf } from '../../domain/rules/eval-file-ai.rules';
-import { resultOfContent } from '../../domain/rules/eval-file-content.rules';
 import { EVAL_FILE_AI_MAX_TOKENS, EVAL_FILE_AI_PER_HOUR, EVAL_FILE_AI_WINDOW_MS, PERFORMANCE_AUDIT, PERFORMANCE_TEMPLATE_ENTITY } from '../messages/performance.messages';
 import { EVAL_FILE_AI_SYSTEM, evalFileAiUser } from '../messages/eval-file-ai.prompt';
 
@@ -56,8 +55,8 @@ export class PerformanceTemplateAiService {
       if (result.scale) await this.templates.saveScale(result.scale.bands, ctx.userId, tx);
       if (result.fiscal) await this.templates.saveFiscal(result.fiscal.card, ctx.userId, tx);
     });
-    this.audit(ctx, PERFORMANCE_AUDIT.templateSaved, { stages: result.stages.map((s) => s.stage), scale: !!result.scale, fiscal: !!result.fiscal, source: 'ai' });
-    return { ...result, saved: true, source: 'ai' };
+    this.audit(ctx, PERFORMANCE_AUDIT.templateSaved, { stages: result.stages.map((s) => s.stage), scale: !!result.scale, fiscal: !!result.fiscal, source: input.source });
+    return { ...result, saved: true, ...(input.source === 'ai' && { source: input.source }) };
   }
 
   private audit(ctx: AccessContext, action: string, changes: Record<string, unknown>): void {

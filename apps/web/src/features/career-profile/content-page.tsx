@@ -7,6 +7,7 @@ import { useListPage, type ListPage } from '@/shared/lib/use-list-page';
 import { useServerList } from '@/shared/lib/use-server-list';
 import { Button, ConfirmDialog, EmptyState, ListToolbar, ListToolbarPanel, PageHeader } from '@/shared/ui';
 import { useContentColumns } from './content-columns';
+import { useContentImport } from './content-import';
 import { toContentQuery, useContentFilterFields } from './content-filters';
 import { useLearningLinksImport } from './learning-links-import';
 import { TitleDialogs, type TitleDialogState } from './title-dialogs';
@@ -75,13 +76,15 @@ export function CareerContentPage() {
   const { t } = useTranslation('career-profile');
   const list = useListPage('career-content');
   const { exportColumns } = useContentColumns();
-  const importing = useLearningLinksImport();
+  const importing = useContentImport();
+  const links = useLearningLinksImport();
+  const updating = { ...links, title: t('contentImport.updateTitle') };
   const [open, setOpen] = useState<TitleDialogState>(null);
   const { query, loadAll } = useServerList<CareerTitleListItemDto>('career-content', '/career/titles', list, { search: list.term || undefined, ...toContentQuery(list.filters.values) });
   const rows = query.data?.items ?? [];
   const { selected, choose, setDirty, asking, cancel, discard } = useOpenTitle(rows);
   const exporting = { columns: exportColumns, filename: 'career-content', pageRows: rows, total: query.data?.total ?? 0, loadAll };
-  const actions = query.isError ? undefined : <ExchangeButtons permissions={{ export: CorePermission.CareerContentExport, import: CorePermission.CareerContentImport }} exporting={exporting} importing={importing} />;
+  const actions = query.isError ? undefined : <ExchangeButtons permissions={{ export: CorePermission.CareerContentExport, import: CorePermission.CareerContentImport }} exporting={exporting} importing={importing} updating={updating} />;
   return (
     <>
       <PageHeader title={t('content.title')} description={t('content.description')} actions={actions} />

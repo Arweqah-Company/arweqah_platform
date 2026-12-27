@@ -2,6 +2,16 @@
 
 Short records of choices that are not obvious from the code. Newest first.
 
+## 2026-12-27 — Career-path content: one workbook for everything a title holds (FR-290)
+
+Plan: `docs/plans/phase-6-career-path-performance.md` §2.10.
+
+| # | Decision | Why |
+|---|---|---|
+| 759 | **The content file has ten sheets: the fields a title has one of in one sheet, and a sheet per repeatable list; what is filled replaces that of the title, what is left empty stays, and the two competency sheets are filled together** (owner's choices). One wrong row refuses the whole title, a unit that keeps its name in its period keeps its id, the server takes one title per request (`POST /career/content-import`), and the learning-links sheet stays as «Update from file». Multi-sheet templates and reading are in `shared/data-exchange`. | «Evaluation» and «shared lists» hold nothing per title. Importing part of a tab would wipe the rest of it, and employees' progress points at unit ids. |
+| 760 | **A unit may name a competency and level of its title; «إضافي» is a fourth priority (not counted in the team's required hours); a proof is a file, a text or an https link, any one for every kind** (owner). | The employee shows the evidence when they send it; the editor holds no evidence field. Replaces «a certificate goes with its file» (FR-114). |
+| 761 | **The evaluation file has an Excel template (FR-292): read in the browser, checked with the shared rules, saved through the confirm route with `source` = `template`.** The template is filled with what is kept. | A form-like file is easier to fill than the line format of the text file, and needs no second parser on the server. `resultOfContent` moved to `packages/shared` so both sides run one copy. |
+
 ## 2026-12-20 — Import templates list the data of every select of the form (FR-289)
 
 | # | Decision | Why | Revisit when |

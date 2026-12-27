@@ -189,7 +189,7 @@
     "title": "Upload the performance evaluation file (all stages)",
     "description": "One file holds the five stages, then the grade scale and the fiscal-year card. Nothing is saved before you review it.",
     "pick": "Evaluation file",
-    "hint": "txt, docx or pdf, read in the browser",
+    "hint": "xlsx (the template), txt, docx or pdf",
     "paste": "Text of the evaluation file",
     "limit": "Up to {{max}} characters",
     "check": "Extract",
@@ -250,6 +250,50 @@
         "AI_UNAVAILABLE": "The AI service did not give a valid answer. Try again.",
         "EVAL_FILE_AI_RATE_LIMITED": "Too many files were sent to the AI. Try again later.",
         "generic": "The file could not be analysed."
+      }
+    },
+    "template": {
+      "download": "Download the Excel template",
+      "downloadHint": "It comes filled with what is kept now; fill it in and upload it in the box.",
+      "downloadFailed": "The template could not be prepared.",
+      "fileName": "performance-evaluation-template",
+      "listsSheet": "Lists",
+      "cellErrors": "Some cells of the template need correcting:",
+      "rowError": "{{sheet}}, row {{row}}: {{message}}",
+      "noStage": "Stage {{stage}} is not in the stages sheet.",
+      "sheets": {
+        "stages": "Stages",
+        "extra": "Extra component",
+        "criteria": "Results criteria",
+        "behaviours": "Behaviours",
+        "scale": "Grade scale",
+        "months": "Year card",
+        "notes": "Card notes"
+      },
+      "columns": {
+        "stage": "Stage number",
+        "name": "Name",
+        "resultsWeight": "Results weight",
+        "behaviourWeight": "Behaviour weight",
+        "ruleText": "Extra rule",
+        "resultsNote": "Results note",
+        "points": "Points",
+        "share": "Share %",
+        "code": "Code",
+        "question": "Evaluator question",
+        "from": "From",
+        "to": "To",
+        "description": "Description",
+        "month": "Month",
+        "kind": "Kind",
+        "text": "Text"
+      },
+      "stageNames": {
+        "1": "Foundation",
+        "2": "Specialisation",
+        "3": "Mastery",
+        "4": "Operational leadership",
+        "5": "Institutional leadership"
       }
     }
   },

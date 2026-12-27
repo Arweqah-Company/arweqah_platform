@@ -1,4 +1,5 @@
 import { formatDate } from '@/shared/lib/format-date';
+import { ProofLink } from './proof-link';
 import { CorePermission, PROOF_REASON_MAX, PROOF_REASON_MIN, type CertificateReviewItemDto } from '@arweqah-platform/shared';
 import { Check, Download, Forward, X } from 'lucide-react';
 import { useState } from 'react';
@@ -32,6 +33,17 @@ function RejectDialog({ item, onClose }: { item: CertificateReviewItemDto; onClo
   );
 }
 
+/** What the person gave as the proof: a link, a file, or both (the written text is among the facts above). */
+function Evidence({ item }: { item: CertificateReviewItemDto }) {
+  const { t } = useTranslation('career-profile');
+  return (
+    <>
+      {item.link && <ProofLink link={item.link} />}
+      {item.hasFile && <a className="inline-flex items-center gap-2 font-medium text-link underline" href={`/api/career/certificates/${item.id}/file`} target="_blank" rel="noopener noreferrer"><Download className="size-4" aria-hidden />{item.fileName ?? t('proof.file')}</a>}
+    </>
+  );
+}
+
 /** The review window: who sent what, the file, and the three decisions (each with its own key). */
 function ReviewDialog({ item, onClose, onReject }: { item: CertificateReviewItemDto; onClose: () => void; onReject: () => void }) {
   const { t, i18n } = useTranslation('career-profile');
@@ -45,7 +57,7 @@ function ReviewDialog({ item, onClose, onReject }: { item: CertificateReviewItem
           <div key={label} className="min-w-0"><dt className="text-xs text-muted">{label}</dt><dd className="break-words font-medium">{value ?? '—'}</dd></div>
         ))}
       </dl>
-      {item.hasFile && <a className="inline-flex items-center gap-2 font-medium text-link underline" href={`/api/career/certificates/${item.id}/file`} target="_blank" rel="noopener noreferrer"><Download className="size-4" aria-hidden />{item.fileName ?? t('proof.file')}</a>}
+      <Evidence item={item} />
       {item.rejectionCount > 0 && <Alert tone="warning">{t('certs.rejectedBefore', { count: item.rejectionCount })}</Alert>}
       {(approve.isError || refer.isError) && <Alert tone="danger">{t('certs.failed')}</Alert>}
       {open && (

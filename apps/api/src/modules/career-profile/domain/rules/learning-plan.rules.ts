@@ -1,3 +1,4 @@
+import { LEARNING_PRIORITIES } from '@arweqah-platform/shared';
 import { durationMinutes } from './learning-duration.rules';
 import { lineAt } from './title-file-lines.rules';
 
@@ -23,7 +24,7 @@ export interface ParsedLearningPlan {
   ignored: string[];
 }
 
-const PRIORITIES: readonly string[] = ['إلزامي', 'ضروري', 'أساسي'];
+const PRIORITIES: readonly string[] = LEARNING_PRIORITIES;
 const COLUMN_HEADINGS: readonly string[] = ['الأولوية', 'الوحدة', 'المدة', 'اللغة'];
 const PERIOD_NAME = /^(السنة \d+|ما بعد السنة \d+)$/;
 const PERIOD_HEADER = /^(السنة \d+|ما بعد السنة \d+):\s*(\d+)\s*وحدة\s*·\s*(.+)$/;

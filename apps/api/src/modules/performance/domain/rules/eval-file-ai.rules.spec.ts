@@ -1,7 +1,7 @@
+import { resultOfContent } from '@arweqah-platform/shared';
 import { ungroundedTexts } from '../../../../common/domain/grounding';
 import { describe, expect, it } from 'vitest';
 import { aiEvalFileSchema, contentFromAi, UNGROUNDED_MAX, ungroundedOf } from './eval-file-ai.rules';
-import { resultOfContent } from './eval-file-content.rules';
 import { SAMPLE_EVAL_FILE } from './fixtures/eval-file.sample';
 import { aiAnswerOf } from './fixtures/ai-eval-file.sample';
 

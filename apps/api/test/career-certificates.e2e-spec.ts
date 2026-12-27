@@ -45,12 +45,21 @@ describe('Proofs of learning units and their review (FR-114)', () => {
   it('refuses what cannot be sent: a certificate without its file (422), a unit that is not in the plan (404), a second proof while one waits (422), and unknown fields (400)', async () => {
     const s = await setup();
     const none = await s.me.post('/api/career-profile/me/learning').send({ unitId: s.unitId, kind: 'certificate' }).expect(422);
-    expect(none.body.details).toMatchObject({ reason: 'file_required' });
+    expect(none.body.details).toMatchObject({ reason: 'proof_required' });
     await s.me.post('/api/career-profile/me/learning').send({ unitId: '00000000-0000-4000-8000-000000000000', kind: 'output' }).expect(404);
     await s.me.post('/api/career-profile/me/learning').send({ unitId: s.unitId, kind: 'zzz' }).expect(400);
     await s.me.post('/api/career-profile/me/learning').send({ unitId: s.unitId, kind: 'output', extra: 1 }).expect(400);
     await s.send({}, 201);
     expect(((await s.send({}, 422)).body.details)).toMatchObject({ reason: 'already_sent' });
+  });
+
+  it('FR-291 takes a link or a text as the evidence of any kind, shows the link to the reviewer, and refuses a link that is not https', async () => {
+    const s = await setup();
+    const post = (body: object) => s.me.post('/api/career-profile/me/learning').send({ unitId: s.unitId, kind: 'certificate', ...body });
+    await post({ link: 'http://proof.example/a' }).expect(400);
+    const sent = (await post({ link: 'https://proof.example/a' }).expect(201)).body as LearningRecordDto;
+    expect(sent).toMatchObject({ link: 'https://proof.example/a', fileName: null });
+    expect((await s.queue()).items[0]).toMatchObject({ link: 'https://proof.example/a', hasFile: false });
   });
 
   it('does not accept a file somebody else uploaded', async () => {
@@ -244,7 +253,7 @@ describe('«My career team» (FR-115)', () => {
     expect(((await s.me.get('/api/career-profile/me/learning').expect(200)).body as LearningRecordDto[])[0]).toMatchObject({ status: 'done' });
     await s.viewer.post(`/api/career/team/${s.holder.employeeId}/proofs/${app.id}/approve`).expect(409);
     const other = await setup();
-    const waiting = (await other.me.post('/api/career-profile/me/learning').send({ unitId: other.unitId, kind: 'output' }).expect(201)).body as LearningRecordDto;
+    const waiting = (await other.me.post('/api/career-profile/me/learning').send({ unitId: other.unitId, kind: 'output', note: 'ملخص' }).expect(201)).body as LearningRecordDto;
     await other.viewer.post(`/api/career/team/${other.holder.employeeId}/proofs/${waiting.id}/reject`).send({ reason: 'سبب كافٍ' }).expect(409); // still with the reviewer, not the manager
     await other.viewer.post(`/api/career/team/${s.holder.employeeId}/proofs/${waiting.id}/approve`).expect(404); // another person's proof
   });

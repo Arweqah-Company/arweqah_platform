@@ -8,13 +8,15 @@ import { ExchangeButtons } from '@/shared/data-exchange/exchange-buttons';
 import { useListPage } from '@/shared/lib/use-list-page';
 import { Badge, Button, DataTable, DetailsDialog, EmptyState, ListToolbar, RowAction, type Column } from '@/shared/ui';
 import { useMyLearning } from './api';
+import { competencyLabel } from './competency-label';
 import { formatMinutes } from './format-minutes';
 import { filterUnits, learningExportColumns, learningFilterFields, type LearningRow } from './learning-list';
 import { ProofDialog } from './proof-dialog';
+import { ProofLink } from './proof-link';
 import { RequestDialog } from './request-dialog';
 import { byUnit, STATE_TONE, stateOf } from './proof-status';
 
-const PRIORITY_TONE: Record<LearningRow['priority'], 'danger' | 'warning' | 'info'> = { [LEARNING_PRIORITIES[0]]: 'danger', [LEARNING_PRIORITIES[1]]: 'warning', [LEARNING_PRIORITIES[2]]: 'info' };
+const PRIORITY_TONE: Record<LearningRow['priority'], 'danger' | 'warning' | 'info' | 'neutral'> = { [LEARNING_PRIORITIES[0]]: 'danger', [LEARNING_PRIORITIES[1]]: 'warning', [LEARNING_PRIORITIES[2]]: 'info', [LEARNING_PRIORITIES[3]]: 'neutral' };
 
 function openLink(link: string): void {
   window.open(link, '_blank', 'noopener,noreferrer');
@@ -32,9 +34,9 @@ function UnitDetails({ unit, record, onClose }: { unit: LearningRow; record?: Le
       description={unit.period}
       onClose={onClose}
       rows={[
-        [t('learning.columns.priority'), unit.priority], [t('learning.columns.provider'), unit.provider], [t('learning.columns.duration'), unit.duration], [t('learning.columns.language'), unit.language],
+        [t('learning.columns.priority'), unit.priority], [t('learning.columns.competency'), unit.competency ? competencyLabel(unit.competency) : null], [t('learning.columns.provider'), unit.provider], [t('learning.columns.duration'), unit.duration], [t('learning.columns.language'), unit.language],
         [t('learning.columns.state'), t(`proof.state.${stateOf(record)}`)], [t('proof.kind'), record ? t(`proof.kinds.${record.kind}.title`) : null], [t('proof.submittedAt'), day(record?.submittedAt)],
-        [t('proof.file'), record?.fileName], [t('proof.note'), record?.note], [t('proof.rejectedBecauseLabel'), record?.status === 'rej' ? record.rejectionReason : null],
+        [t('proof.file'), record?.fileName], [t('proof.note'), record?.note], [t('proof.link'), record?.link ? <ProofLink link={record.link} /> : null], [t('proof.rejectedBecauseLabel'), record?.status === 'rej' ? record.rejectionReason : null],
       ]}
     />
   );
@@ -68,7 +70,7 @@ function useUnitColumns(preview: boolean, records: Map<string, LearningRecordDto
   const state: Column<LearningRow>[] = preview ? [] : [{ id: 'state', header: t('learning.columns.state'), cell: (u) => <StateBadge record={u.id ? records.get(u.id) : undefined} /> }];
   return [
     { id: 'priority', header: t('learning.columns.priority'), cell: (u) => <Badge tone={PRIORITY_TONE[u.priority]}>{u.priority}</Badge> },
-    { id: 'unit', header: t('learning.columns.unit'), cell: (u) => <span><b className="font-medium">{u.title}</b>{u.provider && <span className="block text-sm text-muted">{u.provider}</span>}</span> },
+    { id: 'unit', header: t('learning.columns.unit'), cell: (u) => <span><b className="font-medium">{u.title}</b>{u.provider && <span className="block text-sm text-muted">{u.provider}</span>}{u.competency && <span className="block text-sm text-muted">{competencyLabel(u.competency)}</span>}</span> },
     { id: 'duration', header: t('learning.columns.duration'), cell: (u) => u.duration },
     { id: 'language', header: t('learning.columns.language'), cell: (u) => u.language },
     ...state,
