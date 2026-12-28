@@ -183,7 +183,8 @@ describe('Pictures in the assistant chat (FR-180)', () => {
       const form = reply.messages[0]!.form!;
       expect(form).toMatchObject({ operationId: CREATE_TICKET, status: 'open' });
       expect(form.fields.find((f) => f.name === 'priority')).toMatchObject({ type: 'select', numeric: true, label: 'الأولوية', options: [{ label: 'عادية', value: '0' }, { label: 'عاجلة', value: '1' }] });
-      const sent = (await w.agent.post(`/api/agent/forms/${reply.messages[0]!.id}/submit`).send({ values: { typeId: w.typeId, title: 'لا تفتح صفحة مهامي', priority: '1' } }).expect(201)).body as AgentReplyDto;
+      expect(form.fields.map((f) => f.name)).toContain('urgentReason'); // an urgent ticket says why (FR-297)
+      const sent = (await w.agent.post(`/api/agent/forms/${reply.messages[0]!.id}/submit`).send({ values: { typeId: w.typeId, title: 'لا تفتح صفحة مهامي', priority: '1', urgentReason: 'العمل متوقف' } }).expect(201)).body as AgentReplyDto;
       const draft = sent.messages[1]!.draft!;
       expect(draft.values).toMatchObject({ priority: 1 });
       await w.agent.post(`/api/agent/drafts/${draft.id}/confirm`).send({ fileIds: [] }).expect(201);
