@@ -96,16 +96,8 @@ export class TicketType extends BaseEntity {
   private readonly deskFk?: unknown;
 }
 
-/** A field a ticket type asks its senders for (FR-295). A removed field that has values stays, inactive. */
-@Entity('ticket_type_fields')
-@Index('IDX_ticket_type_fields_type', ['typeId'])
-export class TicketTypeField {
-  @PrimaryGeneratedColumn('uuid', { primaryKeyConstraintName: 'PK_ticket_type_fields' })
-  id: string;
-
-  @Column({ name: 'type_id', type: 'uuid' })
-  typeId: string;
-
+/** The names and the kind of a custom field: on the type's field, and copied onto each filled value. */
+abstract class TicketFieldNames {
   @Column({ name: 'label_ar', type: 'varchar', length: 120 })
   labelAr: string;
 
@@ -114,6 +106,17 @@ export class TicketTypeField {
 
   @Column({ type: 'varchar', length: 20 })
   kind: string;
+}
+
+/** A field a ticket type asks its senders for (FR-295). A removed field that has values stays, inactive. */
+@Entity('ticket_type_fields')
+@Index('IDX_ticket_type_fields_type', ['typeId'])
+export class TicketTypeField extends TicketFieldNames {
+  @PrimaryGeneratedColumn('uuid', { primaryKeyConstraintName: 'PK_ticket_type_fields' })
+  id: string;
+
+  @Column({ name: 'type_id', type: 'uuid' })
+  typeId: string;
 
   @Column({ type: 'boolean', default: false })
   required: boolean;
@@ -135,7 +138,7 @@ export class TicketTypeField {
 /** What a sender filled in a custom field, with the field's names as they were then. */
 @Entity('ticket_field_values')
 @Index('UQ_ticket_field_values', ['ticketId', 'fieldId'], { unique: true })
-export class TicketFieldValue {
+export class TicketFieldValue extends TicketFieldNames {
   @PrimaryGeneratedColumn('uuid', { primaryKeyConstraintName: 'PK_ticket_field_values' })
   id: string;
 
@@ -144,15 +147,6 @@ export class TicketFieldValue {
 
   @Column({ name: 'field_id', type: 'uuid' })
   fieldId: string;
-
-  @Column({ name: 'label_ar', type: 'varchar', length: 120 })
-  labelAr: string;
-
-  @Column({ name: 'label_en', type: 'varchar', length: 120 })
-  labelEn: string;
-
-  @Column({ type: 'varchar', length: 20 })
-  kind: string;
 
   @Column({ type: 'jsonb' })
   value: unknown;
