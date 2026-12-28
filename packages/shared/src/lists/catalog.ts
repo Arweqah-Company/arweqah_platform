@@ -44,12 +44,16 @@ export const LIST_CATALOG = {
   'notification-templates': { columns: ['template', 'area', 'status', 'updated'], filters: ['area', 'status'] },
   'tour-steps': { columns: ['title', 'order', 'tour', 'status', 'updated'], filters: ['tour', 'status', 'customised'] },
   tickets: {
-    columns: ['number', 'title', 'desk', 'type', 'sender', 'assignee', 'status', 'neededBy', 'activity'],
+    columns: ['number', 'title', 'desk', 'type', 'requester', 'sender', 'assignee', 'status', 'neededBy', 'activity'],
     filters: ['deskId', 'typeId', 'assigneeId', 'status'],
   },
   tasks: {
-    columns: ['title', 'assignee', 'dueDate', 'priority', 'status', 'tag', 'estimate'],
-    filters: ['status', 'priority', 'assigneeId', 'tagId', 'stale', 'overdue'],
+    columns: ['title', 'assignee', 'dueDate', 'priority', 'status', 'tag', 'estimate', 'link'],
+    filters: ['status', 'priority', 'assigneeId', 'tagId', 'linkedTo', 'stale', 'overdue'],
+  },
+  'task-hours': {
+    columns: ['title', 'assignee', 'link', 'status', 'estimate', 'period', 'total'],
+    filters: ['from', 'to', 'linkedTo', 'status', 'assigneeId', 'unitId', 'companyId', 'logged'],
   },
   'task-tags': { columns: ['name', 'department', 'status'], filters: ['status'] },
   notices: {

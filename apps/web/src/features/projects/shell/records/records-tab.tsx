@@ -12,6 +12,7 @@ import { useListPage } from '@/shared/lib/use-list-page';
 import { Badge, Button, ConfirmDialog, DataTable, ListToolbar, type FilterField } from '@/shared/ui';
 import { useProjectTeam } from '../../api';
 import { useDeleteRecord, useRecord, useRecords } from '../../records-api';
+import { ItemTasksSummary, useItemTaskColumn } from '../item-tasks';
 import { useProjectKeys } from '../project-access';
 import { PROJECT_KEYS } from '../project-keys';
 import { OpenActionsTable } from './open-actions-table';
@@ -105,6 +106,7 @@ export function RecordsTab({ projectId }: { projectId: string }) {
   const filters = useRecordFilters(projectId, types);
   const rows = data.data?.rows ?? [];
   const { columns, exportColumns } = useRecordColumns({ can, onEdit: (r) => setOpen({ kind: 'edit', id: r.id }), onDelete: (row) => setOpen({ kind: 'delete', row }) });
+  const tasks = useItemTaskColumn<RecordRowDto>(projectId, 'record', (r) => r.title);
   const actions = <ListActions projectId={projectId} can={can} types={types} rows={rows} exportColumns={exportColumns} onAdd={() => setOpen({ kind: 'add' })} />;
   return (
     <section aria-label={t('shell.tab.records')} className="flex flex-col gap-4" data-tour="project-records">
@@ -122,8 +124,8 @@ export function RecordsTab({ projectId }: { projectId: string }) {
         error={data.error}
         rowKey={(r) => r.id}
         onRowClick={(r) => setOpen({ kind: 'view', id: r.id })}
-        columns={columns}
-        renderCard={(r) => <RecordCard row={r} />}
+        columns={[...columns.slice(0, -1), ...tasks, ...columns.slice(-1)]}
+        renderCard={(r) => <RecordCard row={r} footer={<ItemTasksSummary projectId={projectId} kind="record" id={r.id} title={r.title} />} />}
       />
       <OpenActionsTable projectId={projectId} rows={data.data?.openActions ?? []} canComplete={can(recordKey('meet', 'edit'))} />
       <Windows projectId={projectId} open={open} setOpen={setOpen} types={types} />

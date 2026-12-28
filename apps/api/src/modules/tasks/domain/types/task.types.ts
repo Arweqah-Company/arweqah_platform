@@ -1,3 +1,4 @@
+import type { ProjectItemKind, TaskLinkKind } from '@arweqah-platform/shared';
 import type { TaskNoticeChannel, ObjectionReason, ObjectionStatus, PermissionScope, TaskEventType, TaskGrouping, TaskPolicyInput, TaskPriority, TaskRecurrence, TaskSortKey, TaskSource, TaskStatus, TaskTab } from '@arweqah-platform/shared';
 
 /** A person as the task rules need them: who they report to and where they sit. */
@@ -64,9 +65,16 @@ export interface TaskRow {
   source: TaskSource;
   projectId: string | null;
   ticketId: string | null;
+  ticketNumber: string | null;
+  ticketTitle: string | null;
+  projectName: string | null;
+  itemKind: ProjectItemKind | null;
+  itemId: string | null;
+  itemTitle: string | null;
   completedAt: Date | null;
   completedOn: string | null;
   lastActivityAt: Date;
+  createdAt: Date;
   archivedAt: Date | null;
   revision: number;
   loggedMinutes: number;
@@ -97,6 +105,8 @@ export interface NewTask {
   source: TaskSource;
   ticketId: string | null;
   projectId: string | null;
+  projectItemKind?: ProjectItemKind | null;
+  projectItemId?: string | null;
 }
 
 /** The columns a service may change; the repository checks and bumps the revision. */
@@ -194,6 +204,7 @@ export interface TaskListFilters {
   overdue?: boolean;
   personal?: boolean;
   archived?: boolean;
+  linkedTo?: TaskLinkKind;
   search?: string;
   groupBy?: TaskGrouping;
   sort: TaskSortKey;

@@ -104,7 +104,7 @@ const ACCESS = {
   '60-my-career': A('career-profile', 'CareerProfileView'), '62-career-team': A('career-team', 'CareerTeamView'), '61-career-certificates': A('career-certificates', 'CareerCertificatesReview'),
   '63-career-requests': A('career-requests', 'CareerRequestsView'), '64-career-content': A('career-content', 'CareerContentView'), '65-performance-cycle': A('performance-cycle', 'PerformanceCycleView'),
   '66-performance-calibration': A('performance-calibration', 'PerformanceCalibrationView'), '67-performance-team': A('performance-team', 'PerformanceTeamView'),
-  '30-tasks': A('tasks', 'TasksView'), '31-task-details-conversation': A('tasks', 'TasksView'), '32-task-tags': A('task-tags', 'TasksTagsView'), '33-task-policies': A('task-policies', 'TasksPoliciesView'),
+  '30-tasks': A('tasks', 'TasksView'), '31-task-details-conversation': A('tasks', 'TasksView'), '32-task-tags': A('task-tags', 'TasksTagsView'), '33-task-policies': A('task-policies', 'TasksPoliciesView'), '37-task-hours': A('tasks-hours', 'TasksHoursView'),
   '34-tickets': A('tickets', 'TicketsView'), '35-ticket-setup': A('ticket-setup', 'TicketsSetupView'), '36-ticket-figures': A('ticket-figures', 'TicketsFiguresView'),
   '70-notices-my': A('notices', 'NoticesView'), '71-notices-manage': A('notices-manage', 'NoticesManageView'), '72-notices-approvals': A('notices-approvals', 'NoticesApproveView'), '73-notices-channels': A('notices-channels', 'NoticesChannelsView'),
   '80-clients': A('clients', 'ClientsView'), '81-projects': A('projects', 'ProjectsView'), '82-portfolios': A('portfolios', 'PortfoliosView'), '83-project-documents': A('project-documents', 'ProjectDocumentsView'), '84-stage-lists': A('stage-lists', 'StageListsView'), '85-expense-items': A('expense-items', 'ExpenseItemsView'), '86-project-roles': A('project-roles', 'ProjectRolesView'), '87-project-page': { ...A('projects', 'ProjectsView', 'ProjectsOverviewView'), projectKeys: ['projects.overview.view'] },
@@ -117,13 +117,13 @@ const ACCESS = {
   '46-settings': A(null, 'IntegrationsTranslationView', 'IntegrationsEmailView', 'IntegrationsCaptchaView', 'IntegrationsAiView', 'IntegrationsGithubView', 'TemplatesEmailView', 'TemplatesNotificationView', 'TourSettingsView', 'SecuritySettingsView', 'TicketsReportSettingsView'),
 };
 // Pages of the administration menus work only while platform admin mode is on: the section says so.
-const ADMIN_MODE = new Set(['23-companies', '33-task-policies', '35-ticket-setup', '36-ticket-figures', '40-roles', '41-permissions', '42-page-visibility', '44-audit', '45-email-log', '46-settings']);
+const ADMIN_MODE = new Set(['23-companies', '33-task-policies', '35-ticket-setup', '40-roles', '41-permissions', '42-page-visibility', '44-audit', '45-email-log', '46-settings']);
 const GROUPS = [
   { ar: 'البداية', en: 'Getting started', files: ['01-concepts', '02-sign-in', '03-home', '08-tour', '09-assistant'] },
   { ar: 'حسابي', en: 'My account', files: ['04-profile', '05-notifications', '06-security', '07-my-access'] },
   { ar: 'الموارد البشرية', en: 'People', files: ['20-employees', '21-org', '22-job-titles', '23-companies'] },
   { ar: 'الملف المهني', en: 'Career file', files: ['60-my-career', '62-career-team', '61-career-certificates', '63-career-requests', '64-career-content', '65-performance-cycle', '66-performance-calibration', '67-performance-team'] },
-  { ar: 'المهام', en: 'Tasks', files: ['30-tasks', '31-task-details-conversation', '32-task-tags', '33-task-policies'] },
+  { ar: 'المهام', en: 'Tasks', files: ['30-tasks', '31-task-details-conversation', '37-task-hours', '32-task-tags', '33-task-policies'] },
   { ar: 'التذاكر', en: 'Tickets', files: ['34-tickets', '35-ticket-setup', '36-ticket-figures'] },
   { ar: 'التعاميم والسياسات', en: 'Notices and policies', files: ['70-notices-my', '71-notices-manage', '72-notices-approvals', '73-notices-channels'] },
   { ar: 'إدارة المشاريع', en: 'Project management', files: ['81-projects', '82-portfolios', '80-clients', '83-project-documents', '84-stage-lists', '85-expense-items', '86-project-roles', '87-project-page', '88-project-overview', '92-project-plan', '93-project-requests', '99-project-payments', '94-project-costs', '95-project-records', '96-project-reports', '98-project-targets', '89-project-files', '90-project-stakeholders', '97-project-chat', '91-project-settings', '100-project-portal'] },

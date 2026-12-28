@@ -61,7 +61,7 @@ Only the buttons you may use are shown.
 
 **Log time or object**
 
-1. Click **Log time**, enter the hours, the minutes and the working day, then confirm.
+1. Click **Log time**, write the time in one box (`1.5` or `1:30`) or press a ready button, check the working day and confirm. Your entries on the task are listed below: change or delete them inside the back-dating window.
 2. Or click **Object**, choose the reason, add an optional note and send.
 
 ### Fields (form inputs)
@@ -105,8 +105,7 @@ The assignee, the tag and the repetition are not in this window. If two people s
 
 | Field | What it means / what to type | Required | Allowed values / rules |
 |---|---|---|---|
-| Hours | The hours you worked on the task that day. | Yes (at least hours or minutes) | A whole number, 0 or more; with the minutes the total may not pass 24 hours. |
-| Minutes | The rest of the time, in minutes. | No | A whole number from 0 to 59. For longer than an hour, write the hours in their own box. |
+| Time worked | Hours such as `1.5`, or hours and minutes such as `1:30` (Arabic digits accepted). | Yes | More than zero, at most 24 hours per entry. |
 | Day worked | The day the work was done. | Yes | Today or earlier, not further back than the «Back-dating allowed» days of the task policies (7 by default). |
 
 If you write more than 24 hours in one entry, a message under the two boxes says a day has only 24 hours and shows what you wrote, and **Log** stays off; split longer work across the days it was done. If both boxes are empty or zero, a message asks for a time.

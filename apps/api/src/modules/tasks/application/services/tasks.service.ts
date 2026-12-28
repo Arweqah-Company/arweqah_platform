@@ -1,3 +1,4 @@
+import type { ProjectItemKind } from '@arweqah-platform/shared';
 import { Injectable } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { CorePermission as P, riyadhToday, type CreateTaskInput, type TaskDto, type TaskFormOptionsDto, type TaskPersonDto, type UpdateTaskInput } from '@arweqah-platform/shared';
@@ -30,6 +31,17 @@ interface Pair {
 }
 
 /** Creating, reading and editing tasks, and following them. Moving a task between statuses is TaskTransitionService. */
+/** Where a new task comes from. */
+export type TaskLink = { ticketId: string } | { projectId: string; item: { kind: ProjectItemKind; id: string } | null };
+
+const NO_LINK = { source: 'standalone' as const, ticketId: null, projectId: null };
+
+function sourceOf(link: TaskLink | undefined) {
+  if (!link) return NO_LINK;
+  if ('ticketId' in link) return { ...NO_LINK, source: 'ticket' as const, ticketId: link.ticketId };
+  return { ...NO_LINK, source: 'project' as const, projectId: link.projectId, projectItemKind: link.item?.kind ?? null, projectItemId: link.item?.id ?? null };
+}
+
 @Injectable()
 export class TasksService {
   constructor(
@@ -49,23 +61,28 @@ export class TasksService {
   ) {}
 
   async create(viewer: TaskViewer, input: CreateTaskInput): Promise<TaskDto> {
+    return this.get(viewer, await this.open(viewer, input));
+  }
+
+  /** The new task's id. For a task made from a ticket or a project (`link`), that module has already decided who may give it to whom. */
+  async open(viewer: TaskViewer, input: CreateTaskInput, link?: TaskLink): Promise<string> {
     const today = riyadhToday(this.clock.now());
     if (input.personal && input.assigneeUserId && input.assigneeUserId !== viewer.userId) throw new TaskPersonalForSelfError();
     const pair = await this.pair(viewer.userId, input.assigneeUserId ?? viewer.userId);
-    await this.assertMayAssign(viewer, pair);
+    if (!link) await this.assertMayAssign(viewer, pair);
     const dueDate = input.dueDate ?? today;
     if (dueDate < today) throw new TaskDueDateInvalidError();
     await this.assertTagUsable(input.tagId ?? null, pair);
     await this.taskFiles.assertAttachable(viewer, input.fileIds);
     const selfAssigned = pair.creator.userId === pair.assignee.userId;
-    const { approverUserId, reviewerUserId } = this.checkersFor(pair, input);
+    const { approverUserId, reviewerUserId } = this.checkersFor(pair, input, link);
     const id = await this.tx.run(async (tx) => {
       const taskId = await this.tasks.insert(
         {
           companyId: pair.creator.companyId as string, title: input.title, description: input.description, assigneeUserId: pair.assignee.userId, creatorUserId: pair.creator.userId,
           reviewerUserId, approverUserId, status: approverUserId ? 'pending_approval' : 'todo', priority: input.priority, dueDate, estimateMinutes: input.estimateMinutes ?? null,
           tagId: input.tagId ?? null, urgentManual: input.urgent, needsReview: reviewerUserId !== null, recurrence: input.recurrence, recurrenceEnd: input.recurrenceEnd ?? null,
-          recurrenceParentId: null, source: 'standalone', ticketId: null, projectId: null, isPersonal: input.personal,
+          recurrenceParentId: null, ...sourceOf(link), isPersonal: input.personal,
         },
         tx,
       );
@@ -78,7 +95,7 @@ export class TasksService {
       return taskId;
     });
     this.audit(viewer.userId, TASK_AUDIT.created, id, { assigneeUserId: pair.assignee.userId, priority: input.priority, selfAssigned, personal: input.personal });
-    return this.get(viewer, id);
+    return id;
   }
 
   /** Throws unless the viewer may give a task to this person (the same rules as creating one). */
@@ -195,8 +212,9 @@ export class TasksService {
   }
 
   /** Who approves and who reviews a new task; a personal task is nobody's to approve or review. */
-  private checkersFor(pair: Pair, input: CreateTaskInput): { approverUserId: string | null; reviewerUserId: string | null } {
-    if (input.personal) return { approverUserId: null, reviewerUserId: null };
+  /** A personal task, and one made from a ticket or a project (that module decided who gives it), waits for nobody: it starts approved. */
+  private checkersFor(pair: Pair, input: CreateTaskInput, link?: TaskLink): { approverUserId: string | null; reviewerUserId: string | null } {
+    if (input.personal || link) return { approverUserId: null, reviewerUserId: null };
     const approverUserId = pair.creator.userId === pair.assignee.userId ? pair.creator.managerUserId : null;
     return { approverUserId, reviewerUserId: input.needsReview ? this.reviewerFor(pair, approverUserId) : null };
   }

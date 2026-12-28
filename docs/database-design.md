@@ -747,7 +747,28 @@ erDiagram
     integer due_days
     boolean is_personal
     boolean is_active
+    jsonb requester_kinds
     integer sort_order
+  }
+  ticket_type_fields {
+    uuid id PK
+    uuid type_id FK
+    character_varying label_ar
+    character_varying label_en
+    character_varying kind
+    boolean required
+    jsonb options
+    integer sort_order
+    boolean is_active
+  }
+  ticket_field_values {
+    uuid id PK
+    uuid ticket_id FK,UK
+    uuid field_id FK,UK
+    character_varying label_ar
+    character_varying label_en
+    character_varying kind
+    jsonb value
   }
   ticket_type_handlers {
     uuid type_id PK,FK
@@ -777,6 +798,10 @@ erDiagram
     integer reopen_count
     timestamp_with_time_zone stale_notified_at
     integer revision
+    character_varying urgent_reason
+    character_varying requester_kind
+    uuid requester_unit_id FK
+    uuid requester_project_id FK
   }
   ticket_events {
     uuid id PK
@@ -797,6 +822,7 @@ erDiagram
   ticket_attachments {
     uuid event_id PK,FK
     uuid file_id PK,FK
+    uuid field_id FK
   }
   problem_report_settings {
     smallint id PK
@@ -879,6 +905,12 @@ erDiagram
   users ||--o{ ticket_event_mentions : "user_id"
   ticket_events ||--o{ ticket_attachments : "event_id"
   files ||--o{ ticket_attachments : "file_id"
+  ticket_types ||--o{ ticket_type_fields : "type_id"
+  tickets ||--o{ ticket_field_values : "ticket_id"
+  ticket_type_fields ||--o{ ticket_field_values : "field_id"
+  ticket_type_fields ||--o{ ticket_attachments : "field_id"
+  org_nodes ||--o{ tickets : "requester_unit_id"
+  projects ||--o{ tickets : "requester_project_id"
   ticket_types ||--o{ problem_report_settings : "ticket_type_id"
   ticket_types ||--o| problem_fix_ticket_types : "ticket_type_id"
   tickets ||--o| ticket_ratings : "ticket_id"
@@ -920,7 +952,9 @@ erDiagram
     date recurrence_end
     uuid recurrence_parent_id FK
     character_varying source
-    uuid project_id
+    uuid project_id FK
+    character_varying project_item_kind
+    uuid project_item_id
     uuid ticket_id FK
     timestamp_with_time_zone completed_at
     date completed_on
@@ -1007,6 +1041,7 @@ erDiagram
   users ||--o{ tasks : "reviewer_user_id"
   task_tags ||--o{ tasks : "tag_id"
   tickets ||--o{ tasks : "ticket_id"
+  projects ||--o{ tasks : "project_id"
   users ||--o{ task_events : "actor_user_id"
   tasks ||--o{ task_events : "task_id"
   tasks ||--o{ task_followers : "task_id"
@@ -2289,11 +2324,13 @@ erDiagram
 | Table | What it does |
 |---|---|
 | `ticket_desks` | One per receiving unit (`org_node_id`): reception status, accepts-personal flag, default / minimum due days, auto-close, reopen window and stale-after days. |
-| `ticket_types` | Kinds of ticket per desk (names ar / en, instructions for the sender ar / en, due days, personal flag). |
+| `ticket_types` | Kinds of ticket per desk (names ar / en, instructions for the sender ar / en, due days, personal flag, and `requester_kinds`: whose name its tickets may be raised in, person / unit / project). |
+| `ticket_type_fields` | The custom fields of a ticket type (FR-295): names ar / en, kind, required, options, order; a removed field that has values stays with `is_active` false. |
+| `ticket_field_values` | What a ticket holds in a custom field, with the field's names, kind and chosen option labels as they were when it was sent; one per ticket and field. |
 | `ticket_type_handlers` | The employees of the unit who answer the tickets of a type (one or more; with several, the first to reply takes the ticket). |
-| `tickets` | The ticket: sender, desk, type, title, details, priority, needed-by date, assignee, status, close reason, response and activity timestamps, reopen count, `deleted_at` (the delete button hides the ticket, never erases it). |
+| `tickets` | The ticket: sender, desk, type, title, details, priority, needed-by date, assignee, status, close reason, response and activity timestamps, reopen count, `deleted_at` (the delete button hides the ticket, never erases it), `urgent_reason` (FR-297) and whose name it was raised in (`requester_kind`, `requester_unit_id`, `requester_project_id`; FR-296). |
 | `ticket_events` | Timeline of a ticket: answers, status changes, assignment, close and reopen. `edited_at` is set when the author changes the text of their own reply (within 15 minutes); `deleted_at` when the author deletes it (the row stays, its text and files go). |
-| `ticket_attachments` | Files attached to a ticket (links to `files`). |
+| `ticket_attachments` | Files attached to a ticket (links to `files`); `field_id` marks a file that fills a custom field. |
 | `ticket_ratings` | The stars (1 to 5) the sender gave a ticket when confirming its closing (FR-251): one per ticket, who gave them, whom they are for (`rated_user_id`, null = the department only) and the department. |
 | `ticket_archives` | A person's own archive mark on a closed ticket (FR-233): `archived_at` when they archived it, `restored_at` when they took it back (the platform's days start again from a restore); no row = the automatic rule (closed longer ago than `ticket_settings.archive_after_days`). One row per ticket and person (`PK` both), removed with the ticket or the user and dropped for every person when the ticket is reopened. |
 | `ticket_settings` | One row (`id` = 1) for the tickets module: `archive_after_days`, after how many days a closed ticket leaves every list (30 at first, never below the longest reopen window of a department). |
@@ -2307,7 +2344,7 @@ erDiagram
 
 | Table | What it does |
 |---|---|
-| `tasks` | The task: company, creator, assignee, reviewer, approver, status, priority, due date, estimate, tag, recurrence, source (manual / ticket / project), `is_personal` (a personal task: only its owner sees it), completion and archive dates, reminder markers (before the due date, on it, overdue), `deleted_at` (the delete button hides the task, never erases it). |
+| `tasks` | The task: company, creator, assignee, reviewer, approver, status, priority, due date, estimate, tag, recurrence, source (manual / ticket / project), `is_personal` (a personal task: only its owner sees it), completion and archive dates, reminder markers (before the due date, on it, overdue), what it belongs to (`ticket_id` or `project_id`, never both, FR-299; `project_item_kind` + `project_item_id` = one plan item, target, record or request of that project, no foreign key since it points at four tables), `deleted_at` (the delete button hides the task, never erases it). |
 | `task_events` | Timeline of a task: type, actor, from / to status and note. |
 | `task_followers` | People who follow a task and are notified. |
 | `task_notice_preferences` | What one person chose for the task summary and reminders: channel (app / e-mail / both), summary on or off and its Riyadh hour, reminders on or off, and the last day the summary was handled. No row = the defaults. |

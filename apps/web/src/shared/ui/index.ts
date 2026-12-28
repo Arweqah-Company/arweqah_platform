@@ -3,7 +3,7 @@ export { Badge } from './badge';
 export { BrandLogo } from './brand-logo';
 export { Button } from './button';
 export { CodeInput } from './code-input';
-export { DataTable, type Column, type TableSelection, type TableSort } from './data-table';
+export { DataTable, type Column, type TableSelection, type TableSort, ListCard } from './data-table';
 export { Dialog, DialogFooter } from './dialog';
 export { DateInput } from './date-input';
 export { FormField, Input, LockMark, Select, Textarea } from './form-field';

@@ -183,7 +183,7 @@ describe('Tickets (FR-36 … FR-41)', () => {
     it('sends to a department: number, needed-by date in working days, the unit is told, the sender sees it', async () => {
       const w = await world();
       const typeId = await openDesk(w);
-      const ticket = await sendOne(w, typeId, { priority: 1 });
+      const ticket = await sendOne(w, typeId, { priority: 1, urgentReason: 'عاجل' });
       expect(ticket).toMatchObject({ status: 'open', priority: 1, title: 'الطابعة لا تعمل', isNew: true, sender: { id: w.sender.id }, assignee: { id: w.assignee.id }, relations: ['sender'] });
       expect(ticket.number).toBeGreaterThan(0);
       expect(ticket.neededBy).toBe(addWorkingDays(riyadhToday(), 3));
@@ -623,8 +623,10 @@ describe('Tickets (FR-36 … FR-41)', () => {
 
     it('is 403 without the key, 404 for a ticket the person cannot see, and refused when the desk is outside the key’s reach or the ticket is closed', async () => {
       const w = await leaderWorld();
-      await w.agents.sender.post(`/api/tickets/${w.ticket.id}/reassign`).send({ assigneeUserId: w.mate.id }).expect(403);
-      await w.agents.sender.get(`/api/tickets/${w.ticket.id}/assignees`).expect(403);
+      const keyless = await t.factories.signIn(await t.factories.user({ unit: w.org.unitB, without: ['tickets.reassign'] }));
+      await keyless.post(`/api/tickets/${w.ticket.id}/reassign`).send({ assigneeUserId: w.mate.id }).expect(403);
+      await keyless.get(`/api/tickets/${w.ticket.id}/assignees`).expect(403);
+      expect((await w.agents.sender.post(`/api/tickets/${w.ticket.id}/reassign`).send({ assigneeUserId: w.mate.id }).expect(422)).body.code).toBe('TICKET_STATE_INVALID'); // the «own» key reaches only the assignee
       expect((await w.agents.sender.get(`/api/tickets/${w.ticket.id}`).expect(200)).body.abilities.reassign).toBe(false);
       const stranger = await t.factories.signIn(await t.factories.user({ unit: w.org.unitOther, grants: REASSIGN }));
       await stranger.post(`/api/tickets/${w.ticket.id}/reassign`).send({ assigneeUserId: w.mate.id }).expect(404);
@@ -634,6 +636,62 @@ describe('Tickets (FR-36 … FR-41)', () => {
       expect((await w.leaderAgent.post(`/api/tickets/${w.ticket.id}/reassign`).send({ assigneeUserId: w.mate.id }).expect(422)).body.code).toBe('TICKET_STATE_INVALID');
     });
   });
+  describe('Open tickets first and «assigned to me» (FR-293)', () => {
+    it('lists open, then waiting, then closed tickets whatever their last activity, and narrows to the not closed and to mine', async () => {
+      const w = await world();
+      const typeId = await openDesk(w);
+      const closed = await sendOne(w, typeId, { title: 'مغلقة' });
+      const waiting = await sendOne(w, typeId, { title: 'بانتظار التأكيد' });
+      const open = await sendOne(w, typeId, { title: 'مفتوحة' });
+      await w.agents.assignee.post(`/api/tickets/${waiting.id}/request-close`).send({}).expect(200);
+      await w.agents.assignee.post(`/api/tickets/${closed.id}/close-without-execution`).send({}).expect(200); // the newest activity
+      const ids = async (agent: TestAgent, query: string) => ((await agent.get(`/api/tickets?${query}`).expect(200)).body.items as { id: string }[]).map((x) => x.id);
+      expect(await ids(w.agents.assignee, 'tab=inbox')).toEqual([open.id, waiting.id, closed.id]);
+      expect(await ids(w.agents.assignee, 'tab=inbox&sort=created&dir=asc')).toEqual([open.id, waiting.id, closed.id]);
+      expect(await ids(w.agents.assignee, 'tab=inbox&status=not_closed')).toEqual([open.id, waiting.id]);
+      expect(await ids(w.agents.manager, 'tab=inbox')).toHaveLength(3);
+      expect(await ids(w.agents.manager, 'tab=inbox&assignedToMe=true')).toEqual([]);
+      expect(await ids(w.agents.assignee, 'tab=inbox&assignedToMe=true&status=not_closed')).toEqual([open.id, waiting.id]);
+      expect((await w.agents.assignee.get('/api/tickets/options').expect(200)).body.assignedToMe).toBe(2);
+      await w.agents.assignee.get('/api/tickets?status=done').expect(400);
+    });
+  });
+
+  describe('The assignee reassigns, and why somebody cannot (FR-294)', () => {
+    /** A ticket whose assignee holds the reassign key at «own» (every employee does), and a system account placed in the desk's unit. */
+    async function ownWorld() {
+      const w = await world();
+      const typeId = await openDesk(w);
+      const ticket = await sendOne(w, typeId);
+      const admin = await t.factories.user({ unit: w.org.unitC });
+      await t.db.query('UPDATE employees SET is_system_account = true WHERE id = $1', [admin.employeeId]);
+      return { ...w, ticket, admin, agent: w.agents.assignee };
+    }
+
+    it('offers the unit and below, including a system account placed there, and hands the ticket over with the reason in its history', async () => {
+      const w = await ownWorld();
+      const outside = await t.factories.user({ unit: w.org.unitOther });
+      const names = ((await w.agent.get(`/api/tickets/${w.ticket.id}/assignees`).expect(200)).body as { id: string }[]).map((p) => p.id);
+      expect(names).toContain(w.admin.id);
+      expect(names).not.toContain(outside.id);
+      expect((await w.agent.post(`/api/tickets/${w.ticket.id}/reassign`).send({ assigneeUserId: outside.id }).expect(422)).body.code).toBe('TICKET_REASSIGN_TARGET');
+      await w.agent.post(`/api/tickets/${w.ticket.id}/reassign`).send({ assigneeUserId: w.admin.id, reason: 'x'.repeat(501) }).expect(400);
+      await w.agent.post(`/api/tickets/${w.ticket.id}/reassign`).send({ assigneeUserId: w.admin.id, reason: 'إجازة' }).expect(204); // they no longer see it
+      await w.agent.get(`/api/tickets/${w.ticket.id}`).expect(404);
+      const moved = (await w.agents.manager.get(`/api/tickets/${w.ticket.id}`).expect(200)).body as TicketDto;
+      expect(moved.events.at(-1)).toMatchObject({ type: 'reassigned', body: 'إجازة', replyTo: { id: w.admin.id } });
+    });
+
+    it('says why a holder of the key cannot: a closed ticket, or a ticket outside their reach', async () => {
+      const w = await ownWorld();
+      const manager = (await w.agents.manager.get(`/api/tickets/${w.ticket.id}`).expect(200)).body as TicketDto; // the desk's manager with the «own» key only, and not the assignee
+      expect(manager.abilities).toMatchObject({ reassign: false, reassignBlocked: 'forbidden' });
+      await w.agent.post(`/api/tickets/${w.ticket.id}/close-without-execution`).send({}).expect(200);
+      expect((await w.agent.get(`/api/tickets/${w.ticket.id}`).expect(200)).body.abilities).toMatchObject({ reassign: false, reassignBlocked: 'closed' });
+      expect((await w.agents.sender.get(`/api/tickets/${w.ticket.id}`).expect(200)).body.abilities.reassignBlocked).toBeUndefined(); // the sender is not told anything
+    });
+  });
+
   describe('Deleting a ticket (FR-158)', () => {
     const DELETE = [{ key: CorePermission.TicketsView, scope: 'subtree' as const }, { key: CorePermission.TicketsDelete, scope: 'subtree' as const }];
 
@@ -1230,6 +1288,127 @@ describe('Tickets (FR-36 … FR-41)', () => {
       const agent = await t.factories.signIn(admin);
       expect((await rows(agent, 'tab=team')).find((r) => r.id === theirs.id)?.canArchive).toBe(true);
       await agent.post(`/api/tickets/${theirs.id}/archive`).expect(204);
+    });
+  });
+
+  describe('Custom fields, the requester and the urgency reason (FR-295, FR-296, FR-297)', () => {
+    const FIELD = { labelAr: 'الجهاز', labelEn: 'Device', kind: 'choice', required: true, options: [{ id: 'pc', labelAr: 'حاسوب', labelEn: 'PC' }, { id: 'prn', labelAr: 'طابعة', labelEn: 'Printer' }] };
+    const NOTE = { labelAr: 'الرقم', labelEn: 'Serial', kind: 'text', required: false, options: [] };
+
+    async function typeOf(w: Awaited<ReturnType<typeof world>>, typeId: string) {
+      const desk = (await w.agents.manager.get(`/api/tickets/setup/desks/${w.desk}`).expect(200)).body as TicketDeskDto;
+      return desk.types.find((x) => x.id === typeId) as TicketDeskDto['types'][number];
+    }
+
+    it('FR-295 keeps the values, filters, searches and exports them, and refuses missing or wrong ones', async () => {
+      const w = await world();
+      const typeId = await openDesk(w, { fields: [FIELD, NOTE] });
+      const [device, serial] = (await typeOf(w, typeId)).fields;
+      for (const fieldValues of [[], [{ fieldId: device!.id, value: 'tv' }], [{ fieldId: device!.id, value: 'pc' }, { fieldId: serial!.id, value: 5 }]]) {
+        expect((await send(w.agents.sender, typeId, { fieldValues }).expect(422)).body.code).toBe('TICKET_FIELD_INVALID');
+      }
+      const ticket = await sendOne(w, typeId, { fieldValues: [{ fieldId: device!.id, value: 'prn' }, { fieldId: serial!.id, value: 'SN-77' }] });
+      expect(ticket.fieldValues).toMatchObject([{ labelEn: 'Device', value: 'prn', optionLabels: [{ ar: 'طابعة', en: 'Printer' }] }, { labelEn: 'Serial', value: 'SN-77' }]);
+      const titles = async (query: string) => (await w.agents.sender.get(`/api/tickets?tab=mine&${query}`).expect(200)).body.items as { fieldsText?: { en: string } }[];
+      expect(await titles(`typeId=${typeId}&field=${device!.id}:prn`)).toHaveLength(1);
+      expect(await titles(`typeId=${typeId}&field=${device!.id}:pc`)).toHaveLength(0);
+      expect(await titles('search=SN-77')).toHaveLength(1);
+      expect(await titles('search=Printer')).toHaveLength(1);
+      await w.agents.sender.get('/api/tickets?tab=mine&withDetails=true').expect(403);
+      const exporter = await t.factories.signIn(await t.factories.user({ unit: w.org.unitB, grants: [{ key: CorePermission.TicketsExport, scope: 'all' }] }));
+      await send(exporter, typeId, { fieldValues: [{ fieldId: device!.id, value: 'prn' }, { fieldId: serial!.id, value: 'SN-78' }] }).expect(201);
+      expect((await exporter.get('/api/tickets?tab=mine&withDetails=true').expect(200)).body.items[0].fieldsText.en).toBe('Device: Printer | Serial: SN-78');
+    });
+
+    it('FR-295 keeps the value of a removed field on old tickets and drops an unused one', async () => {
+      const w = await world();
+      const typeId = await openDesk(w, { fields: [FIELD, NOTE] });
+      const [device] = (await typeOf(w, typeId)).fields;
+      const ticket = await sendOne(w, typeId, { fieldValues: [{ fieldId: device!.id, value: 'pc' }] });
+      await w.agents.manager.put(`/api/tickets/setup/desks/${w.desk}/types/${typeId}`).send({ ...TYPE, handlerUserIds: [w.assignee.id], fields: [] }).expect(200);
+      expect((await typeOf(w, typeId)).fields).toEqual([]);
+      expect((await w.agents.sender.get(`/api/tickets/${ticket.id}`).expect(200)).body.fieldValues).toMatchObject([{ labelEn: 'Device', value: 'pc' }]);
+      expect(await t.db.query('SELECT label_en FROM ticket_type_fields WHERE type_id = $1', [typeId])).toEqual([{ label_en: 'Device' }]);
+    });
+
+    it('FR-296 raises in the name of an own unit, whose manager acts like the sender, and refuses other names', async () => {
+      const w = await world();
+      const typeId = await openDesk(w, { requesterKinds: ['unit'] });
+      const unitManager = await t.factories.user({ unit: w.org.unitB });
+      await t.db.query('UPDATE org_nodes SET manager_id = $1 WHERE id = $2', [unitManager.employeeId, w.org.unitB.id]);
+      const catalog = (await w.agents.sender.get('/api/tickets/catalog').expect(200)).body as TicketCatalogDto;
+      expect(catalog.requesters.units[0]?.id).toBe(w.org.unitB.id);
+      expect((await send(w.agents.sender, typeId, { requesterKind: 'person' }).expect(422)).body.code).toBe('TICKET_REQUESTER_INVALID');
+      expect((await send(w.agents.sender, typeId, { requesterUnitId: w.org.unitC.id }).expect(422)).body.code).toBe('TICKET_REQUESTER_INVALID');
+      const ticket = await sendOne(w, typeId);
+      expect(ticket.requester.kind).toBe('unit');
+      const leader = await t.factories.signIn(unitManager);
+      expect((await leader.get(`/api/tickets/${ticket.id}`).expect(200)).body.relations).toContain('sender');
+      expect((await leader.get('/api/tickets?tab=mine').expect(200)).body.items).toHaveLength(1);
+      await w.agents.stranger.get(`/api/tickets/${ticket.id}`).expect(404);
+    });
+
+    it('FR-296 refuses a project the sender is not part of, and a personal type stays the person’s', async () => {
+      const w = await world();
+      const typeId = await openDesk(w, { requesterKinds: ['project'] });
+      expect((await send(w.agents.sender, typeId, { requesterProjectId: '00000000-0000-4000-8000-000000000000' }).expect(422)).body.code).toBe('TICKET_REQUESTER_INVALID');
+      expect((await send(w.agents.sender, typeId).expect(422)).body.code).toBe('TICKET_REQUESTER_INVALID');
+      await setupDesk(w.agents.manager, w.desk, { acceptsPersonal: true }).expect(200);
+      const personal = (await addType(w.agents.manager, w.desk, { nameEn: 'Personal', nameAr: 'شخصي', isPersonal: true, handlerUserIds: [w.assignee.id], requesterKinds: ['unit'] }).expect(201)).body;
+      expect(personal.requesterKinds).toEqual(['person']);
+    });
+
+    it('FR-297 needs a reason for an urgent ticket and keeps none for a normal one', async () => {
+      const w = await world();
+      const typeId = await openDesk(w);
+      await send(w.agents.sender, typeId, { priority: 1 }).expect(400);
+      await send(w.agents.sender, typeId, { priority: 1, urgentReason: '   ' }).expect(400);
+      expect((await sendOne(w, typeId, { priority: 1, urgentReason: 'العميل ينتظر' })).urgentReason).toBe('العميل ينتظر');
+      expect((await sendOne(w, typeId, { priority: 0, urgentReason: 'x' })).urgentReason).toBeNull();
+    });
+  });
+
+  describe('Tasks of a ticket (FR-298)', () => {
+    const task = (assigneeUserId: string) => ({ title: 'فحص الطابعة', assigneeUserId, estimateMinutes: 60 });
+
+    it('the assignee creates one for a colleague of the unit; it is that person’s task and the ticket adds up its hours', async () => {
+      const w = await world();
+      const typeId = await openDesk(w);
+      const ticket = await sendOne(w, typeId);
+      const colleague = await t.factories.user({ unit: w.org.unitA });
+      await t.db.query('UPDATE employees SET org_node_id = $1 WHERE id = $2', [w.desk, colleague.employeeId]);
+      expect((await w.agents.assignee.get(`/api/tickets/${ticket.id}`).expect(200)).body.abilities).toMatchObject({ viewTasks: true, createTask: true });
+      const made = (await w.agents.assignee.post(`/api/tickets/${ticket.id}/tasks`).send(task(colleague.id)).expect(201)).body;
+      expect(made).toMatchObject({ totalMinutes: 0, openCount: 1, items: [{ title: 'فحص الطابعة', assignee: { id: colleague.id }, estimateMinutes: 60 }] });
+      expect(made.items[0]).toMatchObject({ createdAt: expect.any(String), createdBy: { id: w.assignee.id } });
+      const agent = await t.factories.signIn(colleague);
+      const mine = (await agent.get('/api/tasks?linkedTo=ticket').expect(200)).body.items;
+      expect(mine).toMatchObject([{ source: 'ticket', link: { kind: 'ticket', id: ticket.id, title: ticket.title } }]);
+      expect((await agent.get('/api/tasks?linkedTo=none').expect(200)).body.items).toEqual([]);
+      const today = riyadhToday();
+      expect((await agent.get(`/api/tasks/hours/calendar?from=${today}&to=${today}`).expect(200)).body.tasks).toMatchObject([{ link: { kind: 'ticket', id: ticket.id } }]); // the working hours week gathers it (FR-301)
+      await agent.post(`/api/tasks/${mine[0].id}/time`).send({ minutes: 90 }).expect(200);
+      expect((await w.agents.assignee.get(`/api/tickets/${ticket.id}/tasks`).expect(200)).body.totalMinutes).toBe(90);
+      // A task from a ticket needs no approval, even one the person gives themselves while they have a manager (FR-298).
+      await t.db.query('UPDATE employees SET manager_id = $1 WHERE id = $2', [colleague.employeeId, w.assignee.employeeId]);
+      const own = (await w.agents.assignee.post(`/api/tickets/${ticket.id}/tasks`).send(task(w.assignee.id)).expect(201)).body;
+      expect(own.items.map((x: { status: string }) => x.status)).not.toContain('pending_approval');
+    });
+
+    it('refuses the sender and a person outside, an assignee outside the unit, and a personal ticket', async () => {
+      const w = await world();
+      const typeId = await openDesk(w);
+      const ticket = await sendOne(w, typeId);
+      await w.agents.sender.get(`/api/tickets/${ticket.id}/tasks`).expect(403);
+      await w.agents.sender.post(`/api/tickets/${ticket.id}/tasks`).send(task(w.assignee.id)).expect(403);
+      await w.agents.stranger.get(`/api/tickets/${ticket.id}/tasks`).expect(404);
+      await w.agents.stranger.post(`/api/tickets/${ticket.id}/tasks`).send(task(w.assignee.id)).expect(404);
+      const outsider = await t.factories.user({ unit: w.org.unitOther }); // not under the ticket's department
+      expect((await w.agents.assignee.post(`/api/tickets/${ticket.id}/tasks`).send(task(outsider.id)).expect(422)).body.code).toBe('TICKET_REASSIGN_TARGET');
+      await setupDesk(w.agents.manager, w.desk, { acceptsPersonal: true }).expect(200);
+      const personal = (await addType(w.agents.manager, w.desk, { nameEn: 'Private', nameAr: 'خاص', isPersonal: true, handlerUserIds: [w.assignee.id] }).expect(201)).body;
+      const mine = await sendOne(w, personal.id);
+      await w.agents.assignee.post(`/api/tickets/${mine.id}/tasks`).send(task(w.assignee.id)).expect(403);
     });
   });
 });

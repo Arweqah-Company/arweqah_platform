@@ -61,7 +61,8 @@
     "stageLists": "قوائم المراحل",
     "expenseItems": "بنود المصروفات",
     "projectRoles": "الأدوار والصلاحيات",
-    "clients": "العملاء"
+    "clients": "العملاء",
+    "taskHours": "ساعات العمل"
   },
   "actions": {
     "save": "حفظ",
@@ -196,6 +197,7 @@
     "TASK_ASSIGNEE_INVALID": "المسند إليه يجب أن يكون موظفًا نشطًا في نفس الشركة.",
     "TASK_NOTE_REQUIRED": "اكتب ملاحظة عند إعادة المهمة من المراجعة.",
     "TASK_COMPLETION_DATE_REQUIRED": "تأخرت المهمة أكثر من المدة المسموحة؛ اذكر تاريخ الإنجاز الفعلي.",
+    "TASK_TIME_BEFORE_CREATED": "لا يُسجَّل وقت قبل يوم إضافة المهمة.",
     "TASK_BACKDATE_TOO_FAR": "لا يمكن تسجيل تاريخ أبعد من المدة المسموحة ولا تاريخ في المستقبل.",
     "TASK_STATE_INVALID": "لا يمكن تنفيذ هذا الإجراء والمهمة في حالتها الحالية.",
     "TASK_OBJECTION_NOT_ALLOWED": "لا يمكنك الاعتراض على هذه المهمة الآن.",
@@ -259,7 +261,10 @@
     "PROJECT_STAGE_ITEMS_LEFT": "بقي {{left}} في قائمة المرحلة الحالية. أنجزه أو تخطّاه.",
     "PROJECT_STAGE_LAST": "المشروع في مرحلته الأخيرة.",
     "PROJECT_STAGE_ITEM_LOCKED": "البند مقفل حتى يوجد ما ربط به.",
-    "PROJECT_STAGE_EXTRA_LINK_UNKNOWN": "نوع الوثيقة المختار غير موجود."
+    "PROJECT_STAGE_EXTRA_LINK_UNKNOWN": "نوع الوثيقة المختار غير موجود.",
+    "TICKET_REASSIGN_TARGET": "المسؤول الجديد يجب أن يكون موظفًا نشطًا آخر داخل الوحدة المتاحة لك.",
+    "TICKET_FIELD_INVALID": "أحد حقول نوع التذكرة ناقص أو قيمته غير صحيحة.",
+    "TICKET_REQUESTER_INVALID": "لا يمكنك رفع تذكرة من هذا النوع بهذا الاسم."
   },
   "scope": {
     "own": "سجله فقط",

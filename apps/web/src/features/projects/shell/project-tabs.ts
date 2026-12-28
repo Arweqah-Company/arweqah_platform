@@ -1,6 +1,6 @@
 import { CorePermission, type CorePermissionKey } from '@arweqah-platform/shared';
 
-/** The twelve sections of a project in the artifact's order. `built` is false for a section a later release builds, and for meeting and stakeholder records (built in the next stage): an unbuilt section is not listed in the tab bar. */
+/** The thirteen sections of a project in the artifact's order. `built` is false for a section a later release builds, and for meeting and stakeholder records (built in the next stage): an unbuilt section is not listed in the tab bar. */
 export interface ProjectTab {
   id: string;
   labelKey: string;
@@ -16,6 +16,7 @@ export interface ProjectTab {
 export const PROJECT_TABS: ProjectTab[] = [
   { id: 'overview', roleKey: 'projects.overview.view', labelKey: 'shell.tab.overview', built: true, permission: CorePermission.ProjectsOverviewView, fixed: true },
   { id: 'plan', roleKey: 'projects.plan.view', labelKey: 'shell.tab.plan', built: true, permission: CorePermission.ProjectsPlanView },
+  { id: 'tasks', roleKey: 'projects.tasks.view', labelKey: 'shell.tab.tasks', built: true, permission: CorePermission.ProjectsTasksView },
   { id: 'requests', roleKey: 'projects.requests.view', labelKey: 'shell.tab.requests', built: true, permission: CorePermission.ProjectsRequestsView },
   { id: 'records', roleKey: 'projects.records.view', labelKey: 'shell.tab.records', built: true, permission: CorePermission.ProjectsRecordsView },
   { id: 'targets', roleKey: 'projects.targets.view', labelKey: 'shell.tab.targets', built: true, permission: CorePermission.ProjectsTargetsView },

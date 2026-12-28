@@ -17,7 +17,7 @@ import {
   taskNoticeSettingsSchema,
   taskPolicyInputSchema,
   taskTagInputSchema,
-  tasksQuerySchema,
+  taskCalendarQuerySchema, dayTimeSchema, taskHoursQuerySchema, tasksQuerySchema,
   teamTasksQuerySchema,
   timeEntrySchema,
   transitionTaskSchema,
@@ -35,6 +35,10 @@ export class AnswerObjectionBody extends createZodDto(answerObjectionSchema) {}
 export class TimeEntryBody extends createZodDto(timeEntrySchema) {}
 export class AddTaskFollowersBody extends createZodDto(addTaskFollowersSchema) {}
 export class TaskFollowerCandidatesQueryDto extends createZodDto(taskFollowerCandidatesQuerySchema) {}
+export class TimeEntryParams extends createZodDto(z.strictObject({ id: z.uuid(), entryId: z.uuid() })) {}
+export class TaskHoursQueryDto extends createZodDto(taskHoursQuerySchema) {}
+export class TaskCalendarQueryDto extends createZodDto(taskCalendarQuerySchema) {}
+export class DayTimeBody extends createZodDto(dayTimeSchema) {}
 export class TasksQueryDto extends createZodDto(tasksQuerySchema) {}
 export class TeamTasksQueryDto extends createZodDto(teamTasksQuerySchema) {}
 export class MatrixQueryDto extends createZodDto(taskMatrixQuerySchema) {}

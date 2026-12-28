@@ -169,6 +169,20 @@ export class ChooseHandlerError extends BusinessRuleError {
   }
 }
 
+export class TicketFieldInvalidError extends BusinessRuleError {
+  override readonly code = 'TICKET_FIELD_INVALID';
+  constructor(fieldId: string | null) {
+    super('A field of this ticket type is missing or has a wrong value', { fieldId });
+  }
+}
+
+export class TicketRequesterInvalidError extends BusinessRuleError {
+  override readonly code = 'TICKET_REQUESTER_INVALID';
+  constructor() {
+    super('You cannot raise a ticket of this type in that name');
+  }
+}
+
 export class ReassignTargetError extends BusinessRuleError {
   override readonly code = 'TICKET_REASSIGN_TARGET';
   constructor() {

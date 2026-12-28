@@ -1,4 +1,4 @@
-import type {
+import type { DayTimeInput, TaskCalendarDto,
   AddTaskFilesInput,
   TaskFollowerDto,
   AnswerObjectionInput,
@@ -15,10 +15,11 @@ import type {
   TaskTagAdminDto,
   TaskTagInput,
   TimeEntryInput,
+  MyTimeEntryDto,
   TransitionTaskInput,
   UpdateTaskInput,
 } from '@arweqah-platform/shared';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '@/core/api/api-client';
 
 const KEY = 'tasks';
@@ -59,6 +60,13 @@ export const useAnswerObjection = (id: string) => useTaskMutation((input: Answer
 /** Files of a task: reference files added later, delivery files handed in, and taking one off. */
 export const useAddTaskFiles = (id: string, kind: 'reference' | 'delivery') => useTaskMutation((input: AddTaskFilesInput) => apiClient.post<TaskDto>(`/tasks/${id}/${kind === 'reference' ? 'files' : 'deliveries'}`, input));
 export const useRemoveTaskFile = (id: string) => useTaskMutation((fileId: string) => apiClient.request<TaskDto>(`/tasks/${id}/files/${fileId}`, { method: 'DELETE' }));
+/** My own entries on a task (FR-300). */
+export const useMyTime = (id: string) => useQuery({ queryKey: [KEY, 'time', id], queryFn: () => apiClient.get<MyTimeEntryDto[]>(`/tasks/${id}/time`) });
+export const useChangeTime = (id: string) => useTaskMutation(({ entryId, ...input }: TimeEntryInput & { entryId: string }) => apiClient.request<TaskDto>(`/tasks/${id}/time/${entryId}`, { method: 'PATCH', body: input }));
+export const useDeleteTime = (id: string) => useTaskMutation((entryId: string) => apiClient.delete(`/tasks/${id}/time/${entryId}`));
+/** My own hours per task and day, for the week grid and the calendar (FR-301). */
+export const useTaskCalendar = (from: string, to: string) => useQuery({ queryKey: [KEY, 'calendar', from, to], placeholderData: keepPreviousData, queryFn: () => apiClient.get<TaskCalendarDto>('/tasks/hours/calendar', { from, to }) });
+export const useSetDayTime = () => useTaskMutation(({ id, ...input }: DayTimeInput & { id: string }) => apiClient.put(`/tasks/${id}/time`, input));
 export const useLogTime = (id: string) => useTaskMutation((input: TimeEntryInput) => apiClient.post<TaskDto>(`/tasks/${id}/time`, input));
 /**
  * A task the person can no longer open (deleted, or unfollowed by a follower who had no other way in) is dropped from the cache, not refetched: the refetch would answer 404 and be retried

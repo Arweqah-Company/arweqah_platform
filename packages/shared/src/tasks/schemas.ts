@@ -30,6 +30,13 @@ const policyNumber = (key: TaskPolicyKey) => z.number().int().min(TASK_POLICY_LI
 
 // ------------------------------------------------------------------ inputs
 
+/** What a task belongs to (FR-299): a ticket, a project, or nothing. */
+export const TASK_LINK_KINDS = ['ticket', 'project', 'none'] as const;
+export type TaskLinkKind = (typeof TASK_LINK_KINDS)[number];
+/** The kinds of thing inside a project a task may be linked to (FR-299). */
+export const PROJECT_ITEM_KINDS = ['plan', 'target', 'record', 'request'] as const;
+export type ProjectItemKind = (typeof PROJECT_ITEM_KINDS)[number];
+
 export const createTaskSchema = z.strictObject({
   title: text(200).min(1),
   description: text(MAX_TASK_TEXT).default(''),
@@ -51,6 +58,23 @@ export const createTaskSchema = z.strictObject({
   fileIds,
 });
 export type CreateTaskInput = z.infer<typeof createTaskSchema>;
+
+/** A task made from a ticket or a project: the place gives the rest. */
+export const linkedTaskSchema = createTaskSchema.pick({ title: true, description: true, dueDate: true, priority: true, estimateMinutes: true }).extend({ assigneeUserId: z.uuid() });
+export type LinkedTaskInput = z.infer<typeof linkedTaskSchema>;
+
+/** One thing inside a project a task may belong to (FR-299أ). */
+export const projectItemRefSchema = z.strictObject({ kind: z.enum(PROJECT_ITEM_KINDS), id: z.uuid() });
+export type ProjectItemRef = z.infer<typeof projectItemRefSchema>;
+export const projectTaskSchema = linkedTaskSchema.extend({ item: projectItemRefSchema.nullable().optional() });
+export type ProjectTaskInput = z.infer<typeof projectTaskSchema>;
+export const projectTaskItemSchema = z.strictObject({ item: projectItemRefSchema.nullable() });
+export type ProjectTaskItemInput = z.infer<typeof projectTaskItemSchema>;
+export interface ProjectItemOptionDto {
+  kind: ProjectItemKind;
+  id: string;
+  title: string;
+}
 
 /** Editable fields; a change of assignee is a new assignment and goes through the assignment rules again. */
 export const updateTaskSchema = z.strictObject({
@@ -100,6 +124,43 @@ export const timeEntrySchema = z.strictObject({
 });
 export type TimeEntryInput = z.infer<typeof timeEntrySchema>;
 
+/** The week grid: all my time of one day on a task, replaced by this; 0 clears the day (FR-301). */
+export const dayTimeSchema = z.strictObject({ workedOn: z.iso.date(), minutes: z.number().int().min(0).max(1440) });
+export type DayTimeInput = z.infer<typeof dayTimeSchema>;
+
+/** A week or a month of days, at most six weeks. */
+export const taskCalendarQuerySchema = z
+  .strictObject({ from: z.iso.date(), to: z.iso.date() })
+  .refine((q) => q.to >= q.from && Date.parse(q.to) - Date.parse(q.from) <= 41 * 86_400_000, { path: ['to'] });
+export type TaskCalendarQuery = z.infer<typeof taskCalendarQuerySchema>;
+
+export interface TaskCalendarRowDto {
+  id: string;
+  number: string;
+  title: string;
+  link: TaskLinkDto | null;
+  status: (typeof TASK_STATUSES)[number];
+  canOpen: boolean;
+  canLogTime: boolean;
+  /** The day the task was added: no time before it. */
+  addedOn: string;
+  /** The earliest day that still takes time (the day it was added, or the company's back-dating days). */
+  firstDay: string;
+  /** My minutes of each day in the range; days without time are absent. */
+  days: Record<string, number>;
+}
+export interface TaskCalendarDto {
+  today: string;
+  tasks: TaskCalendarRowDto[];
+}
+/** One of my own entries on a task; `editable` while the day is inside the back-dating window and the task still takes time (FR-300). */
+export interface MyTimeEntryDto {
+  id: string;
+  minutes: number;
+  workedOn: string;
+  editable: boolean;
+}
+
 const optionalBoolean = z.enum(['true', 'false']).transform((v) => v === 'true').optional();
 
 export const tasksQuerySchema = paginationQuerySchema.extend({
@@ -114,6 +175,8 @@ export const tasksQuerySchema = paginationQuerySchema.extend({
   overdue: optionalBoolean,
   /** Only my personal tasks. */
   personal: optionalBoolean,
+  /** What the task belongs to. */
+  linkedTo: z.enum(TASK_LINK_KINDS).optional(),
   /** The archive instead of the live tasks. */
   archived: optionalBoolean,
   groupBy: z.enum(TASK_GROUPINGS).optional(),
@@ -123,6 +186,47 @@ export const tasksQuerySchema = paginationQuerySchema.extend({
 export type TasksQuery = z.infer<typeof tasksQuerySchema>;
 
 /** The team page: direct reports or everyone below the person in the structure. */
+/** The working hours list (FR-301): which tasks, and the days whose hours are summed. */
+export const taskHoursQuerySchema = paginationQuerySchema.extend({
+  status: z.enum(TASK_STATUSES).optional(),
+  linkedTo: z.enum(TASK_LINK_KINDS).optional(),
+  assigneeId: z.uuid().optional(),
+  unitId: z.uuid().optional(),
+  companyId: z.uuid().optional(),
+  from: z.iso.date().optional(),
+  to: z.iso.date().optional(),
+  /** Only tasks with hours in the period. */
+  logged: optionalBoolean,
+});
+export type TaskHoursQuery = z.infer<typeof taskHoursQuerySchema>;
+export interface TaskHoursRowDto {
+  id: string;
+  number: string;
+  title: string;
+  assignee: { id: string; name: string };
+  status: (typeof TASK_STATUSES)[number];
+  link: TaskLinkDto | null;
+  estimateMinutes: number | null;
+  /** Hours of the chosen days; all of them when no days are chosen. */
+  periodMinutes: number;
+  totalMinutes: number;
+  canOpen: boolean;
+  canLogTime: boolean;
+}
+export interface TaskHoursPageDto {
+  items: TaskHoursRowDto[];
+  total: number;
+  page: number;
+  pageSize: number;
+  /** The hours of the chosen days over every task the filters match, not only this page. */
+  periodMinutes: number;
+}
+export interface TaskHoursOptionsDto {
+  people: { id: string; name: string }[];
+  units: { id: string; nameAr: string; nameEn: string }[];
+  companies: { id: string; nameAr: string; nameEn: string }[];
+}
+
 export const teamTasksQuerySchema = tasksQuerySchema.omit({ tab: true }).extend({ reach: z.enum(['direct', 'all']).default('direct') });
 export type TeamTasksQuery = z.infer<typeof teamTasksQuerySchema>;
 
@@ -149,6 +253,43 @@ export type TaskPolicyInput = z.infer<typeof taskPolicyInputSchema>;
 
 // ------------------------------------------------------------------ read models
 
+/** The ticket or project a task belongs to, and the item of the project when linked to one. */
+export interface TaskLinkDto {
+  kind: 'ticket' | 'project';
+  id: string;
+  /** The ticket's number (`TKT-000001`); null for a project. */
+  number: string | null;
+  title: string;
+  item: { kind: ProjectItemKind; id: string; title: string } | null;
+}
+
+/** A task as the ticket or the project it belongs to shows it. */
+export interface LinkedTaskDto {
+  id: string;
+  number: string;
+  title: string;
+  assignee: { id: string; name: string };
+  status: (typeof TASK_STATUSES)[number];
+  priority: (typeof TASK_PRIORITIES)[number];
+  dueDate: string;
+  estimateMinutes: number | null;
+  loggedMinutes: number;
+  item: TaskLinkDto['item'];
+  /** When and by whom it was added: the ticket's log lists it (FR-305). */
+  createdAt: string;
+  createdBy: { id: string; name: string };
+  /** The viewer may open the task itself, and may log time on it. */
+  canOpen: boolean;
+  canLogTime: boolean;
+}
+
+export interface LinkedTasksDto {
+  items: LinkedTaskDto[];
+  totalMinutes: number;
+  /** Tasks that are neither done nor rejected. */
+  openCount: number;
+}
+
 export interface TaskPersonDto {
   id: string;
   name: string;
@@ -171,6 +312,7 @@ export interface TaskFlagsDto {
 }
 
 export interface TaskListItemDto {
+  link: TaskLinkDto | null;
   id: string;
   number: string;
   title: string;

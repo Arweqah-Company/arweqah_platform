@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 import { toast } from 'sonner';
 import { usePermissions } from '@/core/permissions/can';
+import { useLinkedTasks } from '@/features/tasks';
 import { errorMessage } from '@/shared/lib/error-message';
 import { Alert, Button, DeleteRecordButton, Dialog, FormField, StarPicker, Textarea } from '@/shared/ui';
 import { useDeleteTicket, useTicketAction, type TicketAction } from '../api';
@@ -12,6 +13,14 @@ import { ChooseHandlerDialog } from './choose-handler-dialog';
 import { ReassignDialog } from './reassign-dialog';
 
 const DANGER: TicketAction[] = ['close-without-execution'];
+const ENDS_WORK: TicketAction[] = ['request-close', 'close-without-execution'];
+
+/** Closing with tasks still open is allowed, but said (FR-298). Who may not see the tasks gets no answer and no warning. */
+function OpenTasksWarning({ ticketId }: { ticketId: string }) {
+  const { t } = useTranslation('tickets');
+  const open = useLinkedTasks(`/tickets/${ticketId}`).data?.openCount ?? 0;
+  return open > 0 ? <Alert tone="warning">{t('tasksTab.openWarning', { count: open })}</Alert> : null;
+}
 
 /** Asks for an optional message, then performs the action. The words come from the action's own texts (the ticket page's buttons and the board's moves use it). */
 export function ActionDialog({ ticketId, action, onClose }: { ticketId: string; action: TicketAction; onClose: () => void }) {
@@ -35,6 +44,7 @@ export function ActionDialog({ ticketId, action, onClose }: { ticketId: string; 
     <Dialog open onOpenChange={(open) => !open && onClose()} title={t(`actions.${action}.title`)} description={t(`actions.${action}.description`)}>
       <div className="flex flex-col gap-4">
         {run.isError && <Alert>{errorMessage(tc, run.error)}</Alert>}
+        {ENDS_WORK.includes(action) && <OpenTasksWarning ticketId={ticketId} />}
         {rates && <StarPicker label={t('rating.label')} value={rating} onChange={setRating} disabled={run.isPending} />}
         {rates && <p className="-mt-2 text-xs text-muted">{t('rating.hint')}</p>}
         <FormField label={t('actions.message')}>{(p) => <Textarea {...p} rows={3} maxLength={5000} value={message} onChange={(e) => setMessage(e.target.value)} />}</FormField>
@@ -57,7 +67,7 @@ function DeleteTicket({ ticket }: { ticket: TicketDto }) {
 }
 
 /** Reassign and delete: the API allows them for the ticket and the person holds their keys. */
-const unitExtras = (a: TicketDto['abilities'], can: (key: string) => boolean) => ({ reassign: a.reassign && can(CorePermission.TicketsReassign), chooseHandler: a.chooseHandler && can(CorePermission.TicketsChooseHandler), delete: a.delete && can(CorePermission.TicketsDelete) });
+const unitExtras = (a: TicketDto['abilities'], can: (key: string) => boolean) => ({ reassign: a.reassign && can(CorePermission.TicketsReassign), blocked: can(CorePermission.TicketsReassign) ? a.reassignBlocked : undefined, chooseHandler: a.chooseHandler && can(CorePermission.TicketsChooseHandler), delete: a.delete && can(CorePermission.TicketsDelete) });
 
 type UnitExtras = ReturnType<typeof unitExtras>;
 
@@ -69,7 +79,8 @@ function UnitButtons({ ticket, extras }: { ticket: TicketDto; extras: UnitExtras
   return (
     <>
       {extras.chooseHandler && <Button variant="primary" onClick={() => setDialog('choose')}>{t('actions.chooseHandler.button')}</Button>}
-      {extras.reassign && <Button variant="secondary" onClick={() => setDialog('reassign')}>{t('actions.reassign.button')}</Button>}
+      {(extras.reassign || extras.blocked) && <Button variant="secondary" disabled={!!extras.blocked} aria-describedby={extras.blocked ? 'reassign-blocked' : undefined} onClick={() => setDialog('reassign')}>{t('actions.reassign.button')}</Button>}
+      {extras.blocked && <span id="reassign-blocked" className="text-xs text-muted">{t(`actions.reassign.blocked.${extras.blocked}`)}</span>}
       {extras.delete && <DeleteTicket ticket={ticket} />}
       {dialog === 'choose' && <ChooseHandlerDialog ticketId={ticket.id} handlers={ticket.handlers} onClose={close} />}
       {dialog === 'reassign' && <ReassignDialog ticketId={ticket.id} onClose={close} />}

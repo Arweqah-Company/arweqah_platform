@@ -53,7 +53,8 @@
     "priority": "Priority",
     "status": "Status",
     "tag": "Tag",
-    "estimate": "Estimate"
+    "estimate": "Estimate",
+    "link": "Linked to"
   },
   "estimate": {
     "hours": "{{hours}} h",
@@ -68,7 +69,8 @@
     "stale": "Stale only",
     "overdue": "Overdue only",
     "showClosed": "Include finished and rejected",
-    "archived": "Archived"
+    "archived": "Archived",
+    "linkedTo": "Linked to"
   },
   "groupBy": {
     "due": "Due date",
@@ -281,17 +283,19 @@
   "time": {
     "title": "Log time",
     "description": "Record the time you worked on this task.",
-    "minutes": "Minutes",
     "day": "Day worked",
     "confirm": "Log",
     "done": "The time was logged.",
-    "hours": "Hours",
     "errors": {
-      "hours": "Hours must be a whole number, 0 or more.",
-      "minutes": "Minutes must be a whole number from 0 to 59. For longer than an hour, write the hours in their own box.",
-      "empty": "Write the time you worked: at least one hour or one minute.",
-      "tooLong": "A day has only 24 hours, and you wrote {{hours}} h {{minutes}} min. Log up to 24 hours in one entry; if the work was longer, split it across the days you did it."
-    }
+      "format": "Write the time like 1.5 or 1:30",
+      "empty": "Write the time you worked",
+      "tooLong": "A day has only 24 hours"
+    },
+    "worked": "Time worked",
+    "workedHint": "Hours like 1.5, or hours and minutes like 1:30",
+    "mine": "My entries on this task",
+    "edit": "Edit the entry of {{day}}",
+    "remove": "Delete the entry of {{day}}"
   },
   "edit": {
     "title": "Edit the task",
@@ -481,6 +485,14 @@
         "comment": "You write in its conversation, attach files and mention colleagues",
         "object": "You object to it if it was assigned to you unfairly"
       }
+    },
+    "task-hours": {
+      "title": "Working hours",
+      "body": "Every task with its hours: search, filter and add your time from the row.",
+      "can": {
+        "log_time": "Add time on your tasks from the row",
+        "export": "Export the hours to a file"
+      }
     }
   },
   "history": {
@@ -528,5 +540,89 @@
     "reminders": "Remind me about my tasks, those I follow and my team's",
     "remindersHint": "Before the due date, on it, and when it is late. Turning it off does not stop notices about assignments, comments and status changes.",
     "saved": "Settings saved"
+  },
+  "linked": {
+    "task": "Task",
+    "title": "Task title",
+    "description": "Task description",
+    "assignee": "Assignee",
+    "status": "Status",
+    "due": "Due date",
+    "logged": "Logged hours",
+    "total": "Total hours: {{hours}}",
+    "add": "Add task",
+    "addHint": "The task is linked to this record and shows in the assignee’s own tasks.",
+    "save": "Save task",
+    "created": "Task added",
+    "empty": "No tasks yet",
+    "titleNeeded": "Write the task title",
+    "assigneeNeeded": "Choose the assignee",
+    "heading": "Linked tasks",
+    "item": "Linked item",
+    "itemHint": "Optional: a plan item, target, record or request of the project.",
+    "itemOf": "Linked item of “{{task}}”",
+    "noItem": "The project only",
+    "kind": {
+      "plan": "Plan item",
+      "target": "Target",
+      "record": "Record",
+      "request": "Request"
+    }
+  },
+  "linkedTo": {
+    "ticket": "A ticket",
+    "project": "A project",
+    "none": "Not linked"
+  },
+  "hours": {
+    "title": "Working hours",
+    "description": "The hours of tasks; time you add here is logged on the task itself",
+    "search": "Search by task name or number",
+    "from": "From",
+    "to": "To",
+    "unit": "Unit",
+    "company": "Company",
+    "loggedOnly": "Only tasks with time logged",
+    "estimate": "Estimated hours",
+    "period": "Hours in period",
+    "total": "Total hours",
+    "sum": "Hours in the period: {{hours}}",
+    "empty": "No matching tasks",
+    "log": "Log time on “{{task}}”",
+    "tabs": {
+      "label": "Hours view",
+      "week": "Week",
+      "calendar": "Calendar",
+      "all": "All tasks"
+    },
+    "weekdays": {
+      "0": "Sunday",
+      "1": "Monday",
+      "2": "Tuesday",
+      "3": "Wednesday",
+      "4": "Thursday",
+      "5": "Friday",
+      "6": "Saturday"
+    },
+    "cell": "Hours on “{{task}}” on {{day}}",
+    "daySum": "Day total",
+    "weekRange": "Week {{from}} to {{to}}",
+    "previousWeek": "Previous week",
+    "nextWeek": "Next week",
+    "thisWeek": "This week",
+    "weekHint": "Type 1.5 or 1:30 in a box. Coming days, days older than the late-logging window and finished tasks are locked.",
+    "loadFailed": "The hours could not be loaded. Try again.",
+    "previousMonth": "Previous month",
+    "nextMonth": "Next month",
+    "monthSum": "Month total: {{hours}} hours",
+    "dayButton": "{{day}}, {{time}}",
+    "dayTitle": "Hours of {{day}}",
+    "dayDescription": "Time added here is logged on the task itself",
+    "dayClosed": "No task takes time on this day",
+    "allSources": "All sources",
+    "pickWeek": "Go to the week of",
+    "pickMonth": "Go to the month of",
+    "addStep": "Add {{time}} to “{{task}}”",
+    "clear": "Clear"
   }
 }

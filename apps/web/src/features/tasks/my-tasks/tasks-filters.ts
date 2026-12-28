@@ -1,4 +1,4 @@
-import { TASK_GROUPINGS, TASK_PRIORITIES, TASK_STATUSES, type TaskFormOptionsDto, type TaskGrouping, type TaskListItemDto, type TasksQuery } from '@arweqah-platform/shared';
+import { TASK_GROUPINGS, TASK_LINK_KINDS, TASK_PRIORITIES, TASK_STATUSES, type TaskFormOptionsDto, type TaskGrouping, type TaskListItemDto, type TasksQuery } from '@arweqah-platform/shared';
 import { useTranslation } from 'react-i18next';
 import type { FilterValues } from '@/shared/lib/use-filters';
 import type { FilterField } from '@/shared/ui';
@@ -17,6 +17,7 @@ export function useTaskFilterFields(options: TaskFormOptionsDto | undefined, wit
     { id: 'priority', label: t('filters.priority'), type: 'select', options: TASK_PRIORITIES.map((p) => ({ value: p, label: t(`priority.${p}`) })) },
     { id: 'assigneeId', label: t('filters.assignee'), type: 'select', options: (options?.assignees ?? []).map((a) => ({ value: a.id, label: a.name })) },
     { id: 'tagId', label: t('filters.tag'), type: 'select', options: (options?.tags ?? []).map((x) => ({ value: x.id, label: ar ? x.nameAr : x.nameEn })) },
+    { id: 'linkedTo', label: t('filters.linkedTo'), type: 'select', options: TASK_LINK_KINDS.map((k) => ({ value: k, label: t(`linkedTo.${k}`) })) },
     { id: 'stale', label: t('filters.stale'), type: 'toggle' },
     { id: 'overdue', label: t('filters.overdue'), type: 'toggle' },
     { id: 'personal', label: t('filters.personal'), type: 'toggle' },
@@ -35,6 +36,7 @@ export function toTasksQuery(values: FilterValues, board: boolean): Partial<Task
     priority: text('priority') as TasksQuery['priority'],
     assigneeId: text('assigneeId'),
     tagId: text('tagId'),
+    linkedTo: text('linkedTo') as TasksQuery['linkedTo'],
     stale: flag(values, 'stale'),
     overdue: flag(values, 'overdue'),
     personal: flag(values, 'personal'),

@@ -87,9 +87,77 @@ export class TicketType extends BaseEntity {
   @Column({ name: 'sort_order', type: 'int', default: 0 })
   sortOrder: number;
 
+  /** Whose name its tickets may be raised in: person, unit, project (FR-296). */
+  @Column({ name: 'requester_kinds', type: 'varchar', length: 10, array: true, default: () => "'{person}'" })
+  requesterKinds: string[];
+
   @ManyToOne('TicketDesk', { onDelete: 'CASCADE' })
   @JoinColumn({ name: 'desk_id', foreignKeyConstraintName: 'FK_ticket_types_desk' })
   private readonly deskFk?: unknown;
+}
+
+/** The names and the kind of a custom field: on the type's field, and copied onto each filled value. */
+abstract class TicketFieldNames {
+  @Column({ name: 'label_ar', type: 'varchar', length: 120 })
+  labelAr: string;
+
+  @Column({ name: 'label_en', type: 'varchar', length: 120 })
+  labelEn: string;
+
+  @Column({ type: 'varchar', length: 20 })
+  kind: string;
+}
+
+/** A field a ticket type asks its senders for (FR-295). A removed field that has values stays, inactive. */
+@Entity('ticket_type_fields')
+@Index('IDX_ticket_type_fields_type', ['typeId'])
+export class TicketTypeField extends TicketFieldNames {
+  @PrimaryGeneratedColumn('uuid', { primaryKeyConstraintName: 'PK_ticket_type_fields' })
+  id: string;
+
+  @Column({ name: 'type_id', type: 'uuid' })
+  typeId: string;
+
+  @Column({ type: 'boolean', default: false })
+  required: boolean;
+
+  @Column({ type: 'jsonb', default: () => "'[]'" })
+  options: unknown;
+
+  @Column({ name: 'sort_order', type: 'int', default: 0 })
+  sortOrder: number;
+
+  @Column({ name: 'is_active', type: 'boolean', default: true })
+  isActive: boolean;
+
+  @ManyToOne('TicketType', { onDelete: 'CASCADE' })
+  @JoinColumn({ name: 'type_id', foreignKeyConstraintName: 'FK_ticket_type_fields_type' })
+  private readonly typeFk?: unknown;
+}
+
+/** What a sender filled in a custom field, with the field's names as they were then. */
+@Entity('ticket_field_values')
+@Index('UQ_ticket_field_values', ['ticketId', 'fieldId'], { unique: true })
+export class TicketFieldValue extends TicketFieldNames {
+  @PrimaryGeneratedColumn('uuid', { primaryKeyConstraintName: 'PK_ticket_field_values' })
+  id: string;
+
+  @Column({ name: 'ticket_id', type: 'uuid' })
+  ticketId: string;
+
+  @Column({ name: 'field_id', type: 'uuid' })
+  fieldId: string;
+
+  @Column({ type: 'jsonb' })
+  value: unknown;
+
+  @ManyToOne('Ticket', { onDelete: 'CASCADE' })
+  @JoinColumn({ name: 'ticket_id', foreignKeyConstraintName: 'FK_ticket_field_values_ticket' })
+  private readonly ticketFk?: unknown;
+
+  @ManyToOne('TicketTypeField')
+  @JoinColumn({ name: 'field_id', foreignKeyConstraintName: 'FK_ticket_field_values_field' })
+  private readonly fieldFk?: unknown;
 }
 
 /** The employees of the unit who answer the tickets of a type (one or more). With one the ticket is assigned to them; with several the first to reply takes it. */
@@ -133,6 +201,27 @@ export class Ticket extends SoftDeletableEntity {
 
   @Column({ type: 'text', default: '' })
   details: string;
+
+  /** Why it is urgent (FR-297). */
+  @Column({ name: 'urgent_reason', type: 'varchar', length: 500, nullable: true })
+  urgentReason: string | null;
+
+  @Column({ name: 'requester_kind', type: 'varchar', length: 10, default: 'person' })
+  requesterKind: string;
+
+  @Column({ name: 'requester_unit_id', type: 'uuid', nullable: true })
+  requesterUnitId: string | null;
+
+  @Column({ name: 'requester_project_id', type: 'uuid', nullable: true })
+  requesterProjectId: string | null;
+
+  @ManyToOne('OrgNode', { onDelete: 'SET NULL' })
+  @JoinColumn({ name: 'requester_unit_id', foreignKeyConstraintName: 'FK_tickets_requester_unit' })
+  private readonly requesterUnitFk?: unknown;
+
+  @ManyToOne('Project', { onDelete: 'SET NULL' })
+  @JoinColumn({ name: 'requester_project_id', foreignKeyConstraintName: 'FK_tickets_requester_project' })
+  private readonly requesterProjectFk?: unknown;
 
   /** 0 normal, 1 urgent. */
   @Column({ type: 'smallint', default: 0 })
@@ -261,6 +350,14 @@ export class TicketAttachment {
   @PrimaryColumn({ name: 'file_id', type: 'uuid' })
   fileId: string;
 
+  /** The custom field this file fills (FR-295); null = an ordinary attachment of the event. */
+  @Column({ name: 'field_id', type: 'uuid', nullable: true })
+  fieldId: string | null;
+
+  @ManyToOne('TicketTypeField')
+  @JoinColumn({ name: 'field_id', foreignKeyConstraintName: 'FK_ticket_attachments_field' })
+  private readonly fieldFk?: unknown;
+
   @ManyToOne('TicketEvent', { onDelete: 'CASCADE' })
   @JoinColumn({ name: 'event_id', foreignKeyConstraintName: 'FK_ticket_attachments_event' })
   private readonly eventFk?: unknown;
@@ -289,4 +386,4 @@ export class TicketEventMention {
   private readonly userFk?: unknown;
 }
 
-export const TICKET_ENTITIES = [TicketDesk, TicketType, TicketTypeHandler, Ticket, TicketEvent, TicketAttachment, TicketEventMention];
+export const TICKET_ENTITIES = [TicketDesk, TicketType, TicketTypeHandler, TicketTypeField, TicketFieldValue, Ticket, TicketEvent, TicketAttachment, TicketEventMention];

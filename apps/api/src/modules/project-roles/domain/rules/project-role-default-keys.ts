@@ -185,6 +185,8 @@ const MATRIX: [key: string, roles: string][] = [
   ['projects.stake.columns', '10000000'],
   ['projects.stake.import', '10000000'],
   ['projects.stake.export', '10000000'],
+  ['projects.tasks.view', '11111111'],
+  ['projects.tasks.create', '10000000'],
   ['projects.psettings.view', '11111111'],
   ['projects.psettings.team', '11111111'],
   ['projects.psettings.invoice_path', '10000000'],

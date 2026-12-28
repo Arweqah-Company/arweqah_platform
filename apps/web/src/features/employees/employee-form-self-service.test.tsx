@@ -54,7 +54,7 @@ describe('Employee form for one\'s own record (FR-83)', () => {
     const locks = screen.getAllByRole('img', { name: 'مقفل: لا تملك صلاحية تعديل هذا الحقل.' });
     expect(locks.length).toBeGreaterThan(10);
     expect(locks.length).toBeLessThan(EMPLOYEE_FIELD_KEYS.length);
-    expect(screen.getByLabelText('تاريخ البداية *')).toHaveClass('read-only:border-dashed', 'read-only:bg-neutral-50');
+    expect(screen.getByLabelText('تاريخ البداية *')).toHaveClass('[&[readonly]]:border-dashed', '[&[readonly]]:bg-neutral-50');
     expect(screen.getByLabelText('الجوال الشخصي')).not.toHaveAttribute('readonly');
   });
 

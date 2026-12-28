@@ -245,6 +245,11 @@ function selectColumn<T>(selection: TableSelection<T>, rows: T[] | undefined, ro
   };
 }
 
+/** The white rounded panel every list sits in: the table's own, and a grid or calendar drawn by a feature. */
+export function ListCard({ children }: { children: ReactNode }) {
+  return <div data-tour="main-list" className="overflow-hidden rounded-3xl border border-neutral-200 bg-white shadow-sm shadow-ink/5">{children}</div>;
+}
+
 /** One table for every list: a rounded panel with a top bar, semantic markup, loading/empty states, pagination. */
 export function DataTable<T>({ listKey, caption, columns: allColumns, rows, rowKey, isLoading, error, empty, page, onPageChange, onPageSizeChange, view, title, toolbar, groupOf, sort, onSort, onRowClick, rowClassName, actions, selection, renderCard, cardsClassName }: DataTableProps<T>) {
   const phone = useIsPhone();
@@ -256,14 +261,14 @@ export function DataTable<T>({ listKey, caption, columns: allColumns, rows, rowK
   const cards = (view ?? (phone ? 'cards' : 'table')) === 'cards';
   if (error) return <QueryError error={error} />;
   return (
-    <div data-tour="main-list" className="overflow-hidden rounded-3xl border border-neutral-200 bg-white shadow-sm shadow-ink/5">
+    <ListCard>
       <TopBar title={title} toolbar={toolbar} />
       <div className="p-3 sm:p-5">
         {cards ? <RowCards columns={columns} rows={rows} rowKey={rowKey} groupOf={groupOf} onRowClick={onRowClick} rowClassName={rowClassName} renderCard={renderCard} cardsClassName={cardsClassName} /> : <RowTable caption={caption} columns={columns} rows={rows} rowKey={rowKey} isLoading={isLoading} groupOf={groupOf} sort={sort} onSort={onSort} onRowClick={onRowClick} rowClassName={rowClassName} />}
       </div>
       <TableState isLoading={isLoading} isEmpty={rows?.length === 0} empty={empty} />
       {page && <TableFooter page={page} onPageChange={onPageChange} onPageSizeChange={onPageSizeChange} />}
-    </div>
+    </ListCard>
   );
 }
 

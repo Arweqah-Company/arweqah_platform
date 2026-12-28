@@ -1,3 +1,5 @@
+import type { TicketFieldValueDto } from '@arweqah-platform/shared';
+import type { FieldValueRow } from '../../domain/types/ticket.types';
 import { Injectable } from '@nestjs/common';
 import {
   riyadhToday,
@@ -9,6 +11,7 @@ import {
   type TicketEventDto,
   type TicketListItemDto,
   type TicketRatingDto,
+  type TicketReassignBlock,
   type TicketRelation,
   type TicketTypeDto,
 } from '@arweqah-platform/shared';
@@ -41,12 +44,16 @@ function replyAbilities(e: TicketEventRow, viewer: ConversationViewer & { mayRep
   return { mayEdit: live && viewer.canEditReply && withinReplyEditWindow(e.createdAt, viewer.now), mayDelete: live && viewer.canDeleteReply };
 }
 
+/** Whose name the ticket is in; a person's own ticket carries the sender's name. */
+const requesterOf = (row: TicketRow): TicketListItemDto['requester'] => ({ kind: row.requesterKind, nameAr: row.requesterNameAr ?? row.senderName, nameEn: row.requesterNameEn ?? row.senderName });
+
 const NO_NAMES: DeskNames = { nameAr: '', nameEn: '', pathAr: '', pathEn: '' };
 
 @Injectable()
 export class TicketTransformer {
   toListItem(row: TicketRow, desk: DeskNames | undefined, now: Date, withDetails = false): TicketListItemDto {
     return {
+      requester: requesterOf(row),
       id: row.id,
       number: row.number,
       title: row.title,
@@ -72,7 +79,30 @@ export class TicketTransformer {
     };
   }
 
-  toDetail(input: { archived: boolean; canArchive: boolean; row: TicketRow; desk: DeskNames | undefined; relations: TicketRelation[]; events: TicketEventRow[]; attachments: AttachmentRow[]; mentions: MentionRow[]; conversation: ConversationViewer; rating: TicketRatingDto | null; now: Date; handlers?: { id: string; name: string }[]; canReassign?: boolean; canDelete?: boolean; canChooseHandler?: boolean }): TicketDto {
+  /** The filled custom fields, a file field with the files that fill it. */
+  private toFieldValues(values: FieldValueRow[], attachments: AttachmentRow[]): TicketFieldValueDto[] {
+    return values.map((v) => ({
+      fieldId: v.fieldId,
+      labelAr: v.labelAr,
+      labelEn: v.labelEn,
+      kind: v.kind,
+      value: v.value.v,
+      optionLabels: v.value.labels ?? [],
+      files: attachments.filter((a) => a.fieldId === v.fieldId).map((a) => ({ id: a.fileId, name: a.originalName, contentType: a.contentType, size: a.size })),
+    }));
+  }
+
+  /** «label: value» of every filled field (not the files), in each language, for the export. */
+  fieldsText(values: FieldValueRow[]): { ar: string; en: string } {
+    const line = (lang: 'ar' | 'en') =>
+      values
+        .filter((v) => v.kind !== 'file')
+        .map((v) => `${lang === 'ar' ? v.labelAr : v.labelEn}: ${v.value.labels?.map((l) => l[lang]).join('، ') ?? String(v.value.v)}`)
+        .join(' | ');
+    return { ar: line('ar'), en: line('en') };
+  }
+
+  toDetail(input: { archived: boolean; canArchive: boolean; row: TicketRow; desk: DeskNames | undefined; relations: TicketRelation[]; events: TicketEventRow[]; attachments: AttachmentRow[]; mentions: MentionRow[]; conversation: ConversationViewer; rating: TicketRatingDto | null; now: Date; handlers?: { id: string; name: string }[]; canReassign?: boolean; reassignBlocked?: TicketReassignBlock; canDelete?: boolean; canChooseHandler?: boolean; viewTasks?: boolean; createTask?: boolean; fieldValues?: FieldValueRow[] }): TicketDto {
     const { row, relations, now } = input;
     const left = reopenDaysLeft(row.status, row.closedAt, row.deskReopenWindowDays, now);
     const abilities = abilitiesFor(relations, row.status, left, { canReassign: input.canReassign, canDelete: input.canDelete, canChooseHandler: input.canChooseHandler });
@@ -81,7 +111,9 @@ export class TicketTransformer {
       details: row.details,
       handlers: input.handlers ?? [],
       relations,
-      abilities,
+      urgentReason: row.urgentReason,
+      fieldValues: this.toFieldValues(input.fieldValues ?? [], input.attachments),
+      abilities: { ...abilities, viewTasks: input.viewTasks, createTask: input.createTask, ...(input.reassignBlocked && { reassignBlocked: input.reassignBlocked }) },
       events: input.events.map((e) => this.toEvent(e, input.attachments, input.mentions, { ...input.conversation, mayReply: abilities.reply, now })),
       reopenDaysLeft: left,
       closeRequestedAt: row.closeRequestedAt?.toISOString() ?? null,
@@ -124,6 +156,8 @@ export class TicketTransformer {
       instructionsAr: t.instructionsAr,
       instructionsEn: t.instructionsEn,
       handlers: t.handlers,
+      fields: t.fields,
+      requesterKinds: t.requesterKinds,
       dueDays: t.dueDays,
       isPersonal: t.isPersonal,
       isActive: t.isActive,

@@ -1,5 +1,7 @@
 import type { TaskDto } from '@arweqah-platform/shared';
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router';
+import { linkPath, linkText } from '../link-text';
 
 const hours = (minutes: number): string => `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, '0')}`;
 
@@ -21,6 +23,7 @@ export function TaskFacts({ task }: { task: TaskDto }) {
   return (
     <dl className="grid grid-cols-2 gap-3 rounded-2xl border border-neutral-200 bg-white p-4 text-sm sm:grid-cols-3">
       {rows.map(([label, value]) => <div key={label}><dt className="text-xs text-muted">{label}</dt><dd className="font-medium" dir={/^[\d:/ -]+$/.test(value) ? 'ltr' : undefined}>{value}</dd></div>)}
+      {task.link && <div><dt className="text-xs text-muted">{t('columns.link')}</dt><dd className="font-medium"><Link to={linkPath(task.link)} className="text-link hover:underline">{linkText(task.link)}</Link></dd></div>}
     </dl>
   );
 }

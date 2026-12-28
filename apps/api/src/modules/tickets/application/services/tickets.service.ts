@@ -1,3 +1,6 @@
+import { fieldValuesOf } from '../../domain/rules/ticket-fields.rules';
+import { TicketRequesterInvalidError } from '../../domain/errors/ticket.errors';
+import type { NewTicket } from '../../domain/types/ticket.types';
 import { Injectable } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { riyadhToday, type CreateTicketInput, type Paginated, type TicketDto, type TicketFilterOptionsDto, type PersonRefDto, type TicketRatingDto, type TicketRelation, type TicketReplyInput, type TicketsPageDto, type TicketsQuery } from '@arweqah-platform/shared';
@@ -68,7 +71,7 @@ export class TicketsService {
     private readonly events: EventEmitter2,
   ) {}
 
-  async create(viewer: TicketViewer, input: CreateTicketInput): Promise<TicketDto> {
+  async create(viewer: TicketViewer, input: CreateTicketInput, options: { requireFields?: boolean } = {}): Promise<TicketDto> {
     const userId = viewer.userId;
     const { type, desk, department } = await this.target(input.typeId);
     const today = riyadhToday(this.clock.now());
@@ -76,10 +79,15 @@ export class TicketsService {
     const assigneeUserId = await this.assignee(type, desk);
     const neededBy = resolveNeededBy({ chosen: input.neededBy, today, typeDueDays: type.dueDays, deskDueDays: desk.defaultDueDays, minLeadDays: desk.minLeadDays });
     if (neededBy === null) throw new DueDateTooEarlyError(earliestNeededBy(today, desk.minLeadDays));
-    await this.assertFiles(userId, input.fileIds);
+    const requester = await this.requesterOf(userId, type, input);
+    const filled = fieldValuesOf(type.fields, input.fieldValues, options.requireFields !== false);
+    const fieldFiles = filled.flatMap(({ field, value }) => (field.kind === 'file' ? (value.v as string[]).map((fileId) => ({ fieldId: field.id, fileId })) : []));
+    await this.assertFiles(userId, [...input.fileIds, ...fieldFiles.map((f) => f.fileId)]);
     const id = await this.tx.run(async (tx) => {
-      const ticketId = await this.tickets.insert({ senderUserId: userId, deskId: desk.orgNodeId, typeId: type.id, title: input.title, details: input.details, priority: input.priority, neededBy, assigneeUserId, isPersonal: type.isPersonal }, tx);
-      await this.tickets.appendEvent({ ticketId, type: 'created', actorUserId: userId, body: input.details || null, fileIds: input.fileIds }, tx);
+      const urgentReason = input.priority === 1 ? (input.urgentReason ?? null) : null;
+      const ticketId = await this.tickets.insert({ senderUserId: userId, deskId: desk.orgNodeId, typeId: type.id, title: input.title, details: input.details, priority: input.priority, neededBy, assigneeUserId, isPersonal: type.isPersonal, urgentReason, ...requester }, tx);
+      await this.tickets.insertFieldValues(ticketId, filled.map(({ field, value }) => ({ fieldId: field.id, labelAr: field.labelAr, labelEn: field.labelEn, kind: field.kind, value })), tx);
+      await this.tickets.appendEvent({ ticketId, type: 'created', actorUserId: userId, body: input.details || null, fileIds: input.fileIds, fieldFiles }, tx);
       const row = (await this.tickets.find(ticketId, tx)) as TicketRow;
       await this.notifier.send({ kind: 'created', ticket: row, recipients: this.policy.unitRecipients(row), email: true, actorUserId: userId, tx });
       return ticketId;
@@ -93,12 +101,23 @@ export class TicketsService {
     const archived = query.archived === true;
     if (archived && !viewer.canArchiveView) throw new ForbiddenError(); // the archive is opened by its own key
     const afterDays = await this.archive.afterDays();
-    const page = await this.tickets.list({ viewer, tab: query.tab, deskId: query.deskId, typeId: query.typeId, assigneeId: query.assigneeId, status: query.status, search: query.search, archive: { archived, afterDays }, groupBy: query.groupBy, sort: query.sort, dir: query.dir, page: query.page, pageSize: query.pageSize });
+    const page = await this.tickets.list({ viewer, tab: query.tab, deskId: query.deskId, typeId: query.typeId, assigneeId: query.assigneeId, status: query.status, fields: query.field?.split(',').slice(0, 5), assignedToMe: query.assignedToMe, search: query.search, archive: { archived, afterDays }, groupBy: query.groupBy, sort: query.sort, dir: query.dir, page: query.page, pageSize: query.pageSize });
     const names = await this.deskNames(page.items.map((r) => r.deskId));
     const now = this.clock.now();
     const fixable = viewer.canFix && !archived ? await this.fixes.fixableAmong(page.items) : null;
-    const result: Paginated<ReturnType<TicketTransformer['toListItem']>> = { ...page, items: page.items.map((r) => ({ ...this.transformer.toListItem(r, names.get(r.deskId), now, query.withDetails), canDelete: this.policy.mayDelete(viewer, r), canArchive: this.canArchive(viewer, r, archived), ...(fixable && { canFix: fixable.has(r.id) }) })) };
+    const filled = query.withDetails ? await this.tickets.fieldValues(page.items.map((r) => r.id)) : [];
+    const result: Paginated<ReturnType<TicketTransformer['toListItem']>> = { ...page, items: page.items.map((r) => ({ ...this.transformer.toListItem(r, names.get(r.deskId), now, query.withDetails), ...(query.withDetails && { fieldsText: this.transformer.fieldsText(filled.filter((v) => v.ticketId === r.id)) }), canDelete: this.policy.mayDelete(viewer, r), canArchive: this.canArchive(viewer, r, archived), ...(fixable && { canFix: fixable.has(r.id) }) })) };
     return { ...result, groupBy: page.groupBy };
+  }
+
+  /** The ticket, or null when this person cannot see it (any more). */
+  async getIfVisible(viewer: TicketViewer, id: string): Promise<TicketDto | null> {
+    try {
+      return await this.get(viewer, id);
+    } catch (error) {
+      if (error instanceof TicketNotFoundError) return null;
+      throw error;
+    }
   }
 
   async get(viewer: TicketViewer, id: string): Promise<TicketDto> {
@@ -107,10 +126,10 @@ export class TicketsService {
     const found = row as TicketRow;
     const events = await this.tickets.events(id);
     const ids = events.map((e) => e.id);
-    const [attachments, mentions, names, reactions] = await Promise.all([this.tickets.attachments(ids), this.tickets.mentions(ids), this.deskNames([found.deskId]), this.reactions.summaries('ticket_event', ids, viewer.userId)]);
+    const [fieldValues, attachments, mentions, names, reactions] = await Promise.all([this.tickets.fieldValues([id]), this.tickets.attachments(ids), this.tickets.mentions(ids), this.deskNames([found.deskId]), this.reactions.summaries('ticket_event', ids, viewer.userId)]);
     const handlers = await this.unclaimedHandlers(found);
     const archived = await this.archive.isArchived(id, viewer.userId, await this.archive.afterDays());
-    return this.transformer.toDetail({ archived, canArchive: this.canArchive(viewer, found, archived), row: found, desk: names.get(found.deskId), relations, events, attachments, mentions, rating: await this.ratingFor(viewer, relations, found), conversation: { userId: viewer.userId, canEditReply: viewer.canEditReply, canDeleteReply: viewer.canDeleteReply, reactions }, handlers, now: this.clock.now(), canReassign: this.policy.reassignReach(viewer, found) !== null, canDelete: this.policy.mayDelete(viewer, found), canChooseHandler: this.policy.mayChooseHandler(viewer, found) });
+    return this.transformer.toDetail({ archived, canArchive: this.canArchive(viewer, found, archived), row: found, fieldValues, desk: names.get(found.deskId), relations, events, attachments, mentions, rating: await this.ratingFor(viewer, relations, found), conversation: { userId: viewer.userId, canEditReply: viewer.canEditReply, canDeleteReply: viewer.canDeleteReply, reactions }, handlers, now: this.clock.now(), canReassign: this.policy.reassignReach(viewer, found) !== null, reassignBlocked: this.policy.reassignBlocked(viewer, found), canDelete: this.policy.mayDelete(viewer, found), canChooseHandler: this.policy.mayChooseHandler(viewer, found), viewTasks: this.policy.mayViewTasks(viewer, found), createTask: this.policy.mayCreateTask(viewer, found) });
   }
 
   /** The sender's stars of a closed ticket, for the sender and the unit side when they hold the key to see them (FR-251). */
@@ -194,7 +213,7 @@ export class TicketsService {
   async options(viewer: TicketViewer): Promise<TicketFilterOptionsDto> {
     const rows = await this.tickets.filterOptions(viewer);
     const names = await this.deskNames(rows.desks);
-    return { desks: rows.desks.map((id) => ({ id, nameAr: names.get(id)?.nameAr ?? '', nameEn: names.get(id)?.nameEn ?? '' })), types: rows.types, assignees: rows.assignees, hasInbox: rows.hasInbox, hasTeam: rows.hasTeam };
+    return { desks: rows.desks.map((id) => ({ id, nameAr: names.get(id)?.nameAr ?? '', nameEn: names.get(id)?.nameEn ?? '' })), types: rows.types, assignees: rows.assignees, hasInbox: rows.hasInbox, hasTeam: rows.hasTeam, assignedToMe: rows.assignedToMe };
   }
 
   /** The stream of an attachment, for someone who may see the ticket it belongs to. */
@@ -245,6 +264,24 @@ export class TicketsService {
   }
 
   /** Files must be the poster's own uploads. */
+  /** Whose name the ticket is raised in: one the type allows, and a unit or project of the sender's own (FR-296). */
+  private async requesterOf(userId: string, type: TypeRecord, input: CreateTicketInput): Promise<Pick<NewTicket, 'requesterKind' | 'requesterUnitId' | 'requesterProjectId'>> {
+    const kind = input.requesterKind ?? (type.requesterKinds.length === 1 ? type.requesterKinds[0] : undefined);
+    if (!kind || !type.requesterKinds.includes(kind)) throw new TicketRequesterInvalidError();
+    if (kind === 'person') return { requesterKind: kind, requesterUnitId: null, requesterProjectId: null };
+    const id = await this.ownRequester(userId, kind, kind === 'unit' ? input.requesterUnitId : input.requesterProjectId);
+    return { requesterKind: kind, requesterUnitId: kind === 'unit' ? id : null, requesterProjectId: kind === 'project' ? id : null };
+  }
+
+  /** The sender's own unit or project; with no unit named, their first one. */
+  private async ownRequester(userId: string, kind: 'unit' | 'project', asked: string | undefined): Promise<string> {
+    const choices = await this.directory.requesterChoices(userId);
+    const mine = kind === 'unit' ? choices.units : choices.projects;
+    const chosen = asked ?? (kind === 'unit' ? mine[0]?.id : undefined);
+    if (!chosen || !mine.some((c) => c.id === chosen)) throw new TicketRequesterInvalidError();
+    return chosen;
+  }
+
   private async assertFiles(userId: string, fileIds: string[]): Promise<void> {
     for (const id of fileIds) await this.files.getOwned(id, userId);
   }

@@ -17,7 +17,7 @@ export class TicketCatalogService {
     private readonly clock: Clock,
   ) {}
 
-  async catalog(): Promise<TicketCatalogDto> {
+  async catalog(userId?: string): Promise<TicketCatalogDto> {
     const today = riyadhToday(this.clock.now());
     const departments = await this.directory.departments();
     const ids = departments.map((d) => d.orgNodeId);
@@ -30,7 +30,7 @@ export class TicketCatalogService {
       const entry = this.deskEntry({ desk, department, today, names: names.get(desk.orgNodeId), types: types.filter((t) => t.deskId === desk.orgNodeId), people, active });
       if (entry) desks.push(entry);
     }
-    return { desks: desks.sort((a, b) => a.nameAr.localeCompare(b.nameAr, 'ar')), today };
+    return { desks: desks.sort((a, b) => a.nameAr.localeCompare(b.nameAr, 'ar')), today, requesters: userId ? await this.directory.requesterChoices(userId) : { units: [], projects: [] } };
   }
 
   /** Per type, its handlers who are still active employees of the desk or the units below it (the rule creation applies). */
@@ -71,6 +71,8 @@ export class TicketCatalogService {
       instructionsEn: t.instructionsEn,
       handlers,
       available: !t.isPersonal || handlers.length > 0,
+      fields: t.fields,
+      requesterKinds: t.requesterKinds,
     };
   }
 }

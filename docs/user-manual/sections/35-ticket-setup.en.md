@@ -121,6 +121,13 @@ The page has two tabs: **Settings** and **Types**.
 - **A company-wide or platform administrator** sees the units inside the scope of their keys (all units at «all»).
 - **Employees and senders** never see this page; they only see the result: the unit, its description, the types and the usual time in the «New ticket» window.
 
+### A type's fields and who may raise it
+
+In the type window:
+
+- **Fields:** add a field with an Arabic and an English name, its kind (short text, long text, one choice, many choices, number, date, yes/no, file, link), whether it is required, and the options of a choice field. Their order is the order the sender sees. Removing a field keeps its values on earlier tickets. A field that tickets have filled keeps its kind (remove it and add another).
+- **Raised for:** the person, their unit or their project (more than one allowed). A personal type takes the person only.
+
 ### Business rules
 
 - **Reception status:** Active (the unit appears and receives tickets), Paused (appears disabled with a message), Stopped (not shown to anyone). A unit with no manager cannot be activated. (FR-36)

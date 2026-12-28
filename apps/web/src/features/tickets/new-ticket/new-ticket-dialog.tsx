@@ -6,6 +6,7 @@ import { Alert, Dialog } from '@/shared/ui';
 import { useCreateTicket, useTicketCatalog } from '../api';
 import { ChooseStep } from './choose-step';
 import { DetailsStep } from './details-step';
+import { typeInput } from './draft-input';
 import { useNewTicket } from './use-new-ticket';
 
 function Body({ onDone }: { onDone: () => void }) {
@@ -20,9 +21,10 @@ function Body({ onDone }: { onDone: () => void }) {
   if (catalog.data.desks.length === 0) return <Alert tone="info">{t('choose.nothing')}</Alert>;
   if (!form.choice) return <ChooseStep catalog={catalog.data} onChoose={form.choose} />;
   const { choice, draft } = form;
+  const requesters = catalog.data.requesters;
   const submit = async () => {
     try {
-      const ticket = await create.mutateAsync({ typeId: choice.type.id, title: draft.title, details: draft.details, priority: draft.urgent ? 1 : 0, neededBy: draft.neededBy, fileIds: draft.files.map((f) => f.id) });
+      const ticket = await create.mutateAsync({ typeId: choice.type.id, title: draft.title, details: draft.details, priority: draft.urgent ? 1 : 0, neededBy: draft.neededBy, fileIds: draft.files.map((f) => f.id), ...typeInput(choice.type, draft, requesters) });
       toast.success(t('sent'));
       onDone();
       navigate(`/tickets/${ticket.id}`);
@@ -30,7 +32,7 @@ function Body({ onDone }: { onDone: () => void }) {
       /* the error is shown in the form */
     }
   };
-  return <DetailsStep choice={choice} draft={draft} today={catalog.data.today} busy={create.isPending} error={create.isError ? errorMessage(tc, create.error) : null} onPatch={form.patch} onBack={form.back} onSubmit={() => void submit()} />;
+  return <DetailsStep choice={choice} draft={draft} today={catalog.data.today} requesters={requesters} busy={create.isPending} error={create.isError ? errorMessage(tc, create.error) : null} onPatch={form.patch} onBack={form.back} onSubmit={() => void submit()} />;
 }
 
 /** "New ticket": the form lives only while the dialog is open, so it starts fresh every time. */

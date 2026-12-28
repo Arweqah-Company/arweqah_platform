@@ -135,6 +135,10 @@ The list has no import: tasks are created one by one, not from a file.
 
 **What each person sees:** the assignee sees the task under «Assigned to me»; the person who gave it under «Assigned by me»; a follower under «Following»; a manager sees their team's tasks under «My team» (within the scope of the key); the approver sees a pending task in their lists. A colleague with an open task in the same tag or a mentioned person sees only the number, title and conversation.
 
+### Linked to a ticket or a project
+
+Every task belongs to a ticket, to a project, or to neither. The «Linked to» column, the task page and the export show it, and the **«Linked to»** filter narrows by it. Your hours across all tasks are on the «Working hours» page.
+
 ### Business rules
 
 - The page opens on **open tasks**, ordered by due date. Finished and rejected tasks appear only if you tick «Include finished and rejected» (the board always shows every column).
@@ -171,3 +175,5 @@ The list has no import: tasks are created one by one, not from a file.
 - You cannot drag a card: the card is waiting for approval, rejected, or the move is not yours; the reason is shown when you try.
 - You do not see the «My team» tab: you have no team permission or no one reports to you.
 - The matrix on the home page counts a task as **important** if its priority is high and **urgent** if it is due soon, overdue or marked urgent.
+
+- A task added from a ticket or a project starts approved; it waits for no manager.

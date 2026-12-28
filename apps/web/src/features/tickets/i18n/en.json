@@ -42,12 +42,15 @@
     "activity": "Last activity",
     "details": "Ticket text",
     "createdAt": "Sent on",
-    "priority": "Priority"
+    "priority": "Priority",
+    "requester": "Raised for",
+    "fields": "Custom fields"
   },
   "status": {
     "open": "Open",
     "close_requested": "Waiting for closing confirmation",
-    "closed": "Closed"
+    "closed": "Closed",
+    "not_closed": "Not closed"
   },
   "closeReason": {
     "confirmed": "confirmed by the sender",
@@ -65,7 +68,9 @@
     "desk": "Unit",
     "type": "Type",
     "assignee": "Assignee",
-    "status": "Status"
+    "status": "Status",
+    "yes": "Yes",
+    "no": "No"
   },
   "loading": "Loading…",
   "sent": "The ticket was sent.",
@@ -116,7 +121,25 @@
     "pageHint": "The ticket and its replies.",
     "sentOn": "Sent on",
     "neededByHint_one": "Suggested after 1 working day",
-    "neededByHint_other": "Suggested after {{count}} working days"
+    "neededByHint_other": "Suggested after {{count}} working days",
+    "urgentReason": "Why it is urgent",
+    "urgentReasonRequired": "Say why it is urgent before sending.",
+    "raisedAs": "The ticket is raised for",
+    "raisedAsOnly": "{{name}} (this type accepts nothing else)",
+    "requester": {
+      "person": "Myself",
+      "unit": "A unit",
+      "project": "A project"
+    },
+    "requesterUnit": "Unit",
+    "requesterProject": "Project",
+    "requesterMissing": "Choose whom the ticket is raised for.",
+    "fieldRequired": "This field is required.",
+    "linkInvalid": "Write a link that starts with https:// or http://",
+    "yes": "Yes",
+    "no": "No",
+    "choose": "Choose",
+    "requestedFor": "Raised for"
   },
   "reply": {
     "answer": "Answer this reply",
@@ -153,7 +176,9 @@
   },
   "events": {
     "created": "Ticket sent",
-    "reply": "Reply",
+    "reply": "Comment",
+    "files_added": "Files uploaded",
+    "task_added": "Task added",
     "close_requested": "Closing requested",
     "close_declined": "The sender declined the closing",
     "confirmed": "The sender confirmed it was done",
@@ -209,7 +234,13 @@
       "person": "New assignee",
       "personHint": "Type a name or number to search.",
       "confirm": "Reassign",
-      "done": "The ticket was reassigned."
+      "done": "The ticket was reassigned.",
+      "reason": "Reason for handing over (optional)",
+      "blocked": {
+        "closed": "The ticket is closed: reopen it to hand it over.",
+        "personal": "A personal ticket stays with its assignee.",
+        "forbidden": "You may not hand over the tickets of this unit."
+      }
     },
     "delete": {
       "button": "Delete",
@@ -308,7 +339,45 @@
       "days_other": "Time: {{count}} working days"
     },
     "durationsTitle": "Durations",
-    "durationsIntro": "Set the durations in days: usual completion time, minimum lead, auto-close, reopen window and stale tickets."
+    "durationsIntro": "Set the durations in days: usual completion time, minimum lead, auto-close, reopen window and stale tickets.",
+    "requesters": {
+      "title": "A ticket is raised for",
+      "person": "The person",
+      "unit": "Their unit",
+      "project": "A project",
+      "none": "Choose at least one.",
+      "raisedAs": "Raised for: {{kinds}}"
+    },
+    "fields": {
+      "title": "Fields of this type",
+      "hint": "The sender fills them with the ticket.",
+      "add": "Add a field",
+      "remove": "Remove field {{number}}",
+      "up": "Move field {{number}} up",
+      "nameAr": "Field {{number}} name in Arabic",
+      "nameEn": "Field {{number}} name in English",
+      "kind": "Field {{number}} kind",
+      "required": "Required",
+      "options": "Options",
+      "kindLocked": "Tickets already hold it, so its kind is fixed. Remove it and add a new field.",
+      "addOption": "Add an option",
+      "removeOption": "Remove option {{number}}",
+      "optionAr": "Option {{number}} in Arabic",
+      "optionEn": "Option {{number}} in English",
+      "count_one": "1 custom field",
+      "count_other": "{{count}} custom fields",
+      "kinds": {
+        "text": "Short text",
+        "long_text": "Long text",
+        "choice": "One choice",
+        "multi_choice": "Several choices",
+        "number": "Number",
+        "date": "Date",
+        "yes_no": "Yes / no",
+        "file": "File",
+        "link": "Link"
+      }
+    }
   },
   "figures": {
     "title": "Ticket performance",
@@ -337,7 +406,26 @@
     "personalCount_one": "1 of them personal",
     "personalCount_other": "{{count}} of them personal",
     "allDesks": "All units",
-    "desk": "Unit"
+    "desk": "Unit",
+    "person": "Employee",
+    "everyone": "Everyone",
+    "taskHours": "Ticket task hours",
+    "personTickets": "The employee's tickets",
+    "personTicketsEmpty": "No open or recently active tickets in this period.",
+    "pdf": "Download PDF",
+    "excel": "Download Excel",
+    "ratings": {
+      "title": "Sender ratings",
+      "hint": "Shares are of the rated tickets only. Positive is 4 and 5 stars, neutral 3, negative 1 and 2.",
+      "rated": "Rated of closed",
+      "average": "Average stars",
+      "positive": "Positive",
+      "neutral": "Neutral",
+      "negative": "Negative",
+      "byPerson": "Ratings per employee",
+      "byDesk": "Ratings per unit",
+      "none": "No tickets were closed in this period."
+    }
   },
   "board": {
     "quickReply": "Quick reply",
@@ -381,6 +469,20 @@
         "reply": "You reply to a ticket from its page",
         "request_close": "You ask to close it once the work is done",
         "confirm_close": "You confirm the closing, or decline it if the request is not complete"
+      }
+    },
+    "ticket-mine": {
+      "title": "Assigned to me",
+      "body": "One press keeps only what is assigned to you in the unit inbox; the number counts what is not closed.",
+      "can": {
+        "reply": "Reply to the tickets assigned to you"
+      }
+    },
+    "ticket-figures": {
+      "title": "Unit and employee figures",
+      "body": "Pick a unit (search inside the list), then an employee if you like, to see their own figures and the sender ratings.",
+      "can": {
+        "download": "Download the report as PDF or Excel"
       }
     }
   },
@@ -604,5 +706,16 @@
     "ratedDesk": "For the department (no one person took it)",
     "average": "Average rating: {{average}} of 5 ({{count}} rated tickets)",
     "replyHint": "Rate how the ticket was handled (optional):"
+  },
+  "assignedToMe": "Assigned to me ({{count}})",
+  "pageTabs": {
+    "label": "Ticket sections",
+    "comments": "Comments",
+    "tasks": "Tasks",
+    "history": "Log"
+  },
+  "tasksTab": {
+    "openWarning_one": "One task of this ticket is not finished. You can go on; the task stays as it is.",
+    "openWarning_other": "{{count}} tasks of this ticket are not finished. You can go on; they stay as they are."
   }
 }

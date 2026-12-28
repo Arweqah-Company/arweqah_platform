@@ -4,6 +4,7 @@ import {
   archiveClosedSchema,
   ticketArchiveSettingsSchema,
   createTicketSchema,
+  linkedTaskSchema,
   reassignTicketSchema,
   chooseHandlerSchema,
   editTicketReplySchema,
@@ -12,6 +13,7 @@ import {
   ticketConfirmCloseSchema,
   ticketDeskSettingsSchema,
   ticketFiguresQuerySchema,
+  ticketFiguresReportQuerySchema,
   ticketMentionablesQuerySchema,
   ticketReplySchema,
   ticketTypeInputSchema,
@@ -31,6 +33,7 @@ export class TicketArchiveSettingsBody extends createZodDto(ticketArchiveSetting
 export class DeskSettingsBody extends createZodDto(ticketDeskSettingsSchema) {}
 export class TicketTypeBody extends createZodDto(ticketTypeInputSchema) {}
 export class FiguresQueryDto extends createZodDto(ticketFiguresQuerySchema) {}
+export class FiguresReportQueryDto extends createZodDto(ticketFiguresReportQuerySchema) {}
 
 export class DeskParam extends createZodDto(z.strictObject({ deskId: z.uuid() })) {}
 export class TypeParam extends createZodDto(z.strictObject({ deskId: z.uuid(), typeId: z.uuid() })) {}
@@ -40,3 +43,4 @@ export class AssigneeSearchDto extends createZodDto(z.strictObject({ q: z.string
 
 export class ReassignTicketBody extends createZodDto(reassignTicketSchema) {}
 export class ChooseHandlerBody extends createZodDto(chooseHandlerSchema) {}
+export class LinkedTaskBody extends createZodDto(linkedTaskSchema) {}

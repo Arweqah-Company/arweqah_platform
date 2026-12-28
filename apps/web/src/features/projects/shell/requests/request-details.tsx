@@ -11,6 +11,7 @@ import { RequestStepper } from './request-stepper';
 import { RequestSync } from './request-sync';
 import { useProjectKeys } from '../project-access';
 import { PROJECT_KEYS } from '../project-keys';
+import { ItemTasks } from '../item-tasks';
 
 const person = (p: ProjectRequestDto['assignee'], lang: string) => (p ? (lang === 'ar' ? p.nameAr : p.nameEn) || p.nameAr : null);
 
@@ -45,6 +46,7 @@ export function RequestDetails({ projectId, request, onClose, onWindow }: { proj
         <RequestAttach projectId={projectId} request={request} />
       </div>
       <div className="mt-4"><RequestConversation projectId={projectId} request={request} /></div>
+      <div className="mt-4"><ItemTasks projectId={projectId} kind="request" id={request.id} /></div>
       <ActionLog request={request} />
     </DetailsDialog>
   );

@@ -10,6 +10,7 @@ import { useProjectKeys } from '../project-access';
 import { personName } from '../targets/targets-model';
 import { StateBadge, TypeBadge } from './record-badges';
 import { recordKey } from './records-model';
+import { ItemTasks } from '../item-tasks';
 
 const text = (v: unknown): string | null => (typeof v === 'string' && v !== '' ? v : null);
 
@@ -113,6 +114,8 @@ export function RecordViewDialog({ projectId, id, onEdit, onClose }: { projectId
       rows={[[t('records.typeColumn'), <TypeBadge type={r.type} />], [t('records.state'), <StateBadge row={r} />], [t('records.owner'), personName(r.owner, i18n.language) || null], [t('records.recordedOn'), <span dir="ltr">{r.recordedOn}</span>], ...kind]}
       onClose={onClose}
       footer={<Buttons projectId={projectId} r={r} onEdit={() => onEdit(r)} onClose={onClose} onCloseRisk={() => setClosing(true)} />}
-    />
+    >
+      <div className="mt-4"><ItemTasks projectId={projectId} kind="record" id={r.id} /></div>
+    </DetailsDialog>
   );
 }

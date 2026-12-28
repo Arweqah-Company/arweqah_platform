@@ -38,6 +38,7 @@ export function TypesSection({ desk }: { desk: TicketDeskDto }) {
               <span className="flex flex-col gap-0.5 text-sm">
                 <span className="font-medium">{ar ? x.nameAr : x.nameEn} {x.isPersonal && <Badge>{t('flags.personal')}</Badge>} {!x.isActive && <Badge>{t('setup.type.inactive')}</Badge>}</span>
                 <span className="text-xs text-muted">{x.handlers.length ? t('setup.type.handledBy', { names: listNames(x.handlers.map((h) => h.name), i18n.language) }) : t('setup.type.noAssignee')} · {t('setup.type.days', { count: x.dueDays ?? desk.settings.defaultDueDays })}</span>
+                <span className="text-xs text-muted">{t('setup.requesters.raisedAs', { kinds: listNames(x.requesterKinds.map((k) => t(`setup.requesters.${k}`)), i18n.language) })}{x.fields.length > 0 && ` · ${t('setup.fields.count', { count: x.fields.length })}`}</span>
               </span>
               <span className="flex gap-1">
                 <Can permission={CorePermission.TicketsTypeUpdate}><RowAction label={t('setup.type.edit', { name: ar ? x.nameAr : x.nameEn })} icon={PenLine} onClick={() => setEditing(x)} /></Can>

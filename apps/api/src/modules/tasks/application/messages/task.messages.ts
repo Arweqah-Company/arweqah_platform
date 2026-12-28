@@ -18,6 +18,8 @@ export const TASK_AUDIT = {
   restored: 'task.restored',
   deleted: 'task.deleted',
   handedOver: 'task.handed_over',
+  timeUpdated: 'task.time_updated',
+  timeDeleted: 'task.time_deleted',
   timeLogged: 'task.time_logged',
   filesAdded: 'task.files_added',
   deliveryAdded: 'task.delivery_added',

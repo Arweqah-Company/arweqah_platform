@@ -1,3 +1,4 @@
+import type { ReassignTicketInput } from '@arweqah-platform/shared';
 import type {
   ArchiveClosedInput,
   ArchiveClosedResultDto,
@@ -90,7 +91,17 @@ export const useArchiveClosed = () => useTicketMutation((input: ArchiveClosedInp
 export const useArchiveSettings = (enabled: boolean) => useQuery({ queryKey: [KEY, 'archive-settings'], enabled, queryFn: () => apiClient.get<TicketArchiveSettingsDto>('/tickets/setup/archive') });
 export const useSaveArchiveSettings = () => useTicketMutation((input: TicketArchiveSettingsInput) => apiClient.put<TicketArchiveSettingsDto>('/tickets/setup/archive', input));
 export const useChooseHandler = (id: string) => useTicketMutation((handlerUserId: string) => apiClient.post<TicketDto>(`/tickets/${id}/handler`, { handlerUserId }));
-export const useTicketReassign = (id: string) => useTicketMutation((assigneeUserId: string) => apiClient.post<TicketDto>(`/tickets/${id}/reassign`, { assigneeUserId }));
+/** Hands the ticket over. No answer (204) means the person no longer sees it: its cached copy is dropped instead of refetched. */
+export function useTicketReassign(id: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (input: ReassignTicketInput) => apiClient.post<TicketDto | undefined>(`/tickets/${id}/reassign`, input),
+    onSuccess: (ticket) => {
+      if (!ticket) client.removeQueries({ queryKey: [KEY, 'one', id] });
+      void client.invalidateQueries({ queryKey: [KEY], predicate: (q) => !!ticket || q.queryKey[1] !== 'one' });
+    },
+  });
+}
 
 // ------------------------------------------------------------------ setup (by the key and its scope)
 
@@ -108,6 +119,19 @@ export const useRemoveType = (deskId: string) => useTicketMutation((typeId: stri
 export const useAssignees = (deskId: string, search: string) =>
   useQuery({ queryKey: [KEY, 'assignees', deskId, search], queryFn: () => apiClient.get<PersonRefDto[]>(`/tickets/setup/desks/${deskId}/assignees`, { q: search }), placeholderData: keepPreviousData });
 
-/** The figures of one department, or of all of them added up (no `deskId`); the last answer stays while the next one loads. */
-export const useFigures = (deskId: string) =>
-  useQuery({ queryKey: [KEY, 'figures', deskId], placeholderData: keepPreviousData, queryFn: () => apiClient.get<TicketFiguresDto>(`/tickets/figures${deskId ? `?deskId=${deskId}` : ''}`) });
+/** What the figures page is about: a department (empty = all) and, inside it, a person (empty = everyone). */
+export interface FiguresChoice {
+  deskId: string;
+  userId: string;
+}
+
+const figuresQuery = ({ deskId, userId }: FiguresChoice, extra: Record<string, string> = {}): string => {
+  const query = new URLSearchParams({ ...(deskId && { deskId }), ...(userId && { userId }), ...extra }).toString();
+  return query ? `?${query}` : '';
+};
+
+/** The figures of the choice; the last answer stays while the next one loads. */
+export const useFigures = (choice: FiguresChoice) =>
+  useQuery({ queryKey: [KEY, 'figures', choice.deskId, choice.userId], placeholderData: keepPreviousData, queryFn: () => apiClient.get<TicketFiguresDto>(`/tickets/figures${figuresQuery(choice)}`) });
+
+export const figuresReport = (choice: FiguresChoice, lang: string): Promise<Blob> => apiClient.blob(`/tickets/figures/report${figuresQuery(choice, { lang })}`);

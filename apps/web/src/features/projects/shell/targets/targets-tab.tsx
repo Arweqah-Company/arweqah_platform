@@ -8,6 +8,7 @@ import { useListPage } from '@/shared/lib/use-list-page';
 import { Badge, Button, DataTable, ListToolbar, type FilterField } from '@/shared/ui';
 import { useProjectTeam } from '../../api';
 import { useTargets } from '../../targets-api';
+import { ItemTasksSummary, useItemTaskColumn } from '../item-tasks';
 import { useProjectKeys } from '../project-access';
 import { PROJECT_KEYS } from '../project-keys';
 import { TargetCards } from './target-cards';
@@ -47,6 +48,7 @@ function TargetsList({ projectId, list, data, onOpen, adding, setAdding }: ListP
   const { columns, exportColumns } = useTargetColumns();
   const rows = data.data?.rows ?? [];
   const filters = useTargetFilters(projectId);
+  const tasks = useItemTaskColumn<TargetRowDto>(projectId, 'target', (r) => r.name);
   const actions = (
     <>
       <ExchangeButtons can={can} permissions={{ export: PROJECT_KEYS.targetExport }} exporting={{ columns: exportColumns, filename: 'targets', pageRows: rows, total: rows.length, loadAll: async () => rows }} />
@@ -69,8 +71,8 @@ function TargetsList({ projectId, list, data, onOpen, adding, setAdding }: ListP
         error={data.error}
         rowKey={(r) => r.id}
         onRowClick={(r) => onOpen(r.id)}
-        columns={columns}
-        renderCard={(r) => <TargetCards row={r} />}
+        columns={[...columns, ...tasks]}
+        renderCard={(r) => <TargetCards row={r} footer={<ItemTasksSummary projectId={projectId} kind="target" id={r.id} title={r.name} />} />}
       />
       {adding && <AddTarget projectId={projectId} data={data.data} onClose={() => setAdding(false)} onOpen={onOpen} />}
     </section>

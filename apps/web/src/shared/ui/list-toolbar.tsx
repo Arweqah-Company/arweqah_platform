@@ -30,7 +30,7 @@ export interface ViewChoice<M extends string = string> {
 export function ViewSwitch<M extends string>({ value, onChange, choices }: { value: M; onChange: (mode: M) => void; choices: ViewChoice<M>[] }) {
   const { t } = useTranslation();
   return (
-    <div role="group" data-tour="view-switch" aria-label={t('view.label')} className="flex rounded-xl border border-neutral-200 bg-neutral-50 p-1">
+    <div role="group" data-tour="view-switch" aria-label={t('view.label')} className="flex h-11 items-center rounded-xl border border-neutral-200 bg-neutral-50 p-0.5">
       {choices.map(({ id, label, icon: Icon }) => (
         <button
           key={id}
@@ -111,7 +111,7 @@ function ActiveFilters({ fields, values, onChange }: { fields: FilterField[]; va
   const active = fields.filter((f) => values[f.id]);
   if (!active.length) return null;
   return (
-    <ul aria-label={t('filters.active')} className="flex basis-full flex-wrap gap-2">
+    <ul aria-label={t('filters.active')} className="flex flex-wrap gap-2">
       {active.map((f) => {
         const text = f.type === 'toggle' ? f.label : `${f.label}: ${valueLabel(f, values[f.id] as string, t('filters.yes'))}`;
         return (
@@ -144,18 +144,25 @@ function TableOrCards({ value, onChange, choices }: NonNullable<ListToolbarProps
   return <ViewSwitch value={value} onChange={onChange as (mode: string) => void} choices={own} />;
 }
 
-/** Search, the filter panel with its applied-filter chips, and the table / cards switch: the same on every list. */
+/**
+ * The same bar on every list, on one line: the search at the start (the right in Arabic), everything else together at the end.
+ * The applied-filter chips sit on their own line under it.
+ */
 export function ListToolbar({ listKey, search, filters: allFilters, view, actions }: ListToolbarProps) {
   const hidden = useHiddenInList(listKey);
   const filters = allFilters && { ...allFilters, fields: allFilters.fields.filter((field) => !hidden.filters.has(field.id)) };
   return (
-    <>
-      <SearchInput dir={search.dir} aria-label={search.label} placeholder={search.placeholder} value={search.value} onChange={(e) => search.onChange(e.target.value)} />
-      {filters && filters.fields.length > 0 && <FilterPanel {...filters} />}
-      {actions}
-      {view && <TableOrCards {...view} />}
+    <div className="flex w-full min-w-0 flex-col gap-2">
+      <div className="flex w-full flex-col gap-3 sm:flex-row sm:items-center">
+        <SearchInput className="sm:w-72 sm:min-w-40 sm:shrink [&_input]:h-11" dir={search.dir} aria-label={search.label} placeholder={search.placeholder} value={search.value} onChange={(e) => search.onChange(e.target.value)} />
+        <div className="flex flex-wrap items-center gap-2 sm:ms-auto sm:justify-end">
+          {filters && filters.fields.length > 0 && <FilterPanel {...filters} />}
+          {actions}
+          {view && <TableOrCards {...view} />}
+        </div>
+      </div>
       {filters && <ActiveFilters {...filters} />}
-    </>
+    </div>
   );
 }
 

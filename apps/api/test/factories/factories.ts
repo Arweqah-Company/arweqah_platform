@@ -73,6 +73,7 @@ export const TICKET_DESK_ADMIN_GRANTS: PermissionGrant[] = [
   CorePermission.TicketsTypeUpdate,
   CorePermission.TicketsTypeDelete,
   CorePermission.TicketsFiguresView,
+  CorePermission.TicketsFiguresExport,
 ].map((key) => ({ key, scope: 'own' as const }));
 
 /** The same keys for every department (a platform manager). */

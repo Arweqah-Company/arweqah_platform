@@ -17,6 +17,7 @@ import { TargetsTab } from './targets/targets-tab';
 import { RequestsTab } from './requests/requests-tab';
 import { StakeholdersTab } from './stakeholders/stakeholders-tab';
 import { ProjectSettings } from './project-settings';
+import { TasksTab } from './tasks-tab';
 import { ProjectTabBar, useVisibleTabs } from './project-tab-bar';
 import { DEFAULT_TAB, PROJECT_TABS, type ProjectTab } from './project-tabs';
 
@@ -50,6 +51,7 @@ function ProjectView({ project, tabs, tab }: { project: ProjectDto; tabs: Projec
 const SECTIONS: Record<string, (p: ProjectDto) => ReactNode> = {
   overview: (p) => <OverviewTab project={p} />,
   plan: (p) => <PlanTab projectId={p.id} />,
+  tasks: (p) => <TasksTab projectId={p.id} />,
   requests: (p) => <RequestsTab projectId={p.id} />,
   payments: (p) => <PaymentsTab projectId={p.id} />,
   costs: (p) => <CostsTab projectId={p.id} />,

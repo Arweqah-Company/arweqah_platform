@@ -142,7 +142,8 @@
         "assignee": "Assignee",
         "status": "Status",
         "neededBy": "Needed by",
-        "activity": "Last activity"
+        "activity": "Last activity",
+        "requester": "Raised for"
       },
       "filters": {
         "deskId": "Department",
@@ -257,7 +258,8 @@
         "priority": "Priority",
         "status": "Status",
         "tag": "Tag",
-        "estimate": "Estimate"
+        "estimate": "Estimate",
+        "link": "Linked to"
       },
       "filters": {
         "status": "Status",
@@ -265,7 +267,8 @@
         "assigneeId": "Assignee",
         "tagId": "Tag",
         "stale": "Stale",
-        "overdue": "Overdue"
+        "overdue": "Overdue",
+        "linkedTo": "Linked to"
       }
     },
     "task-tags": {
@@ -702,6 +705,28 @@
         "keys": "Keys"
       },
       "filters": {}
+    },
+    "task-hours": {
+      "name": "Working hours",
+      "columns": {
+        "title": "Task",
+        "assignee": "Assignee",
+        "link": "Linked to",
+        "status": "Status",
+        "estimate": "Estimated hours",
+        "period": "Hours in period",
+        "total": "Total hours"
+      },
+      "filters": {
+        "from": "From",
+        "to": "To",
+        "linkedTo": "Linked to",
+        "status": "Status",
+        "assigneeId": "Assignee",
+        "unitId": "Unit",
+        "companyId": "Company",
+        "logged": "With time logged"
+      }
     }
   },
   "listHint": "The first column (the name) always stays.",

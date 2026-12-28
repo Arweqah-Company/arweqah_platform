@@ -10,7 +10,7 @@ export const MODULE_PAGES: Record<SwitchableModule, readonly HideablePage[]> = {
   people: ['employees', 'directory', 'org', 'job-titles', 'companies'],
   career: ['career-profile', 'career-content', 'career-certificates', 'career-team', 'career-requests'],
   performance: ['performance-cycle', 'performance-team', 'performance-calibration'],
-  tasks: ['tasks', 'tasks-team', 'tasks-matrix', 'task-tags', 'task-policies'],
+  tasks: ['tasks', 'tasks-team', 'tasks-hours', 'tasks-matrix', 'task-tags', 'task-policies'],
   tickets: ['tickets', 'ticket-setup', 'ticket-figures'],
   notices: ['notices', 'notices-manage', 'notices-approvals', 'notices-channels'],
   projects: ['projects', 'clients', 'portfolios', 'project-documents', 'stage-lists', 'expense-items', 'project-roles'],

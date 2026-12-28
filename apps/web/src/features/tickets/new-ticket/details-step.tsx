@@ -1,4 +1,4 @@
-import { MAX_TICKET_FILES, MAX_TICKET_TEXT } from '@arweqah-platform/shared';
+import { MAX_TICKET_FILES, MAX_TICKET_TEXT, MAX_URGENT_REASON, type TicketCatalogDto } from '@arweqah-platform/shared';
 import { ArrowRight } from 'lucide-react';
 import { useState, type FormEvent, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -6,12 +6,15 @@ import { useLiveError, useRules } from '@/shared/lib/live-validation';
 import { cn } from '@/shared/lib/cn';
 import { listNames } from '@/shared/lib/list-names';
 import { Alert, Button, DateInput, FileAttachments, FormField, Input, RichText, Textarea } from '@/shared/ui';
+import { CustomFields, RequesterFields } from './custom-fields';
+import { draftComplete } from './draft-input';
 import { datesFor, type Choice, type Draft } from './use-new-ticket';
 
 interface Props {
   choice: Choice;
   draft: Draft;
   today: string;
+  requesters: TicketCatalogDto['requesters'];
   busy: boolean;
   error: string | null;
   onPatch: (change: Partial<Draft>) => void;
@@ -56,14 +59,14 @@ function Instructions({ choice }: { choice: Choice }) {
 }
 
 /** Step 2: the ticket itself. Ctrl+Enter sends; "Change" goes back to step 1 without losing what was typed. */
-export function DetailsStep({ choice, draft, today, busy, error, onPatch, onBack, onSubmit }: Props) {
+export function DetailsStep({ choice, draft, today, requesters, busy, error, onPatch, onBack, onSubmit }: Props) {
   const { t } = useTranslation('tickets');
   const rules = useRules();
   const { earliest } = datesFor(choice, today);
   const [tried, setTried] = useState(false);
   const title = useLiveError(draft.title, rules.text(1));
   const needed = useLiveError(draft.neededBy, (v: string) => rules.required(v) ?? (v < earliest ? t('details.tooEarly', { date: earliest }) : undefined));
-  const valid = draft.title.trim().length > 0 && draft.neededBy >= earliest;
+  const valid = draft.title.trim().length > 0 && draft.neededBy >= earliest && draftComplete(choice.type, draft, requesters);
   const submit = (event?: FormEvent) => {
     event?.preventDefault();
     setTried(true);
@@ -77,10 +80,12 @@ export function DetailsStep({ choice, draft, today, busy, error, onPatch, onBack
       <SummaryBar choice={choice} onBack={onBack} />
       <Instructions choice={choice} />
       {error && <Alert>{error}</Alert>}
+      <RequesterFields type={choice.type} draft={draft} requesters={requesters} tried={tried} onPatch={onPatch} />
       <FormField label={`${t('details.title')} *`} error={title.error ?? (tried && !draft.title.trim() ? t('details.titleRequired') : undefined)}>
         {(p) => <Input {...p} maxLength={200} aria-required onBlur={title.onBlur} value={draft.title} onChange={(e) => onPatch({ title: e.target.value })} autoFocus />}
       </FormField>
       <FormField label={t('details.text')}>{(p) => <Textarea {...p} rows={5} maxLength={MAX_TICKET_TEXT} value={draft.details} onChange={(e) => onPatch({ details: e.target.value })} />}</FormField>
+      <CustomFields type={choice.type} draft={draft} tried={tried} onPatch={onPatch} />
       <div className="grid gap-4 sm:grid-cols-2">
         <FormField label={`${t('details.neededBy')} *`} hint={t('details.neededByHint', { count: choice.type.dueDays })} error={needed.error}>
           {(p) => <DateInput {...p} min={earliest} onBlur={needed.onBlur} value={draft.neededBy} onChange={(e) => onPatch({ neededBy: e.target.value })} />}
@@ -90,10 +95,15 @@ export function DetailsStep({ choice, draft, today, busy, error, onPatch, onBack
           <UrgentSwitch on={draft.urgent} onChange={(urgent) => onPatch({ urgent })} />
         </div>
       </div>
+      {draft.urgent && (
+        <FormField label={`${t('details.urgentReason')} *`} error={tried && !draft.urgentReason.trim() ? t('details.urgentReasonRequired') : undefined}>
+          {(p) => <Textarea {...p} rows={2} aria-required maxLength={MAX_URGENT_REASON} value={draft.urgentReason} onChange={(e) => onPatch({ urgentReason: e.target.value })} />}
+        </FormField>
+      )}
       <FileAttachments files={draft.files} onChange={(files) => onPatch({ files })} max={MAX_TICKET_FILES} label={t('details.attachments')} />
       <div className="flex items-center justify-between gap-3">
         <span className="text-xs text-muted">{t('details.shortcut')}</span>
-        <Button type="submit" disabled={busy || !valid}>{t('details.send')}</Button>
+        <Button type="submit" disabled={busy}>{t('details.send')}</Button>
       </div>
     </form>
   );

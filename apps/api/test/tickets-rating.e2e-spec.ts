@@ -1,4 +1,4 @@
-import type { TicketDto } from '@arweqah-platform/shared';
+import type { TicketDto, TicketFiguresDto } from '@arweqah-platform/shared';
 import { describe, expect, it } from 'vitest';
 import type { TestAgent } from './factories/factories';
 import { TicketRepository } from '../src/modules/tickets/domain/contracts/ticket.repository';
@@ -119,5 +119,35 @@ describe('Stars when the sender confirms a closing (FR-251)', () => {
     expect(found.revision).toBe(row.revision);
     await t.app.get(TransactionRunner).run((tx) => t.app.get(TicketLifecycleService).confirmWithin(row, { actorUserId: w.sender.id, rating: 4 }, tx, { assigneeUserId: w.assignee.id }));
     expect((await seenBy(w.agents.sender, w)).rating).toMatchObject({ stars: 4, ratedUser: { id: w.assignee.id } });
+  });
+});
+
+describe('Sender ratings and the report in the figures (FR-302)', () => {
+  const t = useTestApp();
+
+  it('takes the shares from the rated tickets only, narrows to a person, downloads a PDF, and refuses outside the reach', async () => {
+    const w = await ticketWorld(t);
+    const typeId = (await t.db.query('SELECT type_id FROM tickets WHERE id = $1', [w.ticket.id]))[0].type_id as string;
+    const send = async (title: string) => (await w.agents.sender.post('/api/tickets').send({ typeId, title, details: 'x' }).expect(201)).body as TicketDto;
+    for (const [ticket, rating] of [[w.ticket, 1], [await send('ثانية'), undefined]] as const) {
+      await w.agents.assignee.post(`/api/tickets/${ticket.id}/replies`).send({ body: 'ok' }).expect(201);
+      await w.agents.assignee.post(`/api/tickets/${ticket.id}/request-close`).send({}).expect(200);
+      await w.agents.sender.post(`/api/tickets/${ticket.id}/confirm-close`).send(rating ? { rating } : {}).expect(200);
+    }
+    const desk = (await w.managerAgent.get(`/api/tickets/figures?deskId=${w.desk}`).expect(200)).body as TicketFiguresDto;
+    expect(desk.figures.ratings).toEqual({ closed: 2, rated: 1, average: 1, positive: 0, neutral: 0, negative: 1 });
+    expect(desk.figures.ratingsByAssignee).toMatchObject([{ userId: w.assignee.id, rated: 1, negative: 1 }]);
+    expect(desk.people.map((p) => p.id)).toContain(w.assignee.id);
+
+    const person = (await w.managerAgent.get(`/api/tickets/figures?deskId=${w.desk}&userId=${w.assignee.id}`).expect(200)).body as TicketFiguresDto;
+    expect(person.figures.personTickets).toHaveLength(2);
+    const nobody = (await w.managerAgent.get(`/api/tickets/figures?deskId=${w.desk}&userId=${w.sender.id}`).expect(200)).body as TicketFiguresDto;
+    expect(nobody.figures).toMatchObject({ openNow: 0, incoming: 0, taskMinutes: 0, personTickets: [], ratings: { closed: 0, rated: 0, average: null } });
+
+    const report = await w.managerAgent.get(`/api/tickets/figures/report?deskId=${w.desk}&lang=ar`).expect(200);
+    expect(report.headers['content-type']).toBe('application/pdf');
+    await w.managerAgent.get(`/api/tickets/figures/report?deskId=${w.desk}&userId=${w.assignee.id}&lang=en`).expect(200);
+    await w.managerAgent.get(`/api/tickets/figures/report?deskId=${w.org.otherDepartment}`).expect(404);
+    await w.agents.sender.get('/api/tickets/figures/report').expect(403);
   });
 });

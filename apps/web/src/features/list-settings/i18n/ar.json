@@ -142,7 +142,8 @@
         "assignee": "المسؤول",
         "status": "الحالة",
         "neededBy": "المطلوب قبل",
-        "activity": "آخر نشاط"
+        "activity": "آخر نشاط",
+        "requester": "باسم"
       },
       "filters": {
         "deskId": "الإدارة",
@@ -257,7 +258,8 @@
         "priority": "الأولوية",
         "status": "الحالة",
         "tag": "الفئة",
-        "estimate": "التقدير"
+        "estimate": "التقدير",
+        "link": "مرتبطة بـ"
       },
       "filters": {
         "status": "الحالة",
@@ -265,7 +267,8 @@
         "assigneeId": "المسند إليه",
         "tagId": "الفئة",
         "stale": "الراكدة",
-        "overdue": "المتأخرة"
+        "overdue": "المتأخرة",
+        "linkedTo": "مرتبطة بـ"
       }
     },
     "task-tags": {
@@ -702,6 +705,28 @@
         "keys": "المفاتيح"
       },
       "filters": {}
+    },
+    "task-hours": {
+      "name": "ساعات العمل",
+      "columns": {
+        "title": "المهمة",
+        "assignee": "المسؤول",
+        "link": "مرتبطة بـ",
+        "status": "الحالة",
+        "estimate": "الساعات المقدَّرة",
+        "period": "ساعات الفترة",
+        "total": "إجمالي الساعات"
+      },
+      "filters": {
+        "from": "من تاريخ",
+        "to": "إلى تاريخ",
+        "linkedTo": "مرتبطة بـ",
+        "status": "الحالة",
+        "assigneeId": "المسؤول",
+        "unitId": "الوحدة",
+        "companyId": "الشركة",
+        "logged": "ما سُجّل عليه وقت"
+      }
     }
   },
   "listHint": "العمود الأول (الاسم) يبقى دائمًا.",

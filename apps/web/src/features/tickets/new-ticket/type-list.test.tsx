@@ -5,7 +5,7 @@ import { renderPage } from '../../../../test/render';
 import { TypeList, type TypeEntry } from './type-list';
 
 const desk = { deskId: 'd1', nameAr: 'قسم الموارد البشرية والخدمات الإدارية', nameEn: 'HR', descriptionAr: null, descriptionEn: null, unavailableReason: null, minLeadDays: 0, types: [] } as CatalogDeskDto;
-const type = (id: string, nameAr: string, descriptionAr: string | null) => ({ id, nameAr, nameEn: nameAr, descriptionAr, descriptionEn: null, instructionsAr: null, instructionsEn: null, isPersonal: false, dueDays: 1, handlers: [], available: true }) as CatalogTypeDto;
+const type = (id: string, nameAr: string, descriptionAr: string | null) => ({ id, nameAr, nameEn: nameAr, descriptionAr, descriptionEn: null, instructionsAr: null, instructionsEn: null, isPersonal: false, dueDays: 1, handlers: [], available: true, fields: [], requesterKinds: ['person'] }) as CatalogTypeDto;
 const entries: TypeEntry[] = [
   { desk, type: type('t1', 'بلاغ صيانة عاجل', 'الإبلاغ عن عطل أو مشكلة تؤثر على العمل وتحتاج معالجة فورية') },
   { desk, type: type('t2', 'طلب نظافة إضافية', null) },
