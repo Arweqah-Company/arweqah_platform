@@ -12,7 +12,15 @@ export const TASK_FROM = `FROM tasks t
   LEFT JOIN employees re ON re.user_id = t.reviewer_user_id AND re.deleted_at IS NULL
   LEFT JOIN users pu ON pu.id = t.approver_user_id
   LEFT JOIN employees pe ON pe.user_id = t.approver_user_id AND pe.deleted_at IS NULL
-  LEFT JOIN task_tags tg ON tg.id = t.tag_id`;
+  LEFT JOIN task_tags tg ON tg.id = t.tag_id
+  LEFT JOIN tickets lt ON lt.id = t.ticket_id
+  LEFT JOIN projects lp ON lp.id = t.project_id
+  LEFT JOIN LATERAL (
+    SELECT name AS title FROM project_plan_items x WHERE t.project_item_kind = 'plan' AND x.id = t.project_item_id AND x.project_id = t.project_id
+    UNION ALL SELECT name FROM project_targets x WHERE t.project_item_kind = 'target' AND x.id = t.project_item_id AND x.project_id = t.project_id
+    UNION ALL SELECT title FROM project_records x WHERE t.project_item_kind = 'record' AND x.id = t.project_item_id AND x.project_id = t.project_id
+    UNION ALL SELECT title FROM project_requests x WHERE t.project_item_kind = 'request' AND x.id = t.project_item_id AND x.project_id = t.project_id AND x.deleted_at IS NULL
+  ) li ON TRUE`;
 
 const TASK_COLUMNS = `t.id, t.number::text AS number, t.company_id AS "companyId", t.title, t.description,
   t.assignee_user_id AS "assigneeUserId", COALESCE(ae.full_name, au.name) AS "assigneeName", ae.id AS "assigneeEmployeeId",
@@ -24,7 +32,9 @@ const TASK_COLUMNS = `t.id, t.number::text AS number, t.company_id AS "companyId
   t.tag_id AS "tagId", tg.name_ar AS "tagNameAr", tg.name_en AS "tagNameEn", tg.org_node_id AS "tagOrgNodeId", tg.is_active AS "tagIsActive",
   t.urgent_manual AS "urgentManual", t.needs_review AS "needsReview", t.is_personal AS "isPersonal", t.recurrence, to_char(t.recurrence_end, 'YYYY-MM-DD') AS "recurrenceEnd",
   t.recurrence_parent_id AS "recurrenceParentId", t.source, t.project_id AS "projectId", t.ticket_id AS "ticketId",
-  t.completed_at AS "completedAt", to_char(t.completed_on, 'YYYY-MM-DD') AS "completedOn", t.last_activity_at AS "lastActivityAt",
+  lt.number::text AS "ticketNumber", lt.title AS "ticketTitle", lp.name AS "projectName",
+  CASE WHEN li.title IS NOT NULL THEN t.project_item_kind END AS "itemKind", CASE WHEN li.title IS NOT NULL THEN t.project_item_id END AS "itemId", li.title AS "itemTitle",
+  t.completed_at AS "completedAt", to_char(t.completed_on, 'YYYY-MM-DD') AS "completedOn", t.last_activity_at AS "lastActivityAt", t.created_at AS "createdAt",
   t.archived_at AS "archivedAt", t.revision,
   (SELECT COALESCE(SUM(x.minutes), 0)::int FROM task_time_entries x WHERE x.task_id = t.id) AS "loggedMinutes",
   (SELECT COUNT(*)::int FROM task_followers f WHERE f.task_id = t.id) AS followers,

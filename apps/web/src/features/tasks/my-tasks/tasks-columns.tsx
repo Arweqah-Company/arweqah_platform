@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import type { ExportColumn } from '@/shared/data-exchange/types';
 import type { Column } from '@/shared/ui';
+import { linkPath, linkText } from '../link-text';
 import { TaskFlags, TaskPriorityBadge, TaskStatusBadge } from '../task-badges';
 
 const minutes = (value: number | null, t: (key: string, options?: Record<string, unknown>) => string): string => {
@@ -33,6 +34,7 @@ export function useTaskColumns(): Column<TaskListItemDto>[] {
     { id: 'status', header: t('columns.status'), sortKey: 'status', cell: (x) => <TaskStatusBadge status={x.status} /> },
     { id: 'tag', header: t('columns.tag'), sortKey: 'tag', cell: (x) => (x.tag ? (ar ? x.tag.nameAr : x.tag.nameEn) : '—') },
     { id: 'estimate', header: t('columns.estimate'), sortKey: 'estimate', className: 'whitespace-nowrap', cell: (x) => minutes(x.estimateMinutes, t) },
+    { id: 'link', header: t('columns.link'), cell: (x) => (x.link ? <Link to={linkPath(x.link)} className="text-link hover:underline">{linkText(x.link)}</Link> : '—') },
   ];
 }
 
@@ -50,5 +52,6 @@ export function useTaskExportColumns(): ExportColumn<TaskListItemDto>[] {
     { id: 'status', header: t('columns.status'), value: (x) => t(`status.${x.status}`) },
     { id: 'tag', header: t('columns.tag'), value: (x) => (x.tag ? (ar ? x.tag.nameAr : x.tag.nameEn) : '') },
     { id: 'estimate', header: t('columns.estimate'), value: (x) => x.estimateMinutes ?? '' },
+    { id: 'link', header: t('columns.link'), value: (x) => linkText(x.link) },
   ];
 }

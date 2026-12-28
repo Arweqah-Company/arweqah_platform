@@ -1,6 +1,6 @@
 import { Can } from '@/core/permissions/can';
 import { CorePermission, type TicketGrouping, TicketListItemDto, TicketsPageDto, TicketTab } from '@arweqah-platform/shared';
-import { Columns3, Eye, LayoutGrid, LifeBuoy, Plus, Table2 } from 'lucide-react';
+import { Columns3, Eye, LayoutGrid, LifeBuoy, Plus, Table2, UserRound } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -34,6 +34,17 @@ function TabBar({ tab, offered, onChange }: { tab: TicketTab; offered: Record<Ti
         </button>
       ))}
     </div>
+  );
+}
+
+/** In the inbox: one press keeps only what is assigned to me (FR-293). */
+function MineToggle({ on, count, onToggle }: { on: boolean; count: number; onToggle: () => void }) {
+  const { t } = useTranslation('tickets');
+  return (
+    <Button variant={on ? 'primary' : 'secondary'} size="sm" aria-pressed={on} data-tour="ticket-mine" onClick={onToggle}>
+      <UserRound className="size-4" aria-hidden />
+      {t('assignedToMe', { count })}
+    </Button>
   );
 }
 
@@ -80,6 +91,7 @@ function TicketsTable({ mode, tab, archived, groupBy, table, toolbar, empty, sel
       rowKey={(x) => x.id}
       selection={archived ? undefined : { selected: selection.selected, onChange: selection.setSelected, selectable: (x) => x.canArchive === true }}
       onRowClick={(x) => navigate(`/tickets/${x.id}`)}
+      rowClassName={(x) => (x.status === 'closed' ? 'bg-neutral-50 text-muted' : undefined)}
       actions={(x) => <><RowAction label={tc('actions.view')} icon={Eye} to={`/tickets/${x.id}`} /><TicketRowFix ticket={x} /><TicketRowArchive ticket={x} archived={archived} />{x.canDelete && <Can permission={CorePermission.TicketsDelete}><TicketRowDelete ticket={x} /></Can>}</>}
       groupOf={groupBy ? (x) => groupLabel(x, groupBy, t, i18n.language === 'ar') : undefined}
       empty={empty}
@@ -109,6 +121,28 @@ function ticketViews(archived: boolean, tc: (key: string) => string) {
   return [{ id: 'table' as const, label: tc('view.table'), icon: Table2 }, ...board, { id: 'cards' as const, label: tc('view.cards'), icon: LayoutGrid }];
 }
 
+interface ParamsInput {
+  tab: TicketTab;
+  mineOnly: boolean;
+  archived: boolean;
+  /** The board has its own columns: it is never grouped. */
+  board: boolean;
+  groupBy: TicketGrouping | '';
+  order: string;
+  term: string;
+  filters: Parameters<typeof toTicketsQuery>[0];
+}
+
+/** What the list asks the API for. */
+function ticketParams({ tab, mineOnly, archived, board, groupBy, order, term, filters }: ParamsInput) {
+  return { tab, assignedToMe: (tab === 'inbox' && mineOnly) || undefined, archived: archived || undefined, search: term || undefined, groupBy: board ? undefined : groupBy || undefined, ...orderParams(order), ...toTicketsQuery(filters) };
+}
+
+function Grouping({ value, onChange }: { value: TicketGrouping | ''; onChange: (value: TicketGrouping | '') => void }) {
+  const { t } = useTranslation('tickets');
+  return <GroupSelect options={GROUPINGS.map((g) => ({ value: g, label: t(`groupBy.${g}`) }))} value={value} onChange={onChange} />;
+}
+
 export function TicketsPage() {
   const { t } = useTranslation('tickets');
   const { t: tc } = useTranslation();
@@ -117,13 +151,14 @@ export function TicketsPage() {
   const [order, setOrder] = useState<string>(DEFAULT_TICKET_ORDER);
   const [creating, setCreating] = useState(false);
   const [archived, setArchived] = useState(false);
+  const [mineOnly, setMineOnly] = useState(false);
   const selection = useTicketSelection();
   const [mode, setMode] = useViewMode<TicketsMode>('tickets-mode', { modes: ['table', 'board', 'cards'], phoneDefault: 'cards' });
   const options = useTicketOptions();
   const list = useListPage('tickets');
   const fields = useTicketFilterFields(options.data, list.filters.values);
   const shown = shownMode(mode, archived);
-  const params = { tab, archived: archived || undefined, search: list.term || undefined, groupBy: shown !== 'board' ? groupBy || undefined : undefined, ...orderParams(order), ...toTicketsQuery(list.filters.values) };
+  const params = ticketParams({ tab, mineOnly, archived, board: shown === 'board', groupBy, order, term: list.term, filters: list.filters.values });
   const { table, exchange } = useTicketsList(list, params);
   const switchTab = (next: TicketTab) => {
     setTab(next);
@@ -140,13 +175,16 @@ export function TicketsPage() {
     <ListToolbar
       listKey="tickets"
       {...list.toolbar({ label: t('searchLabel'), placeholder: t('searchPlaceholder') }, fields, false)}
-      actions={<>{shown !== 'board' && <GroupSelect options={GROUPINGS.map((g) => ({ value: g, label: t(`groupBy.${g}`) }))} value={groupBy} onChange={setGroupBy} />}<OrderSelect value={order} onChange={setOrder} />{exchange}<ViewSwitch value={shown} onChange={setMode} choices={views} /></>}
+      actions={<>{shown !== 'board' && <Grouping value={groupBy} onChange={setGroupBy} />}<OrderSelect value={order} onChange={setOrder} />{exchange}<ViewSwitch value={shown} onChange={setMode} choices={views} /></>}
     />
   );
   return (
     <>
       <PageHeader title={t('title')} description={t('description')} actions={<><ArchiveHeaderButtons archived={archived} onToggle={toggleArchive} scope={archiveScope(tab, params)} /><Can permission={CorePermission.TicketsCreate}><Button data-tour="ticket-new" onClick={() => setCreating(true)}><Plus className="size-4" aria-hidden />{t('newTicket')}</Button></Can></>} />
-      <TabBar tab={tab} offered={{ mine: true, inbox: options.data?.hasInbox ?? false, team: options.data?.hasTeam ?? false }} onChange={switchTab} />
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <TabBar tab={tab} offered={{ mine: true, inbox: options.data?.hasInbox ?? false, team: options.data?.hasTeam ?? false }} onChange={switchTab} />
+        {tab === 'inbox' && <MineToggle on={mineOnly} count={options.data?.assignedToMe ?? 0} onToggle={() => { setMineOnly((v) => !v); selection.clear(); list.setPage(1); }} />}
+      </div>
       <TicketsBody selection={selection} tab={tab} mode={shown} archived={archived} groupBy={groupBy} params={params} list={list} table={table} toolbar={toolbar} />
       <NewTicketDialog open={creating} onOpenChange={setCreating} />
     </>

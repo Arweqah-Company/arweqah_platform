@@ -22,6 +22,7 @@ const SCOPED_KEYS: string[] = [
   CorePermission.TasksFollow,
   CorePermission.TasksFollowersManage,
   CorePermission.TasksLogTime,
+  CorePermission.TasksHoursView,
   CorePermission.TasksArchiveView,
   CorePermission.TasksRestore,
   CorePermission.TasksDelete,

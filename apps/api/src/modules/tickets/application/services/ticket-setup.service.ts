@@ -137,11 +137,15 @@ export class TicketSetupService {
   }
 
   /** Every handler must be an active employee of the unit or of a unit below it (or its manager), and a personal type has exactly one. */
+  private async assertHandlers(deskId: string, handlerUserIds: string[], isPersonal: boolean): Promise<void> {
+    if ((await this.directory.membersOf(deskId, handlerUserIds)).length !== handlerUserIds.length) throw new AssigneeInvalidError();
+    if (isPersonal && handlerUserIds.length === 0) throw new TypeNoHandlerError();
+    if (isPersonal && handlerUserIds.length > 1) throw new TypePersonalOneHandlerError();
+  }
+
   private async valuesOf(deskId: string, input: TicketTypeInput): Promise<TypeValues> {
     const handlerUserIds = [...new Set(input.handlerUserIds ?? [])];
-    if ((await this.directory.membersOf(deskId, handlerUserIds)).length !== handlerUserIds.length) throw new AssigneeInvalidError();
-    if (input.isPersonal && handlerUserIds.length === 0) throw new TypeNoHandlerError();
-    if (input.isPersonal && handlerUserIds.length > 1) throw new TypePersonalOneHandlerError();
+    await this.assertHandlers(deskId, handlerUserIds, input.isPersonal);
     return {
       nameAr: input.nameAr,
       nameEn: input.nameEn,
@@ -153,6 +157,9 @@ export class TicketSetupService {
       dueDays: input.dueDays ?? null,
       isPersonal: input.isPersonal,
       isActive: input.isActive,
+      fields: input.fields,
+      // A personal ticket is between a person and its handler: it is never raised for a unit or a project.
+      requesterKinds: input.isPersonal ? ['person'] : input.requesterKinds && [...new Set(input.requesterKinds)],
     };
   }
 

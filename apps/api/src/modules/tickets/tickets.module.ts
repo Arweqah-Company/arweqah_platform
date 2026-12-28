@@ -5,6 +5,9 @@ import { AdminModeEligibility } from '../../core/access/application/admin-mode-e
 import { PermissionCatalog } from '../../core/access/application/permission-catalog';
 import { OrgNodeDependentsPort } from '../org/domain/contracts/org-node-dependents.port';
 import { OrgModule } from '../org/org.module';
+import { TasksModule } from '../tasks/tasks.module';
+import { TicketTasksService } from './application/services/ticket-tasks.service';
+import { TicketTasksController } from './presentation/controllers/ticket-tasks.controller';
 import { ProblemFixMachineService } from './application/services/problem-fix-machine.service';
 import { ProblemFixNotifier } from './application/services/problem-fix-notifier.service';
 import { ProblemFixSettingsService } from './application/services/problem-fix-settings.service';
@@ -23,6 +26,7 @@ import { TypeOrmProblemReportRepository } from './infrastructure/repositories/ty
 import { ProblemReportSettingsController, ProblemReportsController } from './presentation/controllers/problem-reports.controller';
 import { TicketCatalogService } from './application/services/ticket-catalog.service';
 import { TicketFiguresService } from './application/services/ticket-figures.service';
+import { TicketFiguresReportService } from './application/services/ticket-figures-report.service';
 import { TicketDeleteService } from './application/services/ticket-delete.service';
 import { TicketReassignService } from './application/services/ticket-reassign.service';
 import { TicketHandlerChoiceService } from './application/services/ticket-handler-choice.service';
@@ -68,11 +72,12 @@ import { TypeOrmTicketArchiveRepository } from './infrastructure/repositories/ty
  */
 @Global()
 @Module({
-  imports: [OrgModule],
+  imports: [OrgModule, TasksModule],
   // The fixed paths (setup, figures, my summary) are registered before `tickets/:id`.
-  controllers: [ProblemReportsController, ProblemReportSettingsController, ProblemFixController, ProblemFixSettingsController, ProblemFixMachineController, TicketSetupController, TicketFiguresController, TicketSummaryController, TicketArchiveSettingsController, TicketArchiveController, TicketsController],
+  controllers: [ProblemReportsController, ProblemReportSettingsController, ProblemFixController, ProblemFixSettingsController, ProblemFixMachineController, TicketSetupController, TicketFiguresController, TicketSummaryController, TicketArchiveSettingsController, TicketArchiveController, TicketTasksController, TicketsController],
   providers: [
     TicketsService,
+    TicketTasksService,
     TicketArchiveService,
     { provide: TicketArchiveRepository, useClass: TypeOrmTicketArchiveRepository },
     { provide: TicketRatingRepository, useClass: TypeOrmTicketRatingRepository },
@@ -94,6 +99,7 @@ import { TypeOrmTicketArchiveRepository } from './infrastructure/repositories/ty
     TicketSetupService,
     TicketCatalogService,
     TicketFiguresService,
+    TicketFiguresReportService,
     TicketSummaryService,
     TicketNotifier,
     TicketAccessPolicy,

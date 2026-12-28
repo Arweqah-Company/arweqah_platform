@@ -10,64 +10,40 @@ function open() {
   const sent: unknown[] = [];
   server.use(
     http.get('*/api/me', () => HttpResponse.json(me())),
+    http.get('*/api/tasks/:id/time', () => HttpResponse.json([{ id: 'e1', minutes: 45, workedOn: '2026-11-20', editable: true }])),
     http.post('*/api/tasks/:id/time', async ({ request }) => {
       sent.push(await request.json());
       return HttpResponse.json(taskDetail());
     }),
   );
   renderPage(<TimeDialog taskId="t1" onClose={() => undefined} />);
-  return { sent, save: screen.getByRole('button', { name: 'تسجيل' }), hours: screen.getByLabelText(/الساعات/), minutes: screen.getByLabelText('الدقائق') };
+  return { sent, save: screen.getByRole('button', { name: 'تسجيل' }), box: screen.getByLabelText(/الوقت الذي عملته/) };
 }
 
-describe('Time dialog: hours and minutes (FR-200)', () => {
-  it('sends hours and minutes as minutes', async () => {
-    const { sent, save, hours, minutes } = open();
+describe('Time dialog: one box for the time (FR-300)', () => {
+  it.each([['1.5', 90], ['1:30', 90], ['2', 120], ['٠:٤٥', 45]])('sends «%s» as %i minutes', async (text, minutes) => {
+    const { sent, save, box } = open();
     expect(save).toBeDisabled();
-    fireEvent.change(hours, { target: { value: '1' } });
-    fireEvent.change(minutes, { target: { value: '30' } });
-    expect(save).toBeEnabled();
+    fireEvent.change(box, { target: { value: text } });
     fireEvent.click(save);
     await waitFor(() => expect(sent).toHaveLength(1));
-    expect(sent[0]).toEqual(expect.objectContaining({ minutes: 90 }));
+    expect(sent[0]).toEqual(expect.objectContaining({ minutes }));
   });
 
-  it('accepts hours alone or minutes alone', () => {
-    const { save, hours, minutes } = open();
-    fireEvent.change(minutes, { target: { value: '45' } });
-    expect(save).toBeEnabled();
-    fireEvent.change(minutes, { target: { value: '' } });
-    fireEvent.change(hours, { target: { value: '8' } });
-    expect(save).toBeEnabled();
+  it('says what is wrong and keeps the save button off', async () => {
+    const { save, box } = open();
+    for (const [text, message] of [['25', /اليوم 24 ساعة فقط/], ['1:75', /اكتب الساعات/], ['0', /اكتب الوقت/]] as const) {
+      fireEvent.change(box, { target: { value: text } });
+      expect(await screen.findByText(message)).toBeInTheDocument();
+      expect(save).toBeDisabled();
+    }
   });
 
-  it('says what is wrong when the time is longer than a day and keeps the save button off', async () => {
-    const { save, hours, minutes } = open();
-    fireEvent.change(hours, { target: { value: '33' } });
-    fireEvent.change(minutes, { target: { value: '20' } });
-    expect(await screen.findByText(/اليوم 24 ساعة فقط، وأنت كتبت 33 ساعة و20 دقيقة/)).toBeInTheDocument();
-    expect(save).toBeDisabled();
-    fireEvent.change(hours, { target: { value: '24' } });
-    fireEvent.change(minutes, { target: { value: '0' } });
-    expect(screen.queryByText(/اليوم 24 ساعة فقط/)).not.toBeInTheDocument();
-    expect(save).toBeEnabled();
-  });
-
-  it('refuses minutes above 59 and a time of zero, each with its message', async () => {
-    const { save, hours, minutes } = open();
-    fireEvent.change(minutes, { target: { value: '90' } });
-    expect(await screen.findByText(/الدقائق عدد صحيح من 0 إلى 59/)).toBeInTheDocument();
-    expect(save).toBeDisabled();
-    fireEvent.change(minutes, { target: { value: '0' } });
-    fireEvent.change(hours, { target: { value: '0' } });
-    expect(await screen.findByText(/اكتب الوقت الذي عملته/)).toBeInTheDocument();
-    expect(save).toBeDisabled();
-  });
-
-  it('does not take half-typed numbers for an empty box: «1e» in the minutes is refused, not saved as 60 minutes', () => {
-    const { save, hours, minutes } = open();
-    fireEvent.change(hours, { target: { value: '1' } });
-    fireEvent.change(minutes, { target: { value: '1e' } });
-    expect(save).toBeDisabled();
-    expect(screen.getByText(/الدقائق عدد صحيح من 0 إلى 59/)).toBeInTheDocument();
+  it('a preset fills the box, and one of my entries opens for change', async () => {
+    const { box } = open();
+    fireEvent.click(screen.getByRole('button', { name: '0:30' }));
+    expect(box).toHaveValue('0:30');
+    fireEvent.click(await screen.findByRole('button', { name: 'تعديل تسجيل 2026-11-20' }));
+    expect(box).toHaveValue('0:45');
   });
 });

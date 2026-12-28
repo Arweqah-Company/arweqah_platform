@@ -1,7 +1,7 @@
 import { CorePermission } from '@arweqah-platform/shared';
-import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Post, Query } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Post, Query, Put } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
-import type { TaskDto, TaskFormOptionsDto, TaskMatrixDto, TasksPageDto, TaskSummaryDto } from '@arweqah-platform/shared';
+import type { MyTimeEntryDto, TaskDto, TaskFormOptionsDto, TaskMatrixDto, TasksPageDto, TaskSummaryDto } from '@arweqah-platform/shared';
 import { IdParam } from '../../../../common/presentation/zod-query';
 import type { AccessContext } from '../../../../core/access/domain/access-context';
 import { Access, HiddenWithPage, RequirePermission } from '../../../../core/access/presentation/require-permission.decorator';
@@ -15,7 +15,7 @@ import { TaskSummaryService } from '../../application/services/task-summary.serv
 import { TaskTimeService } from '../../application/services/task-time.service';
 import { TaskTransitionService } from '../../application/services/task-transition.service';
 import { TasksService } from '../../application/services/tasks.service';
-import { AnswerObjectionBody, CreateTaskBody, DecideTaskBody, MatrixQueryDto, ObjectTaskBody, TimeEntryBody, TaskOptionsQueryDto, TasksQueryDto, TeamTasksQueryDto, TransitionTaskBody, UpdateTaskBody } from '../dtos/tasks.dtos';
+import { AnswerObjectionBody, CreateTaskBody, DecideTaskBody, MatrixQueryDto, ObjectTaskBody, DayTimeBody, TimeEntryBody, TimeEntryParams, TaskOptionsQueryDto, TasksQueryDto, TeamTasksQueryDto, TransitionTaskBody, UpdateTaskBody } from '../dtos/tasks.dtos';
 
 /**
  * Every action has its own key. Moving a task is allowed to several people for different reasons (the assignee, the reviewer, whoever gave the task,
@@ -165,6 +165,36 @@ export class TasksController {
     const viewer = await this.viewers.of(ctx);
     await this.objections.answer(viewer, id, body);
     return this.tasks.get(viewer, id);
+  }
+
+  @Get(':id/time')
+  @HiddenWithPage('tasks')
+  @RequirePermission(CorePermission.TasksLogTime)
+  async myTime(@Access() ctx: AccessContext, @Param() { id }: IdParam): Promise<MyTimeEntryDto[]> {
+    return this.time.mine(await this.viewers.of(ctx), id);
+  }
+
+  @Put(':id/time')
+  @HiddenWithPage('tasks')
+  @RequirePermission(CorePermission.TasksLogTime)
+  @HttpCode(204)
+  async setDayTime(@Access() ctx: AccessContext, @Param() { id }: IdParam, @Body() body: DayTimeBody): Promise<void> {
+    await this.time.setDay(await this.viewers.of(ctx), id, body);
+  }
+
+  @Patch(':id/time/:entryId')
+  @HiddenWithPage('tasks')
+  @RequirePermission(CorePermission.TasksLogTime)
+  async changeTime(@Access() ctx: AccessContext, @Param() { id, entryId }: TimeEntryParams, @Body() body: TimeEntryBody): Promise<TaskDto> {
+    return this.time.change(await this.viewers.of(ctx), id, entryId, body);
+  }
+
+  @Delete(':id/time/:entryId')
+  @HiddenWithPage('tasks')
+  @RequirePermission(CorePermission.TasksLogTime)
+  @HttpCode(204)
+  async removeTime(@Access() ctx: AccessContext, @Param() { id, entryId }: TimeEntryParams): Promise<void> {
+    await this.time.remove(await this.viewers.of(ctx), id, entryId);
   }
 
   @Post(':id/time')

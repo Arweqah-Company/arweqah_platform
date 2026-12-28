@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
-import type { PersonRefDto } from '@arweqah-platform/shared';
+import type { PersonRefDto, ReassignTicketInput } from '@arweqah-platform/shared';
 import { Clock } from '../../../../common/application/clock';
 import { TransactionRunner } from '../../../../common/application/transaction-runner';
 import { AUDIT_EVENT, type AuditEvent } from '../../../../core/audit/application/audit.events';
@@ -12,7 +12,7 @@ import { TICKET_AUDIT } from '../messages/ticket.messages';
 import { TicketAccessPolicy } from '../policies/ticket-access.policy';
 import { TicketNotifier } from './ticket-notifier.service';
 
-/** The unit hands a ticket to another employee of its own reach: the list of who, and the change itself. */
+/** The assignee or the unit hands a ticket to another employee: the list of who, and the change itself. */
 @Injectable()
 export class TicketReassignService {
   constructor(
@@ -28,18 +28,18 @@ export class TicketReassignService {
   /** Who this person may hand the ticket to (never the current assignee). */
   async candidates(viewer: TicketViewer, id: string, search?: string): Promise<PersonRefDto[]> {
     const { ticket, reach } = await this.reachOf(viewer, id);
-    const people = await this.directory.reassignCandidates(reach.companyId, reach.nodeIds, { search });
+    const people = await this.directory.reassignCandidates(reach, { search });
     return people.filter((p) => p.id !== ticket.assigneeUserId).map((p) => ({ id: p.id, name: p.name }));
   }
 
-  async reassign(viewer: TicketViewer, id: string, assigneeUserId: string): Promise<void> {
+  async reassign(viewer: TicketViewer, id: string, { assigneeUserId, reason }: ReassignTicketInput): Promise<void> {
     const { ticket, reach } = await this.reachOf(viewer, id);
-    const [target] = assigneeUserId === ticket.assigneeUserId ? [] : await this.directory.reassignCandidates(reach.companyId, reach.nodeIds, { userId: assigneeUserId });
+    const [target] = assigneeUserId === ticket.assigneeUserId ? [] : await this.directory.reassignCandidates(reach, { userId: assigneeUserId });
     if (!target) throw new ReassignTargetError();
     await this.tx.run(async (tx) => {
       const changed = await this.tickets.patch(ticket.id, ticket.revision, { assigneeUserId: target.id, lastActivityAt: this.clock.now() }, tx);
       if (!changed) throw new TicketRevisionConflictError();
-      await this.tickets.appendEvent({ ticketId: ticket.id, type: 'reassigned', actorUserId: viewer.userId, body: null, fileIds: [], replyToUserId: target.id }, tx);
+      await this.tickets.appendEvent({ ticketId: ticket.id, type: 'reassigned', actorUserId: viewer.userId, body: reason || null, fileIds: [], replyToUserId: target.id }, tx);
       await this.notifier.send({ kind: 'reassigned', ticket, recipients: [target.id], email: true, actorUserId: viewer.userId, tx });
     });
     const event: AuditEvent = { actorId: viewer.userId, action: TICKET_AUDIT.reassigned, entityType: 'ticket', entityId: ticket.id, changes: { from: ticket.assigneeUserId, to: target.id } };

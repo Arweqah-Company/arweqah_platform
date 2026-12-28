@@ -1,4 +1,4 @@
-import type { TicketTypeDto, TicketTypeInput } from '@arweqah-platform/shared';
+import type { TicketRequesterKind, TicketTypeDto, TicketTypeInput } from '@arweqah-platform/shared';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
@@ -8,6 +8,7 @@ import { useLiveError, useRules } from '@/shared/lib/live-validation';
 import { Alert, Button, Dialog, FormField, Input, MultiCombobox, RichTextEditor, Textarea } from '@/shared/ui';
 import { useAssignees, useSaveType } from '../api';
 import { useAutoEnglish } from '@/shared/lib/use-auto-english';
+import { fieldComplete, RequesterKindsField, TypeFieldsEditor, type FieldDraft } from './type-fields-editor';
 
 interface Form {
   nameAr: string;
@@ -20,14 +21,16 @@ interface Form {
   dueDays: string;
   isPersonal: boolean;
   isActive: boolean;
+  requesterKinds: TicketRequesterKind[];
+  fields: FieldDraft[];
 }
 
-const EMPTY: Form = { nameAr: '', nameEn: '', descriptionAr: '', descriptionEn: '', instructionsAr: '', instructionsEn: '', handlers: [], dueDays: '', isPersonal: false, isActive: true };
+const EMPTY: Form = { nameAr: '', nameEn: '', descriptionAr: '', descriptionEn: '', instructionsAr: '', instructionsEn: '', handlers: [], dueDays: '', isPersonal: false, isActive: true, requesterKinds: ['person'], fields: [] };
 const text = (value: string | null): string => value ?? '';
 
 const fromType = (t: TicketTypeDto | null): Form =>
   t
-    ? { nameAr: t.nameAr, nameEn: t.nameEn, descriptionAr: text(t.descriptionAr), descriptionEn: text(t.descriptionEn), instructionsAr: text(t.instructionsAr), instructionsEn: text(t.instructionsEn), handlers: t.handlers, dueDays: t.dueDays === null ? '' : String(t.dueDays), isPersonal: t.isPersonal, isActive: t.isActive }
+    ? { nameAr: t.nameAr, nameEn: t.nameEn, descriptionAr: text(t.descriptionAr), descriptionEn: text(t.descriptionEn), instructionsAr: text(t.instructionsAr), instructionsEn: text(t.instructionsEn), handlers: t.handlers, dueDays: t.dueDays === null ? '' : String(t.dueDays), isPersonal: t.isPersonal, isActive: t.isActive, requesterKinds: t.requesterKinds, fields: t.fields.map((f) => ({ ...f, key: f.id })) }
     : EMPTY;
 
 const toInput = (f: Form): TicketTypeInput => ({
@@ -41,6 +44,8 @@ const toInput = (f: Form): TicketTypeInput => ({
   dueDays: f.dueDays ? Number(f.dueDays) : null,
   isPersonal: f.isPersonal,
   isActive: f.isActive,
+  requesterKinds: f.isPersonal ? ['person'] : f.requesterKinds,
+  fields: f.fields.map(({ key: _key, used: _used, ...field }) => ({ ...field, labelAr: field.labelAr.trim(), labelEn: field.labelEn.trim() })),
 });
 
 function HandlersField({ deskId, value, onChange, error }: { deskId: string; value: Form['handlers']; onChange: (v: Form['handlers']) => void; error?: string }) {
@@ -91,12 +96,14 @@ function TypeFields({ deskId, form, set }: { deskId: string; form: Form; set: (c
       <HandlersField deskId={deskId} value={form.handlers} onChange={(h) => set({ handlers: h })} error={handlers.error} />
       <FormField label={t('setup.type.dueDays')} hint={t('setup.type.dueDaysHint')}>{(p) => <Input {...p} type="number" dir="ltr" min={1} max={60} value={form.dueDays} onChange={(e) => set({ dueDays: e.target.value })} />}</FormField>
       <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="size-4 accent-petrol-800" checked={form.isPersonal} onChange={(e) => set({ isPersonal: e.target.checked })} />{t('setup.type.personal')}</label>
+      <RequesterKindsField value={form.requesterKinds} personal={form.isPersonal} onChange={(requesterKinds) => set({ requesterKinds })} />
+      <TypeFieldsEditor fields={form.fields} onChange={(fields) => set({ fields })} />
       <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="size-4 accent-petrol-800" checked={form.isActive} onChange={(e) => set({ isActive: e.target.checked })} />{t('setup.type.active')}</label>
     </>
   );
 }
 
-const complete = (f: Form) => f.nameAr.trim().length >= 2 && f.nameEn.trim().length >= 2 && !(f.isPersonal && f.handlers.length !== 1);
+const complete = (f: Form) => f.nameAr.trim().length >= 2 && f.nameEn.trim().length >= 2 && !(f.isPersonal && f.handlers.length !== 1) && (f.isPersonal || f.requesterKinds.length > 0) && f.fields.every(fieldComplete);
 
 /** Adds or edits a type of ticket. The fields live in their own component so "touched" starts fresh at every opening. */
 export function TypeDialog({ deskId, type, onClose }: { deskId: string; type: TicketTypeDto | null; onClose: () => void }) {
@@ -114,7 +121,7 @@ export function TypeDialog({ deskId, type, onClose }: { deskId: string; type: Ti
     }
   };
   return (
-    <Dialog open onOpenChange={(open) => !open && onClose()} title={type ? t('setup.type.editTitle') : t('setup.type.newTitle')} description={t('setup.type.description')}>
+    <Dialog wide open onOpenChange={(open) => !open && onClose()} title={type ? t('setup.type.editTitle') : t('setup.type.newTitle')} description={t('setup.type.description')}>
       <div className="flex flex-col gap-4">
         {save.isError && <Alert>{errorMessage(tc, save.error)}</Alert>}
         <TypeFields deskId={deskId} form={form} set={(change) => setForm((f) => ({ ...f, ...change }))} />

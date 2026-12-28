@@ -185,6 +185,7 @@ describe('Tasks: reminders, overdue, digest, archive, repeats and time (FR-53), 
     it('logs minutes for the assignee, back to the policy days and not beyond or into the future', async () => {
       const w = await world();
       const task = await w.given();
+      await t.db.query(`UPDATE tasks SET created_at = now() - interval '30 days' WHERE id = $1`, [task.id]); // time starts from the day a task was added
       const logged = (await w.agents.report.post(`/api/tasks/${task.id}/time`).send({ minutes: 45 }).expect(200)).body as TaskDto;
       expect(logged.loggedMinutes).toBe(45);
       expect(logged.events.at(-1)).toMatchObject({ type: 'time_logged', actor: { id: w.report.id } });

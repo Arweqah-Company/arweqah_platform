@@ -27,6 +27,8 @@ export const TASK_PERMISSIONS: PermissionDefinition[] = [
   def(CorePermission.TasksFollow, 'متابعة مهمة', 'Follow a task'),
   def(CorePermission.TasksFollowersManage, 'إضافة متابعين لمهمة وإزالتهم', 'Add followers to a task and remove them', WIDE),
   def(CorePermission.TasksLogTime, 'تسجيل ساعات العمل على مهمة', 'Log time on a task'),
+  def(CorePermission.TasksHoursView, 'عرض صفحة ساعات العمل', 'View the working hours page', WIDE),
+  def(CorePermission.TasksHoursExport, 'تصدير ساعات العمل', 'Export working hours'),
   def(CorePermission.TasksArchiveView, 'عرض المهام المؤرشفة', 'View archived tasks', WIDE),
   def(CorePermission.TasksRestore, 'استرجاع مهمة مؤرشفة', 'Restore an archived task', WIDE),
   def(CorePermission.TasksDelete, 'حذف مهمة (تُخفى عن الجميع ويبقى سجلها)', 'Delete a task (hidden from everyone, its record is kept)', WIDE),

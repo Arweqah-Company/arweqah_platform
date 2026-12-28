@@ -17,6 +17,7 @@ import { personName } from './targets-model';
 import { WorkFormDialog } from './work-form-dialog';
 import { WorkViewDialog } from './work-view-dialog';
 import { WorksCard } from './works-card';
+import { ItemTasks } from '../item-tasks';
 
 type Open = { kind: 'edit' } | { kind: 'work'; work: TargetWorkDto | null } | { kind: 'view'; work: TargetWorkDto } | { kind: 'dropWork'; work: TargetWorkDto } | { kind: 'quantity'; work: TargetWorkDto } | { kind: 'measure' } | { kind: 'delete' } | null;
 
@@ -61,6 +62,7 @@ export function TargetPage({ projectId, targetId, units, onBack }: { projectId: 
       </div>
       <WorksCard projectId={projectId} target={target} onAdd={() => setOpen({ kind: 'work', work: null })} onView={(work) => setOpen({ kind: 'view', work })} />
       {target.source === 'manual' && <MeasurementsCard projectId={projectId} target={target} onAdd={() => setOpen({ kind: 'measure' })} />}
+      <ItemTasks projectId={projectId} kind="target" id={target.id} />
       <Windows projectId={projectId} target={target} units={units} open={open} setOpen={setOpen} remove={async () => { try { await remove.mutateAsync(target.id); toast.success(t('targets.deleted')); onBack(); } catch (error) { toast.error(errorMessage(tc, error)); } }} />
     </section>
   );

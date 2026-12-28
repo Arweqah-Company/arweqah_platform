@@ -69,6 +69,26 @@ export const ticketDeskSettingsSchema = z.strictObject({
 });
 export type TicketDeskSettingsInput = z.infer<typeof ticketDeskSettingsSchema>;
 
+/** The kinds of a field a ticket type may ask for (FR-295). */
+export const TICKET_FIELD_KINDS = ['text', 'long_text', 'choice', 'multi_choice', 'number', 'date', 'yes_no', 'file', 'link'] as const;
+export type TicketFieldKind = (typeof TICKET_FIELD_KINDS)[number];
+export const CHOICE_FIELD_KINDS: readonly TicketFieldKind[] = ['choice', 'multi_choice'];
+/** The kinds a list can be filtered by once their type is chosen. */
+export const FILTERABLE_FIELD_KINDS: readonly TicketFieldKind[] = ['choice', 'multi_choice', 'yes_no', 'date'];
+export const MAX_TICKET_FIELDS = 20;
+export const MAX_FIELD_OPTIONS = 30;
+
+/** Whose name a ticket is raised in (FR-296). */
+export const TICKET_REQUESTER_KINDS = ['person', 'unit', 'project'] as const;
+export type TicketRequesterKind = (typeof TICKET_REQUESTER_KINDS)[number];
+
+const fieldOptionSchema = z.strictObject({ id: z.string().min(1).max(40), labelAr: z.string().trim().min(1).max(120), labelEn: z.string().trim().min(1).max(120) });
+export const ticketTypeFieldSchema = z
+  .strictObject({ id: z.uuid().optional(), labelAr: z.string().trim().min(1).max(120), labelEn: z.string().trim().min(1).max(120), kind: z.enum(TICKET_FIELD_KINDS), required: z.boolean().default(false), options: z.array(fieldOptionSchema).max(MAX_FIELD_OPTIONS).default([]) })
+  .refine((f) => !CHOICE_FIELD_KINDS.includes(f.kind) || f.options.length > 0, { path: ['options'], message: 'A choice field needs at least one option.' })
+  .refine((f) => new Set(f.options.map((o) => o.id)).size === f.options.length, { path: ['options'], message: 'Options must have different ids.' });
+export type TicketTypeFieldInput = z.infer<typeof ticketTypeFieldSchema>;
+
 export const ticketTypeInputSchema = z.strictObject({
   ...localizedNameSchema,
   descriptionAr: optionalText(300),
@@ -82,13 +102,28 @@ export const ticketTypeInputSchema = z.strictObject({
   dueDays: days('defaultDueDays').nullable().optional(),
   isPersonal: z.boolean().default(false),
   isActive: z.boolean().default(true),
+  /** The type's own fields, in order; omitted = leave them as they are. */
+  fields: z.array(ticketTypeFieldSchema).max(MAX_TICKET_FIELDS).optional(),
+  /** Whose name its tickets may be raised in; omitted = leave as it is (a new type: the person). */
+  requesterKinds: z.array(z.enum(TICKET_REQUESTER_KINDS)).min(1).optional(),
 });
 export type TicketTypeInput = z.infer<typeof ticketTypeInputSchema>;
 
 // ------------------------------------------------------------------ tickets
 
+/** One value of a custom field: text, number, yes/no, an option id, option ids, or file ids. */
+export const ticketFieldValueSchema = z.strictObject({ fieldId: z.uuid(), value: z.union([z.string().max(5000), z.number(), z.boolean(), z.array(z.string().max(100)).max(MAX_FIELD_OPTIONS)]) });
+export type TicketFieldValueInput = z.infer<typeof ticketFieldValueSchema>;
+export const MAX_URGENT_REASON = 500;
+
 export const createTicketSchema = z.strictObject({
   typeId: z.uuid(),
+  /** Why it is urgent: required when the priority is urgent (FR-297). */
+  urgentReason: z.string().trim().max(MAX_URGENT_REASON).optional(),
+  requesterKind: z.enum(TICKET_REQUESTER_KINDS).optional(),
+  requesterUnitId: z.uuid().optional(),
+  requesterProjectId: z.uuid().optional(),
+  fieldValues: z.array(ticketFieldValueSchema).max(MAX_TICKET_FIELDS).default([]),
   title: z.string().trim().min(1).max(200),
   details: z.string().trim().max(MAX_TICKET_TEXT).default(''),
   /** 1 = urgent. */
@@ -96,7 +131,7 @@ export const createTicketSchema = z.strictObject({
   /** ISO date; empty = today + the type's duration in working days. */
   neededBy: z.iso.date().optional(),
   fileIds,
-});
+}).refine((t) => t.priority !== 1 || !!t.urgentReason, { path: ['urgentReason'], message: 'Say why it is urgent.' });
 export type CreateTicketInput = z.infer<typeof createTicketSchema>;
 
 /** A reply, or (with `parentEventId`) an answer to one. People are named in the text as `{{mention:<user id>}}` (see `mentionedIn`). */
@@ -119,7 +154,7 @@ export const ticketMentionablesQuerySchema = z.strictObject({ search: z.string()
 export type TicketMentionablesQuery = z.infer<typeof ticketMentionablesQuerySchema>;
 
 /** The unit gives the ticket to another employee (inside the reach of the person's reassign key). */
-export const reassignTicketSchema = z.strictObject({ assigneeUserId: z.uuid() });
+export const reassignTicketSchema = z.strictObject({ assigneeUserId: z.uuid(), reason: z.string().trim().max(500).optional() });
 export type ReassignTicketInput = z.infer<typeof reassignTicketSchema>;
 
 /** The head picks one of the handlers named on the ticket's type to answer a ticket nobody has taken. */
@@ -142,7 +177,12 @@ export const ticketsQuerySchema = paginationQuerySchema.extend({
   deskId: z.uuid().optional(),
   typeId: z.uuid().optional(),
   assigneeId: z.uuid().optional(),
-  status: z.enum(TICKET_STATUSES).optional(),
+  /** `not_closed` = open and waiting for confirmation. */
+  status: z.enum([...TICKET_STATUSES, 'not_closed']).optional(),
+  /** Comma-separated `<field id>:<value>` pairs: the tickets whose custom fields hold those values (FR-295). */
+  field: z.string().max(1000).optional(),
+  /** `true` keeps only the tickets assigned to the viewer (FR-293). */
+  assignedToMe: z.stringbool().optional(),
   groupBy: z.enum(TICKET_GROUPINGS).optional(),
   sort: z.enum(TICKET_SORT_KEYS).default('activity'),
   /** `desc` = the newest first. */
@@ -178,7 +218,9 @@ export interface TicketArchiveSettingsDto extends TicketArchiveSettingsInput {
   minDays: number;
 }
 
-export const ticketFiguresQuerySchema = z.strictObject({ deskId: z.uuid().optional() });
+export const ticketFiguresQuerySchema = z.strictObject({ deskId: z.uuid().optional(), userId: z.uuid().optional() });
+export const ticketFiguresReportQuerySchema = ticketFiguresQuerySchema.extend({ lang: z.enum(['ar', 'en']).default('ar') });
+export type TicketFiguresReportQuery = z.infer<typeof ticketFiguresReportQuerySchema>;
 export type TicketFiguresQuery = z.infer<typeof ticketFiguresQuerySchema>;
 
 // ------------------------------------------------------------------ read models
@@ -188,7 +230,39 @@ export interface PersonRefDto {
   name: string;
 }
 
+export interface TicketTypeFieldDto {
+  id: string;
+  labelAr: string;
+  labelEn: string;
+  kind: TicketFieldKind;
+  required: boolean;
+  options: { id: string; labelAr: string; labelEn: string }[];
+  /** Some ticket holds a value of it, so its kind no longer changes. */
+  used?: boolean;
+}
+
+/** A filled custom field as the ticket shows it: `value` is what was stored, files are listed apart. */
+export interface TicketFieldValueDto {
+  fieldId: string;
+  labelAr: string;
+  labelEn: string;
+  kind: TicketFieldKind;
+  value: string | number | boolean | string[];
+  /** The labels of the chosen options (choice kinds). */
+  optionLabels: { ar: string; en: string }[];
+  files: { id: string; name: string; contentType: string; size: number }[];
+}
+
+export interface TicketRequesterDto {
+  kind: TicketRequesterKind;
+  /** The unit or project the ticket is raised for (empty for a person). */
+  nameAr: string;
+  nameEn: string;
+}
+
 export interface TicketTypeDto {
+  fields: TicketTypeFieldDto[];
+  requesterKinds: TicketRequesterKind[];
   id: string;
   deskId: string;
   nameAr: string;
@@ -236,6 +310,8 @@ export interface TicketDeskDto {
 }
 
 export interface CatalogTypeDto {
+  fields: TicketTypeFieldDto[];
+  requesterKinds: TicketRequesterKind[];
   id: string;
   nameAr: string;
   nameEn: string;
@@ -267,11 +343,17 @@ export interface CatalogDeskDto {
 
 export interface TicketCatalogDto {
   desks: CatalogDeskDto[];
+  /** What the viewer may raise a ticket in the name of: their unit and those above it, and their projects. */
+  requesters: { units: { id: string; nameAr: string; nameEn: string }[]; projects: { id: string; name: string }[] };
   /** Today, so the form and the server agree on "today" when computing dates. */
   today: string;
 }
 
 export interface TicketListItemDto {
+  /** Whose name the ticket was raised in. */
+  requester: TicketRequesterDto;
+  /** The filled custom fields as text (only with `withDetails`, for the export). */
+  fieldsText?: { ar: string; en: string };
   id: string;
   number: number;
   title: string;
@@ -351,6 +433,8 @@ export interface TicketRatingDto {
 /** How a person is related to a ticket: sender, assignee, manager of its desk, handler through the reply scope (`desk`), in sight through the view scope (`team`), or named with @ in a reply (`mentioned`: reads and answers, nothing more). */
 export type TicketRelation = 'sender' | 'assignee' | 'manager' | 'desk' | 'team' | 'mentioned';
 
+export type TicketReassignBlock = 'closed' | 'personal' | 'forbidden';
+
 /** What this person may do with the ticket right now (the server decides; the screen only shows it). */
 export interface TicketAbilitiesDto {
   reply: boolean;
@@ -361,6 +445,11 @@ export interface TicketAbilitiesDto {
   reopen: boolean;
   /** The unit side may hand an open ticket to someone else inside the reach of its reassign key. */
   reassign: boolean;
+  /** Why a holder of the reassign key on the unit side cannot hand this ticket over (FR-294). */
+  /** The unit side of a ticket that is not personal sees its tasks, and may add one (FR-298). */
+  viewTasks?: boolean;
+  createTask?: boolean;
+  reassignBlocked?: TicketReassignBlock;
   /** A ticket of a type with several handlers that nobody has taken: the unit's head picks who answers it. */
   chooseHandler: boolean;
   /** The viewer's `tickets.delete` reaches the ticket's department. */
@@ -368,6 +457,9 @@ export interface TicketAbilitiesDto {
 }
 
 export interface TicketDto extends TicketListItemDto {
+  urgentReason: string | null;
+  requester: TicketRequesterDto;
+  fieldValues: TicketFieldValueDto[];
   details: string;
   /** Who answers it while nobody has taken it: the handlers of its type (empty once it has an assignee, and for a personal ticket). */
   handlers: PersonRefDto[];
@@ -389,14 +481,19 @@ export interface TicketsPageDto extends Paginated<TicketListItemDto> {
   groupBy: TicketGrouping | null;
 }
 
+/** A custom field the list of its type can be filtered by. */
+export type FilterableTicketField = Pick<TicketTypeFieldDto, 'id' | 'labelAr' | 'labelEn' | 'kind' | 'options'>;
+
 export interface TicketFilterOptionsDto {
   desks: { id: string; nameAr: string; nameEn: string }[];
-  types: { id: string; deskId: string; nameAr: string; nameEn: string }[];
+  types: { id: string; deskId: string; nameAr: string; nameEn: string; fields?: FilterableTicketField[] }[];
   assignees: PersonRefDto[];
   /** The inbox tab is offered to those who are assignees or desk managers, or whose reply scope reaches departments. */
   hasInbox: boolean;
   /** The team tab is offered to those whose view scope reaches further than their own tickets. */
   hasTeam: boolean;
+  /** The inbox tickets assigned to the viewer that are not closed (FR-293). */
+  assignedToMe: number;
 }
 
 /** Which department a breakdown row belongs to (the page shows it as a column when every department is chosen). */
@@ -405,6 +502,23 @@ export interface FiguresDeskRef {
   deskNameAr: string;
   deskNameEn: string;
 }
+
+/** The senders' stars on the tickets closed in the window (FR-302): the shares are of the rated ones only. */
+export interface FiguresRatings {
+  closed: number;
+  rated: number;
+  /** One decimal; null when nothing was rated. */
+  average: number | null;
+  /** 4 and 5 stars. */
+  positive: number;
+  /** 3 stars. */
+  neutral: number;
+  /** 1 and 2 stars. */
+  negative: number;
+}
+
+/** The percentage of the rated tickets, rounded; null when none was rated. */
+export const ratingShare = (part: number, rated: number): number | null => (rated === 0 ? null : Math.round((part / rated) * 100));
 
 /** The figures of the chosen department, or the sum of all of them when none is chosen. */
 export interface TicketFiguresBlockDto {
@@ -419,13 +533,24 @@ export interface TicketFiguresBlockDto {
   personalCount: number;
   byType: (FiguresDeskRef & { typeId: string; nameAr: string; nameEn: string; count: number })[];
   byAssignee: (FiguresDeskRef & { userId: string | null; name: string | null; open: number; closed: number; avgFirstResponseHours: number | null })[];
+  /** Time logged on the tasks of these tickets inside the window (a chosen person: their own time). */
+  taskMinutes: number;
+  ratings: FiguresRatings;
+  ratingsByAssignee: (FiguresRatings & { userId: string | null; name: string | null })[];
+  /** Filled when every department is chosen. */
+  ratingsByDesk: (FiguresRatings & FiguresDeskRef)[];
+  /** The chosen person's tickets (open, or with activity in the window); never personal ones. Empty without a person. */
+  personTickets: TicketListItemDto[];
 }
 
 export interface TicketFiguresDto {
   windowDays: number;
   /** Every department the person may see (the choices of the filter). */
-  desks: { id: string; nameAr: string; nameEn: string }[];
+  /** With the unit above, for the searchable tree of units. */
+  desks: { id: string; parentId: string | null; nameAr: string; nameEn: string }[];
   /** `all`: the figures add up every department; `desk`: one department. */
   scope: 'all' | 'desk';
   figures: TicketFiguresBlockDto;
+  /** The people who are assignees in the chosen departments (the person drop-down). */
+  people: { id: string; name: string }[];
 }

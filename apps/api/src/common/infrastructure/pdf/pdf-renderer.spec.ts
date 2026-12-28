@@ -13,6 +13,11 @@ describe('pdf renderer', () => {
     expect(visualRuns('مرحلة Phase A', true).map((r) => r.text)).toEqual(['Phase A', 'مرحلة ']);
   });
 
+  it('keeps a share and «rated / closed» as written on a right-to-left line', () => {
+    expect(visualRuns('3 / 10', true).map((r) => r.text)).toEqual(['3 / 10']);
+    expect(visualRuns('33%', true).map((r) => r.text)).toEqual(['33%']);
+  });
+
   it('keeps an English line in logical order', () => {
     expect(visualRuns('Change 12', false).map((r) => r.text)).toEqual(['Change 12']);
   });
@@ -32,5 +37,18 @@ describe('pdf renderer', () => {
     const pdf = await new PdfkitRenderer().render({ title: 'تقرير', rows: [], table: { headers: ['الاسم', 'Status', 'التاريخ', 'المبلغ'], rows, totals: ['الإجمالي', '', '', '1000'] }, rtl: true });
     expect(pdf.subarray(0, 5).toString()).toBe('%PDF-');
     expect((pdf.toString('latin1').match(/\/Type \/Page\b/g) ?? []).length).toBeGreaterThan(2);
+  });
+
+  it('draws titled parts with boxes and weighted tables, in both directions, over several pages', async () => {
+    const section = {
+      heading: 'تقييم المرسلين',
+      note: 'النِّسب من المقيَّمة فقط',
+      tiles: Array.from({ length: 6 }, (_, n) => ({ label: `مؤشر طويل الاسم رقم ${n}`, value: `${n}%` })),
+      table: { headers: ['الرقم', 'العنوان'], widths: [1, 4], rows: Array.from({ length: 90 }, (_, n) => [`TKT-${n}`, 'تذكرة طويلة العنوان']) },
+    };
+    for (const rtl of [true, false]) {
+      const pdf = await new PdfkitRenderer().render({ title: 'تقرير', rows: [], sections: [section, { table: { headers: ['a'], rows: [], empty: 'لا شيء' } }], rtl });
+      expect((pdf.toString('latin1').match(/\/Type \/Page\b/g) ?? []).length).toBeGreaterThan(1);
+    }
   });
 });

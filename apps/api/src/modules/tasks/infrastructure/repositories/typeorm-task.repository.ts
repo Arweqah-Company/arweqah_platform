@@ -1,3 +1,4 @@
+import type { ProjectItemKind, TaskLinkKind } from '@arweqah-platform/shared';
 import { Injectable } from '@nestjs/common';
 import { DataSource, type EntityManager } from 'typeorm';
 import type { Paginated, TaskGrouping, TaskSortKey } from '@arweqah-platform/shared';
@@ -5,6 +6,7 @@ import type { TransactionContext } from '../../../../common/domain/transaction-c
 import { likeContains } from '../../../../common/infrastructure/sql-like';
 import { returnedRows } from '../../../../common/infrastructure/query-result';
 import { managerOf } from '../../../../common/infrastructure/typeorm-transaction-runner';
+import { TaskTimeEntry } from '../../domain/entities/task.entities';
 import { TaskRepository } from '../../domain/contracts/task.repository';
 import type { NewObjection, NewTask, NewTaskEvent, TaskEventRow, TaskListFilters, TaskObjectionRow, TaskPatch, TaskRow } from '../../domain/types/task.types';
 import { ASSIGNEE_NAME, PRIORITY_ORDER, reachSql, STATUS_ORDER, TASK_FROM, taskQuery } from './task-sql';
@@ -48,6 +50,7 @@ const PATCH_COLUMNS: Record<keyof TaskPatch, string> = {
 };
 
 const OPEN = `t.status NOT IN ('done', 'rejected')`;
+const LINKED_SQL: Record<TaskLinkKind, string> = { ticket: 't.ticket_id IS NOT NULL', project: 't.project_id IS NOT NULL', none: 't.ticket_id IS NULL AND t.project_id IS NULL' };
 
 /** The search box: the title or the task number. */
 const searchSql = (param: string): string => `(t.title ILIKE ${param} OR ('TSK-' || lpad(t.number::text, 6, '0')) ILIKE ${param})`;
@@ -65,12 +68,21 @@ export class TypeOrmTaskRepository extends TaskRepository {
   async insert(d: NewTask, tx: TransactionContext): Promise<string> {
     const rows: { id: string }[] = await this.m(tx).query(
       `INSERT INTO tasks (company_id, title, description, assignee_user_id, creator_user_id, reviewer_user_id, approver_user_id, status, priority, due_date,
-         estimate_minutes, tag_id, urgent_manual, needs_review, recurrence, recurrence_end, recurrence_parent_id, source, ticket_id, project_id, is_personal)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21) RETURNING id`,
+         estimate_minutes, tag_id, urgent_manual, needs_review, recurrence, recurrence_end, recurrence_parent_id, source, ticket_id, project_id, is_personal, project_item_kind, project_item_id)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23) RETURNING id`,
       [d.companyId, d.title, d.description, d.assigneeUserId, d.creatorUserId, d.reviewerUserId, d.approverUserId, d.status, d.priority, d.dueDate,
-        d.estimateMinutes, d.tagId, d.urgentManual, d.needsReview, d.recurrence, d.recurrenceEnd, d.recurrenceParentId, d.source, d.ticketId, d.projectId, d.isPersonal],
+        d.estimateMinutes, d.tagId, d.urgentManual, d.needsReview, d.recurrence, d.recurrenceEnd, d.recurrenceParentId, d.source, d.ticketId, d.projectId, d.isPersonal, d.projectItemKind ?? null, d.projectItemId ?? null],
     );
     return rows[0]?.id as string;
+  }
+
+  linkedTo(source: { ticketId: string } | { projectId: string }, viewerUserId: string): Promise<TaskRow[]> {
+    const [column, id] = 'ticketId' in source ? ['t.ticket_id', source.ticketId] : ['t.project_id', source.projectId];
+    return this.ds.query(taskQuery(`${column} = $2`, 'ORDER BY t.number'), [viewerUserId, id]);
+  }
+
+  async setProjectItem(id: string, item: { kind: ProjectItemKind; id: string } | null): Promise<void> {
+    await this.ds.query('UPDATE tasks SET project_item_kind = $2, project_item_id = $3, updated_at = now() WHERE id = $1', [id, item?.kind ?? null, item?.id ?? null]);
   }
 
   async find(id: string, viewerUserId: string, tx?: TransactionContext): Promise<TaskRow | null> {
@@ -101,6 +113,7 @@ export class TypeOrmTaskRepository extends TaskRepository {
     if (f.status) where.push(`t.status = ${bind(f.status)}`);
     if (f.openOnly) where.push(OPEN);
     if (f.personal) where.push('t.is_personal');
+    if (f.linkedTo) where.push(LINKED_SQL[f.linkedTo]);
     if (f.priority) where.push(`t.priority = ${bind(f.priority)}`);
     if (f.assigneeId) where.push(`t.assignee_user_id = ${bind(f.assigneeId)}`);
     if (f.tagId) where.push(`t.tag_id = ${bind(f.tagId)}`);
@@ -192,6 +205,19 @@ export class TypeOrmTaskRepository extends TaskRepository {
 
   async addTime(entry: { taskId: string; userId: string; minutes: number; workedOn: string }, tx: TransactionContext): Promise<void> {
     await this.m(tx).query('INSERT INTO task_time_entries (task_id, user_id, minutes, worked_on) VALUES ($1, $2, $3, $4)', [entry.taskId, entry.userId, entry.minutes, entry.workedOn]);
+  }
+
+  async timeEntries(taskId: string, userId: string): Promise<{ id: string; minutes: number; workedOn: string }[]> {
+    const found = await this.ds.getRepository(TaskTimeEntry).find({ where: { taskId, userId }, order: { workedOn: 'DESC', createdAt: 'DESC' } });
+    return found.map(({ id, minutes, workedOn }) => ({ id, minutes, workedOn }));
+  }
+
+  async updateTime(id: string, entry: { minutes: number; workedOn: string }, tx: TransactionContext): Promise<void> {
+    await this.m(tx).getRepository(TaskTimeEntry).update({ id }, entry);
+  }
+
+  async deleteTime(id: string, tx: TransactionContext): Promise<void> {
+    await this.m(tx).getRepository(TaskTimeEntry).delete({ id });
   }
 
   async loggedMinutes(taskId: string, tx?: TransactionContext): Promise<number> {

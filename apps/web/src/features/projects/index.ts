@@ -21,6 +21,7 @@ export const projectsFeature: FeatureModule = {
     { key: 'project-page', target: '[data-tour="project-hero"]', resolveRoute: projectTabRoute(''), placement: 'auto' },
     { key: 'project-overview', target: '[data-tour="project-overview-tabs"]', resolveRoute: projectTabRoute(''), placement: 'auto' },
     { key: 'project-plan', target: '[data-tour="project-plan"]', resolveRoute: projectTabRoute('plan'), placement: 'auto' },
+    { key: 'project-tasks', target: '[data-tour="project-tasks"]', resolveRoute: projectTabRoute('tasks'), placement: 'auto' },
     { key: 'project-requests', target: '[data-tour="project-requests"]', resolveRoute: projectTabRoute('requests'), placement: 'auto' },
     { key: 'project-owner', target: '[data-tour="owner-tab"]', resolveRoute: projectTabRoute('settings?tab=owner'), placement: 'auto' },
     { key: 'project-payments', target: '[data-tour="project-payments"]', resolveRoute: projectTabRoute('payments'), placement: 'auto' },

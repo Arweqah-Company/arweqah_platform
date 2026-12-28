@@ -1,39 +1,20 @@
 /** A day has 24 hours: the API refuses one time entry above it (`timeEntrySchema`), so the screen says so before sending. */
 export const DAY_MINUTES = 1440;
 
-const WHOLE = /^\d+$/;
-const isBlank = (value: string): boolean => value.trim() === '';
-const whole = (value: string): number => (isBlank(value) ? 0 : Number(value.trim()));
-
-export interface TimeCheck {
-  /** Hours and minutes as one number of minutes (only meaningful when `valid`). */
-  total: number;
-  /** The hours box holds something that is not a whole number. */
-  hoursInvalid: boolean;
-  /** The minutes box holds something that is not a whole number from 0 to 59. */
-  minutesInvalid: boolean;
-  /** Nothing was written, or zero. */
-  empty: boolean;
-  /** More than a day: the two boxes together are over 24 hours. */
-  tooLong: boolean;
-  /** What was typed, for the message. */
-  hours: number;
-  minutes: number;
-  valid: boolean;
+/** One box for the time: hours as «2» or «1.5», or hours and minutes as «1:30» (FR-300); Arabic digits are accepted. Null = not a time. */
+export function parseDuration(text: string): number | null {
+  const plain = text.trim().replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 0x660)).replace('\u066b', '.').replace(',', '.');
+  const clock = /^(\d+):([0-5]?\d)$/.exec(plain);
+  if (clock) return Number(clock[1]) * 60 + Number(clock[2]);
+  return /^\d+(\.\d+)?$/.test(plain) ? Math.round(Number(plain) * 60) : null;
 }
 
-const hoursBad = (text: string): boolean => !isBlank(text) && !WHOLE.test(text.trim());
-const minutesBad = (text: string): boolean => !isBlank(text) && (!WHOLE.test(text.trim()) || whole(text) > 59);
-
-/** Checks the hours and minutes boxes together; a blank box counts as zero as long as the other one holds a value. */
-export function checkTime(hoursText: string, minutesText: string): TimeCheck {
-  const hoursInvalid = hoursBad(hoursText);
-  const minutesInvalid = minutesBad(minutesText);
-  const sound = !hoursInvalid && !minutesInvalid;
-  const hours = hoursInvalid ? 0 : whole(hoursText);
-  const minutes = minutesInvalid ? 0 : whole(minutesText);
-  const total = hours * 60 + minutes;
-  const empty = sound && total === 0;
-  const tooLong = sound && total > DAY_MINUTES;
-  return { total, hoursInvalid, minutesInvalid, empty, tooLong, hours, minutes, valid: sound && !empty && !tooLong };
+/** A day's time as typed in a box; empty = no time. `problem` is a `time.errors` key. */
+export function readDayTime(text: string): { minutes: number; problem: null } | { minutes: null; problem: 'format' | 'tooLong' } {
+  const minutes = text.trim() ? parseDuration(text) : 0;
+  if (minutes === null) return { minutes: null, problem: 'format' };
+  return minutes > DAY_MINUTES ? { minutes: null, problem: 'tooLong' } : { minutes, problem: null };
 }
+
+/** «1:30» for 90 minutes. */
+export const clockText = (minutes: number): string => `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, '0')}`;

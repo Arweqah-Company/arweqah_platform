@@ -1,3 +1,4 @@
+import type { FieldValueRow } from '../types/ticket.types';
 import type { Paginated, TicketGrouping } from '@arweqah-platform/shared';
 import type { TransactionContext } from '../../../../common/domain/transaction-context';
 import type {
@@ -26,6 +27,8 @@ export abstract class TicketRepository {
   /** Archives for the viewer every closed ticket the filters show and they have not archived yet (the filters' archive part is ignored); returns how many. */
   abstract archiveClosed(filters: TicketListFilters): Promise<number>;
   abstract events(ticketId: string): Promise<TicketEventRow[]>;
+  abstract insertFieldValues(ticketId: string, values: Omit<FieldValueRow, 'ticketId'>[], tx: TransactionContext): Promise<void>;
+  abstract fieldValues(ticketIds: string[]): Promise<FieldValueRow[]>;
   abstract attachments(eventIds: string[]): Promise<AttachmentRow[]>;
   abstract mentions(eventIds: string[]): Promise<MentionRow[]>;
   /** A reply or the opening entry of the ticket (what a reply may answer), or null. */

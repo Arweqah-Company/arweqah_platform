@@ -33,7 +33,7 @@ describe('Tickets page tabs follow the scopes (FR-48)', () => {
   });
 });
 
-const TICKET = { id: 't1', number: 5, title: 'الطابعة', status: 'open', closeReason: null, priority: 1, neededBy: '2026-12-01', isPersonal: false, deskId: 'd', deskNameAr: 'الدعم', deskNameEn: 'Support', typeId: 'y', typeNameAr: 'مشكلة', typeNameEn: 'Problem', sender: { id: 'u', name: 'سارة' }, assignee: null, createdAt: '2026-11-20T08:00:00.000Z', lastActivityAt: '2026-11-21T08:00:00.000Z', overdue: false, stale: false, isNew: true };
+const TICKET = { id: 't1', number: 5, title: 'الطابعة', status: 'open', closeReason: null, priority: 1, neededBy: '2026-12-01', isPersonal: false, deskId: 'd', requester: { kind: 'person', nameAr: 'منى', nameEn: 'Mona' }, urgentReason: null, fieldValues: [], deskNameAr: 'الدعم', deskNameEn: 'Support', typeId: 'y', typeNameAr: 'مشكلة', typeNameEn: 'Problem', sender: { id: 'u', name: 'سارة' }, assignee: null, createdAt: '2026-11-20T08:00:00.000Z', lastActivityAt: '2026-11-21T08:00:00.000Z', overdue: false, stale: false, isNew: true };
 
 /** Serves the list and records what the page asked for, for someone who holds the given keys. */
 function serveList(keys: string[]) {

@@ -7,7 +7,7 @@ The figures page shows how the ticket desks performed over the last 30 days: how
 ### Who sees it
 
 - **View permission:** `tickets.figures_view` («View the ticket figures page»). Scopes: own (the units you lead and every unit below), unit, unit and below, company, all.
-- **Needs platform admin mode:** yes.
+- **Needs platform admin mode:** no.
 - **Default roles:** the head role of every unit holds it at «unit and below». A platform administrator sees every unit.
 
 ### What you can do
@@ -17,7 +17,7 @@ The figures page shows how the ticket desks performed over the last 30 days: how
 | Choose a unit | Shows that unit only; «All units» adds them up | `tickets.figures_view` |
 | Read the indicators and tables | Counts and averages of the last 30 days | `tickets.figures_view` |
 
-The page is for reading. It has no buttons that change data, and no export or import.
+The page is for reading: nothing changes data and there is no import. The report downloads as PDF or Excel with `tickets.figures_export`.
 
 ### How to
 
@@ -68,6 +68,12 @@ There is nothing to approve, no status to move, no automatic timer and no notifi
 - **The unit leader** sees the figures of their unit and every unit below it.
 - **A company-wide or platform administrator** sees every unit inside their scope («All units» for scope «all»).
 - **Requesters and handlers without the key** do not see the page. Personal tickets are counted for the unit leader but their content never appears.
+
+### One employee, sender ratings, the report
+
+- **Unit:** a tree you can search. **Employee:** choose one to see their own figures (open, received, averages, results, by type, hours of ticket tasks) and their tickets. Personal tickets are counted, never listed.
+- **Sender ratings:** rated of closed, average stars, and the positive (4 and 5), neutral (3) and negative (1 and 2) shares **of the rated ones only**; with no rating they show «—». A table per employee, and per unit for «All units».
+- **Report:** «Download PDF» and «Download Excel» of what the page shows (unit or employee), with `tickets.figures_export` and its scope.
 
 ### Business rules
 

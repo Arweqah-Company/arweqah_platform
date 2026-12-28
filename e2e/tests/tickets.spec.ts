@@ -49,6 +49,7 @@ test.describe('Tickets (FR-36 … FR-41)', () => {
     await expect(dialog.getByLabel('العنوان *')).toHaveValue('الطابعة لا تعمل');
     await dialog.getByRole('switch', { name: /عاجلة/ }).click();
     await expect(dialog.getByRole('switch', { name: /عاجلة/ })).toHaveAttribute('aria-checked', 'true');
+    await dialog.getByLabel('سبب الاستعجال *').fill('لا أستطيع الطباعة اليوم'); // an urgent ticket says why (FR-297)
     await settled(page);
     await new Screen(page).expectNoSeriousA11yIssues();
     await dialog.getByLabel('العنوان *').press('Control+Enter');
@@ -136,7 +137,11 @@ test.describe('Tickets (FR-36 … FR-41)', () => {
     await expect(page.getByText('مفتوحة الآن').first()).toBeVisible();
     await new Screen(page).expectNoSeriousA11yIssues();
 
-    await choose(page.getByLabel('الجهة', { exact: true }), 'إدارة الخدمات المشتركة');
+    await page.getByRole('combobox', { name: 'الجهة', exact: true }).click(); // a searchable tree of units (FR-302)
+    await page.getByRole('textbox', { name: 'الجهة', exact: true }).fill('الخدمات المشتركة');
+    await page.getByRole('button', { name: /إدارة الخدمات المشتركة/ }).click();
+    await expect(page.getByRole('region', { name: 'تقييم المرسلين' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'تنزيل PDF' })).toBeVisible();
     await expect(byType.getByRole('columnheader', { name: 'النوع' })).toBeVisible();
     await expect(byType.getByRole('columnheader', { name: 'الجهة' })).toHaveCount(0); // one department: no column
     await expect(page.getByText('مفتوحة الآن').first()).toBeVisible();

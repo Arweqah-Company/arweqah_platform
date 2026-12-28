@@ -9,17 +9,18 @@ import { NewTicketDialog } from './new-ticket-dialog';
 const person = { id: 'p1', name: 'منى' };
 const catalog: TicketCatalogDto = {
   today: '2026-10-25',
+  requesters: { units: [], projects: [] },
   desks: [
     {
       deskId: 'd1', nameAr: 'تقنية المعلومات', nameEn: 'IT', descriptionAr: null, descriptionEn: null, unavailableReason: null, minLeadDays: 0,
       types: [
-        { id: 't1', nameAr: 'مشكلة في الجهاز', nameEn: 'Device problem', descriptionAr: null, descriptionEn: null, instructionsAr: '<p>أرفق <strong>لقطة شاشة</strong> للمشكلة</p><img src=x onerror=alert(1)>', instructionsEn: null, isPersonal: false, dueDays: 2, handlers: [person], available: true },
+        { id: 't1', nameAr: 'مشكلة في الجهاز', nameEn: 'Device problem', descriptionAr: null, descriptionEn: null, instructionsAr: '<p>أرفق <strong>لقطة شاشة</strong> للمشكلة</p><img src=x onerror=alert(1)>', instructionsEn: null, isPersonal: false, dueDays: 2, handlers: [person], available: true, fields: [], requesterKinds: ['person'] },
       ],
     },
     {
       deskId: 'd2', nameAr: 'الموارد البشرية', nameEn: 'HR', descriptionAr: null, descriptionEn: null, unavailableReason: 'paused', minLeadDays: 0,
       types: [
-        { id: 't2', nameAr: 'شهادة راتب', nameEn: 'Salary letter', descriptionAr: null, descriptionEn: null, instructionsAr: null, instructionsEn: null, isPersonal: false, dueDays: 3, handlers: [], available: true },
+        { id: 't2', nameAr: 'شهادة راتب', nameEn: 'Salary letter', descriptionAr: null, descriptionEn: null, instructionsAr: null, instructionsEn: null, isPersonal: false, dueDays: 3, handlers: [], available: true, fields: [], requesterKinds: ['person'] },
       ],
     },
   ],
@@ -75,7 +76,7 @@ describe('FR-37 new ticket dialog', () => {
   });
 
   it('shows one compact list for a long catalog, thirty at a time, and remembers the view (FR-37)', async () => {
-    const many: TicketCatalogDto = { ...catalog, desks: [{ ...catalog.desks[0]!, types: Array.from({ length: 45 }, (_, i) => ({ id: `x${i}`, nameAr: `نوع ${i}`, nameEn: `Type ${i}`, descriptionAr: null, descriptionEn: null, instructionsAr: null, instructionsEn: null, isPersonal: false, dueDays: 2, handlers: [], available: true })) }] };
+    const many: TicketCatalogDto = { ...catalog, desks: [{ ...catalog.desks[0]!, types: Array.from({ length: 45 }, (_, i) => ({ id: `x${i}`, nameAr: `نوع ${i}`, nameEn: `Type ${i}`, descriptionAr: null, descriptionEn: null, instructionsAr: null, instructionsEn: null, isPersonal: false, dueDays: 2, handlers: [], available: true, fields: [], requesterKinds: ['person'] })) }] };
     server.use(http.get('*/api/tickets/catalog', () => HttpResponse.json(many)));
     renderPage(<NewTicketDialog open onOpenChange={() => undefined} />);
     fireEvent.click(await screen.findByRole('button', { name: 'قائمة مضغوطة' }));

@@ -25,7 +25,9 @@ export const ticketsFeature: FeatureModule = {
   ],
   tour: [
     { key: 'tickets', target: PAGE_MAIN_TARGET, route: '/tickets', placement: 'auto', can: [{ id: 'create', permission: CorePermission.TicketsCreate }, { id: 'reply', permission: CorePermission.TicketsReply }, { id: 'request_close', permission: CorePermission.TicketsRequestClose }, { id: 'confirm_close', permission: CorePermission.TicketsConfirmClose }, { id: 'reopen', permission: CorePermission.TicketsReopen }, { id: 'comment_reply', permission: CorePermission.TicketsCommentReply }, { id: 'comment_mention', permission: CorePermission.TicketsCommentMention }, { id: 'reassign', permission: CorePermission.TicketsReassign }, { id: 'setup', permission: CorePermission.TicketsSetupView }, { id: 'figures', permission: CorePermission.TicketsFiguresView }] },
+    { key: 'ticket-figures', target: '[data-tour="figures-choice"]', route: '/tickets/figures', placement: 'bottom', can: [{ id: 'download', permission: CorePermission.TicketsFiguresExport }] },
     { key: 'ticket-new', target: '[data-tour="ticket-new"]', route: '/tickets', placement: 'bottom', can: [{ id: 'reply', permission: CorePermission.TicketsReply }] },
+    { key: 'ticket-mine', target: '[data-tour="ticket-mine"]', route: '/tickets', placement: 'bottom', can: [{ id: 'reply', permission: CorePermission.TicketsReply }] },
     { key: 'ticket-views', target: '[data-tour="view-switch"]', route: '/tickets', placement: 'bottom', can: [{ id: 'reply', permission: CorePermission.TicketsReply }, { id: 'request_close', permission: CorePermission.TicketsRequestClose }, { id: 'confirm_close', permission: CorePermission.TicketsConfirmClose }] },
   ],
   i18n: { ar, en },

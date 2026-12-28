@@ -4,13 +4,13 @@ import { z } from 'zod';
 export const PLAN_LAST_LEVELS = [3, 2] as const;
 export type PlanLastLevel = (typeof PLAN_LAST_LEVELS)[number];
 
-/** The sections an owner of the key can hide for one project (the ten that can be hidden; overview and settings are fixed). */
-export const HIDEABLE_PROJECT_SECTIONS = ['plan', 'requests', 'records', 'targets', 'files', 'payments', 'costs', 'reports', 'chat', 'stake'] as const;
+/** The sections an owner of the key can hide for one project (the eleven that can be hidden; overview and settings are fixed). */
+export const HIDEABLE_PROJECT_SECTIONS = ['plan', 'requests', 'records', 'targets', 'files', 'payments', 'costs', 'reports', 'chat', 'stake', 'tasks'] as const;
 export type HideableProjectSection = (typeof HIDEABLE_PROJECT_SECTIONS)[number];
 
 export const projectSettingsSchema = z.strictObject({
   planLastLevel: z.union([z.literal(3), z.literal(2)]),
-  hiddenSections: z.array(z.enum(HIDEABLE_PROJECT_SECTIONS)).max(10),
+  hiddenSections: z.array(z.enum(HIDEABLE_PROJECT_SECTIONS)).max(11),
 });
 export type ProjectSettingsInput = z.infer<typeof projectSettingsSchema>;
 

@@ -10,6 +10,7 @@ import { useListPage } from '@/shared/lib/use-list-page';
 import { useViewMode } from '@/shared/lib/use-view-mode';
 import { Alert, Button, ConfirmDialog, DataTable, ListToolbar, RowAction, ViewSwitch, type FilterField } from '@/shared/ui';
 import { useProjectRequests, useRequestCall } from '../../api';
+import { useItemTaskColumn } from '../item-tasks';
 import { useProjectKeys } from '../project-access';
 import { PROJECT_KEYS } from '../project-keys';
 import type { RequestWindow } from './request-action-bar';
@@ -67,6 +68,7 @@ export function RequestsTab({ projectId }: { projectId: string }) {
     if (wanted) setParams((p) => { p.delete('open'); return p; }, { replace: true });
   }, [wanted, setParams]);
   const { columns, exportColumns } = useRequestColumns();
+  const tasks = useItemTaskColumn<ProjectRequestDto>(projectId, 'request', (r) => r.title);
   const all = query.data ?? [];
   const rows = filterRequests(all, { q: list.term, ...list.filters.values });
   const fields: FilterField[] = [
@@ -96,7 +98,7 @@ export function RequestsTab({ projectId }: { projectId: string }) {
           {!query.isPending && rows.length === 0 && <Alert tone="info">{t('requests.empty')}</Alert>}
         </div>
       ) : (
-        <DataTable<ProjectRequestDto> caption={t('shell.tab.requests')} view={mode === 'cards' ? 'cards' : 'table'} toolbar={toolbar} rows={query.data ? rows : undefined} empty={t('requests.empty')} isLoading={query.isPending} error={query.error} rowKey={(r) => r.id} onRowClick={(r) => setOpen({ kind: 'view', id: r.id })} actions={(r) => <RowAction label={t('requests.open')} icon={Eye} onClick={() => setOpen({ kind: 'view', id: r.id })} />} columns={columns} />
+        <DataTable<ProjectRequestDto> caption={t('shell.tab.requests')} view={mode === 'cards' ? 'cards' : 'table'} toolbar={toolbar} rows={query.data ? rows : undefined} empty={t('requests.empty')} isLoading={query.isPending} error={query.error} rowKey={(r) => r.id} onRowClick={(r) => setOpen({ kind: 'view', id: r.id })} actions={(r) => <RowAction label={t('requests.open')} icon={Eye} onClick={() => setOpen({ kind: 'view', id: r.id })} />} columns={[...columns, ...tasks]} />
       )}
       <Windows projectId={projectId} open={open} rows={all} setOpen={setOpen} />
     </section>

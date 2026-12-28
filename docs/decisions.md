@@ -2,6 +2,24 @@
 
 Short records of choices that are not obvious from the code. Newest first.
 
+## 2026-12-28 — Tickets, linked tasks, working hours and one list bar (FR-293 … FR-304)
+
+Plan: `docs/plans/phase-2-tickets.md` §25.
+
+| # | Decision | Why |
+|---|---|---|
+| 764 | **A ticket may be reassigned by its assignee (`tickets.reassign` at `own`, given to everyone); a system account that has a unit appears among the people; a button that cannot act stays, disabled, with the reason.** | A manager could not hand a ticket back to a report who is the seeded administrator, and the button vanished without saying why. |
+| 765 | **A ticket type has its own fields (`ticket_type_fields` / `ticket_field_values`, a row per field, not a JSON blob) and says who a ticket may be raised for (person, own unit, own project); the manager of that unit or project acts like the sender.** | Filtering and reports need a stable id per field. |
+| 766 | **A task belongs to a ticket, to a project, or to neither, never two. Ticket hours are the sum of its tasks' hours. Project tasks are read and added by the project's team keys `projects.tasks.view` / `projects.tasks.create` (the manager role holds the second); `projects.tasks.view` as a platform key opens the tab to people outside the team.** The linked item has no foreign key; a deleted item is simply ignored. | One place for time; a project's rights already come from the team role. |
+| 767 | **«Working hours» is a list of tasks, not a weekly grid. `tasks.hours_view` says whose hours show: own (everyone), unit and below (every unit head), company or all by grant; a personal task is only its owner's. Time is logged by the task's own route, so only on one's own task.** | Owner's description; no second way to write time. |
+| 769 | **Sender ratings on the figures page need only `tickets.figures_view`; their shares are of the rated tickets only (none = «—», never zero). Downloading the report is its own key `tickets.figures_export`, given with the same scope to every role that views the figures and to unit heads. The PDF is built by the server, the Excel file in the browser.** | Owner's decisions of 2026-12-28; a separate key follows standing rule 5 | Using `tickets.rating_view` (would hide the figures from unit heads who see the page) |
+| 768 | **Every list bar is one line: search first, everything else together at the end, one height; «Order» and «Group by» carry their label beside the box.** | Owner: nothing higher or lower than the rest. |
+- **A task from a ticket or a project starts approved (owner):** that module already decides who may add it, so there is no manager approval, also for one given to oneself.
+- **Time starts with the task (owner):** no entry is dated before the Riyadh day the task was added; the API refuses (`TASK_TIME_BEFORE_CREATED`), on top of the back-dating window.
+- **Week grid:** typing a day replaces all of that day's entries of the person on the task (`PUT /tasks/:id/time`); the detailed entries stay editable from the task.
+- **Ticket log (FR-305):** task lines are built from the tasks themselves (no new event row), so old tasks show too and a deleted task leaves the log; only who sees the ticket's tasks sees them.
+- **Locked-field style is `[readonly]`, never `read-only:`:** CSS counts every `<button>` as read-only, which drew every dropdown as a locked field.
+
 ## 2026-12-27 — Career-path content: one workbook for everything a title holds (FR-290)
 
 Plan: `docs/plans/phase-6-career-path-performance.md` §2.10.

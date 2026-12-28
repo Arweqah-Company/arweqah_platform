@@ -116,6 +116,10 @@
     "project-chat": {
       "title": "Project conversations",
       "body": "The Conversations tab has the project's conversation and one for each item of the records. Write a message or a reply, mention a colleague with @, and attach a file. Every message is closed to the team, and reaches the owner party in its portal only if you mark it «visible to the client». What you can do depends on your role in the project team."
+    },
+    "project-tasks": {
+      "title": "Project tasks",
+      "body": "The project’s tasks with their hours; each may be linked to a plan item, target, record or request."
     }
   },
   "codeShort": "Code",
@@ -141,7 +145,8 @@
       "stake": "Stakeholders",
       "settings": "Settings",
       "records": "Records",
-      "targets": "Targets"
+      "targets": "Targets",
+      "tasks": "Tasks"
     },
     "noSection": "Your role in this project gives no section.",
     "linkOpen": "Owner party link",
@@ -2550,5 +2555,10 @@
     "contractHint": "Required when any contract column is filled",
     "vatHint": "15 when left empty",
     "managerNotFound": "The project manager «{{name}}» is not in the system, or the name matches more than one person"
-  }
+  },
+  "itemTasks": "Tasks of “{{name}}”",
+  "itemTasksColumn": "Tasks",
+  "itemTaskAdd": "Add a task on «{{name}}»",
+  "itemTasksCount_one": "One task · {{hours}} h",
+  "itemTasksCount_other": "{{count}} tasks · {{hours}} h"
 }

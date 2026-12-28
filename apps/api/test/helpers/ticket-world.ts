@@ -32,5 +32,5 @@ export async function ticketWorld(t: TestContext, options: { personal?: boolean;
     noKeys: await t.factories.signIn(noKeys),
   };
   const ticket = (await agents.sender!.post('/api/tickets').send({ typeId, title: 'الطابعة', details: 'تفاصيل' }).expect(201)).body as TicketDto;
-  return { assignee, sender, colleague, otherCompany, noKeys, agents: agents as Record<'assignee' | 'sender' | 'colleague' | 'noKeys', TestAgent>, ticket };
+  return { org, desk: org.department, manager, managerAgent, assignee, sender, colleague, otherCompany, noKeys, agents: agents as Record<'assignee' | 'sender' | 'colleague' | 'noKeys', TestAgent>, ticket };
 }

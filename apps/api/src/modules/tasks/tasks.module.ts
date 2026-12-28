@@ -38,6 +38,7 @@ import { TaskPolicyService } from './application/services/task-policy.service';
 import { TaskQueryService } from './application/services/task-query.service';
 import { TaskTransitionService } from './application/services/task-transition.service';
 import { TasksService } from './application/services/tasks.service';
+import { LinkedTasksService } from './application/services/linked-tasks.service';
 import { TaskTransformer } from './application/transformers/task.transformer';
 import { TaskFileRepository } from './domain/contracts/task-file.repository';
 import { TaskDirectory } from './domain/contracts/task-directory.port';
@@ -70,12 +71,20 @@ import { TaskFilesController } from './presentation/controllers/task-files.contr
 import { TasksController } from './presentation/controllers/tasks.controller';
 
 /** Tasks: what an employee must do, what they asked of others and what they follow; managers see their team's. */
+import { TaskHoursService } from './application/services/task-hours.service';
+import { TaskHoursRepository } from './domain/contracts/task-hours.repository';
+import { TypeOrmTaskHoursRepository } from './infrastructure/repositories/typeorm-task-hours.repository';
+import { TaskHoursController } from './presentation/controllers/task-hours.controller';
+
 @Module({
   imports: [OrgModule],
   // The fixed paths (tags, policies) have their own controllers; `tasks/:id` is last in its own.
-  controllers: [TaskNoticeSettingsController, TaskFollowersController, TaskTagsController, TaskPoliciesController, TaskCommentRulesController, TaskCommentsController, TaskFilesController, TasksController],
+  controllers: [TaskNoticeSettingsController, TaskFollowersController, TaskTagsController, TaskPoliciesController, TaskCommentRulesController, TaskCommentsController, TaskFilesController, TaskHoursController, TasksController],
   providers: [
+    TaskHoursService,
+    { provide: TaskHoursRepository, useClass: TypeOrmTaskHoursRepository },
     TasksService,
+    LinkedTasksService,
     TaskFollowersService,
     TaskQueryService,
     TaskTransitionService,
@@ -119,6 +128,7 @@ import { TasksController } from './presentation/controllers/tasks.controller';
     { provide: TaskTicketParticipants, useClass: TypeOrmTaskTicketParticipants },
     { provide: TaskProjectMembers, useClass: NoProjectMembersAdapter },
   ],
+  exports: [LinkedTasksService],
 })
 export class TasksModule implements OnModuleInit {
   constructor(

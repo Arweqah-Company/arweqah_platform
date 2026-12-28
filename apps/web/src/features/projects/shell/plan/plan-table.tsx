@@ -3,13 +3,15 @@ import { ChevronDown } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { formatDate } from '@/shared/lib/format-date';
 import { formatNumber } from '@/shared/lib/format-number';
-import { formatLink } from '@arweqah-platform/shared';
+import { formatLink, projectKeyOf } from '@arweqah-platform/shared';
 import { Badge, Avatar } from '@/shared/ui';
 import type { ReactNode } from 'react';
 import { ToneDot } from './tone-dot';
 import { ResizableTh } from './column-widths';
 import { PLAN_COLUMNS, type PlanColumn } from './plan-columns';
 import { ProgressCell } from './progress-cell';
+import { ItemTasksButton, ItemTasksSummary } from '../item-tasks';
+import { useProjectKeys } from '../project-access';
 
 const INDENT = ['ps-0', 'ps-4', 'ps-8', 'ps-12'] as const;
 const STATUS_TONE = { not_started: 'neutral', in_progress: 'info', done: 'success', late: 'danger' } as const;
@@ -46,6 +48,8 @@ function NameCell({ row, closed, onToggle }: { row: PlanRowDto; closed: boolean;
 export function PlanTable({ projectId, rows, collapsed, onToggle, canUpdateProgress, visible, beside, floats, showCritical }: Props) {
   const { t } = useTranslation('projects');
   const head = 'whitespace-nowrap bg-neutral-50 px-3 py-2.5 text-start text-sm font-medium text-muted';
+  // Beside the chart a column would not fit: the tasks are an icon next to the name there (FR-299أ).
+  const tasksColumn = useProjectKeys(projectId).can(projectKeyOf('tasks', 'view')) && !beside;
   return (
     <div className={beside ? 'shrink-0 bg-white' : 'max-h-[70vh] overflow-auto rounded-3xl border border-neutral-200 bg-white'}>
       <table className={`w-full border-separate border-spacing-0 text-sm ${beside ? 'min-w-[22rem]' : 'min-w-[56rem]'}`}>
@@ -55,10 +59,11 @@ export function PlanTable({ projectId, rows, collapsed, onToggle, canUpdateProgr
             <ResizableTh id="wbs" className={head}>#</ResizableTh>
             <ResizableTh id="item" className={head}>{t('plan.col.item')}</ResizableTh>
             {PLAN_COLUMNS.filter((c) => visible.has(c)).map((c) => <ResizableTh key={c} id={c} className={head}>{t(`plan.col.${c}`)}</ResizableTh>)}
+            {tasksColumn && <th scope="col" className={head}>{t('itemTasksColumn')}</th>}
           </tr>
         </thead>
         <tbody>
-          {rows.map((row) => <PlanRow key={row.id} row={row} projectId={projectId} closed={collapsed.has(row.id)} onToggle={() => onToggle(row.id)} editable={canUpdateProgress} visible={visible} fixed={beside} float={floats?.get(row.id)} showCritical={!!showCritical} />)}
+          {rows.map((row) => <PlanRow key={row.id} row={row} projectId={projectId} closed={collapsed.has(row.id)} onToggle={() => onToggle(row.id)} editable={canUpdateProgress} visible={visible} fixed={beside} float={floats?.get(row.id)} showCritical={!!showCritical} tasksColumn={tasksColumn} />)}
         </tbody>
       </table>
     </div>
@@ -121,7 +126,7 @@ const extraCells = (row: PlanRowDto, float: Float | undefined, showCritical: boo
 const CELL = 'border-t border-neutral-200 px-3 py-2';
 
 /** One row of the plan table: the cells of the visible columns. */
-function PlanRow({ row, projectId, closed, onToggle, editable, visible, fixed, float, showCritical }: { float: Float | undefined; showCritical: boolean; row: PlanRowDto; projectId: string; closed: boolean; onToggle: () => void; editable: boolean; visible: ReadonlySet<PlanColumn>; fixed?: boolean }) {
+function PlanRow({ row, projectId, closed, onToggle, editable, visible, fixed, float, showCritical, tasksColumn }: { tasksColumn: boolean; float: Float | undefined; showCritical: boolean; row: PlanRowDto; projectId: string; closed: boolean; onToggle: () => void; editable: boolean; visible: ReadonlySet<PlanColumn>; fixed?: boolean }) {
   const cells: Record<PlanColumn, ReactNode> = {
     ...extraCells(row, float, showCritical),
     assignee: <AssigneeView row={row} />,
@@ -140,8 +145,9 @@ function PlanRow({ row, projectId, closed, onToggle, editable, visible, fixed, f
   return (
     <tr id={`plan-row-${row.id}`} className={`${row.leaf ? '' : 'bg-neutral-50'} ${fixed ? 'h-10 [&>td]:py-0' : ''}`}>
       <td className={`${CELL} text-muted`}><span dir="ltr">{row.num}</span></td>
-      <td className={CELL}><NameCell row={row} closed={closed} onToggle={onToggle} /></td>
+      <td className={CELL}><div className="flex items-center gap-1"><div className="min-w-0 flex-1"><NameCell row={row} closed={closed} onToggle={onToggle} /></div>{fixed && <ItemTasksButton projectId={projectId} kind="plan" id={row.id} title={row.name} />}</div></td>
       {PLAN_COLUMNS.filter((c) => visible.has(c)).map((c) => <td key={c} className={CELL}>{cells[c]}</td>)}
+      {tasksColumn && <td className={CELL}><ItemTasksSummary projectId={projectId} kind="plan" id={row.id} title={row.name} /></td>}
     </tr>
   );
 }

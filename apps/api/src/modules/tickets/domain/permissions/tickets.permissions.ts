@@ -9,7 +9,7 @@ const def = (key: string, labelAr: string, labelEn: string, scopes: PermissionDe
  *  - reply (and with it asking to close and closing without execution): own = the tickets assigned to them or to their department
  *    as its manager; wider = every ticket of the departments inside that scope;
  *  - setup and figures: own = the units they lead and every unit below them; wider = the units inside that scope (all = every department).
- *  - reassign: the departments inside the scope, and the new assignee must sit inside it too.
+ *  - reassign: the departments inside the scope, and the new assignee must sit inside it too; own = the assignee, to a colleague of the ticket's unit and below.
  * Confirming, declining and reopening belong to the sender of the ticket, so they have no scope.
  */
 export const TICKET_PERMISSIONS: PermissionDefinition[] = [
@@ -31,7 +31,8 @@ export const TICKET_PERMISSIONS: PermissionDefinition[] = [
   def(CorePermission.TicketsFixWithClaudeStop, 'إيقاف تشغيل الحل التلقائي', 'Stop an automatic fix run'),
   def(CorePermission.TicketsFixLive, 'تشغيل الحل التلقائي بوضع «تطوير وإنتاج» (دمج الإصلاح في main) — تُمنح لشخص بعينه فقط (المالك)، لا لدور ولا لمجموعة', 'Run the automatic fix in «dev and live» mode (merge the fix into main) — given to one named person only (the owner), never to a role or a group'),
   def(CorePermission.TicketsFixSettingsEdit, 'تعديل إعدادات الحل التلقائي للبلاغات', 'Edit the settings of the automatic problem fix'),
-  def(CorePermission.TicketsReassign, 'إعادة إسناد التذكرة إلى موظف آخر', 'Reassign a ticket to another employee', ['unit', 'subtree', 'company', 'all']),
+  def(CorePermission.TicketsReassign, 'إعادة إسناد التذكرة إلى موظف آخر؛ «ذاتي» = المسؤول عنها يحوّلها لزميل في وحدتها', 'Reassign a ticket to another employee; «own» = its assignee hands it to a colleague of its unit', WIDE),
+  def(CorePermission.TicketsCreateTask, 'إنشاء مهمة من التذكرة؛ «ذاتي» = المسؤول عنها', 'Create a task from a ticket; «own» = its assignee', WIDE),
   def(CorePermission.TicketsChooseHandler, 'تحديد مسؤول التذكرة من مسؤولي نوعها', 'Choose who answers a ticket among the handlers of its type', ['unit', 'subtree', 'company', 'all']),
   def(CorePermission.TicketsCommentReply, 'الرد على رد داخل التذكرة', 'Answer a reply inside a ticket'),
   def(CorePermission.TicketsCommentMention, 'ذكر موظف بـ @ في ردّ على تذكرة', 'Mention a colleague with @ in a ticket reply'),
@@ -50,4 +51,5 @@ export const TICKET_PERMISSIONS: PermissionDefinition[] = [
   def(CorePermission.TicketsRestore, 'استرجاع تذكرة من أرشيفي (بالنطاق نفسه كالأرشفة)', 'Restore a ticket from my archive (the same reach as archiving)', WIDE),
   def(CorePermission.TicketsSettingsEdit, 'تعديل مدة الأرشفة التلقائية للتذاكر المغلقة', 'Edit the days after which closed tickets are archived automatically'),
   def(CorePermission.TicketsFiguresView, 'عرض صفحة أداء التذاكر', 'View the ticket figures page', WIDE),
+  def(CorePermission.TicketsFiguresExport, 'تنزيل تقرير أداء التذاكر (PDF وExcel)', 'Download the ticket figures report (PDF and Excel)', WIDE),
 ];

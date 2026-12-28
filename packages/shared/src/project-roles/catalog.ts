@@ -316,6 +316,15 @@ export const PROJECT_KEY_SECTIONS: ProjectKeySection[] = [
       k("client_preview", "button", "معاينة ما تراه الجهة", "Preview what the owner party sees"),
     ],
   },
+  {
+    id: "tasks",
+    nameAr: "المهام",
+    nameEn: "Tasks",
+    keys: [
+      k("view", "page", "مهام المشروع", "Project tasks"),
+      k("create", "button", "إضافة مهمة للمشروع وربطها بعنصر", "Add a task to the project and link it to an item"),
+    ],
+  },
 ];
 
 export const projectKeyOf = (sectionId: string, id: string): string => `projects.${sectionId}.${id}`;

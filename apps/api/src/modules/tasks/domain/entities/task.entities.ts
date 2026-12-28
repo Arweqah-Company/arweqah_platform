@@ -1,4 +1,4 @@
-import { Column, CreateDateColumn, Entity, Index, JoinColumn, ManyToOne, PrimaryColumn, PrimaryGeneratedColumn, UpdateDateColumn } from 'typeorm';
+import { Check, Column, CreateDateColumn, Entity, Index, JoinColumn, ManyToOne, PrimaryColumn, PrimaryGeneratedColumn, UpdateDateColumn } from 'typeorm';
 import { BaseEntity, SoftDeletableEntity } from '../../../../common/domain/base.entity';
 
 /** A company's tag for tasks, kept by a department (an organization node). */
@@ -72,6 +72,10 @@ export class TaskPolicy {
 @Index('IDX_tasks_assignee_status', ['assigneeUserId', 'status'])
 @Index('IDX_tasks_status_activity', ['status', 'lastActivityAt'])
 @Index('IDX_tasks_tag_status', ['tagId', 'status'])
+@Index('IDX_tasks_ticket', ['ticketId'])
+@Index('IDX_tasks_project', ['projectId'])
+@Check('CHK_tasks_one_source', 'ticket_id IS NULL OR project_id IS NULL')
+@Check('CHK_tasks_project_item', '(project_item_kind IS NULL) = (project_item_id IS NULL) AND (project_item_id IS NULL OR project_id IS NOT NULL)')
 export class Task extends SoftDeletableEntity {
   /** Human number shown as TSK-000123, from a database sequence. */
   @Index('UQ_tasks_number', { unique: true })
@@ -153,6 +157,13 @@ export class Task extends SoftDeletableEntity {
   @Column({ name: 'ticket_id', type: 'uuid', nullable: true })
   ticketId: string | null;
 
+  /** A thing inside the project (no foreign key: it lives in one of several tables; a missing one is ignored). */
+  @Column({ name: 'project_item_kind', type: 'varchar', length: 10, nullable: true })
+  projectItemKind: string | null;
+
+  @Column({ name: 'project_item_id', type: 'uuid', nullable: true })
+  projectItemId: string | null;
+
   @Column({ name: 'completed_at', type: 'timestamptz', nullable: true })
   completedAt: Date | null;
 
@@ -215,6 +226,10 @@ export class Task extends SoftDeletableEntity {
   @ManyToOne('Ticket', { onDelete: 'SET NULL' })
   @JoinColumn({ name: 'ticket_id', foreignKeyConstraintName: 'FK_tasks_ticket' })
   private readonly ticketFk?: unknown;
+
+  @ManyToOne('Project')
+  @JoinColumn({ name: 'project_id', foreignKeyConstraintName: 'FK_tasks_project' })
+  private readonly projectFk?: unknown;
 }
 
 /** The history of a task: who did what, when, and from which status to which. */

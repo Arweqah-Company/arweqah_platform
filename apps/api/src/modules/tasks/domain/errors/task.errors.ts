@@ -70,6 +70,13 @@ export class TaskCompletionDateRequiredError extends BusinessRuleError {
   }
 }
 
+export class TaskTimeBeforeCreatedError extends BusinessRuleError {
+  override readonly code = 'TASK_TIME_BEFORE_CREATED';
+  constructor(readonly createdOn: string) {
+    super(`Time cannot be logged before the day the task was added (${createdOn})`, { createdOn });
+  }
+}
+
 export class TaskBackdateTooFarError extends BusinessRuleError {
   override readonly code = 'TASK_BACKDATE_TOO_FAR';
   constructor(readonly backdateDays: number) {

@@ -17,6 +17,7 @@ export const taskItem = (over: Partial<TaskListItemDto> = {}): TaskListItemDto =
   needsReview: false,
   personal: false,
   source: 'standalone',
+  link: null,
   archivedAt: null,
   revision: 1,
   ...over,

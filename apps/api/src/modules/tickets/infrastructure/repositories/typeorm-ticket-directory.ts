@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import { likeContains } from '../../../../common/infrastructure/sql-like';
 import { TicketDirectory } from '../../domain/contracts/ticket-directory.port';
-import type { DepartmentFacts, PersonRecord } from '../../domain/types/ticket.types';
+import type { DepartmentFacts, PersonRecord, ReassignReach, RequesterChoices } from '../../domain/types/ticket.types';
 
 /**
  * A desk may be any active organization unit, of any type (sector, department, section, unit, office or an added type):
@@ -35,6 +35,15 @@ const COMPANIES_OF = `SELECT u.id, e.company_id AS "companyId" FROM users u JOIN
 const MENTIONABLES = `SELECT u.id, COALESCE(e.full_name, u.name) AS name FROM users u JOIN employees e ON e.user_id = u.id AND e.deleted_at IS NULL WHERE u.is_active AND e.company_id = $1`;
 const MENTIONABLES_BY_NAME = `${MENTIONABLES} AND COALESCE(e.full_name, u.name) ILIKE $2 ORDER BY name LIMIT 20`;
 const MENTIONABLES_ALL = `${MENTIONABLES} ORDER BY name LIMIT 20`;
+
+/** The person's unit and every unit above it (nearest first): the units they may raise a ticket for. */
+const OWN_UNITS = `SELECT n.id, a.name AS "nameAr", COALESCE(en.name, a.name) AS "nameEn" FROM employees e
+  JOIN org_node_closure c ON c.descendant_id = e.org_node_id JOIN org_nodes n ON n.id = c.ancestor_id AND n.deleted_at IS NULL AND n.is_active
+  JOIN org_node_translations a ON a.org_node_id = n.id AND a.lang = 'ar' LEFT JOIN org_node_translations en ON en.org_node_id = n.id AND en.lang = 'en'
+  WHERE e.user_id = $1 AND e.deleted_at IS NULL ORDER BY c.depth`;
+/** The projects the person manages or is on the team of. */
+const OWN_PROJECTS = `SELECT p.id, p.name FROM projects p WHERE p.deleted_at IS NULL
+  AND (p.manager_user_id = $1 OR EXISTS (SELECT 1 FROM project_members m WHERE m.project_id = p.id AND m.user_id = $1)) ORDER BY p.name`;
 
 @Injectable()
 export class TypeOrmTicketDirectory extends TicketDirectory {
@@ -72,15 +81,22 @@ export class TypeOrmTicketDirectory extends TicketDirectory {
     return new Map(rows.map((r) => [r.id, r]));
   }
 
-  reassignCandidates(companyId: string, nodeIds: readonly string[] | null, filter: { search?: string; userId?: string }): Promise<PersonRecord[]> {
+  async requesterChoices(userId: string): Promise<RequesterChoices> {
+    const [units, projects] = await Promise.all([this.ds.query(OWN_UNITS, [userId]), this.ds.query(OWN_PROJECTS, [userId])]);
+    return { units, projects };
+  }
+
+  reassignCandidates({ companyId, nodeIds, unitId }: ReassignReach, filter: { search?: string; userId?: string }): Promise<PersonRecord[]> {
     return this.ds.query(
       `SELECT u.id, e.full_name AS name FROM employees e JOIN users u ON u.id = e.user_id AND u.is_active
-       WHERE e.company_id = $1 AND e.deleted_at IS NULL AND NOT e.is_system_account
+       WHERE e.company_id = $1 AND e.deleted_at IS NULL AND (NOT e.is_system_account OR e.org_node_id IS NOT NULL)
          AND ($2::uuid[] IS NULL OR e.org_node_id = ANY($2))
          AND ($3::uuid IS NULL OR u.id = $3)
          AND ($4::text IS NULL OR e.full_name ILIKE $4 OR e.employee_number ILIKE $4)
+         AND ($5::uuid IS NULL OR e.org_node_id IN (SELECT c.descendant_id FROM org_node_closure c WHERE c.ancestor_id = $5)
+              OR e.id = (SELECT n.manager_id FROM org_nodes n WHERE n.id = $5 AND n.deleted_at IS NULL))
        ORDER BY e.full_name LIMIT 30`,
-      [companyId, nodeIds ? [...nodeIds] : null, filter.userId ?? null, filter.search ? likeContains(filter.search) : null],
+      [companyId, nodeIds ? [...nodeIds] : null, filter.userId ?? null, filter.search ? likeContains(filter.search) : null, unitId],
     );
   }
 

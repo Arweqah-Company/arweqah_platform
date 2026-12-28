@@ -59,7 +59,8 @@ export class ProblemReportService {
       details: ticketDetails({ note: input.note, context: input.context, hasScreenshot: Boolean(input.fileId) }),
       priority: 0,
       fileIds: input.fileId ? [input.fileId] : [],
-    });
+      fieldValues: [],
+    }, { requireFields: false });
     const event: AuditEvent = { actorId: viewer.userId, action: TICKET_AUDIT.problemReported, entityType: 'ticket', entityId: ticket.id, changes: { analyzed: input.analyzed, screenshot: Boolean(input.fileId) } };
     this.events.emit(AUDIT_EVENT, event);
     return { ticketId: ticket.id, ticketNumber: ticket.number };

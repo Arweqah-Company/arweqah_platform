@@ -51,7 +51,7 @@ describe('Tickets: the whole cycle (FR-36 … FR-41)', () => {
     // --- Employees send: everyone may send to any department.
     const send = async (who: typeof alice, typeId: string, title: string, extra: Record<string, unknown> = {}) =>
       (await who.agent.post('/api/tickets').send({ typeId, title, details: 'details', ...extra }).expect(201)).body as TicketDto;
-    const t1 = await send(alice, printer, 'Printer one', { priority: 1 });
+    const t1 = await send(alice, printer, 'Printer one', { priority: 1, urgentReason: 'عاجل' });
     const t2 = await send(alice, printer, 'Printer two');
     const t3 = await send(bob, access, 'Access for the new hire');
     const t4 = await send(bob, salary, 'Salary letter for the bank');

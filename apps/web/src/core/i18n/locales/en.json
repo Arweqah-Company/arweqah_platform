@@ -61,7 +61,8 @@
     "stageLists": "Stage lists",
     "expenseItems": "Expense items",
     "projectRoles": "Roles and permissions",
-    "clients": "Clients"
+    "clients": "Clients",
+    "taskHours": "Working hours"
   },
   "actions": {
     "save": "Save",
@@ -196,6 +197,7 @@
     "TASK_ASSIGNEE_INVALID": "The assignee must be an active employee of the same company.",
     "TASK_NOTE_REQUIRED": "Write a note when sending a task back from review.",
     "TASK_COMPLETION_DATE_REQUIRED": "The task is later than the allowed time; state the real completion date.",
+    "TASK_TIME_BEFORE_CREATED": "Time cannot be logged before the day the task was added.",
     "TASK_BACKDATE_TOO_FAR": "A date further back than allowed, or in the future, cannot be recorded.",
     "TASK_STATE_INVALID": "This action cannot be done on the task in its current state.",
     "TASK_OBJECTION_NOT_ALLOWED": "You cannot object to this task now.",
@@ -259,7 +261,10 @@
     "PROJECT_STAGE_ITEMS_LEFT": "{{left}} left in the current stage list. Finish or skip them.",
     "PROJECT_STAGE_LAST": "The project is already in its last stage.",
     "PROJECT_STAGE_ITEM_LOCKED": "The item is locked until what it links to exists.",
-    "PROJECT_STAGE_EXTRA_LINK_UNKNOWN": "The chosen document type does not exist."
+    "PROJECT_STAGE_EXTRA_LINK_UNKNOWN": "The chosen document type does not exist.",
+    "TICKET_REASSIGN_TARGET": "The new assignee must be another active employee inside your reach.",
+    "TICKET_FIELD_INVALID": "A field of this ticket type is missing or has a wrong value.",
+    "TICKET_REQUESTER_INVALID": "You cannot raise a ticket of this type in that name."
   },
   "scope": {
     "own": "Own record only",

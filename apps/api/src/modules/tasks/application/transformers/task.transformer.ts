@@ -1,3 +1,4 @@
+import { formatTicketNumber, type TaskLinkDto } from '@arweqah-platform/shared';
 import { Injectable } from '@nestjs/common';
 import { formatTaskNumber, type TaskAbilitiesDto, type TaskDto, type TaskEventDto, type TaskFileDto, type TaskListItemDto, type TaskObjectionDto, type TaskPersonDto, type TaskTagDto } from '@arweqah-platform/shared';
 import { flagsOf } from '../../domain/rules/task-flags.rules';
@@ -7,6 +8,13 @@ const person = (id: string, name: string): TaskPersonDto => ({ id, name });
 const iso = (d: Date | null): string | null => (d ? d.toISOString() : null);
 
 /** Task rows → the shapes the API returns. Pure: the flags are computed here from the data and the company's policy. */
+/** What the task belongs to, with its item inside the project when it has one. */
+export function linkOf(r: TaskRow): TaskLinkDto | null {
+  if (r.ticketId) return { kind: 'ticket', id: r.ticketId, number: formatTicketNumber(Number(r.ticketNumber)), title: r.ticketTitle ?? '', item: null };
+  if (!r.projectId) return null;
+  return { kind: 'project', id: r.projectId, number: null, title: r.projectName ?? '', item: r.itemKind && r.itemId ? { kind: r.itemKind, id: r.itemId, title: r.itemTitle ?? '' } : null };
+}
+
 @Injectable()
 export class TaskTransformer {
   tag(r: Pick<TaskRow, 'tagId' | 'tagNameAr' | 'tagNameEn' | 'tagOrgNodeId' | 'tagIsActive'>): TaskTagDto | null {
@@ -33,6 +41,7 @@ export class TaskTransformer {
       needsReview: r.needsReview,
       personal: r.isPersonal,
       source: r.source,
+      link: linkOf(r),
       archivedAt: iso(r.archivedAt),
       revision: r.revision,
     };

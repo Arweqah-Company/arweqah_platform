@@ -53,8 +53,8 @@ export class TicketsController {
 
   @Get('catalog')
   @RequirePermission(CorePermission.TicketsCreate)
-  catalogOf(): Promise<TicketCatalogDto> {
-    return this.catalog.catalog();
+  catalogOf(@Access() ctx: AccessContext): Promise<TicketCatalogDto> {
+    return this.catalog.catalog(ctx.userId);
   }
 
   @Post()
@@ -155,9 +155,11 @@ export class TicketsController {
   @Post(':id/reassign')
   @HttpCode(200)
   @RequirePermission(CorePermission.TicketsReassign)
-  async reassign(@Access() ctx: AccessContext, @Param() { id }: IdParam, @Body() body: ReassignTicketBody): Promise<TicketDto> {
-    await this.reassigner.reassign(viewerOf(ctx), id, body.assigneeUserId);
-    return this.tickets.get(viewerOf(ctx), id);
+  async reassign(@Access() ctx: AccessContext, @Param() { id }: IdParam, @Body() body: ReassignTicketBody, @Res({ passthrough: true }) res: Response): Promise<TicketDto | void> {
+    await this.reassigner.reassign(viewerOf(ctx), id, body);
+    const after = await this.tickets.getIfVisible(viewerOf(ctx), id);
+    if (!after) res.status(204); // an assignee who handed their ticket over may no longer see it
+    return after ?? undefined;
   }
 
   @Post(':id/handler')

@@ -1,3 +1,4 @@
+import type { ReassignReach, RequesterChoices } from '../types/ticket.types';
 import type { DepartmentFacts, PersonRecord } from '../types/ticket.types';
 
 /** What the ticket rules need to know about the organization and about people (read-only). */
@@ -14,7 +15,9 @@ export abstract class TicketDirectory {
   /** Active employees of a company for the @ list (by name, at most 20). */
   abstract mentionables(companyId: string, search?: string): Promise<PersonRecord[]>;
   /** Active employees of a company sitting in the given units (null = anywhere in the company), by name or number, at most 30: who a ticket may be reassigned to. `userId` narrows to that one person. */
-  abstract reassignCandidates(companyId: string, nodeIds: readonly string[] | null, filter: { search?: string; userId?: string }): Promise<PersonRecord[]>;
+  abstract requesterChoices(userId: string): Promise<RequesterChoices>;
+  /** The active employees among the assignable people of a reach. */
+  abstract reassignCandidates(reach: ReassignReach, filter: { search?: string; userId?: string }): Promise<PersonRecord[]>;
   /** Active employees of a unit and of every unit below it (and the unit's manager), any title, who can be picked as handlers of its types (searched by name or number, at most 200). */
   abstract assignableEmployees(nodeId: string, search?: string): Promise<PersonRecord[]>;
   /** Of these accounts, the ones that are active employees of the unit, of the units below it, or its manager. */

@@ -11,6 +11,7 @@ import type {
   ArchiveReach,
   AttachmentRow,
   MentionRow,
+  FieldValueRow,
   FilterOptionsRows,
   NewEvent,
   NewTicket,
@@ -23,7 +24,7 @@ import type {
   TicketViewer,
   ViewerScope,
 } from '../../domain/types/ticket.types';
-import { archivedSql, ticketQuery, toTicketRow } from './ticket-sql';
+import { archivedSql, requesterLeadSql, ticketQuery, toTicketRow } from './ticket-sql';
 
 /** The column each way of ordering reads (fixed names only reach the SQL text). */
 const SORT_COLUMN: Record<TicketSortKey, string> = { activity: 't.last_activity_at', created: 't.created_at' };
@@ -34,6 +35,12 @@ const ORDER_BY_GROUP: Record<TicketGrouping, string> = {
   desk: `t.desk_id, `,
   type: `ty.name_ar, `,
 };
+
+/** Open tickets come first in every list, then those waiting for confirmation, then the closed ones (FR-293). */
+const OPEN_FIRST = `CASE t.status WHEN 'open' THEN 0 WHEN 'close_requested' THEN 1 ELSE 2 END, `;
+
+/** The viewer ($1) stands as the sender: they sent it, or they lead the unit or project it was raised for. */
+const SENDER_SQL = `(t.sender_user_id = $1 OR ${requesterLeadSql} = $1)`;
 
 /** Where each kind of scope looks: the people of a ticket (sender, assignee) or its desk. */
 const PEOPLE_COLUMNS = { node: ['se.org_node_id', 'ae.org_node_id'], company: ['se.company_id', 'ae.company_id', 'n.company_id'] };
@@ -60,8 +67,15 @@ const teamSql = (viewer: TicketViewer, values: unknown[]): string => `($1::uuid 
  */
 const reachSql = (viewer: TicketViewer, reach: ArchiveReach, values: unknown[]): string =>
   reach.held
-    ? `(t.sender_user_id = $1 OR t.assignee_user_id = $1 OR (NOT t.is_personal AND (dm.user_id = $1 OR (t.assignee_user_id IS NULL AND EXISTS (SELECT 1 FROM ticket_type_handlers h WHERE h.type_id = t.type_id AND h.user_id = $1)) OR ${scopeSql(reach.people, PEOPLE_COLUMNS, values)})))`
+    ? `(${SENDER_SQL} OR t.assignee_user_id = $1 OR (NOT t.is_personal AND (dm.user_id = $1 OR (t.assignee_user_id IS NULL AND EXISTS (SELECT 1 FROM ticket_type_handlers h WHERE h.type_id = t.type_id AND h.user_id = $1)) OR ${scopeSql(reach.people, PEOPLE_COLUMNS, values)})))`
     : 'FALSE';
+
+/** «The custom field of `<field id>:<value>` holds that value» (a multiple choice: holds it among others). */
+function fieldSql(pair: string, values: unknown[]): string {
+  const at = pair.indexOf(':');
+  values.push(pair.slice(0, at), pair.slice(at + 1));
+  return `EXISTS (SELECT 1 FROM ticket_field_values v WHERE v.ticket_id = t.id AND v.field_id::text = $${values.length - 1} AND (v.value->>'v' = $${values.length} OR (jsonb_typeof(v.value->'v') = 'array' AND v.value->'v' ? $${values.length})))`;
+}
 
 /** The employees of a ticket's sender and assignee, for the people-based scope. */
 const PEOPLE_JOINS = `LEFT JOIN employees se ON se.user_id = t.sender_user_id AND se.deleted_at IS NULL LEFT JOIN employees ae ON ae.user_id = t.assignee_user_id AND ae.deleted_at IS NULL`;
@@ -75,6 +89,19 @@ const HAS_INBOX = `SELECT (EXISTS (SELECT 1 FROM ticket_type_handlers WHERE user
 const STALE = ticketQuery(`t.status = 'open' AND t.last_activity_at <= $1::timestamptz - (d.stale_after_days * interval '1 day')
   AND (t.stale_notified_at IS NULL OR t.stale_notified_at < t.last_activity_at)`);
 
+/** The filters that compare a column of the ticket, each value bound. */
+function columnSql(f: TicketListFilters, values: unknown[]): string[] {
+  const equals = (column: string, value: unknown) => `${column} = $${values.push(value)}`;
+  const where: string[] = [];
+  if (f.deskId) where.push(equals('t.desk_id', f.deskId));
+  if (f.typeId) where.push(equals('t.type_id', f.typeId));
+  if (f.assigneeId) where.push(equals('t.assignee_user_id', f.assigneeId));
+  if (f.status === 'not_closed') where.push(`t.status <> 'closed'`);
+  else if (f.status) where.push(equals('t.status', f.status));
+  if (f.assignedToMe) where.push('t.assignee_user_id = $1');
+  return where;
+}
+
 @Injectable()
 export class TypeOrmTicketRepository extends TicketRepository {
   constructor(private readonly ds: DataSource) {
@@ -87,9 +114,9 @@ export class TypeOrmTicketRepository extends TicketRepository {
 
   async insert(d: NewTicket, tx: TransactionContext): Promise<string> {
     const rows: { id: string }[] = await this.m(tx).query(
-      `INSERT INTO tickets (sender_user_id, desk_id, type_id, title, details, priority, needed_by, assignee_user_id, is_personal)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING id`,
-      [d.senderUserId, d.deskId, d.typeId, d.title, d.details, d.priority, d.neededBy, d.assigneeUserId, d.isPersonal],
+      `INSERT INTO tickets (sender_user_id, desk_id, type_id, title, details, priority, needed_by, assignee_user_id, is_personal, urgent_reason, requester_kind, requester_unit_id, requester_project_id)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13) RETURNING id`,
+      [d.senderUserId, d.deskId, d.typeId, d.title, d.details, d.priority, d.neededBy, d.assigneeUserId, d.isPersonal, d.urgentReason, d.requesterKind, d.requesterUnitId, d.requesterProjectId],
     );
     return rows[0]?.id as string;
   }
@@ -100,7 +127,21 @@ export class TypeOrmTicketRepository extends TicketRepository {
     const id = rows[0]?.id as string;
     for (const userId of e.mentionIds ?? []) await m.query('INSERT INTO ticket_event_mentions (event_id, user_id) VALUES ($1, $2) ON CONFLICT DO NOTHING', [id, userId]);
     for (const fileId of e.fileIds) await m.query('INSERT INTO ticket_attachments (event_id, file_id) VALUES ($1, $2)', [id, fileId]);
+    for (const f of e.fieldFiles ?? []) await m.query('INSERT INTO ticket_attachments (event_id, file_id, field_id) VALUES ($1, $2, $3)', [id, f.fileId, f.fieldId]);
     return id;
+  }
+
+  async insertFieldValues(ticketId: string, values: Omit<FieldValueRow, 'ticketId'>[], tx: TransactionContext): Promise<void> {
+    for (const v of values) await this.m(tx).query('INSERT INTO ticket_field_values (ticket_id, field_id, label_ar, label_en, kind, value) VALUES ($1, $2, $3, $4, $5, $6::jsonb)', [ticketId, v.fieldId, v.labelAr, v.labelEn, v.kind, JSON.stringify(v.value)]);
+  }
+
+  fieldValues(ticketIds: string[]): Promise<FieldValueRow[]> {
+    if (!ticketIds.length) return Promise.resolve([]);
+    return this.ds.query(
+      `SELECT v.ticket_id AS "ticketId", v.field_id AS "fieldId", v.label_ar AS "labelAr", v.label_en AS "labelEn", v.kind, v.value
+       FROM ticket_field_values v JOIN ticket_type_fields f ON f.id = v.field_id WHERE v.ticket_id = ANY($1) ORDER BY f.sort_order, f.id`,
+      [ticketIds],
+    );
   }
 
   async find(id: string, tx?: TransactionContext): Promise<TicketRow | null> {
@@ -133,31 +174,26 @@ export class TypeOrmTicketRepository extends TicketRepository {
   private listWhere(f: TicketListFilters): { clause: string; values: unknown[] } {
     const values: unknown[] = [f.viewer.userId];
     // only the chosen tab is built: each builder pushes its scope value, and a value no part of the query uses makes PostgreSQL fail (500)
-    const first = { mine: () => 't.sender_user_id = $1', inbox: () => inboxSql(f.viewer, values), team: () => teamSql(f.viewer, values) }[f.tab]();
+    const first = { mine: () => SENDER_SQL, inbox: () => inboxSql(f.viewer, values), team: () => teamSql(f.viewer, values) }[f.tab]();
     const where: string[] = ['t.deleted_at IS NULL', first];
-    const add = (column: string, value: unknown) => {
-      values.push(value);
-      where.push(Array.isArray(value) ? `${column} = ANY($${values.length}::uuid[])` : `${column} = $${values.length}`);
-    };
-    if (f.deskId) add('t.desk_id', f.deskId);
-    if (f.typeId) add('t.type_id', f.typeId);
-    if (f.assigneeId) add('t.assignee_user_id', f.assigneeId);
-    if (f.status) add('t.status', f.status);
+    where.push(...columnSql(f, values));
     values.push(f.archive.afterDays);
     where.push(`${f.archive.archived ? '' : 'NOT '}${archivedSql('$1', `$${values.length}`)}`);
-    if (f.ids) add('t.id', f.ids);
+    if (f.ids) where.push(`t.id = ANY($${values.push(f.ids)}::uuid[])`);
     if (f.reach) where.push(reachSql(f.viewer, f.reach, values));
     if (f.search) {
       values.push(likeContains(f.search));
       const p = `$${values.length}`;
-      where.push(`(t.title ILIKE ${p} OR t.details ILIKE ${p} OR ('TKT-' || lpad(t.number::text, 6, '0')) ILIKE ${p})`);
+      where.push(`(t.title ILIKE ${p} OR t.details ILIKE ${p} OR t.urgent_reason ILIKE ${p} OR ('TKT-' || lpad(t.number::text, 6, '0')) ILIKE ${p}
+        OR EXISTS (SELECT 1 FROM ticket_field_values v WHERE v.ticket_id = t.id AND v.kind IN ('text', 'long_text', 'link', 'choice', 'multi_choice') AND (CASE WHEN v.value ? 'labels' THEN v.value->>'labels' ELSE v.value->>'v' END) ILIKE ${p}))`);
     }
+    for (const pair of f.fields ?? []) where.push(fieldSql(pair, values));
     return { clause: where.join(' AND '), values };
   }
 
   async list(f: TicketListFilters): Promise<Paginated<TicketRow> & { groupBy: TicketGrouping | null }> {
     const { clause, values } = this.listWhere(f);
-    const order = `${f.groupBy ? ORDER_BY_GROUP[f.groupBy] : ''}${SORT_COLUMN[f.sort]} ${f.dir === 'asc' ? 'ASC' : 'DESC'}, t.id`;
+    const order = `${f.groupBy ? ORDER_BY_GROUP[f.groupBy] : ''}${OPEN_FIRST}${SORT_COLUMN[f.sort]} ${f.dir === 'asc' ? 'ASC' : 'DESC'}, t.id`;
     const page = [...values, f.pageSize, (f.page - 1) * f.pageSize];
     const listSql = ticketQuery(clause, `ORDER BY ${order} LIMIT $${page.length - 1} OFFSET $${page.length}`);
     const countSql = `SELECT count(*)::int AS n ${LIST_FROM} WHERE ${clause}`;
@@ -188,7 +224,7 @@ export class TypeOrmTicketRepository extends TicketRepository {
   attachments(eventIds: string[]): Promise<AttachmentRow[]> {
     if (!eventIds.length) return Promise.resolve([]);
     return this.ds.query(
-      `SELECT a.event_id AS "eventId", a.file_id AS "fileId", f.original_name AS "originalName", f.content_type AS "contentType", f.size
+      `SELECT a.event_id AS "eventId", a.file_id AS "fileId", a.field_id AS "fieldId", f.original_name AS "originalName", f.content_type AS "contentType", f.size
        FROM ticket_attachments a JOIN files f ON f.id = a.file_id WHERE a.event_id = ANY($1) ORDER BY f.original_name`,
       [eventIds],
     );
@@ -248,19 +284,23 @@ export class TypeOrmTicketRepository extends TicketRepository {
     const values: unknown[] = [viewer.userId];
     const inbox = inboxSql(viewer, values);
     const team = teamSql(viewer, values);
-    const visible = `FROM tickets t JOIN org_nodes n ON n.id = t.desk_id LEFT JOIN employees dm ON dm.id = n.manager_id AND dm.deleted_at IS NULL ${PEOPLE_JOINS} WHERE t.deleted_at IS NULL AND (t.sender_user_id = $1 OR ${inbox} OR ${team})`;
+    const visible = `FROM tickets t JOIN org_nodes n ON n.id = t.desk_id LEFT JOIN employees dm ON dm.id = n.manager_id AND dm.deleted_at IS NULL ${PEOPLE_JOINS} WHERE t.deleted_at IS NULL AND (${SENDER_SQL} OR ${inbox} OR ${team})`;
     const desksSql = `SELECT DISTINCT t.desk_id AS id ${visible}`;
-    const typesSql = `SELECT ty.id, ty.desk_id AS "deskId", ty.name_ar AS "nameAr", ty.name_en AS "nameEn" FROM ticket_types ty WHERE ty.id IN (SELECT t.type_id ${visible}) ORDER BY ty.name_ar`;
+    const typesSql = `SELECT ty.id, ty.desk_id AS "deskId", ty.name_ar AS "nameAr", ty.name_en AS "nameEn",
+      COALESCE((SELECT json_agg(json_build_object('id', f.id, 'labelAr', f.label_ar, 'labelEn', f.label_en, 'kind', f.kind, 'options', f.options) ORDER BY f.sort_order, f.id)
+        FROM ticket_type_fields f WHERE f.type_id = ty.id AND f.is_active AND f.kind IN ('choice', 'multi_choice', 'yes_no', 'date')), '[]'::json) AS fields FROM ticket_types ty WHERE ty.id IN (SELECT t.type_id ${visible}) ORDER BY ty.name_ar`;
     const assigneeValues: unknown[] = [viewer.userId];
     const assigneesSql = `SELECT DISTINCT u.id, COALESCE(e.full_name, u.name) AS name FROM tickets t JOIN org_nodes n ON n.id = t.desk_id LEFT JOIN employees dm ON dm.id = n.manager_id AND dm.deleted_at IS NULL
       JOIN users u ON u.id = t.assignee_user_id LEFT JOIN employees e ON e.user_id = u.id AND e.deleted_at IS NULL WHERE t.deleted_at IS NULL AND ${inboxSql(viewer, assigneeValues)} ORDER BY name`;
-    const [desks, types, assignees, inboxRow] = await Promise.all([
+    const mineSql = `SELECT count(*)::int AS n FROM tickets t WHERE t.deleted_at IS NULL AND t.status <> 'closed' AND t.assignee_user_id = $1`;
+    const [desks, types, assignees, inboxRow, mine] = await Promise.all([
       this.ds.query(desksSql, values),
       this.ds.query(typesSql, values),
       this.ds.query(assigneesSql, assigneeValues),
       this.ds.query(HAS_INBOX, [viewer.userId]),
+      this.ds.query(mineSql, [viewer.userId]),
     ]);
-    return { desks: desks.map((d: { id: string }) => d.id), types, assignees, hasInbox: !!inboxRow[0]?.yes || viewer.handle.kind !== 'none', hasTeam: viewer.view.kind !== 'none' };
+    return { desks: desks.map((d: { id: string }) => d.id), types, assignees, hasInbox: !!inboxRow[0]?.yes || viewer.handle.kind !== 'none', hasTeam: viewer.view.kind !== 'none', assignedToMe: mine[0]?.n ?? 0 };
   }
 
   async staleCandidates(now: Date): Promise<TicketRow[]> {

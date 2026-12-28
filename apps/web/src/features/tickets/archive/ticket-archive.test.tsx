@@ -6,7 +6,7 @@ import { renderPage } from '../../../../test/render';
 import { TicketsPage } from '../tickets-page';
 import { SetupPage } from '../setup/setup-page';
 
-const CLOSED = { id: 't1', number: 5, title: 'الطابعة', status: 'closed', canArchive: true, closeReason: null, priority: 1, neededBy: '2026-12-01', isPersonal: false, deskId: 'd', deskNameAr: 'الدعم', deskNameEn: 'Support', typeId: 'y', typeNameAr: 'مشكلة', typeNameEn: 'Problem', sender: { id: 'u', name: 'سارة' }, assignee: null, createdAt: '2026-11-20T08:00:00.000Z', lastActivityAt: '2026-11-21T08:00:00.000Z', overdue: false, stale: false, isNew: true };
+const CLOSED = { id: 't1', number: 5, title: 'الطابعة', status: 'closed', canArchive: true, closeReason: null, priority: 1, neededBy: '2026-12-01', isPersonal: false, deskId: 'd', requester: { kind: 'person', nameAr: 'منى', nameEn: 'Mona' }, urgentReason: null, fieldValues: [], deskNameAr: 'الدعم', deskNameEn: 'Support', typeId: 'y', typeNameAr: 'مشكلة', typeNameEn: 'Problem', sender: { id: 'u', name: 'سارة' }, assignee: null, createdAt: '2026-11-20T08:00:00.000Z', lastActivityAt: '2026-11-21T08:00:00.000Z', overdue: false, stale: false, isNew: true };
 const OPEN = { ...CLOSED, id: 't2', number: 6, title: 'الشاشة', status: 'open', canArchive: false };
 const options = { desks: [], types: [], assignees: [], hasInbox: false, hasTeam: false };
 
